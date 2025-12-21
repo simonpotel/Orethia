@@ -1,7 +1,10 @@
 // types de messages (doit correspondre au serveur)
 export const MessageType = {
     PING: 0x1,
-    PONG: 0x2
+    PONG: 0x2,
+    JOIN_LOBBY: 0x3,
+    S2C_LOBBY_JOINED: 0x4,
+    S2C_LOBBY_LIST: 0x5
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -9,6 +12,22 @@ export type MessageType = typeof MessageType[keyof typeof MessageType];
 export interface MessageHeader {
     type: MessageType;
     size: number;
+}
+
+export interface LobbyInfo {
+    id: number;
+    playerCount: number;
+    maxPlayers: number;
+}
+
+export interface PacketLobbyList {
+    count: number;
+    lobbies: LobbyInfo[];
+}
+
+export interface PacketLobbyJoined {
+    lobbyId: number;
+    success: boolean;
 }
 
 // encode : [type (4)] + [size (4)] + [data]
