@@ -1,7 +1,7 @@
 #ifndef MESSAGE_HANDLER_H
 #define MESSAGE_HANDLER_H
 
-#include "net/Message.h"
+#include "net/Message.hpp"
 #include <functional>
 #include <unordered_map>
 #include <vector>

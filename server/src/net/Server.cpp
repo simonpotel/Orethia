@@ -1,4 +1,4 @@
-#include "net/Server.h"
+#include "net/Server.hpp"
 #include <thread>
 #include <iostream>
 #include <algorithm>

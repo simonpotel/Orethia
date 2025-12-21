@@ -1,9 +1,9 @@
 #ifndef SERVER_H
 #define SERVER_H
 
-#include "Message.h"
-#include "MessageHandler.h"
-#include "WebSocket.h"
+#include "Message.hpp"
+#include "MessageHandler.hpp"
+#include "WebSocket.hpp"
 #include <vector>
 #include <memory>
 #include <map>

@@ -1,6 +1,6 @@
-#include "net/WebSocket.h"
-#include "utils/CryptoUtils.h"
-#include "utils/StringUtils.h"
+#include "net/WebSocket.hpp"
+#include "utils/CryptoUtils.hpp"
+#include "utils/StringUtils.hpp"
 #include <sstream>
 #include <cstring>
 

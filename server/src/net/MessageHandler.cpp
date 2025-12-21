@@ -1,4 +1,4 @@
-#include "net/MessageHandler.h"
+#include "net/MessageHandler.hpp"
 
 void MessageDispatcher::registerHandler(MessageType type, MessageHandler handler) {
     // ajoute le handler à la liste pour ce type de message

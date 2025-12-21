@@ -1,6 +1,6 @@
 #include <iostream>
-#include "net/Server.h"
-#include "net/Message.h"
+#include "net/Server.hpp"
+#include "net/Message.hpp"
 
 void onPingReceived(int clientSocket, void* data, int size) {
     std::cout << "PING received [socket: " << clientSocket << "]" << std::endl;

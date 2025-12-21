@@ -2,7 +2,7 @@
 // ces fonctions sont utilisées uniquement pour le handshake websocket (RFC 6455)
 // elles ne servent PAS à sécuriser les données, juste à valider la connexion
 
-#include "utils/CryptoUtils.h"
+#include "utils/CryptoUtils.hpp"
 #include <openssl/sha.h>
 #include <openssl/bio.h>
 #include <openssl/evp.h>

@@ -1,4 +1,4 @@
-#include "net/Message.h"
+#include "net/Message.hpp"
 #include <iostream>
 
 #ifdef _WIN32

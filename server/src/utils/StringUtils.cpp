@@ -1,7 +1,7 @@
 // utilitaires pour manipuler les chaînes de caractères
 // utilisé pour parser les requêtes http du handshake websocket
 
-#include "utils/StringUtils.h"
+#include "utils/StringUtils.hpp"
 
 // extrait une valeur d'une ligne au format "Clé: Valeur"
 // utilisé pour extraire "Sec-WebSocket-Key" de la requête http du client
