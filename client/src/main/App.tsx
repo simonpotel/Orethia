@@ -27,7 +27,16 @@ export function App() {
 
             <div className="flex gap-4">
                 {/* bouton de connexion / déconnexion */}
-                <Button onClick={() => connected ? client.disconnect() : client.connect('localhost', 8080)}>
+                <Button onClick={() => {
+                    if (connected) {
+                        client.disconnect();
+                    } else {
+                        // utilise le hostname de la page (localhost ou domaine)
+                        const host = window.location.hostname;
+                        const port = 3041;
+                        client.connect(host, port);
+                    }
+                }}>
                     {connected ? 'Disconnect' : 'Connect'}
                 </Button>
 

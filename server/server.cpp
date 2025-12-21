@@ -8,7 +8,7 @@ void onPingReceived(int clientSocket, void* data, int size) {
 }
 
 int main() {    
-    const int PORT = 8080;
+    const int PORT = 3041;
     
     std::cout << "Starting WebSocket server on port " << PORT << "..." << std::endl;
     

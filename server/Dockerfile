@@ -19,7 +19,7 @@ RUN mkdir -p build && cd build && \
     make
 
 # expose le port
-EXPOSE 8080
+EXPOSE 3041
 
 # lance le serveur
 CMD ["./build/bin/server"]
