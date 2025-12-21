@@ -1,0 +1,202 @@
+#include "net/Server.h"
+#include <thread>
+#include <iostream>
+#include <algorithm>
+#include <cstring>
+
+#ifdef _WIN32
+    #pragma comment(lib, "ws2_32.lib")
+    #define close(s) closesocket(s)
+    #define socklen_t int
+#else
+    #include <unistd.h>
+#endif
+
+Server::Server(int port) : port(port), running(false) {
+// code différent sur windows par rapport à linux due au système de sockets différent
+#ifdef _WIN32
+    // initialisation de winsock sur windows
+    WSADATA wsaData;
+    WSAStartup(MAKEWORD(2, 2), &wsaData);
+#endif
+    // création du socket tcp
+    serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+    
+    // permet de réutiliser l'adresse immédiatement
+    int opt = 1;
+#ifdef _WIN32
+    setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, (const char*)&opt, sizeof(opt));
+#else
+    setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+#endif
+    
+    // configuration de l'adresse du serveur
+    sockaddr_in address;
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = INADDR_ANY; // écoute sur toutes les interfaces
+    address.sin_port = htons(port);
+    
+    // lie le socket au port
+    if (bind(serverSocket, (sockaddr*)&address, sizeof(address)) < 0) {
+        std::cerr << "Bind failed" << std::endl;
+    }
+    // écoute avec le maximum de connexions simultanées supportées par le système
+    listen(serverSocket, SOMAXCONN);
+}
+
+Server::~Server() {
+    stop();
+    close(serverSocket);
+#ifdef _WIN32
+    // nettoyage de winsock sur windows
+    WSACleanup();
+#endif
+}
+
+void Server::start() {
+    running = true;
+    // lance un thread pour accepter les connexions
+    std::thread acceptThread(&Server::acceptConnections, this);
+    acceptThread.detach();
+    
+    std::cout << "WebSocket server listening on port " << port << std::endl;
+    
+    // boucle principale
+    while (running) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+}
+
+void Server::stop() {
+    running = false;
+}
+
+void Server::acceptConnections() {
+    while (running) {
+        sockaddr_in clientAddress;
+        socklen_t clientLen = sizeof(clientAddress);
+        // attend une nouvelle connexion
+        int clientSocket = accept(serverSocket, (sockaddr*)&clientAddress, &clientLen);
+        
+        if (clientSocket < 0) {
+            continue;
+        }
+        
+        std::cout << "Client connected [socket: " << clientSocket << "]" << std::endl;
+        clients.push_back(clientSocket);
+        wsHandshake[clientSocket] = false;
+        
+        // lance un thread pour gérer ce client
+        std::thread clientThread(&Server::handleClient, this, clientSocket);
+        clientThread.detach();
+    }
+}
+
+void Server::handleClient(int clientSocket) {
+    char buffer[4096];
+    
+    while (running) {
+        // reçoit des données
+        int received = recv(clientSocket, buffer, sizeof(buffer), 0);
+        
+        if (received <= 0) {
+            break;
+        }
+        
+        // si le handshake websocket n'est pas fait
+        if (!wsHandshake[clientSocket]) {
+            std::string request(buffer, received);
+            std::string key = WebSocket::extractWebSocketKey(request);
+            
+            if (!key.empty()) {
+                // envoie la réponse de handshake
+                std::string response = WebSocket::createHandshakeResponse(key);
+                ::send(clientSocket, response.c_str(), response.length(), 0);
+                wsHandshake[clientSocket] = true;
+                std::cout << "WebSocket handshake completed [socket: " << clientSocket << "]" << std::endl;
+            }
+            continue;
+        }
+        
+        // décode le frame websocket
+        std::vector<uint8_t> frame(buffer, buffer + received);
+        std::vector<uint8_t> payload;
+        
+        if (!WebSocket::decodeFrame(frame, payload)) {
+            continue;
+        }
+        
+        // traite le payload comme un message
+        if (payload.size() < 8) {
+            continue;
+        }
+        
+        // décode le header
+        MessageHeader header;
+        memcpy(&header, payload.data(), sizeof(MessageHeader));
+        
+        // extrait les données
+        void* data = nullptr;
+        if (header.size > 0 && payload.size() >= 8 + header.size) {
+            data = new char[header.size];
+            memcpy(data, payload.data() + 8, header.size);
+        }
+        
+        // récupère les handlers pour ce type de message
+        auto* handlers = dispatcher.getHandlers(header.type);
+        if (handlers) {
+            // exécute tous les handlers enregistrés
+            for (auto& handler : *handlers) {
+                handler(clientSocket, data, header.size);
+            }
+            
+            // envoie la réponse automatique si nécessaire
+            if (header.type == MessageType::PING) {
+                sendMessage(clientSocket, MessageType::PONG, nullptr, 0);
+            }
+        } else {
+            std::cout << "No handler for message type: " << static_cast<int>(header.type) << std::endl;
+        }
+        
+        // libère la mémoire des données du message
+        if (data) {
+            delete[] (char*)data;
+        }
+    }
+    
+    // client déconnecté
+    removeClient(clientSocket);
+    close(clientSocket);
+    std::cout << "Client disconnected [socket: " << clientSocket << "]" << std::endl;
+}
+
+void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
+    // crée le message
+    std::vector<uint8_t> message(8 + size);
+    
+    // écrit le header
+    MessageHeader header;
+    header.type = type;
+    header.size = size;
+    memcpy(message.data(), &header, sizeof(MessageHeader));
+    
+    // copie les données si présentes
+    if (size > 0 && data) {
+        memcpy(message.data() + 8, data, size);
+    }
+    
+    // encode en frame websocket
+    std::vector<uint8_t> frame = WebSocket::encodeFrame(message);
+    
+    // envoie
+    ::send(clientSocket, (char*)frame.data(), frame.size(), 0);
+}
+
+void Server::removeClient(int clientSocket) {
+    // retire le client de la liste
+    clients.erase(
+        std::remove(clients.begin(), clients.end(), clientSocket),
+        clients.end()
+    );
+    wsHandshake.erase(clientSocket);
+}

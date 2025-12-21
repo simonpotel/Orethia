@@ -20,3 +20,11 @@ add_executable(server
 target_include_directories(server PRIVATE 
     ${PROJECT_SOURCE_DIR}/includes
 )
+
+# threads requis
+find_package(Threads REQUIRED)
+target_link_libraries(server PRIVATE Threads::Threads)
+
+# openssl pour websocket
+find_package(OpenSSL REQUIRED)
+target_link_libraries(server PRIVATE OpenSSL::SSL OpenSSL::Crypto)

@@ -1,4 +1,4 @@
-#include "Packets.h"
+#include "net/Message.h"
 #include <iostream>
 
 #ifdef _WIN32
@@ -9,19 +9,19 @@
     #include <unistd.h>
 #endif
 
-bool Packet::sendPacket(int socket, PacketType type, const void* data, int size) {
-    PacketHeader header;
+bool Message::send(int socket, MessageType type, const void* data, int size) {
+    MessageHeader header;
     header.type = type;
     header.size = size;
     
-    // envoie le header du packet
-    if (send(socket, (const char*)&header, sizeof(PacketHeader), 0) != sizeof(PacketHeader)) {
+    // envoie le header du message
+    if (::send(socket, (const char*)&header, sizeof(MessageHeader), 0) != sizeof(MessageHeader)) {
         return false;
     }
     
     // envoie les données si présentes
     if (size > 0 && data) {
-        if (send(socket, (const char*)data, size, 0) != size) {
+        if (::send(socket, (const char*)data, size, 0) != size) {
             return false;
         }
     }
@@ -29,15 +29,15 @@ bool Packet::sendPacket(int socket, PacketType type, const void* data, int size)
     return true;
 }
 
-bool Packet::receivePacket(int socket, PacketHeader& header, void*& data) {
-    // reçoit le header du packet
-    int received = recv(socket, (char*)&header, sizeof(PacketHeader), 0);
+bool Message::receive(int socket, MessageHeader& header, void*& data) {
+    // reçoit le header du message
+    int received = recv(socket, (char*)&header, sizeof(MessageHeader), 0);
     
-    if (received != sizeof(PacketHeader)) {
+    if (received != sizeof(MessageHeader)) {
         return false;
     }
     
-    // reçoit les données si le packet en contient
+    // reçoit les données si le message en contient
     if (header.size > 0) {
         data = new char[header.size];
         received = recv(socket, (char*)data, header.size, 0);
