@@ -7,11 +7,12 @@ services:
       dockerfile: Dockerfile
       target: dev
     container_name: climatic-server
+    ports:
+      - "3041:3041"
     volumes:
       - ./server:/app
       - /app/build
-    ports:
-      - "3041:3041"
+    command: /bin/bash ./watch.sh
     restart: always
 
   client:

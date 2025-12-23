@@ -31,7 +31,9 @@ while true; do
     cd ..
     
     echo "[WATCH] Waiting for changes..."
-    inotifywait -e modify -e create -e delete -r src includes 2> /dev/null
+    inotifywait -e modify -e create -e delete -r . --exclude '(^|/)(build|bin|\.git)/' 2> /dev/null
+    
+    sleep 1
     
     if [ -n "$SERVER_PID" ]; then
         echo "[WATCH] Stopping server..."
