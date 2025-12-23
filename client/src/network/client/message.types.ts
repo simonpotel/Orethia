@@ -50,7 +50,9 @@ export interface EntityState {
     y: number;
     z: number;
     rotY: number;
+    scale: number;
     animId: number;
+    modelPath: string;
 }
 
 

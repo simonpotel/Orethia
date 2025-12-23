@@ -51,7 +51,9 @@ struct EntityState {
     EntityType type;
     float x, y, z;
     float rotY;
+    float scale;
     int animId;
+    char modelPath[32];
 };
 
 struct PacketEntityCreate {

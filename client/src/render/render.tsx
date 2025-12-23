@@ -1,11 +1,5 @@
+import { EntityModel } from '../entities/EntityModel';
 import type { EntityState } from '../network/client/message.types';
-import { EntityType } from '../network/client/message.types';
-
-import { HorseModel } from '../entities/models/HorseModel';
-import { TreeModel } from '../entities/models/TreeModel';
-import { PinkFlowerCorailModel } from '../entities/models/PinkFlowerCorailModel';
-import { BlueFlowersModel } from '../entities/models/BlueFlowersModel';
-import { GrassModel } from '../entities/models/GrassModel';
 import { Html } from '@react-three/drei';
 import { game } from '../game/game';
 import type { GameState } from '../game/state.types';
@@ -18,26 +12,9 @@ import { LobbyView } from '../views/LobbyView';
 export function EntitiesRenderer({ entities }: { entities: Map<number, EntityState> }) {
     return (
         <>
-            {Array.from(entities.entries()).map(([id, entity]) => {
-                const position: [number, number, number] = [entity.x, entity.y, entity.z];
-                const rotation: [number, number, number] = [0, entity.rotY, 0];
-
-                switch (entity.type) {
-                    case EntityType.HORSE:
-                        return <HorseModel key={id} position={position} rotation={rotation} animId={entity.animId} />;
-                    case EntityType.TREE:
-                        return <TreeModel key={id} position={position} rotation={rotation} animId={entity.animId} />;
-                    case EntityType.PINK_FLOWER_CORAIL:
-                        return <PinkFlowerCorailModel key={id} position={position} rotation={rotation} animId={entity.animId} />;
-                    case EntityType.BLUE_FLOWERS:
-                        return <BlueFlowersModel key={id} position={position} rotation={rotation} animId={entity.animId} />;
-                    case EntityType.GRASS:
-                        return <GrassModel key={id} position={position} rotation={rotation} animId={entity.animId} />;
-                    default:
-                        console.warn('Unknown entity type:', entity.type);
-                        return null;
-                }
-            })}
+            {Array.from(entities.entries()).map(([id, entity]) => (
+                <EntityModel key={id} entity={entity} />
+            ))}
         </>
     );
 }

@@ -1,4 +1,4 @@
-import { MessageType } from './message.types';
+import { MessageType, EntityType } from './message.types';
 import type { PacketLobbyJoined, EntityState, LobbyInfo } from './message.types';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
@@ -65,12 +65,14 @@ export function parseLobbyList(buffer: ArrayBuffer): LobbyInfo[] {
 export function parseEntityState(view: DataView, offset: number): EntityState {
     return {
         id: view.getInt32(offset, true),
-        type: view.getInt32(offset + 4, true),
+        type: view.getInt32(offset + 4, true) as EntityType,
         x: view.getFloat32(offset + 8, true),
         y: view.getFloat32(offset + 12, true),
         z: view.getFloat32(offset + 16, true),
         rotY: view.getFloat32(offset + 20, true),
-        animId: view.getInt32(offset + 24, true)
+        scale: view.getFloat32(offset + 24, true),
+        animId: view.getInt32(offset + 28, true),
+        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 32, 32)).replace(/\0/g, '')
     };
 }
 
