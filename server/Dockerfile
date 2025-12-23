@@ -31,9 +31,6 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 COPY . .
-RUN chmod +x watch.sh
-
-COPY . .
 
 RUN mkdir -p build && cd build && \
     cmake -DCMAKE_BUILD_TYPE=Release .. && \
