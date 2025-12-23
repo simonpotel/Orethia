@@ -9,9 +9,7 @@ function ModelGroupComponent({ modelPath, entities }: ModelGroupProps) {
     // charge le modèle 3d depuis le fichier gltf
     const path = `/models/${modelPath}`;
 
-    const { scene } = useGLTF(path, true, undefined, (error) => {
-        console.error(`Failed to load model ${path}:`, error);
-    });
+    const { scene } = useGLTF(path);
 
     // extrait tous les meshes du modèle gltf (un modèle peut avoir plusieurs parties)
     const meshes = useMemo(() => {
