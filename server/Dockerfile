@@ -1,25 +1,48 @@
-FROM ubuntu:22.04
+FROM ubuntu:22.04 AS dev
 
-# dépendances
+ENV DEBIAN_FRONTEND=noninteractive
+
 RUN apt-get update && apt-get install -y \
     build-essential \
     cmake \
     libssl-dev \
+    pkg-config \
+    inotify-tools \
     && rm -rf /var/lib/apt/lists/*
 
-# dossier de travail
 WORKDIR /app
 
-# copie des sources
+CMD ["./watch.sh"]
+
+FROM ubuntu:22.04 AS builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    cmake \
+    libssl-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
 COPY . .
 
-# build
 RUN mkdir -p build && cd build && \
-    cmake .. && \
-    make
+    cmake -DCMAKE_BUILD_TYPE=Release .. && \
+    make -j$(nproc)
 
-# expose le port
+FROM ubuntu:22.04 AS prod
+
+RUN apt-get update && apt-get install -y \
+    libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=builder /app/build/bin/server .
+
 EXPOSE 3041
 
-# lance le serveur
-CMD ["./build/bin/server"]
+CMD ["./server"]

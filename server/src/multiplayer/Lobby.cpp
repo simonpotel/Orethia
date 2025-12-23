@@ -1,5 +1,6 @@
 #include "../../includes/multiplayer/Lobby.hpp"
 #include "../../includes/game/Game.hpp"
+#include <algorithm>
 
 Lobby::Lobby(int id) : id(id) {
     game = std::make_unique<Game>(this);

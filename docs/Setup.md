@@ -7,25 +7,22 @@
 
 ## Développement
 
-### 1. Serveur (C++)
+### 1. Serveur (Docker + Watch)
 
-Dans le dossier `server` :
+Le serveur tourne dans un conteneur Docker avec un système de **hot-reload**. À chaque modification d'un fichier `.cpp` ou `.hpp`, il se recompile automatiquement.
 
 ```bash
-mkdir build
-cd build
-cmake ..
-make
-./bin/server
+docker compose up server -d
 ```
 
-> Le serveur démarre sur le port **3041**.
+> Le serveur écoute sur le port **3041**.
 
-### 2. Client (React)
+### 2. Client (Local)
 
-Dans le dossier `client` :
+Pour développer le frontend rapidement avec le HMR (Hot Module Replacement) :
 
 ```bash
+cd client
 npm install
 npm run dev
 ```
@@ -36,11 +33,10 @@ npm run dev
 
 ## Production (Docker)
 
-À la racine du projet :
+Pour lancer l'environnement complet optimisé (Serveur + Client buildé servi par Nginx) :
 
 ```bash
-docker-compose down
-docker-compose up --build
+docker compose up -d --build
 ```
 
-> Cette commande reconstruit les conteneurs et lance l'environnement complet (Client + Serveur).
+> Le client de production est accessible sur `http://localhost:3040`.
