@@ -6,6 +6,8 @@
 
 Ce guide explique comment ajouter un nouveau modèle 3D et son entité associée dans le jeu.
 
+<img src="./.Assets/AddEntity.png" alt="AddEntity" />
+
 ## 1. Définir le Type (Shared)
 
 Ajouter un nouvel identifiant dans l'énumération `EntityType` côté serveur et client. Assurez-vous d'utiliser le même ID.
