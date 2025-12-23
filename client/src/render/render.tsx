@@ -1,19 +1,35 @@
+import { EntityModel } from '../entities/EntityModel';
+import type { EntityState } from '../network/client/message.types';
+import { Html } from '@react-three/drei';
 import { game } from '../game/game';
-import type { GameState } from '../game/state';
-import { AppStatus } from '../game/state';
+import type { GameState } from '../game/state.types';
+import { AppStatus } from '../game/state.types';
 import { LoginView } from '../views/LoginView';
 import { LobbyBrowserView } from '../views/LobbyBrowserView';
 import { LoadingView } from '../views/LoadingView';
 import { LobbyView } from '../views/LobbyView';
 
+export function EntitiesRenderer({ entities }: { entities: Map<number, EntityState> }) {
+    return (
+        <>
+            {Array.from(entities.entries()).map(([id, entity]) => (
+                <EntityModel key={id} entity={entity} />
+            ))}
+        </>
+    );
+}
+
+export function Loader() {
+    return <Html center><div className="text-white font-mono text-sm">LOADING...</div></Html>;
+}
+
+
 export function renderGame(state: GameState) {
-    // en fonction du status dans la gamestate
-    // on affiche une view spéciale 
     switch (state.status) {
         case AppStatus.DISCONNECTED:
             return (
                 <LoginView
-                    onConnect={(host, port) => game.connect(host, port)}
+                    onConnect={(host, port) => game.client.connect(host, port)}
                 />
             );
 
@@ -22,7 +38,7 @@ export function renderGame(state: GameState) {
                 <LobbyBrowserView
                     lobbies={state.multiplayer.lobbies}
                     onJoin={(id) => game.joinLobby(id)}
-                    onDisconnect={() => game.disconnect()}
+                    onDisconnect={() => game.client.disconnect()}
                 />
             );
 
@@ -32,10 +48,7 @@ export function renderGame(state: GameState) {
         case AppStatus.IN_LOBBY:
             if (state.multiplayer.lobbyId === null) return null;
             return (
-                <LobbyView
-                    lobbyId={state.multiplayer.lobbyId}
-                    onLeave={() => game.disconnect()}
-                />
+                <LobbyView />
             );
 
         default:

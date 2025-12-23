@@ -1,5 +1,5 @@
 import { Button } from '../components/ui/Button';
-import type { LobbyInfo } from '../network/client/message';
+import type { LobbyInfo } from '../network/client/message.types';
 
 interface LobbyBrowserViewProps {
     lobbies: LobbyInfo[];

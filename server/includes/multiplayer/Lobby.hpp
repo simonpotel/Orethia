@@ -2,30 +2,28 @@
 #define LOBBY_HPP
 
 #include <vector>
-#include <algorithm>
 #include <mutex>
+#include <memory>
 
-// classe représentant un lobby de jeu
+// classe Lobby pour gérer un lobby (les joueurs, le jeu, ..)
 class Lobby {
 public:
     explicit Lobby(int id);
     ~Lobby();
 
-    // ajoute un joueur au lobby
-    bool addPlayer(int clientSocket);
-    // retire un joueur du lobby
-    void removePlayer(int clientSocket);
-    // vérifie si un joueur est dans le lobby
+    bool addPlayer(int clientSocket); // ajoute un joueur au lobby
+    void removePlayer(int clientSocket); // retire un joueur du lobby
     bool hasPlayer(int clientSocket) const;
-    // récupère l'id du lobby
-    int getId() const;
-    // récupère le nombre de joueurs
-    int getPlayerCount() const;
+    int getId() const; // récupère l'id du lobby
+    int getPlayerCount() const; // récupère le nombre de joueurs dans le lobby
+
+    class Game& getGame(); // récupère le jeu associé au lobby
 
 private:
     int id;
     std::vector<int> players;
     mutable std::mutex mutex;
+    std::unique_ptr<class Game> game;
 };
 
 #endif

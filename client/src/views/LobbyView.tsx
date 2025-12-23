@@ -1,22 +1,62 @@
-import { Button } from '../components/ui/Button';
+import { Suspense, useEffect, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, OrthographicCamera } from '@react-three/drei';
+import { game } from '../game/game';
+import type { GameState } from '../game/state.types';
+import { EntitiesRenderer, Loader } from '../render/render';
 
-interface LobbyViewProps {
-    lobbyId: number;
-    onLeave: () => void;
+
+function useGameState() {
+    const [state, setState] = useState<GameState>(game.state);
+
+    useEffect(() => {
+        return game.subscribe((newState) => {
+            setState(newState);
+        });
+    }, []);
+
+    return state;
 }
 
-export function LobbyView({ lobbyId, onLeave }: LobbyViewProps) {
-    return (
-        <div className="bg-gray-800 p-8 rounded-lg flex flex-col items-center gap-6">
-            <h2 className="text-2xl text-green-500 font-bold">In Lobby #{lobbyId}</h2>
-            <p className="text-gray-300">Waiting for game to start...</p>
+export function LobbyView() {
+    const gameState = useGameState();
 
-            <Button
-                onClick={onLeave}
-                className="bg-red-600 hover:bg-red-700"
-            >
-                Leave Lobby
-            </Button>
+    return (
+        <div className="relative w-screen h-screen bg-black overflow-hidden">
+            <div className="absolute inset-0">
+                <Canvas dpr={1} performance={{ min: 0.5 }} gl={{ powerPreference: "high-performance" }}>
+                    <OrthographicCamera
+                        makeDefault
+                        position={[20, 20, 20]}
+                        zoom={40}
+                        near={0.1}
+                        far={200}
+                        onUpdate={c => c.lookAt(0, 0, 0)}
+                    />
+
+                    <color attach="background" args={['#101010']} />
+
+                    <ambientLight intensity={0.8} />
+                    <directionalLight position={[10, 20, 5]} intensity={1.2} />
+
+                    <Suspense fallback={<Loader />}>
+                        <EntitiesRenderer entities={gameState.entities} />
+
+                        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
+                            <planeGeometry args={[100, 100]} />
+                            <meshBasicMaterial color="#1a1a1a" />
+                        </mesh>
+                    </Suspense>
+
+                    <OrbitControls
+                        makeDefault
+                        enableZoom={true}
+                        enablePan={true}
+                        minZoom={20}
+                        maxZoom={100}
+                    />
+                </Canvas>
+            </div>
         </div>
     );
 }
