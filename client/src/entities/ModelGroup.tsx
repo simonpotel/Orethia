@@ -8,7 +8,10 @@ import type { ModelGroupProps, MeshData } from './model.types';
 function ModelGroupComponent({ modelPath, entities }: ModelGroupProps) {
     // charge le modèle 3d depuis le fichier gltf
     const path = `/models/${modelPath}`;
-    const { scene } = useGLTF(path);
+
+    const { scene } = useGLTF(path, true, undefined, (error) => {
+        console.error(`Failed to load model ${path}:`, error);
+    });
 
     // extrait tous les meshes du modèle gltf (un modèle peut avoir plusieurs parties)
     const meshes = useMemo(() => {
@@ -115,6 +118,9 @@ function ModelGroupComponent({ modelPath, entities }: ModelGroupProps) {
                     frustumCulled={true}
                     // désactive la mise à jour automatique (on le fait manuellement)
                     matrixAutoUpdate={false}
+                    // ombres simples
+                    castShadow // projette des ombres
+                    receiveShadow // reçoit des ombres
                 />
             ))}
         </group>

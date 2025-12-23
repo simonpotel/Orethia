@@ -24,13 +24,7 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
         addStaticEntity(EntityType::BLUE_FLOWERS, sin(rad) * dist, 0.0f, cos(rad) * dist, (float)(rand() % 360), 0);
     }
 
-    // Add random grass
-    for (int i = 0; i < 10000; i++) {
-        float angle = (float)(rand() % 360);
-        float rad = angle * (3.14159f / 180.0f);
-        float dist = 1.0f + ((float)(rand() % 700) / 100.0f); // 1.0 to 8.0 distance
-        addStaticEntity(EntityType::GRASS, sin(rad) * dist, 0.0f, cos(rad) * dist, (float)(rand() % 360), 0);
-    }
+
 }
 
 Game::~Game() {}
