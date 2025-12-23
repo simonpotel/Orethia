@@ -5,6 +5,8 @@ interface ButtonProps {
     className?: string;
 }
 
+// component button 
+
 export function Button({ onClick, disabled, children, className = '' }: ButtonProps) {
     return (
         <button

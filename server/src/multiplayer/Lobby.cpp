@@ -1,17 +1,29 @@
 #include "../../includes/multiplayer/Lobby.hpp"
+#include "../../includes/game/Game.hpp"
 
-Lobby::Lobby(int id) : id(id) {}
+Lobby::Lobby(int id) : id(id) {
+    game = std::make_unique<Game>(this);
+}
 
 Lobby::~Lobby() {}
 
 bool Lobby::addPlayer(int clientSocket) {
     std::lock_guard<std::mutex> lock(mutex);
-    // on regarde si le client est déjà dedans
     auto it = std::find(players.begin(), players.end(), clientSocket);
     if (it != players.end()) {
         return false;
     }
     players.push_back(clientSocket);
+    
+    int playerId = game->addPlayer(clientSocket);
+    
+    PacketLobbyJoined packet;
+    packet.lobbyId = id;
+    packet.success = true;
+    packet.playerId = playerId;
+    
+    Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
+    
     return true;
 }
 
@@ -20,6 +32,7 @@ void Lobby::removePlayer(int clientSocket) {
     auto it = std::remove(players.begin(), players.end(), clientSocket);
     if (it != players.end()) {
         players.erase(it, players.end());
+        game->removePlayer(clientSocket);
     }
 }
 
@@ -36,4 +49,8 @@ int Lobby::getId() const {
 int Lobby::getPlayerCount() const {
     std::lock_guard<std::mutex> lock(mutex);
     return players.size();
+}
+
+Game& Lobby::getGame() {
+    return *game;
 }

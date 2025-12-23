@@ -1,0 +1,90 @@
+import { MessageType } from './message.types';
+import type { PacketLobbyJoined, EntityState, LobbyInfo } from './message.types';
+
+// on utilise frame socket websocket pour envoyer et recevoir les messages
+// il faut encoder le message en un buffer binaire et le décoder en un objet
+// pour que ce buffer binaire soit utilisable par le serveur (qui sera encodé en frame websocket)
+
+// encode un message en un buffer binaire
+// pour envoyer un message au serveur (qui sera encodé en frame websocket)
+export function encodeMessage(type: MessageType, data?: ArrayBuffer): ArrayBuffer {
+    const dataSize = data ? data.byteLength : 0;
+    const buffer = new ArrayBuffer(8 + dataSize);
+    const view = new DataView(buffer);
+
+    view.setInt32(0, type, true);
+    view.setInt32(4, dataSize, true);
+
+    if (data && dataSize > 0) {
+        new Uint8Array(buffer, 8).set(new Uint8Array(data));
+    }
+
+    return buffer;
+}
+
+// décode un message en un objet
+// pour recevoir un message du serveur (qui sera décodé en frame websocket)
+export function decodeMessage(buffer: ArrayBuffer) {
+    const view = new DataView(buffer);
+    const size = view.getInt32(4, true);
+
+    return {
+        header: {
+            type: view.getInt32(0, true) as MessageType,
+            size
+        },
+        data: size > 0 ? buffer.slice(8, 8 + size) : undefined
+    };
+}
+
+export function parseLobbyJoinedAligned(buffer: ArrayBuffer): PacketLobbyJoined {
+    const view = new DataView(buffer);
+    return {
+        lobbyId: view.getInt32(0, true),
+        success: view.getUint8(4) !== 0
+    };
+}
+
+export function parseLobbyList(buffer: ArrayBuffer): LobbyInfo[] {
+    const view = new DataView(buffer);
+    const count = view.getInt32(0, true);
+    const lobbies: LobbyInfo[] = [];
+
+    let offset = 4;
+    for (let i = 0; i < count; i++) {
+        lobbies.push({
+            id: view.getInt32(offset, true),
+            playerCount: view.getInt32(offset + 4, true),
+            maxPlayers: view.getInt32(offset + 8, true)
+        });
+        offset += 12;
+    }
+    return lobbies;
+}
+
+export function parseEntityState(view: DataView, offset: number): EntityState {
+    return {
+        id: view.getInt32(offset, true),
+        type: view.getInt32(offset + 4, true),
+        x: view.getFloat32(offset + 8, true),
+        y: view.getFloat32(offset + 12, true),
+        z: view.getFloat32(offset + 16, true),
+        rotY: view.getFloat32(offset + 20, true),
+        animId: view.getInt32(offset + 24, true)
+    };
+}
+
+export function parseEntityCreate(buffer: ArrayBuffer): EntityState {
+    const view = new DataView(buffer);
+    return parseEntityState(view, 0);
+}
+
+export function parseEntityUpdate(buffer: ArrayBuffer): EntityState {
+    const view = new DataView(buffer);
+    return parseEntityState(view, 0);
+}
+
+export function parseEntityDelete(buffer: ArrayBuffer): number {
+    const view = new DataView(buffer);
+    return view.getInt32(0, true);
+}

@@ -1,4 +1,5 @@
-import { MessageType, encodeMessage, decodeMessage } from './message';
+import { MessageType } from './message.types';
+import { encodeMessage, decodeMessage } from './parser';
 import { MessageDispatcher } from './messageHandler';
 
 // client websocket minimal
@@ -14,24 +15,24 @@ export class Client {
     connect(host: string, port: number): Promise<void> {
         return new Promise((resolve, reject) => {
             try {
-                this.socket = new WebSocket(`ws://${host}:${port}`);
-                this.socket.binaryType = 'arraybuffer';
+                this.socket = new WebSocket(`ws://${host}:${port}`); // création du socket websocket
+                this.socket.binaryType = 'arraybuffer'; // type de données envoyées et reçues par le socket
 
                 this.socket.onopen = () => {
-                    this.onConnect?.();
+                    this.onConnect?.(); // callback lors de la connexion au serveur
                     resolve();
-                };
+                }; // callback lors de la déconnexion au serveur
 
-                this.socket.onclose = () => this.onDisconnect?.();
-                this.socket.onerror = (e) => reject(e);
+                this.socket.onclose = () => this.onDisconnect?.(); // callback lors de la déconnexion au serveur
+                this.socket.onerror = (e) => reject(e); // callback lors d'une erreur
 
                 // réception et décodage message
-                this.socket.onmessage = (event) => {
-                    const { header, data } = decodeMessage(event.data);
-                    this.dispatcher.dispatch(header.type, data);
-                };
+                this.socket.onmessage = (event) => { // callback lors de la réception d'un message
+                    const { header, data } = decodeMessage(event.data); // décodage du message
+                    this.dispatcher.dispatch(header.type, data); // dispatch du message au gestionnaire de messages
+                }; // dispatch du message au gestionnaire de messages
             } catch (e) {
-                reject(e);
+                reject(e); // rejet de la promesse en cas d'erreur
             }
         });
     }
