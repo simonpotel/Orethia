@@ -2,13 +2,23 @@ version: '3.8'
 
 services:
   server:
-    build: ./server
+    build: 
+      context: ./server
+      dockerfile: Dockerfile
+      target: dev
+    container_name: climatic-server
+    volumes:
+      - ./server:/app
+      - /app/build
     ports:
       - "3041:3041"
     restart: always
 
   client:
-    build: ./client
+    build: 
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: climatic-client
     ports:
       - "3040:3040"
     depends_on:
