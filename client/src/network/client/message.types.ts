@@ -17,6 +17,10 @@ export const MessageType = {
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
 
+export const MessageTypeNames = Object.fromEntries(
+    Object.entries(MessageType).map(([k, v]) => [v, k])
+);
+
 export const EntityType = {
     HORSE: 1,
     TREE: 2,
@@ -27,9 +31,10 @@ export const EntityType = {
 
 export type EntityType = typeof EntityType[keyof typeof EntityType];
 
-export interface MessageHeader {
+export interface Message {
     type: MessageType;
     size: number;
+    data: ArrayBuffer | undefined;
 }
 
 export interface LobbyInfo {
@@ -54,5 +59,3 @@ export interface EntityState {
     animId: number;
     modelPath: string;
 }
-
-
