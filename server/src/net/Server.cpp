@@ -42,6 +42,13 @@ Server::Server(int port) : port(port), running(false) {
     }
     // écoute avec le maximum de connexions simultanées supportées par le système
     listen(serverSocket, SOMAXCONN);
+    
+    // initialise le gestionnaire de lobbies
+    lobbyManager.init();
+    
+    // enregistre le handler interne pour rejoindre un lobby
+    using namespace std::placeholders;
+    dispatcher.registerHandler(MessageType::JOIN_LOBBY, std::bind(&Server::onJoinLobby, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -114,6 +121,9 @@ void Server::handleClient(int clientSocket) {
                 ::send(clientSocket, response.c_str(), response.length(), 0);
                 wsHandshake[clientSocket] = true;
                 std::cout << "WebSocket handshake completed [socket: " << clientSocket << "]" << std::endl;
+                
+                // envoie la liste des lobbies au client
+                sendLobbyList(clientSocket);
             }
             continue;
         }
@@ -193,10 +203,55 @@ void Server::sendMessage(int clientSocket, MessageType type, const void* data, i
 }
 
 void Server::removeClient(int clientSocket) {
+    // retire le client de son lobby s'il en a un
+    Lobby* lobby = lobbyManager.getLobbyForPlayer(clientSocket);
+    if (lobby) {
+        lobby->removePlayer(clientSocket);
+        std::cout << "Player " << clientSocket << " removed from lobby " << lobby->getId() << " (disconnection)" << std::endl;
+    }
+
     // retire le client de la liste
     clients.erase(
         std::remove(clients.begin(), clients.end(), clientSocket),
         clients.end()
     );
     wsHandshake.erase(clientSocket);
+}
+
+void Server::onJoinLobby(int clientSocket, void* data, int size) {
+    if (size < sizeof(PacketJoinLobby)) return;
+    
+    PacketJoinLobby* packet = (PacketJoinLobby*)data;
+    Lobby* lobby = lobbyManager.getLobby(packet->lobbyId);
+    
+    PacketLobbyJoined response;
+    response.lobbyId = packet->lobbyId;
+    response.success = false;
+    
+    if (lobby) {
+        if (lobby->addPlayer(clientSocket)) {
+            response.success = true;
+            std::cout << "Player " << clientSocket << " joined lobby " << packet->lobbyId << std::endl;
+        }
+    }
+    
+    sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+}
+
+void Server::sendLobbyList(int clientSocket) {
+    const auto& lobbies = lobbyManager.getLobbies();
+    
+    PacketLobbyList packet;
+    packet.count = 0;
+    
+    for (const auto& lobby : lobbies) {
+        if (packet.count >= 10) break;
+        
+        packet.lobbies[packet.count].id = lobby->getId();
+        packet.lobbies[packet.count].playerCount = lobby->getPlayerCount();
+        packet.lobbies[packet.count].maxPlayers = 10;
+        packet.count++;
+    }
+    
+    sendMessage(clientSocket, MessageType::S2C_LOBBY_LIST, &packet, sizeof(packet));
 }

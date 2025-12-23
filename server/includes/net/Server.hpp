@@ -4,6 +4,7 @@
 #include "Message.hpp"
 #include "MessageHandler.hpp"
 #include "WebSocket.hpp"
+#include "../multiplayer/LobbyManager.hpp"
 #include <vector>
 #include <memory>
 #include <map>
@@ -25,6 +26,7 @@ private:
     bool running;                      // état du serveur
     std::vector<int> clients;          // clients connectés
     std::map<int, bool> wsHandshake;   // état du handshake websocket par client
+    LobbyManager lobbyManager;         // gestionnaire de lobbies
 
     // accepte les nouvelles connexions (thread séparé)
     void acceptConnections();
@@ -34,6 +36,10 @@ private:
     void removeClient(int clientSocket);
     // envoie un message à un client
     void sendMessage(int clientSocket, MessageType type, const void* data, int size);
+    
+    // handlers internes
+    void onJoinLobby(int clientSocket, void* data, int size);
+    void sendLobbyList(int clientSocket);
 
 public:
     // gestionnaire de messages accessible publiquement

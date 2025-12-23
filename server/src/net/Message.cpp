@@ -1,5 +1,7 @@
 #include "net/Message.hpp"
+#include "net/WebSocket.hpp"
 #include <iostream>
+#include <vector>
 
 #ifdef _WIN32
     #include <winsock2.h>
@@ -10,20 +12,27 @@
 #endif
 
 bool Message::send(int socket, MessageType type, const void* data, int size) {
+    // prepare buffer with [header] + [data]
+    std::vector<uint8_t> buffer(sizeof(MessageHeader) + size);
+    
     MessageHeader header;
     header.type = type;
     header.size = size;
     
-    // envoie le header du message
-    if (::send(socket, (const char*)&header, sizeof(MessageHeader), 0) != sizeof(MessageHeader)) {
-        return false;
+    // copy header
+    std::memcpy(buffer.data(), &header, sizeof(MessageHeader));
+    
+    // copy data
+    if (size > 0 && data) {
+        std::memcpy(buffer.data() + sizeof(MessageHeader), data, size);
     }
     
-    // envoie les données si présentes
-    if (size > 0 && data) {
-        if (::send(socket, (const char*)data, size, 0) != size) {
-            return false;
-        }
+    // encode as WebSocket frame
+    std::vector<uint8_t> frame = WebSocket::encodeFrame(buffer);
+    
+    // send raw bytes of the frame
+    if (::send(socket, (const char*)frame.data(), frame.size(), 0) != (ssize_t)frame.size()) {
+        return false;
     }
     
     return true;

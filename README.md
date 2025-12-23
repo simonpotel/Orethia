@@ -27,3 +27,4 @@
 | [Setup](docs/Setup.md) | Guide de configuration et de lancement du projet (dev&prod) |
 | [Réseau](docs/Net.md) | Documentation technique du protocole réseau et WebSocket |
 | [CI/CD](docs/CICD.md) | Pipeline d'intégration et déploiement continu |
+| [Ajout d'entité](docs/AddEntity.md) | Guide pour ajouter un nouveau modèle 3D et son entité |

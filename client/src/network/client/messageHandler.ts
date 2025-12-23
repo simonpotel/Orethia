@@ -1,8 +1,10 @@
-import { MessageType } from './message';
+import { MessageType } from './message.types';
 
 type Handler = (data?: ArrayBuffer) => void;
 
 // gestionnaire d'événements server
+// il gère la réception et le dispatching des messages
+// quand on reçoit un message, on appelle la fonction handler associée au type de message (via le map handlers)
 export class MessageDispatcher {
     private handlers = new Map<MessageType, Handler[]>();
 

@@ -4,24 +4,78 @@
 #include <cstring>
 #include <cstddef>
 
-// types de messages supportés par le serveur
+// commun avec client/src/network/client/message.types.ts
+
 enum class MessageType {
-    PING = 0x1, // demande de ping
-    PONG = 0x2  // réponse pong
+    PING = 0x1,
+    PONG = 0x2,
+    JOIN_LOBBY = 0x3,
+    S2C_LOBBY_LIST = 0x4,
+    S2C_LOBBY_JOINED = 0x5,
+    S2C_ENTITY_CREATE = 0x7,
+    S2C_ENTITY_UPDATE = 0x8,
+    S2C_ENTITY_DELETE = 0x9
 };
 
-// header envoyé avec chaque message
+enum class EntityType {
+    HORSE = 1,
+    TREE = 2,
+    PINK_FLOWER_CORAIL = 3,
+    BLUE_FLOWERS = 4,
+    GRASS = 5
+};
+
+struct LobbyInfo {
+    int id;
+    int playerCount;
+    int maxPlayers;
+};
+
+struct PacketLobbyList {
+    int count;
+    LobbyInfo lobbies[10];
+};
+
+struct PacketJoinLobby {
+    int lobbyId;
+};
+
+struct PacketLobbyJoined {
+    int lobbyId;
+    bool success;
+    int playerId;
+};
+
+struct EntityState {
+    int id;
+    EntityType type;
+    float x, y, z;
+    float rotY;
+    float scale;
+    int animId;
+    char modelPath[32];
+};
+
+struct PacketEntityCreate {
+    EntityState state;
+};
+
+struct PacketEntityUpdate {
+    EntityState state;
+};
+
+struct PacketEntityDelete {
+    int id;
+};
+
 struct MessageHeader {
-    MessageType type; // type du message
-    int size;         // taille des données
+    MessageType type;
+    int size;
 };
 
-// classe utilitaire pour envoyer/recevoir des messages
 class Message {
 public:
-    // envoie un message sur un socket
     static bool send(int socket, MessageType type, const void* data, int size);
-    // reçoit un message depuis un socket
     static bool receive(int socket, MessageHeader& header, void*& data);
 };
 
