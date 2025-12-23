@@ -1,5 +1,5 @@
 import { MessageType, EntityType } from './message.types';
-import type { PacketLobbyJoined, EntityState, LobbyInfo } from './message.types';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo } from './message.types';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -24,15 +24,13 @@ export function encodeMessage(type: MessageType, data?: ArrayBuffer): ArrayBuffe
 
 // décode un message en un objet
 // pour recevoir un message du serveur (qui sera décodé en frame websocket)
-export function decodeMessage(buffer: ArrayBuffer) {
+export function decodeMessage(buffer: ArrayBuffer): Message {
     const view = new DataView(buffer);
     const size = view.getInt32(4, true);
 
     return {
-        header: {
-            type: view.getInt32(0, true) as MessageType,
-            size
-        },
+        type: view.getInt32(0, true) as MessageType,
+        size,
         data: size > 0 ? buffer.slice(8, 8 + size) : undefined
     };
 }
@@ -89,4 +87,27 @@ export function parseEntityUpdate(buffer: ArrayBuffer): EntityState {
 export function parseEntityDelete(buffer: ArrayBuffer): number {
     const view = new DataView(buffer);
     return view.getInt32(0, true);
+}
+
+export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
+    if (!data) return null;
+    try {
+        switch (type) {
+            case MessageType.S2C_LOBBY_LIST:
+                return parseLobbyList(data);
+            case MessageType.S2C_LOBBY_JOINED:
+                return parseLobbyJoinedAligned(data);
+            case MessageType.S2C_ENTITY_CREATE:
+                return parseEntityCreate(data);
+            case MessageType.S2C_ENTITY_UPDATE:
+                return parseEntityUpdate(data);
+            case MessageType.S2C_ENTITY_DELETE:
+                return { id: parseEntityDelete(data) };
+            default:
+                const array = new Uint8Array(data);
+                return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
+        }
+    } catch {
+        return "Error decoding packet";
+    }
 }

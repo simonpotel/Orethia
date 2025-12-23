@@ -1,4 +1,3 @@
-import { EntityModel } from '../entities/EntityModel';
 import type { EntityState } from '../network/client/message.types';
 import { Html } from '@react-three/drei';
 import { game } from '../game/game';
@@ -9,14 +8,10 @@ import { LobbyBrowserView } from '../views/LobbyBrowserView';
 import { LoadingView } from '../views/LoadingView';
 import { LobbyView } from '../views/LobbyView';
 
+import { Models } from '../entities/Models';
+
 export function EntitiesRenderer({ entities }: { entities: Map<number, EntityState> }) {
-    return (
-        <>
-            {Array.from(entities.entries()).map(([id, entity]) => (
-                <EntityModel key={id} entity={entity} />
-            ))}
-        </>
-    );
+    return <Models entities={entities} />;
 }
 
 export function Loader() {

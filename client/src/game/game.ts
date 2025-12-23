@@ -17,6 +17,8 @@ export class Game {
     public client: Client; // client websocket pour la communication réseau
     public state: GameState; // état local du jeu (mis à jour par le serveur via les messages réseau)
     private listeners: ((state: GameState) => void)[] = []; // liste des fonctions de callback pour les écouteurs d'événements
+    private notificationsSuspended = false;
+
 
     constructor() {
         this.client = new Client(); // création du client websocket 
@@ -35,7 +37,7 @@ export class Game {
                 s.multiplayer.lobbyId = null;
                 s.multiplayer.lobbies = [];
                 s.entities.clear();
-            }); 
+            });
         }; // mise à jour GameState pour indiquer que le jeu est déconnecté du serveur
 
         // chaque handler va gérer un type de message spécifique reçu du serveur
@@ -64,7 +66,7 @@ export class Game {
                 s.multiplayer.lobbyId = packet.lobbyId; // mise à jour GameState pour mettre à jour l'id du lobby
             });
         } else {
-            alert('Failed to join lobby'); 
+            alert('Failed to join lobby');
         }
     }
 
@@ -129,7 +131,33 @@ export class Game {
 
     // quand on veut notifier les écouteurs d'événements
     private notifyListeners() {
+        if (this.notificationsSuspended) return;
         this.listeners.forEach(l => l(this.state)); // notification de chaque écouteur avec l'état du jeu
+    }
+
+    public suspendNotifications() {
+        this.notificationsSuspended = true;
+    }
+
+    public resumeNotifications() {
+        this.notificationsSuspended = false;
+        this.notifyListeners();
+    }
+
+    public resetState(keepLobby = false) {
+        if (keepLobby) {
+            this.state = {
+                ...this.state,
+                entities: new Map()
+            };
+        } else {
+            this.state = {
+                ...initialGameState,
+                multiplayer: { ...initialGameState.multiplayer, lobbies: [] },
+                entities: new Map()
+            };
+        }
+        this.notifyListeners();
     }
 }
 
