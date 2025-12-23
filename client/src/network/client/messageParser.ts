@@ -67,10 +67,12 @@ export function parseEntityState(view: DataView, offset: number): EntityState {
         x: view.getFloat32(offset + 8, true),
         y: view.getFloat32(offset + 12, true),
         z: view.getFloat32(offset + 16, true),
-        rotY: view.getFloat32(offset + 20, true),
-        scale: view.getFloat32(offset + 24, true),
-        animId: view.getInt32(offset + 28, true),
-        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 32, 32)).replace(/\0/g, '')
+        rotX: view.getFloat32(offset + 20, true),
+        rotY: view.getFloat32(offset + 24, true),
+        rotZ: view.getFloat32(offset + 28, true),
+        scale: view.getFloat32(offset + 32, true),
+        animId: view.getInt32(offset + 36, true),
+        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 40, 64)).replace(/\0/g, '')
     };
 }
 

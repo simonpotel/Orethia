@@ -54,8 +54,20 @@ export interface EntityState {
     x: number;
     y: number;
     z: number;
+    rotX: number;
     rotY: number;
+    rotZ: number;
     scale: number;
     animId: number;
     modelPath: string;
 }
+
+export const AVAILABLE_MODELS = [
+    "Anchor.glb", "Anglerfish.glb", "BlueFlowers.glb", "Boat.glb", "Bridge.glb",
+    "Butterfly Fish.glb", "Camp fire.glb", "Campfire.glb", "Crayfish.glb",
+    "Dock.glb", "Fish.glb", "Flower Group.glb", "Grass.glb", "Horse.glb",
+    "House.glb", "Iceberg.glb", "Island.glb", "Ladybug.glb", "Lionfish.glb",
+    "PinkFlowerCorail.glb", "Rock.glb", "Shack.glb", "Shark.glb", "Ship.glb",
+    "Tree.glb", "Trout.glb", "Whale.glb", "Wooden Sign.glb"
+] as const;
+

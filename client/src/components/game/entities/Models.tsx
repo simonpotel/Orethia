@@ -1,43 +1,17 @@
-import { useMemo, useRef, memo, useEffect } from 'react';
+import { useMemo, memo, useEffect } from 'react';
 import type { EntityState } from '@/network/client/messageTypes';
 import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
 
-function ModelsComponent({ entities }: ModelsProps) {
-    // références pour détecter si on doit recalculer les groupes
-    const prevSizeRef = useRef(0);
-    const prevKeysRef = useRef<string>('');
-    const prevGroupsRef = useRef<Record<string, EntityState[]>>({});
-
+function ModelsComponent({ entities, onSelect }: ModelsProps) {
     // groupe les entités par type de modèle pour l'instancing
+    // on recalcule à chaque changement d'entités pour que les updates de propriétés soient prises en compte
     const groups = useMemo(() => {
-        // récupère la taille actuelle de la map
-        const size = entities.size;
-        // crée une clé unique basée sur tous les ids d'entités
-        const keys = Array.from(entities.keys()).sort().join(',');
-
-        // si la taille et les ids sont identiques, on réutilise les groupes existants
-        if (size === prevSizeRef.current && keys === prevKeysRef.current) {
-            return prevGroupsRef.current;
-        }
-
-        // sauvegarde la taille et les clés pour la prochaine comparaison
-        prevSizeRef.current = size;
-        prevKeysRef.current = keys;
-
-        // crée un objet pour regrouper les entités par modelpath
         const byModel: Record<string, EntityState[]> = {};
-
-        // parcourt toutes les entités
         entities.forEach((entity) => {
-            // utilise le modelpath comme clé de groupement
-            // si le tableau n'existe pas, on le crée avec ??=
             (byModel[entity.modelPath] ??= []).push(entity);
         });
-
-        // sauvegarde les groupes pour réutilisation future
-        prevGroupsRef.current = byModel;
         return byModel;
     }, [entities]);
 
@@ -58,7 +32,7 @@ function ModelsComponent({ entities }: ModelsProps) {
             {Object.entries(groups).map(([path, list]) => (
                 // path = chemin du modèle (ex: "grass.glb")
                 // list = tableau de toutes les entités qui utilisent ce modèle
-                <ModelGroup key={path} modelPath={path} entities={list} />
+                <ModelGroup key={path} modelPath={path} entities={list} onSelect={onSelect} />
             ))}
         </>
     );

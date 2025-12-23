@@ -159,6 +159,13 @@ export class Game {
         }
         this.notifyListeners();
     }
+
+    public enterEditor() {
+        this.updateState(s => {
+            s.status = AppStatus.EDITOR;
+            s.entities = new Map();
+        });
+    }
 }
 
 export const game = new Game(); // création de l'instance du jeu

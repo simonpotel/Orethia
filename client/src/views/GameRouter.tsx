@@ -5,6 +5,7 @@ import { LoginView } from '@/views/LoginView';
 import { LobbyBrowserView } from '@/views/LobbyBrowserView';
 import { LoadingView } from '@/views/LoadingView';
 import { LobbyView } from '@/views/LobbyView';
+import { EditorView } from '@/views/EditorView';
 
 interface GameRouterProps {
     state: GameState;
@@ -17,6 +18,7 @@ export function GameRouter({ state }: GameRouterProps) {
             return (
                 <LoginView
                     onConnect={(host, port) => game.client.connect(host, port)}
+                    onEditor={() => game.enterEditor()}
                 />
             );
 
@@ -37,6 +39,9 @@ export function GameRouter({ state }: GameRouterProps) {
             return (
                 <LobbyView />
             );
+
+        case AppStatus.EDITOR:
+            return <EditorView />;
 
         default:
             return <div>Unknown State</div>;

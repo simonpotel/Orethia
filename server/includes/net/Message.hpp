@@ -50,10 +50,19 @@ struct EntityState {
     int id;
     EntityType type;
     float x, y, z;
-    float rotY;
+    float rotX, rotY, rotZ;
     float scale;
     int animId;
-    char modelPath[32];
+    char modelPath[64];
+};
+
+static const char* AVAILABLE_MODELS[] = {
+    "Anchor.glb", "Anglerfish.glb", "BlueFlowers.glb", "Boat.glb", "Bridge.glb",
+    "Butterfly Fish.glb", "Camp fire.glb", "Campfire.glb", "Crayfish.glb",
+    "Dock.glb", "Fish.glb", "Flower Group.glb", "Grass.glb", "Horse.glb",
+    "House.glb", "Iceberg.glb", "Island.glb", "Ladybug.glb", "Lionfish.glb",
+    "PinkFlowerCorail.glb", "Rock.glb", "Shack.glb", "Shark.glb", "Ship.glb",
+    "Tree.glb", "Trout.glb", "Whale.glb", "Wooden Sign.glb"
 };
 
 struct PacketEntityCreate {
