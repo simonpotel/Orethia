@@ -5,26 +5,38 @@ import { decodeMessage, parseMessageData } from '../../network/client/parser';
 import { MessageTypeNames } from '../../network/client/message.types';
 import type { Message } from '../../network/client/message.types';
 
+// message loggé avec métadonnées
 interface LoggedMessage {
     id: number;
     timestamp: number;
     message: Message;
 }
 
-export function NetworkDebugger() {
-    const messagesRef = useRef<LoggedMessage[]>([]);
-    const [updateTrigger, setUpdateTrigger] = useState(0);
-    const [selectedMessageId, setSelectedMessageId] = useState<number | null>(null);
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+interface NetworkDebugProps {
+    onClose?: () => void;
+}
 
+export function Panel_Network({ onClose }: NetworkDebugProps = {}) {
+    // stockage des messages interceptés
+    const messagesRef = useRef<LoggedMessage[]>([]);
+    // trigger pour forcer le re-render quand nouveaux messages
+    const [updateTrigger, setUpdateTrigger] = useState(0);
+    // message actuellement sélectionné pour inspection
+    const [selectedMessageId, setSelectedMessageId] = useState<number | null>(null);
+
+    // états des fenêtres
     const [showMessages, setShowMessages] = useState(false);
     const [showReplay, setShowReplay] = useState(false);
+    // filtre de recherche
     const [filterText, setFilterText] = useState("");
+    // vitesse de replay en ms
     const [replaySpeed, setReplaySpeed] = useState(100);
+    // état du replay
     const [isReplaying, setIsReplaying] = useState(false);
-    const menuRef = useRef<HTMLDivElement>(null);
+    // timer pour le replay
     const replayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+    // intercepte tous les messages réseau pour logging
     useEffect(() => {
         let msgIdCounter = 0;
 
@@ -46,27 +58,19 @@ export function NetworkDebugger() {
 
         game.client.onMessageDebug = handleMessage;
 
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                setIsMenuOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-
         return () => {
             game.client.onMessageDebug = undefined;
-            document.removeEventListener("mousedown", handleClickOutside);
             if (replayTimerRef.current) clearInterval(replayTimerRef.current);
         };
     }, []);
 
+    // récupère le message sélectionné
     const selectedMessage = useMemo(() =>
         messagesRef.current.find(m => m.id === selectedMessageId),
         [selectedMessageId, updateTrigger]
     );
 
-
-
+    // démarre ou arrête le replay de tous les messages
     const startReplay = useCallback(() => {
         if (isReplaying) {
             if (replayTimerRef.current) clearInterval(replayTimerRef.current);
@@ -91,6 +95,7 @@ export function NetworkDebugger() {
         }, replaySpeed);
     }, [isReplaying, replaySpeed]);
 
+    // filtre et limite les messages affichés
     const filteredMessages = useMemo(() => {
         const logs = messagesRef.current;
         let result = logs;
@@ -112,34 +117,27 @@ export function NetworkDebugger() {
 
     return (
         <>
-            <div className="fixed top-0 left-0 w-full h-8 bg-zinc-950/80 flex items-center px-4 z-[100] text-xs font-mono text-white">
-                <div className="relative" ref={menuRef}>
+            <Window
+                title="Network Controls"
+                onClose={onClose}
+                initialPosition={{ top: 50, left: 20 }}
+                width="w-64"
+            >
+                <div className="space-y-2">
                     <button
-                        onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        className={`hover:text-[#c74174] font-bold px-2 py-1 transition-colors ${isMenuOpen ? 'text-[#c74174]' : ''}`}
+                        onClick={() => setShowMessages(!showMessages)}
+                        className={`w-full py-1.5 text-[10px] font-bold tracking-wider transition-colors border ${showMessages ? 'bg-[#c74174]/20 border-[#c74174] text-white' : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white'}`}
                     >
-                        DEBUG
+                        {showMessages ? 'HIDE' : 'SHOW'} Messages Content
                     </button>
-                    {isMenuOpen && (
-                        <div className="absolute top-full left-0 mt-1 w-48 bg-zinc-950 border border-[#c74174] shadow-xl rounded-sm py-1 z-[101]">
-                            <button
-                                onClick={() => { setShowMessages(!showMessages); setIsMenuOpen(false); }}
-                                className="w-full text-left px-3 py-1.5 hover:bg-[#c74174]/20 hover:text-white text-zinc-400 transition-colors flex items-center gap-2"
-                            >
-                                <div className={`w-2 h-2 rounded-full ${showMessages ? 'bg-[#c74174]' : 'bg-zinc-700'}`} />
-                                Messages Content
-                            </button>
-                            <button
-                                onClick={() => { setShowReplay(!showReplay); setIsMenuOpen(false); }}
-                                className="w-full text-left px-3 py-1.5 hover:bg-[#c74174]/20 hover:text-white text-zinc-400 transition-colors flex items-center gap-2"
-                            >
-                                <div className={`w-2 h-2 rounded-full ${showReplay ? 'bg-green-500' : 'bg-zinc-700'}`} />
-                                Message Replay
-                            </button>
-                        </div>
-                    )}
+                    <button
+                        onClick={() => setShowReplay(!showReplay)}
+                        className={`w-full py-1.5 text-[10px] font-bold tracking-wider transition-colors border ${showReplay ? 'bg-[#70c283]/20 border-[#70c283] text-white' : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white'}`}
+                    >
+                        {showReplay ? 'HIDE' : 'SHOW'} Message Replay
+                    </button>
                 </div>
-            </div>
+            </Window>
 
             {showReplay && (
                 <Window
@@ -167,10 +165,9 @@ export function NetworkDebugger() {
                                 w-full py-1.5 text-[10px] font-bold tracking-wider transition-colors border
                                 ${isReplaying
                                     ? 'bg-[#c74174]/20 border-[#c74174] text-white hover:bg-[#c74174]/40'
-                                    : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500'}
-                            `}
+                                    : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white hover:border-zinc-500'}`}
                         >
-                            {isReplaying ? '■ STOP SIMULATION' : '▶ START REPLAY'}
+                            {isReplaying ? 'STOP SIMULATION' : 'START REPLAY'}
                         </button>
                     </div>
                 </Window>
@@ -206,8 +203,7 @@ export function NetworkDebugger() {
                                         border border-transparent
                                         ${selectedMessageId === msg.id
                                             ? 'bg-[#c74174]/40 text-white border-[#c74174]'
-                                            : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'}
-                                    `}
+                                            : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'}`}
                                 >
                                     <div
                                         className="flex gap-2 items-center flex-1 cursor-pointer"

@@ -16,11 +16,8 @@ export function Window({ title, children, initialPosition = { top: 20, left: 20 
     const [isDragging, setIsDragging] = useState(false);
     const dragOffset = useRef({ x: 0, y: 0 });
 
-    // Determine colors based on variant
+    // couleur principale selon la variante
     const mainColor = variant === 'green' ? '#70c283' : '#c74174';
-    // Darker/Lighter shades for interaction could be derived or hardcoded. 
-    // For simplicity and matching the request, we'll use the main color.
-    // We can use inline styles for dynamic colors to ensure "clean" implementation without massive class lists.
 
     const handleMouseDown = (e: React.MouseEvent) => {
         setIsDragging(true);
@@ -65,6 +62,7 @@ export function Window({ title, children, initialPosition = { top: 20, left: 20 
                 boxShadow: `0 0 15px ${mainColor}1a`
             }}
         >
+            {/* barre de titre draggable */}
             <div
                 className="flex items-center justify-between text-white px-2 py-1 cursor-move select-none border-b"
                 style={{
@@ -84,11 +82,12 @@ export function Window({ title, children, initialPosition = { top: 20, left: 20 
                         onMouseEnter={(e) => e.currentTarget.style.backgroundColor = `${mainColor}40`}
                         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                     >
-                        ✕
+                        X
                     </button>
                 )}
             </div>
 
+            {/* contenu scrollable */}
             <div
                 className="flex-1 overflow-auto p-2 scrollbar-thin scrollbar-track-transparent"
                 style={{

@@ -6,16 +6,18 @@
 
 Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
     addStaticEntity(EntityType::TREE, 0.0f, 0.0f, 0.0f, 0.0f, 0);
+    addStaticEntity(EntityType::TREE, 2.0f, 0.0f, 0.0f, 0.0f, 0);
+    addStaticEntity(EntityType::TREE, 4.0f, 0.0f, 0.0f, 0.0f, 0);
 
     // Add flowers around the tree
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 20; i++) {
         float angle = (float)i * (360.0f / 5.0f);
         float rad = angle * (3.14159f / 180.0f);
         float dist = 2.0f + ((float)(rand() % 100) / 100.0f);
         addStaticEntity(EntityType::PINK_FLOWER_CORAIL, sin(rad) * dist, 0.0f, cos(rad) * dist, (float)(rand() % 360), 0);
     }
     
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 20; i++) {
         float angle = (float)i * (360.0f / 5.0f) + 36.0f;
         float rad = angle * (3.14159f / 180.0f);
         float dist = 3.0f + ((float)(rand() % 100) / 100.0f);
@@ -23,7 +25,7 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
     }
 
     // Add random grass
-    for (int i = 0; i < 20; i++) {
+    for (int i = 0; i < 10000; i++) {
         float angle = (float)(rand() % 360);
         float rad = angle * (3.14159f / 180.0f);
         float dist = 1.0f + ((float)(rand() % 700) / 100.0f); // 1.0 to 8.0 distance

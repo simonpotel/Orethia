@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { game } from './game/game';
 import type { GameState } from './game/state.types';
 import { renderGame } from './render/render';
-import { NetworkDebugger } from './components/debug/NetworkDebugger';
+import { Debug } from './components/debug/Debug';
 
 export function App() {
     const [gameState, setGameState] = useState<GameState>(game.state);
@@ -14,7 +14,7 @@ export function App() {
     return (
         <div>
             {renderGame(gameState)}
-            <NetworkDebugger />
+            <Debug />
         </div>
     );
 }
