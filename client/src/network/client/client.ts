@@ -10,6 +10,7 @@ export class Client {
     // callbacks
     onConnect?: () => void;
     onDisconnect?: () => void;
+    onMessageDebug?: (data: ArrayBuffer) => void;
 
     // connexion au serveur avec promesse
     connect(host: string, port: number): Promise<void> {
@@ -28,6 +29,7 @@ export class Client {
 
                 // réception et décodage message
                 this.socket.onmessage = (event) => { // callback lors de la réception d'un message
+                    this.onMessageDebug?.(event.data); // callback pour le debugger
                     const { type, data } = decodeMessage(event.data); // décodage du message
                     this.dispatcher.dispatch(type, data); // dispatch du message au gestionnaire de messages
                 };
