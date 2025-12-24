@@ -1,4 +1,4 @@
-import { Client } from '@/network/client/Client';
+import { Client } from '@/network/client/client';
 import { MessageType } from '@/network/client/messageTypes';
 import {
     parseEntityCreate,
@@ -42,11 +42,11 @@ export class Game {
 
         // chaque handler va gérer un type de message spécifique reçu du serveur
         // et appeler une fonction en fonction du type de message
-        this.client.dispatcher.registerHandler(MessageType.S2C_LOBBY_LIST, (data) => this.handleLobbyList(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_LOBBY_JOINED, (data) => this.handleLobbyJoined(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_CREATE, (data) => this.handleEntityCreate(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_UPDATE, (data) => this.handleEntityUpdate(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_DELETE, (data) => this.handleEntityDelete(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_LOBBY_LIST, (data?: ArrayBuffer) => this.handleLobbyList(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_LOBBY_JOINED, (data?: ArrayBuffer) => this.handleLobbyJoined(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_CREATE, (data?: ArrayBuffer) => this.handleEntityCreate(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_UPDATE, (data?: ArrayBuffer) => this.handleEntityUpdate(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_DELETE, (data?: ArrayBuffer) => this.handleEntityDelete(data));
     }
 
     // quand on reçoit la liste des lobbies

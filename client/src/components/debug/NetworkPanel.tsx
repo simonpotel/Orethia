@@ -7,8 +7,7 @@ import {
     DebugList,
     DebugListItem,
     DebugSection,
-    DebugInfoBox,
-    DebugInfoRow
+    DebugInfoBox
 } from '@/components/ui/DebugComponents';
 import { parseMessageData } from '@/network/client/messageParser';
 import { MessageTypeNames } from '@/network/client/messageTypes';

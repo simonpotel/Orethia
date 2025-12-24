@@ -20,11 +20,9 @@ export function DebugWindow({
     height = 'h-auto'
 }: DebugWindowProps) {
     const [position, setPosition] = useState(initialPosition);
-    const [isDragging, setIsDragging] = useState(false);
     const dragOffset = useRef({ x: 0, y: 0 });
 
     const handleMouseDown = (e: MouseEvent) => {
-        setIsDragging(true);
         dragOffset.current = {
             x: e.clientX - position.left,
             y: e.clientY - position.top
@@ -38,7 +36,6 @@ export function DebugWindow({
         };
 
         const handleMouseUp = () => {
-            setIsDragging(false);
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('mouseup', handleMouseUp);
         };

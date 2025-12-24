@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 
 // eau simple en deux couches pour gérer couleur et ombres
 export function Water() {

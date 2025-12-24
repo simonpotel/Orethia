@@ -33,7 +33,7 @@ export function DebugButton({ children, onClick, variant = 'primary', className 
     return (
         <button
             onClick={onClick}
-            className={`py-1.5 text-[10px] font-bold tracking-wider rounded transition-colors ${variants[variant]} ${className}`}
+            className={`py-1.5 text-[10px] font-bold tracking-wider rounded transition-colors ${variants[variant]} ${active ? 'ring-2 ring-white/50 z-10 scale-[1.02]' : ''} ${className}`}
         >
             {children}
         </button>
@@ -153,8 +153,8 @@ export function DebugListItem({ children, onClick, isSelected, className = '' }:
         <div
             onClick={onClick}
             className={`px-2 py-1.5 text-[10px] rounded transition-colors cursor-pointer ${isSelected
-                    ? 'bg-emerald-600/30 text-white border border-emerald-500'
-                    : 'text-zinc-400 hover:bg-zinc-800 border border-transparent'
+                ? 'bg-emerald-600/30 text-white border border-emerald-500'
+                : 'text-zinc-400 hover:bg-zinc-800 border border-transparent'
                 } ${className}`}
         >
             {children}
