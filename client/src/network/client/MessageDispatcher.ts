@@ -1,4 +1,4 @@
-import { MessageType } from './message.types';
+import { MessageType } from '@/network/client/messageTypes';
 
 type Handler = (data?: ArrayBuffer) => void;
 

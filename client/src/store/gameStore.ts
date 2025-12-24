@@ -1,14 +1,14 @@
-import { Client } from '../network/client/client';
-import { MessageType } from '../network/client/message.types';
+import { Client } from '@/network/client/Client';
+import { MessageType } from '@/network/client/messageTypes';
 import {
     parseEntityCreate,
     parseEntityDelete,
     parseEntityUpdate,
     parseLobbyJoinedAligned,
     parseLobbyList
-} from '../network/client/parser';
-import { initialGameState, AppStatus } from './state.types';
-import type { GameState } from './state.types';
+} from '@/network/client/messageParser';
+import { initialGameState, AppStatus } from '@/store/stateTypes';
+import type { GameState } from '@/store/stateTypes';
 
 // class game centrale pour gérer la connexion au serveur et la synchronisation des états
 // elle maintient un état local et synchronise avec le serveur via des messages réseau

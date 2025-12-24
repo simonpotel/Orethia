@@ -1,6 +1,6 @@
-import { MessageType } from './message.types';
-import { encodeMessage, decodeMessage } from './parser';
-import { MessageDispatcher } from './messageHandler';
+import { MessageType } from '@/network/client/messageTypes';
+import { encodeMessage, decodeMessage } from '@/network/client/messageParser';
+import { MessageDispatcher } from '@/network/client/MessageDispatcher';
 
 // client websocket minimal
 export class Client {
@@ -22,17 +22,17 @@ export class Client {
                 this.socket.onopen = () => {
                     this.onConnect?.(); // callback lors de la connexion au serveur
                     resolve();
-                }; // callback lors de la déconnexion au serveur
+                };
 
                 this.socket.onclose = () => this.onDisconnect?.(); // callback lors de la déconnexion au serveur
                 this.socket.onerror = (e) => reject(e); // callback lors d'une erreur
 
                 // réception et décodage message
                 this.socket.onmessage = (event) => { // callback lors de la réception d'un message
-                    if (this.onMessageDebug) this.onMessageDebug(event.data);
+                    this.onMessageDebug?.(event.data); // callback pour le debugger
                     const { type, data } = decodeMessage(event.data); // décodage du message
                     this.dispatcher.dispatch(type, data); // dispatch du message au gestionnaire de messages
-                }; // dispatch du message au gestionnaire de messages
+                };
             } catch (e) {
                 reject(e); // rejet de la promesse en cas d'erreur
             }

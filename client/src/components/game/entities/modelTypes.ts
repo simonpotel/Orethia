@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EntityState } from '../network/client/message.types';
+import type { EntityState } from '@/network/client/messageTypes';
 
 // props pour le composant principal qui affiche tous les modèles
 export interface ModelsProps {

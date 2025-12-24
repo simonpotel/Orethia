@@ -1,5 +1,5 @@
-import { MessageType, EntityType } from './message.types';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo } from './message.types';
+import { MessageType, EntityType } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
