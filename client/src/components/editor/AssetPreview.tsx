@@ -12,9 +12,7 @@ interface AssetPreviewProps {
 export function AssetPreview({ modelPath }: AssetPreviewProps) {
     const { scene } = useGLTF(`/models/${modelPath}`);
 
-    useMemo(() => {
-        console.log(`[AssetPreview] Loaded scene for ${modelPath}`);
-    }, [modelPath]);
+    // clone et normalise le modèle pour l'aperçu
     const clonedScene = useMemo(() => {
         const clone = scene.clone();
         const box = new THREE.Box3().setFromObject(clone);

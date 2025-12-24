@@ -1,16 +1,8 @@
-import { useState, useEffect } from 'react';
 import { AVAILABLE_MODELS } from '@/network/client/messageTypes';
 
-// hook pour obtenir la liste des modèles 3d disponibles
-export function useAvailableModels() {
-    const [models, setModels] = useState<string[]>([]);
-    const [loading, setLoading] = useState(true);
+// hook simple pour obtenir la liste des modèles 3d disponibles
+export const useAvailableModels = () => ({
+    models: AVAILABLE_MODELS,
+    loading: false
+});
 
-    useEffect(() => {
-        // on utilise la liste prédéfinie pour plus de simplicité
-        setModels([...AVAILABLE_MODELS]);
-        setLoading(false);
-    }, []);
-
-    return { models, loading };
-}
