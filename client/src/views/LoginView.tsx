@@ -1,4 +1,4 @@
-import { Button } from '../components/ui/Button';
+import { Button } from '@/components/ui/Button';
 
 interface LoginViewProps {
     onConnect: (host: string, port: number) => void;

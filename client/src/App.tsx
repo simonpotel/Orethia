@@ -1,19 +1,13 @@
-import { useState, useEffect } from 'react';
-import { game } from './game/game';
-import type { GameState } from './game/state.types';
-import { renderGame } from './render/render';
-import { Debug } from './components/debug/Debug';
+import { GameRouter } from '@/views/GameRouter';
+import { useGameState } from '@/hooks/useGameState';
+import { Debug } from '@/components/debug/Debug';
 
 export function App() {
-    const [gameState, setGameState] = useState<GameState>(game.state);
-
-    useEffect(() => {
-        return game.subscribe(setGameState);
-    }, []);
+    const gameState = useGameState();
 
     return (
         <div>
-            {renderGame(gameState)}
+            <GameRouter state={gameState} />
             <Debug />
         </div>
     );

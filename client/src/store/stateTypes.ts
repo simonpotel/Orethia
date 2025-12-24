@@ -1,4 +1,4 @@
-import type { LobbyInfo, EntityState } from '../network/client/message.types';
+import type { LobbyInfo, EntityState } from '@/network/client/messageTypes';
 
 // énumération des états de l'application
 // c'est à dire de la connexion au serveur et de la présence dans un lobby
