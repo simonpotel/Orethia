@@ -1,13 +1,16 @@
-import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera, OrbitControls } from '@react-three/drei';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
-import { Terrain } from '@/components/game/world/Terrain';
-import { Loader } from '@/components/ui/Loader';
+import { Island } from '@/components/game/world/Terrain';
+import { Water } from '@/components/game/world/Water';
+import { IsometricCamera } from '@/components/game/render/IsometricCamera';
+import { IsometricControls } from '@/components/game/render/IsometricControls';
+import { SunsetLighting } from '@/components/game/render/SunsetLighting';
+import { SceneLoader } from '@/components/game/render/SceneLoader';
 
-// vue 3D avec rotation libre et terrain
+// vue principale 3d du lobby
 export function LobbyView() {
+    // récupère l'état du jeu (positions des entités)
     const gameState = useGameState();
 
     return (
@@ -15,71 +18,37 @@ export function LobbyView() {
             <div className="absolute inset-0">
                 <Canvas
                     dpr={window.devicePixelRatio}
-                    performance={{ min: 0.5 }}
+                    performance={{ min: 0.5 }} // optimisation performance
                     gl={{
                         powerPreference: "high-performance",
                         antialias: true,
                     }}
-                    shadows
+                    shadows // active les ombres projetées
                 >
-                    {/* caméra orthographique */}
-                    <OrthographicCamera
-                        makeDefault
-                        position={[20, 20, 20]}
-                        zoom={30}
-                        near={0.1}
-                        far={200}
-                        onUpdate={c => c.lookAt(0, 0, 0)}
-                    />
+                    {/* configuration de la caméra isométrique */}
+                    <IsometricCamera zoom={20} />
 
-                    <color attach="background" args={['#2c2c2c']} />
+                    {/* couleur de fond du monde (pêche sunset) */}
+                    <color attach="background" args={['#ffd4a6']} />
 
-                    <ambientLight intensity={0.6} />
+                    {/* configuration des lumières scene */}
+                    <SunsetLighting />
 
-                    <directionalLight
-                        position={[15, 25, 10]}
-                        intensity={1.2}
-                        castShadow
-                        shadow-mapSize={[2048, 2048]}
-                        shadow-camera-left={-30}
-                        shadow-camera-right={30}
-                        shadow-camera-top={30}
-                        shadow-camera-bottom={-30}
-                        shadow-bias={-0.0001}
-                    />
+                    {/* chargement des éléments de la scène */}
+                    <SceneLoader>
+                        {/* océan infini */}
+                        <Water />
+                        {/* île flottante au centre */}
+                        <Island radius={20} sandWidth={5} />
+                        {/* groupe décalé pour poser les modèles sur l'île */}
+                        <group position={[0, 0.5, 0]}>
+                            {/* rendu instancié des entités */}
+                            <Models entities={gameState.entities} />
+                        </group>
+                    </SceneLoader>
 
-                    <directionalLight
-                        position={[-10, 15, -10]}
-                        intensity={0.4}
-                        color="#a8d5ff"
-                    />
-
-                    <Suspense fallback={<Loader />}>
-                        {/* terrain marron simple */}
-                        <Terrain />
-
-                        {/* entités du jeu */}
-                        <Models entities={gameState.entities} />
-                    </Suspense>
-
-                    {/* contrôles: pan (clic gauche), rotation (clic droit), zoom (molette) */}
-                    <OrbitControls
-                        makeDefault
-                        enableRotate={true}      // rotation activée
-                        enableZoom={true}
-                        enablePan={true}
-                        panSpeed={1.5}
-                        minZoom={15}
-                        maxZoom={80}
-                        // empêche la caméra de passer sous le terrain
-                        minPolarAngle={0}         // angle minimum (vue du haut)
-                        maxPolarAngle={Math.PI / 2.1} // angle maximum (légèrement au-dessus de l'horizon)
-                        mouseButtons={{
-                            LEFT: 2,           // clic gauche pour pan
-                            MIDDLE: 1,         // molette pour zoom
-                            RIGHT: 0           // clic droit pour rotation
-                        }}
-                    />
+                    {/* contrôles de navigation (rotation uniquement horizontale) */}
+                    <IsometricControls minZoom={10} maxZoom={60} />
                 </Canvas>
             </div>
         </div>
