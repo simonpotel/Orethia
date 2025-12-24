@@ -1,6 +1,15 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
 import { game } from '@/store/gameStore';
 import { DebugWindow } from '@/components/ui/DebugWindow';
+import {
+    DebugInput,
+    DebugButton,
+    DebugList,
+    DebugListItem,
+    DebugSection,
+    DebugInfoBox,
+    DebugInfoRow
+} from '@/components/ui/DebugComponents';
 import { parseMessageData } from '@/network/client/messageParser';
 import { MessageTypeNames } from '@/network/client/messageTypes';
 import { useNetworkMessages } from '@/hooks/useNetworkDebug';
@@ -85,31 +94,29 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                 <div className="space-y-3">
                     {/* contrôles replay */}
                     <div className="flex items-center gap-2 p-2 bg-zinc-800 rounded">
-                        <input
+                        <DebugInput
                             type="number"
                             value={replaySpeed}
                             onChange={(e) => setReplaySpeed(Number(e.target.value))}
-                            className="w-16 bg-zinc-900 border border-zinc-600 text-white px-2 py-1 text-[10px] rounded"
+                            className="w-16"
                             placeholder="ms"
                         />
-                        <button
+                        <DebugButton
                             onClick={startReplay}
-                            className={`flex-1 py-1.5 text-[10px] font-bold tracking-wider rounded transition-colors ${isReplaying
-                                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                }`}
+                            variant={isReplaying ? 'danger' : 'primary'}
+                            className="flex-1"
                         >
                             {isReplaying ? 'STOP REPLAY' : 'START REPLAY'}
-                        </button>
+                        </DebugButton>
                     </div>
 
                     {/* filtre */}
-                    <input
+                    <DebugInput
                         type="text"
                         placeholder="Filter messages..."
                         value={filterText}
                         onChange={(e) => setFilterText(e.target.value)}
-                        className="w-full bg-zinc-800 border border-zinc-600 text-white text-[10px] px-2 py-1.5 rounded placeholder-zinc-500"
+                        className="w-full"
                     />
 
                     {/* compteur */}
@@ -118,35 +125,35 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                     </div>
 
                     {/* liste des messages */}
-                    <div className="space-y-0.5 max-h-[300px] overflow-y-auto">
-                        {filteredMessages.length === 0 && (
-                            <div className="text-center italic text-zinc-500 py-4">No messages</div>
-                        )}
+                    <DebugList
+                        isEmpty={filteredMessages.length === 0}
+                        emptyMessage="No messages"
+                        maxHeight="max-h-[300px]"
+                    >
                         {filteredMessages.map(msg => {
                             const typeHex = `0x${msg.message.type.toString(16).toUpperCase()}`;
                             const typeName = MessageTypeNames[msg.message.type] || 'UNK';
                             const isSelected = selectedMessageId === msg.id;
                             return (
-                                <div
+                                <DebugListItem
                                     key={msg.id}
                                     onClick={() => setSelectedMessageId(isSelected ? null : msg.id)}
-                                    className={`px-2 py-1.5 flex justify-between items-center text-[10px] cursor-pointer rounded transition-colors ${isSelected
-                                            ? 'bg-emerald-600/30 text-white border border-emerald-500'
-                                            : 'text-zinc-400 hover:bg-zinc-800 border border-transparent'
-                                        }`}
+                                    isSelected={isSelected}
                                 >
-                                    <div className="flex gap-2 items-center">
-                                        <span className="text-zinc-600">#{msg.id}</span>
-                                        <span className="text-zinc-300">{typeHex}</span>
-                                        <span className="text-zinc-500">{typeName}</span>
+                                    <div className="flex justify-between items-center">
+                                        <div className="flex gap-2 items-center">
+                                            <span className="text-zinc-600">#{msg.id}</span>
+                                            <span className="text-zinc-300">{typeHex}</span>
+                                            <span className="text-zinc-500">{typeName}</span>
+                                        </div>
+                                        <span className="text-zinc-600 text-[9px]">
+                                            {new Date(msg.timestamp).toLocaleTimeString()}
+                                        </span>
                                     </div>
-                                    <span className="text-zinc-600 text-[9px]">
-                                        {new Date(msg.timestamp).toLocaleTimeString()}
-                                    </span>
-                                </div>
+                                </DebugListItem>
                             );
                         })}
-                    </div>
+                    </DebugList>
                 </div>
             </DebugWindow>
 
@@ -159,7 +166,7 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                     width="w-80"
                 >
                     <div className="space-y-3">
-                        <div className="grid grid-cols-2 gap-2 text-[10px] bg-zinc-800 p-2 rounded">
+                        <DebugInfoBox className="grid grid-cols-2 gap-2 text-[10px]">
                             <div>
                                 <div className="text-zinc-500 uppercase text-[9px]">Type</div>
                                 <div className="font-bold text-emerald-400">
@@ -173,10 +180,9 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                                 <div className="text-zinc-500 uppercase text-[9px]">Size</div>
                                 <div className="text-zinc-300">{selectedMessage.message.size} bytes</div>
                             </div>
-                        </div>
+                        </DebugInfoBox>
 
-                        <div>
-                            <div className="text-zinc-500 uppercase text-[9px] mb-1">Payload</div>
+                        <DebugSection title="Payload">
                             <div className="bg-zinc-800 p-2 font-mono text-[10px] text-white break-all whitespace-pre-wrap rounded max-h-[200px] overflow-y-auto">
                                 {JSON.stringify(parseMessageData(selectedMessage.message.type, selectedMessage.message.data), (_key, value) => {
                                     if (typeof value === 'number' && !Number.isInteger(value)) {
@@ -185,7 +191,7 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                                     return value;
                                 }, 2)}
                             </div>
-                        </div>
+                        </DebugSection>
                     </div>
                 </DebugWindow>
             )}

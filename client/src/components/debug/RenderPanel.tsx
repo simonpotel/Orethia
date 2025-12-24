@@ -1,4 +1,11 @@
 import { DebugWindow } from '@/components/ui/DebugWindow';
+import {
+    DebugStatCard,
+    DebugSection,
+    DebugInfoBox,
+    DebugInfoRow,
+    DebugList
+} from '@/components/ui/DebugComponents';
 import { useRenderStats } from '@/hooks/useRenderDebug';
 
 interface RenderPanelProps {
@@ -19,38 +26,22 @@ export function RenderPanel({ onClose }: RenderPanelProps) {
             <div className="space-y-3">
                 {/* stats principales */}
                 <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-zinc-800 p-3 rounded">
-                        <div className="text-zinc-500 uppercase text-[9px]">Models</div>
-                        <div className="text-2xl font-bold text-cyan-400">{stats.modelsLoaded}</div>
-                    </div>
-                    <div className="bg-zinc-800 p-3 rounded">
-                        <div className="text-zinc-500 uppercase text-[9px]">Instances</div>
-                        <div className="text-2xl font-bold text-white">{stats.totalInstances}</div>
-                    </div>
+                    <DebugStatCard label="Models" value={stats.modelsLoaded} color="cyan" />
+                    <DebugStatCard label="Instances" value={stats.totalInstances} color="white" />
                 </div>
 
-                <div className="bg-zinc-800 p-3 rounded">
-                    <div className="text-zinc-500 uppercase text-[9px]">Entities in State</div>
-                    <div className="text-xl font-bold text-emerald-400">{stats.entityCount}</div>
-                </div>
+                <DebugStatCard label="Entities in State" value={stats.entityCount} color="emerald" size="normal" />
 
                 {/* infos gpu */}
-                <div className="text-[10px] text-zinc-500 bg-zinc-800/50 p-2 rounded">
-                    <div className="flex justify-between">
-                        <span>GPU Instancing</span>
-                        <span className="text-emerald-400">Active</span>
-                    </div>
-                    <div className="flex justify-between mt-1">
-                        <span>Draw Calls (approx)</span>
-                        <span className="text-white">~{stats.modelsLoaded * 2}</span>
-                    </div>
-                </div>
+                <DebugInfoBox>
+                    <DebugInfoRow label="GPU Instancing" value="Active" valueColor="emerald" />
+                    <DebugInfoRow label="Draw Calls (approx)" value={`~${stats.modelsLoaded * 2}`} valueColor="white" />
+                </DebugInfoBox>
 
                 {/* détails par modèle */}
                 {stats.modelDetails.length > 0 && (
-                    <div>
-                        <div className="text-zinc-500 uppercase text-[9px] mb-2">Models Detail</div>
-                        <div className="space-y-1 max-h-[200px] overflow-y-auto">
+                    <DebugSection title="Models Detail">
+                        <DebugList isEmpty={stats.modelDetails.length === 0}>
                             {stats.modelDetails.map((detail, i) => (
                                 <div
                                     key={i}
@@ -64,8 +55,8 @@ export function RenderPanel({ onClose }: RenderPanelProps) {
                                     </span>
                                 </div>
                             ))}
-                        </div>
-                    </div>
+                        </DebugList>
+                    </DebugSection>
                 )}
             </div>
         </DebugWindow>
