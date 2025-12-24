@@ -1,7 +1,8 @@
-import { useMemo, useRef, memo } from 'react';
+import { useMemo, useRef, memo, useEffect } from 'react';
 import type { EntityState } from '@/network/client/messageTypes';
 import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
+import { renderDebugStore } from '@/store/renderDebugStore';
 
 function ModelsComponent({ entities }: ModelsProps) {
     // références pour détecter si on doit recalculer les groupes
@@ -40,6 +41,16 @@ function ModelsComponent({ entities }: ModelsProps) {
         return byModel;
     }, [entities]);
 
+    // met à jour les stats de debug
+    useEffect(() => {
+        const modelDetails = Object.entries(groups).map(([modelPath, list]) => ({
+            modelPath,
+            instanceCount: list.length
+        }));
+
+        renderDebugStore.updateModelDetails(modelDetails);
+        renderDebugStore.updateStats({ entityCount: entities.size });
+    }, [groups, entities.size]);
 
     return (
         <>
@@ -55,4 +66,3 @@ function ModelsComponent({ entities }: ModelsProps) {
 
 // mémorise le composant entier pour éviter les re-renders
 export const Models = memo(ModelsComponent);
-
