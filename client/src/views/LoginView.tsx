@@ -2,10 +2,9 @@ import { Button } from '@/components/ui/Button';
 
 interface LoginViewProps {
     onConnect: (host: string, port: number) => void;
-    onEditor: () => void;
 }
 
-export function LoginView({ onConnect, onEditor }: LoginViewProps) {
+export function LoginView({ onConnect }: LoginViewProps) {
     return (
         <div className="flex flex-col gap-4 items-center">
             <p className="text-gray-400">Connect to server to play</p>
@@ -16,9 +15,6 @@ export function LoginView({ onConnect, onEditor }: LoginViewProps) {
                     onConnect(host, port);
                 }}>
                     Connect
-                </Button>
-                <Button onClick={onEditor}>
-                    Editor
                 </Button>
             </div>
         </div>

@@ -18,7 +18,6 @@ export function GameRouter({ state }: GameRouterProps) {
             return (
                 <LoginView
                     onConnect={(host, port) => game.client.connect(host, port)}
-                    onEditor={() => game.enterEditor()}
                 />
             );
 
@@ -28,6 +27,7 @@ export function GameRouter({ state }: GameRouterProps) {
                     lobbies={state.multiplayer.lobbies}
                     onJoin={(id) => game.joinLobby(id)}
                     onDisconnect={() => game.client.disconnect()}
+                    onEnterEditor={() => game.enterEditor()}
                 />
             );
 
