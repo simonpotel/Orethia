@@ -6,8 +6,10 @@ import type { EntityState } from '@/network/client/messageTypes';
 // composants de rendu partagés avec le jeu
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
+import { SunsetLighting } from '@/components/game/render/SunsetLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
-import { Terrain } from '@/components/game/world/Terrain';
+import { Island } from '@/components/game/world/Terrain';
+import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
 
 // composant spécifique à l'éditeur
@@ -17,16 +19,6 @@ interface EditorSceneProps {
     entities: Map<number, EntityState>;
     selectedEntity: EntityState | null;
     onDrop: (model: string) => void;
-}
-
-// éclairage simple pour l'éditeur
-function EditorLighting() {
-    return (
-        <>
-            <ambientLight intensity={0.6} />
-            <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow />
-        </>
-    );
 }
 
 export function EditorScene({ entities, selectedEntity, onDrop }: EditorSceneProps) {
@@ -39,22 +31,39 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 if (model) onDrop(model);
             }}
         >
-            <Canvas shadows>
+            <Canvas
+                dpr={window.devicePixelRatio}
+                performance={{ min: 0.5 }}
+                gl={{
+                    powerPreference: "high-performance",
+                    antialias: true,
+                }}
+                shadows
+            >
                 {/* caméra isométrique partagée avec le jeu */}
-                <IsometricCamera zoom={40} />
+                <IsometricCamera zoom={20} />
 
-                {/* éclairage simple pour l'éditeur */}
-                <EditorLighting />
+                {/* couleur de fond du monde (pêche sunset) */}
+                <color attach="background" args={['#ffd4a6']} />
+
+                {/* configuration des lumières scene (sunset) */}
+                <SunsetLighting />
 
                 {/* chargement des assets avec suspense */}
                 <SceneLoader>
-                    <Terrain />
-                    <Models entities={entities} onSelect={id => game.selectEntity(id)} />
+                    {/* océan infini */}
+                    <Water />
+                    {/* île flottante au centre */}
+                    <Island radius={20} sandWidth={5} />
+                    {/* groupe décalé pour poser les modèles sur l'île */}
+                    <group position={[0, 0.5, 0]}>
+                        <Models entities={entities} onSelect={id => game.selectEntity(id)} />
+                    </group>
                     {selectedEntity && <SelectionIndicator entity={selectedEntity} />}
                 </SceneLoader>
 
                 {/* contrôles de navigation partagés */}
-                <IsometricControls minZoom={20} maxZoom={100} />
+                <IsometricControls minZoom={10} maxZoom={60} />
             </Canvas>
         </div>
     );
