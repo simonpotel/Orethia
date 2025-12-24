@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useMemo, memo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import type { EntityState } from '../network/client/message.types';
-import { matrix, position, rotation, quaternion, scale } from './shared';
-import type { ModelGroupProps, MeshData } from './model.types';
+import type { EntityState } from '@/network/client/messageTypes';
+import { matrix, position, rotation, quaternion, scale } from '@/components/game/entities/entityUtils';
+import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
 
 function ModelGroupComponent({ modelPath, entities }: ModelGroupProps) {
     // charge le modèle 3d depuis le fichier gltf

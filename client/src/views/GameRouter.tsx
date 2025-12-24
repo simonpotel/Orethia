@@ -1,25 +1,17 @@
-import type { EntityState } from '../network/client/message.types';
-import { Html } from '@react-three/drei';
-import { game } from '../game/game';
-import type { GameState } from '../game/state.types';
-import { AppStatus } from '../game/state.types';
-import { LoginView } from '../views/LoginView';
-import { LobbyBrowserView } from '../views/LobbyBrowserView';
-import { LoadingView } from '../views/LoadingView';
-import { LobbyView } from '../views/LobbyView';
+import { AppStatus } from '@/store/stateTypes';
+import type { GameState } from '@/store/stateTypes';
+import { game } from '@/store/gameStore';
+import { LoginView } from '@/views/LoginView';
+import { LobbyBrowserView } from '@/views/LobbyBrowserView';
+import { LoadingView } from '@/views/LoadingView';
+import { LobbyView } from '@/views/LobbyView';
 
-import { Models } from '../entities/Models';
-
-export function EntitiesRenderer({ entities }: { entities: Map<number, EntityState> }) {
-    return <Models entities={entities} />;
+interface GameRouterProps {
+    state: GameState;
 }
 
-export function Loader() {
-    return <Html center><div className="text-white font-mono text-sm">LOADING...</div></Html>;
-}
-
-
-export function renderGame(state: GameState) {
+// composant qui gère l'affichage des différentes vues en fonction de l'état du jeu
+export function GameRouter({ state }: GameRouterProps) {
     switch (state.status) {
         case AppStatus.DISCONNECTED:
             return (

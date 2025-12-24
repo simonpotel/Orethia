@@ -1,22 +1,10 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrthographicCamera, OrbitControls } from '@react-three/drei';
-import { game } from '../game/game';
-import type { GameState } from '../game/state.types';
-import { EntitiesRenderer, Loader } from '../render/render';
-import { Terrain } from '../render/Terrain';
-
-function useGameState() {
-    const [state, setState] = useState<GameState>(game.state);
-
-    useEffect(() => {
-        return game.subscribe((newState) => {
-            setState(newState);
-        });
-    }, []);
-
-    return state;
-}
+import { useGameState } from '@/hooks/useGameState';
+import { Models } from '@/components/game/entities/Models';
+import { Terrain } from '@/components/game/world/Terrain';
+import { Loader } from '@/components/ui/Loader';
 
 // vue 3D avec rotation libre et terrain
 export function LobbyView() {
@@ -71,7 +59,7 @@ export function LobbyView() {
                         <Terrain />
 
                         {/* entités du jeu */}
-                        <EntitiesRenderer entities={gameState.entities} />
+                        <Models entities={gameState.entities} />
                     </Suspense>
 
                     {/* contrôles: pan (clic gauche), rotation (clic droit), zoom (molette) */}

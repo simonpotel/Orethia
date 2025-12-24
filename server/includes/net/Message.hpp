@@ -4,7 +4,7 @@
 #include <cstring>
 #include <cstddef>
 
-// commun avec client/src/network/client/message.types.ts
+// commun avec client/src/network/client/messageTypes.ts
 
 enum class MessageType {
     PING = 0x1,

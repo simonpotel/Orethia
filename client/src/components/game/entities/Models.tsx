@@ -1,7 +1,7 @@
-import { useMemo, useRef, memo, useEffect } from 'react';
-import type { EntityState } from '../network/client/message.types';
-import { ModelGroup } from './ModelGroup';
-import type { ModelsProps } from './model.types';
+import { useMemo, useRef, memo } from 'react';
+import type { EntityState } from '@/network/client/messageTypes';
+import { ModelGroup } from '@/components/game/entities/ModelGroup';
+import type { ModelsProps } from '@/components/game/entities/modelTypes';
 
 function ModelsComponent({ entities }: ModelsProps) {
     // références pour détecter si on doit recalculer les groupes
@@ -40,21 +40,6 @@ function ModelsComponent({ entities }: ModelsProps) {
         return byModel;
     }, [entities]);
 
-    // met à jour les stats pour le debugger (si disponible)
-    useEffect(() => {
-        // essaye d'importer le contexte de debug dynamiquement
-        try {
-            // @ts-ignore - import dynamique optionnel
-            if (typeof window !== 'undefined' && window.__threeDebugUpdate) {
-                const modelsLoaded = Object.keys(groups).length;
-                const totalInstances = Object.values(groups).reduce((sum, list) => sum + list.length, 0);
-                // @ts-ignore
-                window.__threeDebugUpdate({ modelsLoaded, totalInstances });
-            }
-        } catch {
-            // si le debug n'est pas disponible, on ignore
-        }
-    }, [groups]);
 
     return (
         <>
