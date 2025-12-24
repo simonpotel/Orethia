@@ -166,6 +166,57 @@ export class Game {
             s.entities = new Map();
         });
     }
+
+    // --- méthodes de l'éditeur ---
+
+    // sélectionne une entité par son id (ou null pour déselectionner)
+    public selectEntity(id: number | null) {
+        this.updateState(s => {
+            s.editor.selectedEntityId = id;
+        });
+    }
+
+    // ajoute une nouvelle entité à la scène
+    public addEntity(modelPath: string): number {
+        const id = Math.max(0, ...Array.from(this.state.entities.keys())) + 1;
+        this.updateState(s => {
+            s.entities.set(id, {
+                id, type: 1, x: 0, y: 0, z: 0,
+                rotX: 0, rotY: 0, rotZ: 0, scale: 1, animId: 0, modelPath
+            });
+            s.editor.selectedEntityId = id;
+        });
+        return id;
+    }
+
+    // met à jour les propriétés d'une entité
+    public updateEntity(id: number, changes: Partial<import('@/network/client/messageTypes').EntityState>) {
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, ...changes });
+        });
+    }
+
+    // supprime une entité
+    public deleteEntity(id: number) {
+        this.updateState(s => {
+            s.entities.delete(id);
+            if (s.editor.selectedEntityId === id) {
+                s.editor.selectedEntityId = null;
+            }
+        });
+    }
+
+    // renomme une entité (change le modèle)
+    public renameEntity(id: number, newName: string) {
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) {
+                const finalName = newName.endsWith('.glb') ? newName : `${newName}.glb`;
+                s.entities.set(id, { ...e, modelPath: finalName });
+            }
+        });
+    }
 }
 
 export const game = new Game(); // création de l'instance du jeu

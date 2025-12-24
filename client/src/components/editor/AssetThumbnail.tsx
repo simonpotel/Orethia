@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { AssetPreview } from './AssetPreview';
+import { AssetPreview } from '@/components/editor/AssetPreview';
 
 interface AssetThumbnailProps {
     model: string;
