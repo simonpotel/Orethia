@@ -6,7 +6,10 @@
 
 // commun avec client/src/network/client/messageTypes.ts
 
-enum class MessageType {
+// Force byte alignment to ensure consistent memory layout across different OS/Compilers
+#pragma pack(push, 1)
+
+enum class MessageType : int {
     PING = 0x1,
     PONG = 0x2,
     JOIN_LOBBY = 0x3,
@@ -17,7 +20,7 @@ enum class MessageType {
     S2C_ENTITY_DELETE = 0x9
 };
 
-enum class EntityType {
+enum class EntityType : int {
     HORSE = 1,
     TREE = 2,
     PINK_FLOWER_CORAIL = 3,
@@ -72,6 +75,10 @@ struct MessageHeader {
     MessageType type;
     int size;
 };
+
+#pragma pack(pop)
+
+
 
 class Message {
 public:
