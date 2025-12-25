@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/Button';
 import type { LobbyInfo } from '@/network/client/messageTypes';
+import { LobbyCard } from '@/components/game/LobbyCard';
 
 interface LobbyBrowserViewProps {
     lobbies: LobbyInfo[];
@@ -17,19 +18,9 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                     No lobbies found
                 </div>
             ) : (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-3">
                     {lobbies.map(lobby => (
-                        <div key={lobby.id} className="bg-gray-800 p-4 rounded flex justify-between items-center hover:bg-gray-700 transition-colors">
-                            <div>
-                                <div className="font-bold">Lobby #{lobby.id}</div>
-                                <div className="text-sm text-gray-400">
-                                    {lobby.playerCount} / {lobby.maxPlayers} players
-                                </div>
-                            </div>
-                            <Button onClick={() => onJoin(lobby.id)}>
-                                Join
-                            </Button>
-                        </div>
+                        <LobbyCard key={lobby.id} lobby={lobby} onJoin={onJoin} />
                     ))}
                 </div>
             )}

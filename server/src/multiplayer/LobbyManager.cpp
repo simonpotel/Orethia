@@ -5,8 +5,10 @@ LobbyManager::LobbyManager() {}
 LobbyManager::~LobbyManager() {}
 
 void LobbyManager::init() {
-    // on crée un seul lobby pour le moment
-    lobbies.push_back(std::make_unique<Lobby>(1));
+    // on crée 4 lobbies pour tester les 4 saisons
+    for (int i = 1; i <= 4; ++i) {
+        lobbies.push_back(std::make_unique<Lobby>(i));
+    }
 }
 
 Lobby* LobbyManager::getLobby(int id) {
