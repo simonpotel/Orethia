@@ -24,10 +24,9 @@ private:
     std::vector<int> clients;
     std::map<int, int> playerEntities; // socket -> entityId
     
-    std::mutex mutex;
+    std::recursive_mutex mutex;
     int nextEntityId;
-
-    void addStaticEntity(EntityType type, float x, float y, float z, float rotY, int animId);
+    
     void broadcast(MessageType type, const void* data, int size);
 };
 

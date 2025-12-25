@@ -1,32 +1,38 @@
 #include "../../includes/entities/Entity.hpp"
-#include "../../includes/entities/Tree.hpp"
+#include "../../includes/entities/House.hpp"
+#include "../../includes/entities/Whale.hpp"
+#include "../../includes/entities/CampFire.hpp"
+#include "../../includes/entities/Ship.hpp"
+#include "../../includes/entities/Island.hpp"
+#include "../../includes/entities/Shark.hpp"
+#include "../../includes/entities/Dock.hpp"
+#include "../../includes/entities/Bridge.hpp"
 #include "../../includes/entities/Horse.hpp"
-#include "../../includes/entities/PinkFlowerCorail.hpp"
-#include "../../includes/entities/BlueFlowers.hpp"
-#include "../../includes/entities/Grass.hpp"
 
-std::unique_ptr<Entity> Entity::create(int id, EntityType type, float x, float y, float z, float rotY, int animId) {
-    if (type == EntityType::TREE) {
-        return std::make_unique<Tree>(id, x, y, z, rotY);
-    } else if (type == EntityType::HORSE) {
-        return std::make_unique<Horse>(id, x, y, z, rotY, animId);
-    } else if (type == EntityType::PINK_FLOWER_CORAIL) {
-        return std::make_unique<PinkFlowerCorail>(id, x, y, z, rotY, animId);
-    } else if (type == EntityType::BLUE_FLOWERS) {
-        return std::make_unique<BlueFlowers>(id, x, y, z, rotY, animId);
-    } else if (type == EntityType::GRASS) {
-        return std::make_unique<Grass>(id, x, y, z, rotY, animId);
+std::unique_ptr<Entity> Entity::create(int id, EntityType type, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId) {
+    switch (type) {
+        case EntityType::House: return std::make_unique<House>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Whale: return std::make_unique<Whale>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::CampFire: return std::make_unique<CampFire>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Ship: return std::make_unique<Ship>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Island: return std::make_unique<Island>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Shark: return std::make_unique<Shark>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Dock: return std::make_unique<Dock>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Bridge: return std::make_unique<Bridge>(id, x, y, z, rotX, rotY, rotZ, scale);
+        case EntityType::Horse: return std::make_unique<Horse>(id, x, y, z, rotX, rotY, rotZ, scale);
+        default: return std::make_unique<Entity>(id, type, x, y, z, rotX, rotY, rotZ, scale, animId, "");
     }
-    return std::make_unique<Entity>(id, type, x, y, z, rotY, 1.0f, animId, "");
 }
 
-Entity::Entity(int id, EntityType type, float x, float y, float z, float rotY, float scale, int animId, const std::string& modelPath) {
+Entity::Entity(int id, EntityType type, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& modelPath) {
     state.id = id;
     state.type = type;
     state.x = x;
     state.y = y;
     state.z = z;
+    state.rotX = rotX;
     state.rotY = rotY;
+    state.rotZ = rotZ;
     state.scale = scale;
     state.animId = animId;
     std::strncpy(state.modelPath, modelPath.c_str(), sizeof(state.modelPath) - 1);

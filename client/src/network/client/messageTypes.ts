@@ -22,11 +22,15 @@ export const MessageTypeNames = Object.fromEntries(
 );
 
 export const EntityType = {
-    HORSE: 1,
-    TREE: 2,
-    PINK_FLOWER_CORAIL: 3,
-    BLUE_FLOWERS: 4,
-    GRASS: 5
+    House: 1,
+    Whale: 2,
+    CampFire: 3,
+    Ship: 4,
+    Island: 5,
+    Shark: 6,
+    Dock: 7,
+    Bridge: 8,
+    Horse: 9
 } as const;
 
 export type EntityType = typeof EntityType[keyof typeof EntityType];

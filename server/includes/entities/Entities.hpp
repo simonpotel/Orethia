@@ -4,11 +4,15 @@
 #include <map>
 #include <memory>
 #include "Entity.hpp"
-#include "Tree.hpp"
+#include "House.hpp"
+#include "Whale.hpp"
+#include "CampFire.hpp"
+#include "Ship.hpp"
+#include "Island.hpp"
+#include "Shark.hpp"
+#include "Dock.hpp"
+#include "Bridge.hpp"
 #include "Horse.hpp"
-#include "Grass.hpp"
-#include "PinkFlowerCorail.hpp"
-#include "BlueFlowers.hpp"
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 

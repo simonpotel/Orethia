@@ -1,0 +1,11 @@
+#ifndef DOCK_HPP
+#define DOCK_HPP
+
+#include "Entity.hpp"
+
+class Dock : public Entity {
+public:
+    Dock(int id, float x, float y, float z, float rotX, float rotY, float rotZ, float scale);
+};
+
+#endif
