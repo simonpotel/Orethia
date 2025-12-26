@@ -1,83 +1,152 @@
-import { useLayoutEffect, useRef, useMemo, memo } from 'react';
-import { useGLTF } from '@react-three/drei';
+import { useLayoutEffect, useRef, useMemo, memo, useEffect } from 'react';
+import { useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { matrix, position, rotation, quaternion, scale } from '@/components/game/entities/entityUtils';
-import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
+import type { EntityState } from '@/network/client/messageTypes';
+
+interface ModelGroupProps {
+    modelPath: string;
+    entities: EntityState[];
+    onSelect?: (id: number) => void;
+}
+
+interface MeshData {
+    geometry: THREE.BufferGeometry;
+    material: THREE.Material | THREE.Material[];
+}
 
 function ModelGroupComponent({ modelPath, entities, onSelect }: ModelGroupProps) {
-    const { scene } = useGLTF(`/models/${modelPath}`);
+    const { scene, animations } = useGLTF(`/models/${modelPath}`);
+
+    const { staticEntities, animatedEntities } = useMemo(() => {
+        const staticList: EntityState[] = [];
+        const animatedList: EntityState[] = [];
+        for (let i = 0; i < entities.length; i++) {
+            if (entities[i].animId < 0) staticList.push(entities[i]);
+            else animatedList.push(entities[i]);
+        }
+        return { staticEntities: staticList, animatedEntities: animatedList };
+    }, [entities]);
 
     const meshes = useMemo(() => {
         const result: MeshData[] = [];
         scene.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 const mesh = obj as THREE.Mesh;
-                result.push({
-                    geometry: mesh.geometry,
-                    material: mesh.material,
-                });
+                result.push({ geometry: mesh.geometry, material: mesh.material });
             }
         });
         return result;
     }, [scene]);
 
-    const autoScale = useMemo(() => {
-        const box = new THREE.Box3().setFromObject(scene);
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        return maxDim > 0.01 ? 2 / maxDim : 1;
-    }, [scene]);
-
     const meshRefs = useRef<THREE.InstancedMesh[]>([]);
 
     useLayoutEffect(() => {
-        const count = entities.length;
-        if (count === 0) return;
-
+        const count = staticEntities.length;
         meshRefs.current.forEach((mesh) => {
             if (!mesh) return;
+            mesh.count = count;
             for (let i = 0; i < count; i++) {
-                const e = entities[i];
+                const e = staticEntities[i];
                 position.set(e.x, e.y, e.z);
-                rotation.set(e.rotX || 0, e.rotY, e.rotZ || 0);
+                rotation.set(e.rotX, e.rotY, e.rotZ);
                 quaternion.setFromEuler(rotation);
-                const s = e.scale * autoScale;
-                scale.set(s, s, s);
+                scale.set(e.scale, e.scale, e.scale);
                 matrix.compose(position, quaternion, scale);
                 mesh.setMatrixAt(i, matrix);
             }
             mesh.instanceMatrix.needsUpdate = true;
-            mesh.computeBoundingSphere();
+            if (count > 0) mesh.computeBoundingSphere();
         });
-    }, [entities, autoScale]);
+    }, [staticEntities]);
 
-    if (meshes.length === 0) return null;
+    const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
 
     return (
         <group>
-            {meshes.map((meshData, index) => (
+            {meshes.length > 0 && meshes.map((meshData, index) => (
                 <instancedMesh
                     key={index}
                     ref={(el) => { if (el) meshRefs.current[index] = el; }}
-                    args={[meshData.geometry, meshData.material, entities.length]}
+                    args={[meshData.geometry, meshData.material, maxInstances]}
                     frustumCulled={true}
                     matrixAutoUpdate={false}
                     castShadow
                     receiveShadow
-                    onClick={(e) => {
-                        if (onSelect) {
-                            e.stopPropagation();
-                            const instanceId = e.instanceId;
-                            if (instanceId !== undefined && entities[instanceId]) {
-                                onSelect(entities[instanceId].id);
-                            }
+                    onClick={onSelect ? (e) => {
+                        e.stopPropagation();
+                        const instanceId = e.instanceId;
+                        if (instanceId !== undefined && staticEntities[instanceId]) {
+                            onSelect(staticEntities[instanceId].id);
                         }
-                    }}
+                    } : undefined}
+                />
+            ))}
+            {animatedEntities.map((entity) => (
+                <AnimatedInstance
+                    key={entity.id}
+                    entity={entity}
+                    scene={scene}
+                    animations={animations}
+                    onSelect={onSelect}
                 />
             ))}
         </group>
     );
 }
+
+interface AnimatedInstanceProps {
+    entity: EntityState;
+    scene: THREE.Group;
+    animations: THREE.AnimationClip[];
+    onSelect?: (id: number) => void;
+}
+
+const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animations, onSelect }: AnimatedInstanceProps) {
+    const groupRef = useRef<THREE.Group>(null);
+
+    const clonedScene = useMemo(() => {
+        const clone = cloneSkeleton(scene);
+        clone.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+                obj.frustumCulled = true;
+            }
+        });
+        return clone;
+    }, [scene]);
+
+    const { actions, names } = useAnimations(animations, groupRef);
+
+    useEffect(() => {
+        if (names.length === 0 || entity.animId < 0) return;
+        const animName = names[entity.animId] || names[0];
+        const action = actions[animName];
+        if (action) {
+            action.reset().fadeIn(0.2).play();
+            return () => { action.fadeOut(0.2); };
+        }
+    }, [entity.animId, actions, names]);
+
+    return (
+        <group
+            ref={groupRef}
+            position={[entity.x, entity.y, entity.z]}
+            rotation={[entity.rotX, entity.rotY, entity.rotZ]}
+            scale={entity.scale}
+            onClick={onSelect ? (e) => {
+                e.stopPropagation();
+                onSelect(entity.id);
+            } : undefined}
+        >
+            <primitive object={clonedScene} />
+        </group>
+    );
+}, (prev, next) => {
+    return prev.entity === next.entity && prev.scene === next.scene;
+});
 
 export const ModelGroup = memo(ModelGroupComponent, (prev, next) => {
     if (prev.modelPath !== next.modelPath) return false;

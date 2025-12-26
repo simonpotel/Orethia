@@ -7,13 +7,15 @@
 
 class Entity {
 public:
-    static std::unique_ptr<Entity> create(int id, EntityType type, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId);
-
-    Entity() = default;
-    Entity(int id, EntityType type, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& modelPath);
+    Entity(int id, EntityType type, float x, float y, float z, 
+           float rotX, float rotY, float rotZ, float scale, 
+           int animId, const std::string& modelPath);
     virtual ~Entity() = default;
 
-    virtual EntityState getState() const;
+    EntityState getState() const { return state; }
+    
+    int getId() const { return state.id; }
+    EntityType getType() const { return state.type; }
 
 protected:
     EntityState state;

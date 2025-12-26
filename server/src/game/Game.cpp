@@ -4,14 +4,14 @@
 #include <iostream>
 
 Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
-    entities[nextEntityId++] = std::make_unique<House>(1, 0.0f, 0.0f, 11.0f, 0.0f, 11.5f, 0.0f, 1000.0f);
-    entities[nextEntityId++] = std::make_unique<Whale>(2, -31.0f, 0.0f, -27.0f, -146.9f, 0.0f, 0.0f, 2000.0f);
-    entities[nextEntityId++] = std::make_unique<CampFire>(3, -2.0f, 0.0f, 0.0f, 0.0f, -22.9f, 0.0f, 1.0f);
-    entities[nextEntityId++] = std::make_unique<Ship>(4, 1.0f, -0.3f, -36.5f, 0.0f, 0.0f, 0.0f, 1000.0f);
-    entities[nextEntityId++] = std::make_unique<Island>(5, 61.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 30.0f);
-    entities[nextEntityId++] = std::make_unique<Shark>(6, 24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 1000.0f);
-    entities[nextEntityId++] = std::make_unique<Bridge>(8, 22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1000.0f);
-    entities[nextEntityId++] = std::make_unique<Horse>(9, 2.5f, 0.0f, -4.5f, -8.0f, 0.0f, 0.0f, 150.0f);
+    entities[nextEntityId++] = std::make_unique<House>(1, 0.0f, 0.0f, 11.0f, 0.0f, 11.5f, 0.0f, 200.0f);
+    entities[nextEntityId++] = std::make_unique<Whale>(2, -31.0f, 0.0f, -27.0f, -146.9f, 0.0f, 0.0f, 300.0f);
+    entities[nextEntityId++] = std::make_unique<CampFire>(3, -2.0f, 0.0f, 0.0f, 0.0f, -22.9f, 0.0f, 0.035f);
+    entities[nextEntityId++] = std::make_unique<Ship>(4, 1.0f, -0.3f, -36.5f, 0.0f, 0.0f, 0.0f, 300.0f);
+    entities[nextEntityId++] = std::make_unique<Island>(5, 61.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f);
+    entities[nextEntityId++] = std::make_unique<Shark>(6, 24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 200.0f);
+    entities[nextEntityId++] = std::make_unique<Bridge>(8, 22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 400.0f);
+    entities[nextEntityId++] = std::make_unique<Horse>(9, 2.5f, 0.0f, -4.5f, 0.0f, 0.0f, 0.0f, 1.0f, 9);
 }
 
 Game::~Game() {}
