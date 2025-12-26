@@ -31,7 +31,8 @@ export const EntityType = {
     Shark: 6,
     Dock: 7,
     Bridge: 8,
-    Horse: 9
+    Horse: 9,
+    PinkFlowerCorail: 10
 } as const;
 
 export type EntityType = typeof EntityType[keyof typeof EntityType];

@@ -1,3 +1,4 @@
+#include <cmath>
 #include "../../includes/game/Game.hpp"
 #include "../../includes/multiplayer/Lobby.hpp"
 #include <algorithm>
@@ -12,6 +13,36 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
     entities[nextEntityId++] = std::make_unique<Shark>(6, 24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 200.0f);
     entities[nextEntityId++] = std::make_unique<Bridge>(8, 22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 400.0f);
     entities[nextEntityId++] = std::make_unique<Horse>(9, 2.5f, 0.0f, -4.5f, 0.0f, 0.0f, 0.0f, 1.0f, 9);
+    
+    int flowersToSpawn = 100;
+    
+    float islandRadius = 20.0f;
+    float grassBaseRadius = islandRadius * 0.92f;
+    float varScale = 6.0f;
+    float varAmp = 0.03f;
+    
+    for (int i = 0; i < flowersToSpawn; i++) {
+        float angle = (float)(rand() % 3600) / 10.0f * (3.14159f / 180.0f);
+        
+        float variation = std::sin(angle * varScale) * varAmp + std::cos(angle * (varScale + 3.0f)) * (varAmp * 0.6f);
+        float maxRadiusAtAngle = grassBaseRadius * (1.0f + variation);
+        
+        float dist = ((float)(rand() % 1000) / 1000.0f) * (maxRadiusAtAngle - 0.5f);
+        
+        float x = dist * cos(angle);
+        float z = dist * sin(angle);
+        
+        float distToCampfire = std::sqrt(std::pow(x - (-2.0f), 2) + std::pow(z - 0.0f, 2));
+        if (distToCampfire < 2.0f) {
+            i--; // on réessaie cette itération
+            continue;
+        }
+
+        float rotY = (float)(rand() % 360);
+        
+        int id = nextEntityId++;
+        entities[id] = std::make_unique<PinkFlowerCorail>(id, x, 0.0f, z, 0.0f, rotY, 0.0f, 0.4f);
+    }
 }
 
 Game::~Game() {}
@@ -24,16 +55,14 @@ int Game::addPlayer(int clientSocket) {
     std::vector<PacketEntityCreate> createPackets;
     std::vector<const void*> packetPtrs;
     
-    createPackets.reserve(entities.size());
-    for (const auto& pair : entities) {
-        PacketEntityCreate createPacket;
-        createPacket.state = pair.second->getState();
-        createPackets.push_back(createPacket);
-    }
+    createPackets.resize(entities.size());
+    packetPtrs.reserve(entities.size());
     
-    // crée les pointeurs vers chaque packet
-    for (const auto& packet : createPackets) {
-        packetPtrs.push_back(&packet);
+    int i = 0;
+    for (const auto& pair : entities) {
+        createPackets[i].state = pair.second->getState();
+        packetPtrs.push_back(&createPackets[i]);
+        i++;
     }
     
     // envoie tous les packets en un seul batch

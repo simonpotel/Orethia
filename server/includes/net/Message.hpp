@@ -28,7 +28,8 @@ enum class EntityType {
     Shark = 6,
     Dock = 7,
     Bridge = 8,
-    Horse = 9
+    Horse = 9,
+    PinkFlowerCorail = 10
 };
 
 struct LobbyInfo {
@@ -104,7 +105,7 @@ public:
     static bool sendBatches(int socket, MessageType packetType, const std::vector<const void*>& packets, int packetSize);
 
 private:
-    static const int MAX_BATCH_SIZE = 16 * 1024; // 16KB max par batch
+    static const int MAX_BATCH_SIZE = 64 * 1024; // 64KB max par batch
     // envoie un seul paquet batch (fonction interne)
     static bool sendRawBatch(int socket, MessageType packetType, const std::vector<const void*>& packets, int startIdx, int count, int packetSize);
 };
