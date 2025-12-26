@@ -16,6 +16,7 @@ public:
     bool hasPlayer(int clientSocket) const;
     int getId() const; // récupère l'id du lobby
     int getPlayerCount() const; // récupère le nombre de joueurs dans le lobby
+    void onTick(); // appelée par le timer global
 
     class Game& getGame(); // récupère le jeu associé au lobby
 

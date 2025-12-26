@@ -17,6 +17,9 @@ public:
 
     int addPlayer(int clientSocket);
     void removePlayer(int clientSocket);
+    
+    // appelée par le timer global du serveur
+    void onTick();
 
 private:
     Lobby* lobby;
@@ -28,13 +31,18 @@ private:
     int nextEntityId;
     
     void broadcast(MessageType type, const void* data, int size);
+    void broadcastEntityUpdate(Entity* entity);
     
     // helper pour ajouter une entité avec un ID auto-incrémenté
     template<typename T, typename... Args>
     void addEntity(Args&&... args) {
         int id = nextEntityId++;
-        entities[id] = std::make_unique<T>(id, std::forward<Args>(args)...);
+        auto entity = std::make_unique<T>(id, std::forward<Args>(args)...);
+        // configure le callback pour broadcaster automatiquement
+        entity->setUpdateCallback([this](Entity* e) { broadcastEntityUpdate(e); });
+        entities[id] = std::move(entity);
     }
 };
 
 #endif
+

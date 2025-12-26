@@ -19,9 +19,12 @@ public:
     Lobby* getLobbyForPlayer(int clientSocket);
     // liste tous les lobbies
     const std::vector<std::unique_ptr<Lobby>>& getLobbies() const;
+    // appelée par le timer global du serveur
+    void onTick();
 
 private:
     std::vector<std::unique_ptr<Lobby>> lobbies;
 };
 
 #endif
+

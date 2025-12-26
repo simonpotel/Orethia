@@ -52,6 +52,11 @@ int Lobby::getPlayerCount() const {
     return players.size();
 }
 
+void Lobby::onTick() {
+    game->onTick();
+}
+
 Game& Lobby::getGame() {
     return *game;
 }
+

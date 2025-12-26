@@ -44,6 +44,19 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
 
 Game::~Game() {}
 
+void Game::onTick() {
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    for (auto& pair : entities) {
+        pair.second->onTick();
+    }
+}
+
+void Game::broadcastEntityUpdate(Entity* entity) {
+    PacketEntityUpdate packet;
+    packet.state = entity->getState();
+    broadcast(MessageType::S2C_ENTITY_UPDATE, &packet, sizeof(packet));
+}
+
 int Game::addPlayer(int clientSocket) {
     std::lock_guard<std::recursive_mutex> lock(mutex);
     clients.push_back(clientSocket);
