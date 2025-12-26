@@ -20,13 +20,26 @@ int Game::addPlayer(int clientSocket) {
     std::lock_guard<std::recursive_mutex> lock(mutex);
     clients.push_back(clientSocket);
 
+    // collecte tous les packets EntityCreate pour un envoi batch
+    std::vector<PacketEntityCreate> createPackets;
+    std::vector<const void*> packetPtrs;
+    
+    createPackets.reserve(entities.size());
     for (const auto& pair : entities) {
         PacketEntityCreate createPacket;
         createPacket.state = pair.second->getState();
-        Message::send(clientSocket, MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+        createPackets.push_back(createPacket);
     }
+    
+    // crée les pointeurs vers chaque packet
+    for (const auto& packet : createPackets) {
+        packetPtrs.push_back(&packet);
+    }
+    
+    // envoie tous les packets en un seul batch
+    Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, packetPtrs, sizeof(PacketEntityCreate));
 
-    std::cout << "Player added. Socket: " << clientSocket << std::endl;
+    std::cout << "Player added. Socket: " << clientSocket << " (sent " << createPackets.size() << " entities in batch)" << std::endl;
     return 0;
 }
 

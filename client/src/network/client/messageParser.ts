@@ -1,5 +1,5 @@
 import { MessageType, EntityType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -33,6 +33,29 @@ export function decodeMessage(buffer: ArrayBuffer): Message {
         size,
         data: size > 0 ? buffer.slice(8, 8 + size) : undefined
     };
+}
+
+// décode un batch packet en extrayant le header et les packets individuels
+// format: [BatchHeader: 12 bytes] + [packet1] + [packet2] + ...
+export function parseBatchPacket(buffer: ArrayBuffer): BatchPacket {
+    const view = new DataView(buffer);
+
+    // lit le batch header (12 bytes: packetType, count, packetSize)
+    const packetType = view.getInt32(0, true) as MessageType;
+    const count = view.getInt32(4, true);
+    const packetSize = view.getInt32(8, true);
+
+    // extrait chaque packet individuel
+    const packets: ArrayBuffer[] = [];
+    let offset = 12; // après le BatchHeader
+
+    for (let i = 0; i < count; i++) {
+        const packet = buffer.slice(offset, offset + packetSize);
+        packets.push(packet);
+        offset += packetSize;
+    }
+
+    return { packetType, count, packetSize, packets };
 }
 
 export function parseLobbyJoinedAligned(buffer: ArrayBuffer): PacketLobbyJoined {

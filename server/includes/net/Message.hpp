@@ -3,6 +3,7 @@
 
 #include <cstring>
 #include <cstddef>
+#include <vector>
 
 // commun avec client/src/network/client/messageTypes.ts
 
@@ -14,7 +15,8 @@ enum class MessageType {
     S2C_LOBBY_JOINED = 0x5,
     S2C_ENTITY_CREATE = 0x7,
     S2C_ENTITY_UPDATE = 0x8,
-    S2C_ENTITY_DELETE = 0x9
+    S2C_ENTITY_DELETE = 0x9,
+    S2C_BATCH = 0xA // batch de plusieurs packets du même type
 };
 
 enum class EntityType {
@@ -86,10 +88,25 @@ struct MessageHeader {
     int size;
 };
 
+// header pour les batch packets
+// contient le type des packets individuels et leur nombre
+struct BatchHeader {
+    MessageType packetType;
+    int count;
+    int packetSize; // taille de chaque packet individuel
+};
+
 class Message {
 public:
     static bool send(int socket, MessageType type, const void* data, int size);
     static bool receive(int socket, MessageHeader& header, void*& data);
+    // envoie une série de packets en les découpant automatiquement en plusieurs batchs si nécessaire
+    static bool sendBatches(int socket, MessageType packetType, const std::vector<const void*>& packets, int packetSize);
+
+private:
+    static const int MAX_BATCH_SIZE = 16 * 1024; // 16KB max par batch
+    // envoie un seul paquet batch (fonction interne)
+    static bool sendRawBatch(int socket, MessageType packetType, const std::vector<const void*>& packets, int startIdx, int count, int packetSize);
 };
 
 #endif

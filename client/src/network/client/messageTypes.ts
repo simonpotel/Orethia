@@ -12,7 +12,8 @@ export const MessageType = {
     S2C_LOBBY_JOINED: 0x5,
     S2C_ENTITY_CREATE: 0x7,
     S2C_ENTITY_UPDATE: 0x8,
-    S2C_ENTITY_DELETE: 0x9
+    S2C_ENTITY_DELETE: 0x9,
+    S2C_BATCH: 0xA // batch de plusieurs packets du même type
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -39,6 +40,14 @@ export interface Message {
     type: MessageType;
     size: number;
     data: ArrayBuffer | undefined;
+}
+
+// structure d'un batch décodé
+export interface BatchPacket {
+    packetType: MessageType;
+    count: number;
+    packetSize: number;
+    packets: ArrayBuffer[]; // les packets individuels extraits
 }
 
 export interface LobbyInfo {

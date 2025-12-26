@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeMessage, decodeMessage } from '@/network/client/messageParser';
+import { encodeMessage, decodeMessage, parseBatchPacket } from '@/network/client/messageParser';
 import { MessageDispatcher } from '@/network/client/MessageDispatcher';
 
 // client websocket minimal
@@ -28,10 +28,27 @@ export class Client {
                 this.socket.onerror = (e) => reject(e); // callback lors d'une erreur
 
                 // réception et décodage message
+                // réception et décodage message
                 this.socket.onmessage = (event) => { // callback lors de la réception d'un message
-                    this.onMessageDebug?.(event.data); // callback pour le debugger
                     const { type, data } = decodeMessage(event.data); // décodage du message
-                    this.dispatcher.dispatch(type, data); // dispatch du message au gestionnaire de messages
+
+                    // si c'est un batch, on décompose et dispatch chaque packet individuellement
+                    // on reconstruit aussi le message pour le debugger afin que le replay fonctionne packet par packet
+                    if (type === MessageType.S2C_BATCH && data) {
+                        const batch = parseBatchPacket(data);
+                        console.log(`Received batch: ${batch.count} packets of type ${batch.packetType}`);
+
+                        // dispatch chaque packet individuel
+                        for (const packet of batch.packets) {
+                            // notifie le debugger comme si c'était un message unique
+                            this.onMessageDebug?.(encodeMessage(batch.packetType, packet));
+                            this.dispatcher.dispatch(batch.packetType, packet);
+                        }
+                    } else {
+                        // message normal, dispatch direct
+                        this.onMessageDebug?.(event.data);
+                        this.dispatcher.dispatch(type, data);
+                    }
                 };
             } catch (e) {
                 reject(e); // rejet de la promesse en cas d'erreur
