@@ -14,6 +14,7 @@ Entity::Entity(int id, EntityType type, float x, float y, float z,
     state.rotZ = rotZ;
     state.scale = scale;
     state.animId = animId;
+    // initialise le buffer à zéro pour éviter les données résiduelles
+    std::memset(state.modelPath, 0, sizeof(state.modelPath));
     std::strncpy(state.modelPath, modelPath.c_str(), sizeof(state.modelPath) - 1);
-    state.modelPath[sizeof(state.modelPath) - 1] = '\0';
 }

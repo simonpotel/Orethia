@@ -28,6 +28,13 @@ private:
     int nextEntityId;
     
     void broadcast(MessageType type, const void* data, int size);
+    
+    // helper pour ajouter une entité avec un ID auto-incrémenté
+    template<typename T, typename... Args>
+    void addEntity(Args&&... args) {
+        int id = nextEntityId++;
+        entities[id] = std::make_unique<T>(id, std::forward<Args>(args)...);
+    }
 };
 
 #endif

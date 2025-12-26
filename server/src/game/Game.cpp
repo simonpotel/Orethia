@@ -5,17 +5,17 @@
 #include <iostream>
 
 Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
-    entities[nextEntityId++] = std::make_unique<House>(1, 0.0f, 0.0f, 11.0f, 0.0f, 11.5f, 0.0f, 200.0f);
-    entities[nextEntityId++] = std::make_unique<Whale>(2, -31.0f, 0.0f, -27.0f, -146.9f, 0.0f, 0.0f, 300.0f);
-    entities[nextEntityId++] = std::make_unique<CampFire>(3, -2.0f, 0.0f, 0.0f, 0.0f, -22.9f, 0.0f, 0.035f);
-    entities[nextEntityId++] = std::make_unique<Ship>(4, 1.0f, -0.3f, -36.5f, 0.0f, 0.0f, 0.0f, 300.0f);
-    entities[nextEntityId++] = std::make_unique<Island>(5, 61.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f);
-    entities[nextEntityId++] = std::make_unique<Shark>(6, 24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 200.0f);
-    entities[nextEntityId++] = std::make_unique<Bridge>(8, 22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 400.0f);
-    entities[nextEntityId++] = std::make_unique<Horse>(9, 2.5f, 0.0f, -4.5f, 0.0f, 0.0f, 0.0f, 1.0f, 9);
+    addEntity<House>(0.0f, 0.0f, 11.0f, 0.0f, 11.5f, 0.0f, 200.0f);
+    addEntity<Whale>(-31.0f, 0.0f, -27.0f, -146.9f, 0.0f, 0.0f, 300.0f);
+    addEntity<CampFire>(-2.0f, 0.0f, 0.0f, 0.0f, -22.9f, 0.0f, 0.035f);
+    addEntity<Ship>(1.0f, -0.3f, -36.5f, 0.0f, 0.0f, 0.0f, 300.0f);
+    addEntity<Island>(61.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f);
+    addEntity<Shark>(24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 200.0f);
+    addEntity<Bridge>(22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 400.0f);
+    addEntity<Horse>(2.5f, 0.0f, -4.5f, 0.0f, 0.0f, 0.0f, 1.0f, 9);
     
+    // génération d'un champ de fleurs sur l'herbe
     int flowersToSpawn = 100;
-    
     float islandRadius = 20.0f;
     float grassBaseRadius = islandRadius * 0.92f;
     float varScale = 6.0f;
@@ -23,25 +23,22 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1) {
     
     for (int i = 0; i < flowersToSpawn; i++) {
         float angle = (float)(rand() % 3600) / 10.0f * (3.14159f / 180.0f);
-        
         float variation = std::sin(angle * varScale) * varAmp + std::cos(angle * (varScale + 3.0f)) * (varAmp * 0.6f);
         float maxRadiusAtAngle = grassBaseRadius * (1.0f + variation);
-        
         float dist = ((float)(rand() % 1000) / 1000.0f) * (maxRadiusAtAngle - 0.5f);
         
         float x = dist * cos(angle);
         float z = dist * sin(angle);
         
-        float distToCampfire = std::sqrt(std::pow(x - (-2.0f), 2) + std::pow(z - 0.0f, 2));
+        // exclure la zone du campfire
+        float distToCampfire = std::sqrt(std::pow(x - (-2.0f), 2) + std::pow(z, 2));
         if (distToCampfire < 2.0f) {
-            i--; // on réessaie cette itération
+            i--;
             continue;
         }
 
         float rotY = (float)(rand() % 360);
-        
-        int id = nextEntityId++;
-        entities[id] = std::make_unique<PinkFlowerCorail>(id, x, 0.0f, z, 0.0f, rotY, 0.0f, 0.4f);
+        addEntity<PinkFlowerCorail>(x, 0.0f, z, 0.0f, rotY, 0.0f, 0.4f);
     }
 }
 
