@@ -9,7 +9,8 @@ export default defineConfig({
     },
     server: {
         port: 3040,
-        host: true
+        host: true,
+        allowedHosts: ['climatic.simonpotel.com']
     },
     preview: {
         allowedHosts: ['climatic.simonpotel.com']
