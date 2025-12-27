@@ -7,6 +7,7 @@ import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { TropicalLighting } from '@/components/game/render/TropicalLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
+import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 
 // vue principale 3d du lobby
 export function LobbyView() {
@@ -24,6 +25,10 @@ export function LobbyView() {
                         antialias: false, // désactivé pour perf
                     }}
                 >
+                    {/* stats.js (fps/ms/mb) et capture gpu */}
+                    <StatsMonitor />
+                    <GpuStatsCapture />
+
                     {/* configuration de la caméra isométrique */}
                     <IsometricCamera zoom={20} />
 
