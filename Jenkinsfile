@@ -47,8 +47,9 @@ pipeline {
 
         stage('Build and Deploy') {
             steps {
-                echo 'Building and starting containers...'
-                sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} up --build -d'
+                echo 'Building and starting containers (clean build)...'
+                sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} build --no-cache --pull'
+                sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} up -d'
             }
         }
 
