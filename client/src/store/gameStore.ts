@@ -4,6 +4,11 @@ import {
     parseEntityCreate,
     parseEntityDelete,
     parseEntityUpdate,
+    parseEntityPosition,
+    parseEntityRotation,
+    parseEntityScale,
+    parseEntityAnim,
+    parseEntityMove,
     parseLobbyJoinedAligned,
     parseLobbyList
 } from '@/network/client/messageParser';
@@ -47,6 +52,12 @@ export class Game {
         this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_CREATE, (data?: ArrayBuffer) => this.handleEntityCreate(data));
         this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_UPDATE, (data?: ArrayBuffer) => this.handleEntityUpdate(data));
         this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_DELETE, (data?: ArrayBuffer) => this.handleEntityDelete(data));
+        // handlers pour les packets granulaires
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_POSITION, (data?: ArrayBuffer) => this.handleEntityPosition(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_ROTATION, (data?: ArrayBuffer) => this.handleEntityRotation(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_SCALE, (data?: ArrayBuffer) => this.handleEntityScale(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_ANIM, (data?: ArrayBuffer) => this.handleEntityAnim(data));
+        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_MOVE, (data?: ArrayBuffer) => this.handleEntityMove(data));
     }
 
     // quand on reçoit la liste des lobbies
@@ -100,6 +111,52 @@ export class Game {
             const newEntities = new Map(s.entities); // création d'un nouvel objet Map pour les entités
             newEntities.delete(id); // suppression de l'entité de la Map
             s.entities = newEntities; // mise à jour GameState pour mettre à jour la Map des entités
+        });
+    }
+
+    // handlers pour les packets granulaires (mise à jour partielle d'entité)
+    private handleEntityPosition(data?: ArrayBuffer) {
+        if (!data) return;
+        const { id, x, y, z } = parseEntityPosition(data);
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, x, y, z });
+        });
+    }
+
+    private handleEntityRotation(data?: ArrayBuffer) {
+        if (!data) return;
+        const { id, rotX, rotY, rotZ } = parseEntityRotation(data);
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, rotX, rotY, rotZ });
+        });
+    }
+
+    private handleEntityScale(data?: ArrayBuffer) {
+        if (!data) return;
+        const { id, scale } = parseEntityScale(data);
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, scale });
+        });
+    }
+
+    private handleEntityAnim(data?: ArrayBuffer) {
+        if (!data) return;
+        const { id, animId } = parseEntityAnim(data);
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, animId });
+        });
+    }
+
+    private handleEntityMove(data?: ArrayBuffer) {
+        if (!data) return;
+        const { id, destX, destY, destZ, velX, velY, velZ, moveAnimId, finalAnimId } = parseEntityMove(data);
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, destX, destY, destZ, velX, velY, velZ, animId: moveAnimId, finalAnimId });
         });
     }
 
@@ -158,6 +215,65 @@ export class Game {
             };
         }
         this.notifyListeners();
+    }
+
+    public enterEditor() {
+        this.updateState(s => {
+            s.status = AppStatus.EDITOR;
+            s.entities = new Map();
+        });
+    }
+
+    // --- méthodes de l'éditeur ---
+
+    // sélectionne une entité par son id (ou null pour déselectionner)
+    public selectEntity(id: number | null) {
+        this.updateState(s => {
+            s.editor.selectedEntityId = id;
+        });
+    }
+
+    // ajoute une nouvelle entité à la scène
+    public addEntity(modelPath: string): number {
+        const id = Math.max(0, ...Array.from(this.state.entities.keys())) + 1;
+        this.updateState(s => {
+            s.entities.set(id, {
+                id, type: 1, x: 0, y: 0, z: 0,
+                rotX: 0, rotY: 0, rotZ: 0, scale: 1, animId: 0, modelPath,
+                destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1
+            });
+            s.editor.selectedEntityId = id;
+        });
+        return id;
+    }
+
+    // met à jour les propriétés d'une entité
+    public updateEntity(id: number, changes: Partial<import('@/network/client/messageTypes').EntityState>) {
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) s.entities.set(id, { ...e, ...changes });
+        });
+    }
+
+    // supprime une entité
+    public deleteEntity(id: number) {
+        this.updateState(s => {
+            s.entities.delete(id);
+            if (s.editor.selectedEntityId === id) {
+                s.editor.selectedEntityId = null;
+            }
+        });
+    }
+
+    // renomme une entité (change le modèle)
+    public renameEntity(id: number, newName: string) {
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) {
+                const finalName = newName.endsWith('.glb') ? newName : `${newName}.glb`;
+                s.entities.set(id, { ...e, modelPath: finalName });
+            }
+        });
     }
 }
 

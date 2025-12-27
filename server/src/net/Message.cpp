@@ -62,3 +62,73 @@ bool Message::receive(int socket, MessageHeader& header, void*& data) {
     
     return true;
 }
+
+bool Message::sendBatches(int socket, MessageType packetType, const std::vector<const void*>& packets, int packetSize) {
+    if (packets.empty()) return true;
+
+    // calcule combien de packets peuvent tenir dans un batch
+    // MAX_BATCH_SIZE - (MessageHeader + BatchHeader)
+    size_t headersSize = sizeof(MessageHeader) + sizeof(BatchHeader);
+    size_t availableSize = MAX_BATCH_SIZE > headersSize ? MAX_BATCH_SIZE - headersSize : 0;
+    
+    // au moins 1 packet par batch si possible, sinon 0
+    size_t maxPacketsPerBatch = packetSize > 0 ? availableSize / packetSize : 0;
+    
+    if (maxPacketsPerBatch == 0) {
+        std::cerr << "Packet size too large for batching: " << packetSize << std::endl;
+        return false;
+    }
+
+    size_t totalPackets = packets.size();
+    size_t processed = 0;
+
+    while (processed < totalPackets) {
+        size_t remaining = totalPackets - processed;
+        size_t count = remaining > maxPacketsPerBatch ? maxPacketsPerBatch : remaining;
+
+        if (!sendRawBatch(socket, packetType, packets, processed, count, packetSize)) {
+            return false;
+        }
+
+        processed += count;
+    }
+
+    return true;
+}
+
+bool Message::sendRawBatch(int socket, MessageType packetType, const std::vector<const void*>& packets, int startIdx, int count, int packetSize) {
+    // calcule la taille de ce batch spécifique
+    int batchDataSize = sizeof(BatchHeader) + (count * packetSize);
+    
+    // crée le buffer complet: [MessageHeader] + [BatchHeader] + [packets...]
+    std::vector<uint8_t> buffer(sizeof(MessageHeader) + batchDataSize);
+    
+    // écrit le message header (type = S2C_BATCH)
+    MessageHeader msgHeader;
+    msgHeader.type = MessageType::S2C_BATCH;
+    msgHeader.size = batchDataSize;
+    std::memcpy(buffer.data(), &msgHeader, sizeof(MessageHeader));
+    
+    // écrit le batch header
+    BatchHeader batchHeader;
+    batchHeader.packetType = packetType;
+    batchHeader.count = count;
+    batchHeader.packetSize = packetSize;
+    std::memcpy(buffer.data() + sizeof(MessageHeader), &batchHeader, sizeof(BatchHeader));
+    
+    // copie les packets du segment concerné
+    size_t offset = sizeof(MessageHeader) + sizeof(BatchHeader);
+    for (int i = 0; i < count; i++) {
+        std::memcpy(buffer.data() + offset, packets[startIdx + i], packetSize);
+        offset += packetSize;
+    }
+    
+    // encode en frame websocket et envoie
+    std::vector<uint8_t> frame = WebSocket::encodeFrame(buffer);
+    
+    if (::send(socket, (const char*)frame.data(), frame.size(), 0) != (ssize_t)frame.size()) {
+        return false;
+    }
+    
+    return true;
+}

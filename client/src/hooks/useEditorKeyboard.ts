@@ -1,0 +1,53 @@
+import { useEffect } from 'react';
+import type { EntityState } from '@/network/client/messageTypes';
+import { game } from '@/store/gameStore';
+
+// hook pour gérer les raccourcis clavier de l'éditeur
+export function useEditorKeyboard(selectedEntity: EntityState | null) {
+    useEffect(() => {
+        const handle = (ev: KeyboardEvent) => {
+            // on ignore les touches si on tape dans un champ de texte
+            if (['INPUT', 'TEXTAREA'].includes((ev.target as HTMLElement).tagName)) return;
+
+            if (!selectedEntity) {
+                // seul escape est actif sans sélection
+                if (ev.key === 'Escape') game.selectEntity(null);
+                return;
+            }
+
+            const e = selectedEntity;
+            const id = e.id;
+
+            // calcul des pas de déplacement et rotation (plus rapide avec shift)
+            const moveStep = ev.shiftKey ? 2 : 0.5;
+            const rotStep = ev.shiftKey ? 0.5 : 0.2;
+
+            switch (ev.key.toLowerCase()) {
+                // zqsd pour le déplacement horizontal
+                case 'z': game.updateEntity(id, { z: e.z - moveStep }); break;
+                case 's': game.updateEntity(id, { z: e.z + moveStep }); break;
+                case 'q': game.updateEntity(id, { x: e.x - moveStep }); break;
+                case 'd': game.updateEntity(id, { x: e.x + moveStep }); break;
+                // a/e pour rotation y
+                case 'a': game.updateEntity(id, { rotY: e.rotY - rotStep }); break;
+                case 'e': game.updateEntity(id, { rotY: e.rotY + rotStep }); break;
+                // w/x pour rotation x
+                case 'w': game.updateEntity(id, { rotX: (e.rotX || 0) - rotStep }); break;
+                case 'x': game.updateEntity(id, { rotX: (e.rotX || 0) + rotStep }); break;
+                // escape pour annuler la sélection
+                case 'escape': game.selectEntity(null); break;
+            }
+
+            // +/- pour l'échelle
+            if (ev.key === '+' || ev.key === '=') {
+                game.updateEntity(id, { scale: e.scale + 0.1 });
+            }
+            if (ev.key === '-') {
+                game.updateEntity(id, { scale: Math.max(0.1, e.scale - 0.1) });
+            }
+        };
+
+        window.addEventListener('keydown', handle);
+        return () => window.removeEventListener('keydown', handle);
+    }, [selectedEntity]);
+}

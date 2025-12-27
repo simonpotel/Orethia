@@ -22,11 +22,18 @@
 ![Jenkins](https://img.shields.io/badge/jenkins-%232C5263.svg?style=for-the-badge&logo=jenkins&logoColor=white)
 ![Cloudflare Zero Trust](https://img.shields.io/badge/Cloudflare%20Zero%20Trust-F38020?style=for-the-badge&logo=Cloudflare&logoColor=white)
 
+### Modélisation & Assets
+![Blender](https://img.shields.io/badge/blender-%23F5792A.svg?style=for-the-badge&logo=blender&logoColor=white)
+![GLTF](https://img.shields.io/badge/GLTF-FF3100.svg?style=for-the-badge&logo=khronosgroup&logoColor=white)
+
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [Setup](docs/Setup.md) | Guide de configuration et de lancement du projet (dev&prod) |
-| [Réseau](docs/Net.md) | Documentation technique du protocole réseau et WebSocket |
-| [CI/CD](docs/CICD.md) | Pipeline d'intégration et déploiement continu |
-| [Ajout d'entité](docs/AddEntity.md) | Guide pour ajouter un nouveau modèle 3D et son entité |
+| Document | Description | Utilité |
+|----------|-------------|---------|
+| [Setup](docs/Setup.md) | Guide d'installation rapide des environnements de développement et de production. | Lancer le projet localement avec hot-reload (Docker/Vite) ou déployer la stack complète. |
+| [Réseau](docs/Net.md) | Architecture technique de la couche de transport habitée par le protocole WebSocket. | Comprendre le handshake, le décodage binaire des frames et le système de dispatching de messages. |
+| [CI/CD](docs/CICD.md) | Infrastructure d'automatisation incluant Jenkins, GitHub Actions et les tests unitaires GoogleTest. | Suivre le pipeline de compilation, de tests et le déploiement continu vers la production. |
+| [Ajout d'Entité](docs/AddEntity.md) | Workflow complet pour intégrer de nouveaux modèles 3D et programmer des comportements IA. | Créer une nouvelle classe d'entité, gérer ses animations et son autonomie via le système de Tick. |
+| [Modèles](docs/Models.md) | Pipeline des assets 3D, format GLB/GLTF et gestion du rendu (instancing vs animations). | Gérer l'export Blender, le chargement dynamique et l'optimisation des performances de rendu. |
+| [Authoritative Server](docs/AuthoritativeServer.md) | Concepts fondamentaux de l'état faisant autorité, de la prédiction client et de l'interpolation. | Maîtriser la synchronisation d'état fluide, la réconciliation serveur et la réduction de bande passante. |
+| [Tests Server](docs/ServerTests.md) | Suite de tests automatisés Google Test pour valider la performance du serveur sous charge. | Exécuter les tests de charge avec CTest, comprendre les métriques et valider la stabilité du serveur. |

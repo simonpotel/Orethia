@@ -14,10 +14,10 @@ public:
     bool addPlayer(int clientSocket); // ajoute un joueur au lobby
     void removePlayer(int clientSocket); // retire un joueur du lobby
     bool hasPlayer(int clientSocket) const;
-    int getId() const; // récupère l'id du lobby
-    int getPlayerCount() const; // récupère le nombre de joueurs dans le lobby
+    int getId() const;
+    int getPlayerCount() const;
 
-    class Game& getGame(); // récupère le jeu associé au lobby
+    class Game& getGame();
 
 private:
     int id;

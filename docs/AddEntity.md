@@ -1,70 +1,103 @@
-# Ajouter une Entité
+# Ajouter une Entité & Comportement
 
 ![C++](https://img.shields.io/badge/c++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white)
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 ![Threejs](https://img.shields.io/badge/threejs-black?style=for-the-badge&logo=three.js&logoColor=white)
 
-Ce guide explique comment ajouter un nouveau modèle 3D et son entité associée dans le jeu.
-
-<img src="./.Assets/AddEntity.png" alt="AddEntity" />
+Ce guide explique comment ajouter un nouveau modèle 3D, créer sa classe et lui donner un comportement autonome.
 
 ## 1. Définir le Type (Shared)
 
-Ajouter un nouvel identifiant dans l'énumération `EntityType` côté serveur et client. Assurez-vous d'utiliser le même ID.
+Ajouter l'identifiant dans `EntityType`.
 
 **Serveur** : `server/includes/net/Message.hpp`
 ```cpp
 enum class EntityType {
-    // ...
-    MON_ENTITE = 6
+    MON_ENTITE = 10 // nouvel id unique
 };
 ```
 
-**Client** : `client/src/network/client/message.types.ts`
+**Client** : `client/src/network/client/messageTypes.ts`
 ```typescript
 export enum EntityType {
-    // ...
-    MON_ENTITE = 6
+    MON_ENTITE = 10 // même id que le serveur
 }
 ```
 
 ## 2. Ajouter le Modèle (Client)
 
-Placer le fichier du modèle 3D (format `.glb`) dans le dossier public du client.
+Placer le fichier `.glb` dans `client/public/models/MonModele.glb`. Aucun code n'est requis pour le chargement, le serveur transmet le nom du fichier.
 
-*   **Chemin** : `client/public/models/MonModele.glb`
+## 3. Créer la Classe & Comportement (Serveur)
 
-> **Note** : Aucun code TypeScript n'est nécessaire côté client. Le modèle sera chargé dynamiquement grâce au nom de fichier transmis par le serveur.
+Créer `MaClasse.hpp` dans `server/includes/entities/`. On utilise `onTick` pour la logique métier.
 
-## 3. Créer la Classe (Serveur)
-
-Créer une classe C++ héritant de `Entity` pour configurer l'entité (échelle, nom du fichier modèle).
-
-**Exemple `.hpp`** :
 ```cpp
-class MonEntity : public Entity {
+class MyEntity : public Entity {
+private:
+    float cooldown = 0.0f; // temps d'attente avant le prochain saut
+
 public:
-    MonEntity(int id, float x, float y, float z, float rotY, int animId);
+    MyEntity(int id, float x, float y, float z) 
+        : Entity(id, EntityType::MON_ENTITE, x, y, z, 0, 0, 0, 1.0f, 0, "MonModele.glb") {}
+
+    // tick appelé 60 fois par seconde par le serveur
+    void onTick(float dt) override {
+        if (state.velX == 0 && state.velZ == 0) { // si l'entité ne bouge pas
+            cooldown -= dt; // décompte du temps
+            if (cooldown <= 0) {
+                jumpToRandomPosition(); // effectue une action
+                cooldown = 2.0f + (rand() % 3); // attend 2 à 5 secondes
+            }
+        }
+
+        // important : appelle la logique de base pour avancer selon la vélocité
+        Entity::onTick(dt); 
+    }
+
+    void jumpToRandomPosition() {
+        // définit une destination aléatoire dans un rayon de 5m
+        float dx = state.x + (rand() % 10 - 5);
+        float dz = state.z + (rand() % 10 - 5);
+        
+        // orienter l'entité vers sa cible
+        setRotation(0.0f, atan2(dx - state.x, dz - state.z), 0.0f);
+        
+        // déclenche le mouvement vers la cible
+        // paramètres : destX/Y/Z, velX/Y/Z, moveAnimId, finalAnimId
+        setMove(dx, 0.0f, dz, 4.0f, 0, 4.0f, 9, 0); 
+    }
 };
 ```
 
-**Exemple `.cpp`** :
+## 4. Concepts d'Implémentation
+
+### Mouvement & Animations
+La méthode `setMove` est la plus importante. Elle permet d'envoyer en **un seul packet** tout ce dont le client a besoin pour animer l'entité :
+-   La destination finale (`destX/Y/Z`).
+-   La vitesse de déplacement (`velX/Y/Z`).
+-   L'animation de mouvement (`moveAnimId`, ex: courir).
+-   L'animation d'arrivée (`finalAnimId`, ex: s'arrêter).
+
+### Gestion de l'Arrêt
+Dans `onTick`, vous pouvez détecter si l'entité est arrivée pour changer son état interne :
 ```cpp
-MonEntity::MonEntity(int id, float x, float y, float z, float rotY, int animId) 
-    : Entity(id, EntityType::MON_ENTITE, x, y, z, rotY, 1.0f, animId, "MonModele.glb") {
-    //                                                  ^ Scale        ^ Fichier .glb
+void onTick(float dt) {
+    float dx = state.destX - state.x;
+    float dz = state.destZ - state.z;
+
+    if (dx*dx + dz*dz < 0.1f) { // seuil d'arrivée
+        state.velX = state.velZ = 0; // stop physique sur le serveur
+        state.animId = 0; // passe en animation statique
+    }
 }
 ```
 
-N'oubliez pas d'ajouter la construction de cette entité dans la méthode factory `Entity::create` (`server/src/entities/Entity.cpp`).
+## 5. Instancier dans Game.cpp
 
-## 4. Instancier dans le Jeu (Serveur)
-
-Ajouter l'entité dans la classe `Game` (fichier `server/src/game/Game.cpp`), généralement dans le constructeur ou une méthode d'initialisation.
+Dans `server/src/game/Game.cpp`, ajoutez l'entité à la liste du monde via la méthode template `addEntity`.
 
 ```cpp
-// Exemple d'ajout
-entities[id] = std::make_unique<MonEntity>(id, x, y, z, rotY, animId);
+// configuration automatique des callbacks réseau et du thread autoritaire
+addEntity<MyEntity>(x, y, z); 
 ```
-
-Le moteur du jeu détectera automatiquement la nouvelle entité et enverra les paquets `Création` (Create), `Mise à jour` (Update) ou `Suppression` (Delete) aux clients.
