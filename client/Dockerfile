@@ -14,27 +14,18 @@ RUN npm run build
 # stage 2: serve
 FROM nginx:alpine
 
-# config nginx pour SPA
-RUN rm /etc/nginx/conf.d/default.conf && \
-    echo 'server { \
+# copie du build
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+# config nginx pour SPA (optionnel mais recommandé)
+RUN echo 'server { \
     listen 3040; \
-    server_name localhost; \
-    root /usr/share/nginx/html; \
-    index index.html; \
     location / { \
+        root /usr/share/nginx/html; \
+        index index.html index.htm; \
         try_files $uri $uri/ /index.html; \
     } \
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg)$ { \
-        expires max; \
-        log_not_found off; \
-    } \
 }' > /etc/nginx/conf.d/default.conf
-
-# copie du build avec les bonnes permissions
-COPY --from=builder --chown=nginx:nginx /app/dist /usr/share/nginx/html
-
-# s'assurer que l'utilisateur nginx peut lire les fichiers
-RUN chmod -R 755 /usr/share/nginx/html
 
 EXPOSE 3040
 

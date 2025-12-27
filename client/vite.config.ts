@@ -1,5 +1,5 @@
-import { defineConfig } from 'vite';
-import path from 'path';
+import { defineConfig } from 'vite'
+import path from 'path'
 
 export default defineConfig({
     resolve: {
@@ -10,9 +10,10 @@ export default defineConfig({
     server: {
         port: 3040,
         host: true,
-        allowedHosts: true
+        allowedHosts: ['localhost', 'climatic.simonpotel.com']
     },
     preview: {
-        allowedHosts: true
+        host: true,
+        allowedHosts: ['localhost', 'climatic.simonpotel.com']
     }
-});
+})
