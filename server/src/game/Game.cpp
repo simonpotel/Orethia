@@ -38,7 +38,7 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
             float x = islandX + dist * std::cos(angle);
             float z = islandZ + dist * std::sin(angle);
             float rotY = (float)(rand() % 360) * 3.14159f / 180.0f;
-            addEntity<Fighter>(x, 2.0f, z, 0.0f, rotY, 0.0f, 1f);
+            addEntity<Fighter>(x, 2.0f, z, 0.0f, rotY, 0.0f, 1.0f);
         }
     }
     
