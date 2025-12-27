@@ -13,6 +13,7 @@ export function useEntityInterpolation({ entity, groupRef, onArrival }: UseEntit
     const localPos = useRef(new THREE.Vector3(entity.x, entity.y, entity.z));
     const targetQuat = useRef(new THREE.Quaternion());
     const targetEuler = useRef(new THREE.Euler());
+    const serverPos = useRef(new THREE.Vector3());
     const entityRef = useRef(entity);
     const hasArrivedRef = useRef(false);
     entityRef.current = entity;
@@ -20,7 +21,7 @@ export function useEntityInterpolation({ entity, groupRef, onArrival }: UseEntit
     useFrame((_, delta) => {
         if (!groupRef.current) return;
         const e = entityRef.current;
-        const serverPos = new THREE.Vector3(e.x, e.y, e.z);
+        serverPos.current.set(e.x, e.y, e.z);
 
         if (e.velX !== 0 || e.velY !== 0 || e.velZ !== 0) {
             hasArrivedRef.current = false;
@@ -31,10 +32,10 @@ export function useEntityInterpolation({ entity, groupRef, onArrival }: UseEntit
             localPos.current.z += e.velZ * delta;
 
             // server reconciliation si drift > seuil
-            const drift = localPos.current.distanceTo(serverPos);
+            const drift = localPos.current.distanceTo(serverPos.current);
             if (drift > 0.5) {
                 const strength = Math.min(drift * 0.02, 0.15);
-                localPos.current.lerp(serverPos, strength);
+                localPos.current.lerp(serverPos.current, strength);
             }
 
             // snap à destination si proche
@@ -49,9 +50,9 @@ export function useEntityInterpolation({ entity, groupRef, onArrival }: UseEntit
             }
         } else {
             // idle: correction douce si éloigné
-            const drift = localPos.current.distanceTo(serverPos);
+            const drift = localPos.current.distanceTo(serverPos.current);
             if (drift > 0.1) {
-                localPos.current.lerp(serverPos, 0.1);
+                localPos.current.lerp(serverPos.current, 0.1);
             }
         }
 
