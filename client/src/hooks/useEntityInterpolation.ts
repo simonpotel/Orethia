@@ -3,71 +3,75 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
 
-interface UseEntityInterpolationOptions {
+// constantes pour l'interpolation
+const LERP_FACTOR = 0.15;
+const SNAP_THRESHOLD_SQ = 0.01;
+
+interface InterpolationOptions {
     entity: EntityState;
     groupRef: React.RefObject<THREE.Group | null>;
-    onArrival?: (arrivalAnimId: number) => void;
+    onArrival?: (animId: number) => void;
 }
 
-export function useEntityInterpolation({ entity, groupRef, onArrival }: UseEntityInterpolationOptions) {
-    const localPos = useRef(new THREE.Vector3(entity.x, entity.y, entity.z));
-    const targetQuat = useRef(new THREE.Quaternion());
-    const targetEuler = useRef(new THREE.Euler());
-    const serverPos = useRef(new THREE.Vector3());
-    const entityRef = useRef(entity);
-    const hasArrivedRef = useRef(false);
-    entityRef.current = entity;
+// hook d'interpolation pour les entités animées
+// gère le dead reckoning, l'interpolation de position/rotation/scale
+export function useEntityInterpolation({ entity, groupRef, onArrival }: InterpolationOptions) {
+    const pos = useRef(new THREE.Vector3(entity.x, entity.y, entity.z));
+    const quat = useRef(new THREE.Quaternion());
+    const euler = useRef(new THREE.Euler());
+    const lastDest = useRef({ x: entity.destX, z: entity.destZ });
+    const arrived = useRef(false);
 
-    useFrame((_, delta) => {
-        if (!groupRef.current) return;
-        const e = entityRef.current;
-        serverPos.current.set(e.x, e.y, e.z);
+    useFrame((_, dt) => {
+        const group = groupRef.current;
+        if (!group) return;
 
-        if (e.velX !== 0 || e.velY !== 0 || e.velZ !== 0) {
-            hasArrivedRef.current = false;
-
-            // dead reckoning
-            localPos.current.x += e.velX * delta;
-            localPos.current.y += e.velY * delta;
-            localPos.current.z += e.velZ * delta;
-
-            // server reconciliation si drift > seuil
-            const drift = localPos.current.distanceTo(serverPos.current);
-            if (drift > 0.5) {
-                const strength = Math.min(drift * 0.02, 0.15);
-                localPos.current.lerp(serverPos.current, strength);
-            }
-
-            // snap à destination si proche
-            const dx = e.destX - localPos.current.x;
-            const dz = e.destZ - localPos.current.z;
-            if (dx * dx + dz * dz < 0.2) {
-                localPos.current.set(e.destX, e.destY, e.destZ);
-                if (!hasArrivedRef.current && e.finalAnimId >= 0 && onArrival) {
-                    hasArrivedRef.current = true;
-                    onArrival(e.finalAnimId);
-                }
-            }
-        } else {
-            // idle: correction douce si éloigné
-            const drift = localPos.current.distanceTo(serverPos.current);
-            if (drift > 0.1) {
-                localPos.current.lerp(serverPos.current, 0.1);
-            }
+        // détecte un nouveau mouvement (changement de destination)
+        if (entity.destX !== lastDest.current.x || entity.destZ !== lastDest.current.z) {
+            lastDest.current.x = entity.destX;
+            lastDest.current.z = entity.destZ;
+            pos.current.set(entity.x, entity.y, entity.z);
+            arrived.current = false;
         }
 
-        groupRef.current.position.copy(localPos.current);
+        // interpolation de position
+        const isMoving = entity.velX !== 0 || entity.velY !== 0 || entity.velZ !== 0;
+        if (isMoving) {
+            // dead reckoning basé sur la vélocité
+            pos.current.x += entity.velX * dt;
+            pos.current.y += entity.velY * dt;
+            pos.current.z += entity.velZ * dt;
+        } else {
+            // lerp vers la destination
+            const dx = entity.destX - pos.current.x;
+            const dy = entity.destY - pos.current.y;
+            const dz = entity.destZ - pos.current.z;
+            const distSq = dx * dx + dy * dy + dz * dz;
 
-        // rotation interpolation (slerp)
-        targetEuler.current.set(e.rotX, e.rotY, e.rotZ);
-        targetQuat.current.setFromEuler(targetEuler.current);
-        groupRef.current.quaternion.slerp(targetQuat.current, 0.15);
+            if (distSq > SNAP_THRESHOLD_SQ) {
+                pos.current.x += dx * LERP_FACTOR;
+                pos.current.y += dy * LERP_FACTOR;
+                pos.current.z += dz * LERP_FACTOR;
+            } else if (distSq > 0.0001) {
+                pos.current.set(entity.destX, entity.destY, entity.destZ);
+                if (!arrived.current && onArrival && entity.finalAnimId >= 0) {
+                    arrived.current = true;
+                    onArrival(entity.finalAnimId);
+                }
+            }
+        }
+        group.position.copy(pos.current);
 
-        // scale interpolation
-        const s = groupRef.current.scale.x;
-        if (Math.abs(s - e.scale) > 0.001) {
-            const newScale = THREE.MathUtils.lerp(s, e.scale, 0.1);
-            groupRef.current.scale.set(newScale, newScale, newScale);
+        // interpolation de rotation (slerp)
+        euler.current.set(entity.rotX, entity.rotY, entity.rotZ);
+        quat.current.setFromEuler(euler.current);
+        group.quaternion.slerp(quat.current, LERP_FACTOR);
+
+        // interpolation de scale
+        const currentScale = group.scale.x;
+        if (Math.abs(currentScale - entity.scale) > 0.001) {
+            const s = THREE.MathUtils.lerp(currentScale, entity.scale, 0.1);
+            group.scale.setScalar(s);
         }
     });
 }

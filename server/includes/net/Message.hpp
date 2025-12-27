@@ -136,6 +136,7 @@ struct PacketEntityAnim {
 
 struct PacketEntityMove {
     int id;
+    float x, y, z;           
     float destX, destY, destZ;
     float velX, velY, velZ;
     int moveAnimId;
