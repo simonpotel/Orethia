@@ -8,15 +8,6 @@ export function TropicalLighting() {
                 position={[80, 120, 50]}
                 intensity={2.0}
                 color="#fff8e7"
-                castShadow
-                shadow-mapSize={[2048, 2048]}
-                shadow-camera-left={-150}
-                shadow-camera-right={150}
-                shadow-camera-top={150}
-                shadow-camera-bottom={-150}
-                shadow-camera-near={1}
-                shadow-camera-far={400}
-                shadow-bias={-0.0003}
             />
 
             {/* lumière de remplissage cyan (pas d'ombres) */}

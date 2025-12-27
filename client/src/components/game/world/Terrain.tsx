@@ -65,30 +65,27 @@ export function Island({ radius = 20, sandWidth = 5, segments = 64 }: IslandProp
             <mesh
                 rotation={[-Math.PI / 2, 0, 0]}
                 position={[0, 0.45, 0]}
-                receiveShadow
             >
                 <primitive object={sandGeometry} attach="geometry" />
-                <meshStandardMaterial color="#f5e6c8" roughness={0.7} />
+                <meshBasicMaterial color="#f5e6c8" />
             </mesh>
 
             {/* bordure de terre marron */}
             <mesh
                 rotation={[-Math.PI / 2, 0, 0]}
                 position={[0, 0.49, 0]}
-                receiveShadow
             >
                 <primitive object={earthGeometry} attach="geometry" />
-                <meshStandardMaterial color="#9e8b6d" roughness={0.85} />
+                <meshBasicMaterial color="#9e8b6d" />
             </mesh>
 
             {/* herbe sur le dessus */}
             <mesh
                 rotation={[-Math.PI / 2, 0, 0]}
                 position={[0, 0.50, 0]}
-                receiveShadow
             >
                 <primitive object={grassGeometry} attach="geometry" />
-                <meshStandardMaterial color="#5a9e4a" roughness={0.95} />
+                <meshBasicMaterial color="#5a9e4a" />
             </mesh>
         </group>
     );
@@ -97,12 +94,9 @@ export function Island({ radius = 20, sandWidth = 5, segments = 64 }: IslandProp
 // composant terrain classique pour compatibilité
 export function Terrain() {
     return (
-        <mesh
-            rotation={[-Math.PI / 2, 0, 0]}
-            receiveShadow
-        >
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[100, 100]} />
-            <meshStandardMaterial color="#8B7355" />
+            <meshBasicMaterial color="#8B7355" />
         </mesh>
     );
 }

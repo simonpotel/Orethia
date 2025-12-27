@@ -17,13 +17,12 @@ export function LobbyView() {
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <div className="absolute inset-0">
                 <Canvas
-                    dpr={window.devicePixelRatio}
-                    performance={{ min: 0.5 }} // optimisation performance
+                    dpr={Math.min(window.devicePixelRatio, 1.5)} // limite le dpr pour perf
+                    performance={{ min: 0.5 }}
                     gl={{
                         powerPreference: "high-performance",
-                        antialias: true,
+                        antialias: false, // désactivé pour perf
                     }}
-                    shadows // active les ombres projetées
                 >
                     {/* configuration de la caméra isométrique */}
                     <IsometricCamera zoom={20} />
