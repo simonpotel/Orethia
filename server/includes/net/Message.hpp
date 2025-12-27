@@ -7,7 +7,10 @@
 
 // commun avec client/src/network/client/messageTypes.ts
 
-enum class MessageType {
+// Force byte alignment to ensure consistent memory layout across different OS/Compilers
+#pragma pack(push, 1)
+
+enum class MessageType : int {
     PING = 0x1,
     PONG = 0x2,
     JOIN_LOBBY = 0x3,
@@ -151,6 +154,9 @@ struct BatchHeader {
     int count;
     int packetSize; // taille de chaque packet individuel
 };
+#pragma pack(pop)
+
+
 
 class Message {
 public:
