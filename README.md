@@ -36,3 +36,4 @@
 | [Ajout d'Entité](docs/AddEntity.md) | Workflow complet pour intégrer de nouveaux modèles 3D et programmer des comportements IA. | Créer une nouvelle classe d'entité, gérer ses animations et son autonomie via le système de Tick. |
 | [Modèles](docs/Models.md) | Pipeline des assets 3D, format GLB/GLTF et gestion du rendu (instancing vs animations). | Gérer l'export Blender, le chargement dynamique et l'optimisation des performances de rendu. |
 | [Authoritative Server](docs/AuthoritativeServer.md) | Concepts fondamentaux de l'état faisant autorité, de la prédiction client et de l'interpolation. | Maîtriser la synchronisation d'état fluide, la réconciliation serveur et la réduction de bande passante. |
+| [Tests Server](docs/ServerTests.md) | Suite de tests automatisés Google Test pour valider la performance du serveur sous charge. | Exécuter les tests de charge avec CTest, comprendre les métriques et valider la stabilité du serveur. |

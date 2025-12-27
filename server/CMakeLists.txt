@@ -28,3 +28,9 @@ target_link_libraries(server PRIVATE Threads::Threads)
 # openssl pour websocket
 find_package(OpenSSL REQUIRED)
 target_link_libraries(server PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+
+# activation des tests (optionnel, activé avec -DBUILD_TESTS=ON)
+option(BUILD_TESTS "Build tests" ON)
+if(BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

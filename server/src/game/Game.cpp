@@ -113,7 +113,6 @@ void Game::updateAuthoritativeSystems(float deltaTime) {
     std::lock_guard<std::recursive_mutex> lock(mutex);
     
     // timer pour sync périodique des positions (toutes les 500ms)
-    static float syncTimer = 0.0f;
     syncTimer += deltaTime;
     
     bool shouldSync = syncTimer >= 0.5f;

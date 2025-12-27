@@ -33,6 +33,9 @@ private:
     std::recursive_mutex mutex;
     int nextEntityId;
     
+    // timer pour la synchronisation périodique
+    float syncTimer = 0.0f;
+    
     // thread et flag pour la boucle de jeu autoritaire
     std::thread gameLoopThread;
     std::atomic<bool> isRunning;
