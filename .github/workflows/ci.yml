@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, dev ]
+  workflow_dispatch:
 
 jobs:
   client:
@@ -54,3 +55,6 @@ jobs:
 
       - name: Build
         run: cmake --build build -j $(nproc)
+
+      - name: Run Tests
+        run: ctest --test-dir build/tests --output-on-failure

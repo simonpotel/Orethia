@@ -13,7 +13,12 @@ export const MessageType = {
     S2C_ENTITY_CREATE: 0x7,
     S2C_ENTITY_UPDATE: 0x8,
     S2C_ENTITY_DELETE: 0x9,
-    S2C_BATCH: 0xA // batch de plusieurs packets du même type
+    S2C_BATCH: 0xA, // batch de plusieurs packets du même type
+    S2C_ENTITY_POSITION: 0xB,
+    S2C_ENTITY_ROTATION: 0xC,
+    S2C_ENTITY_SCALE: 0xD,
+    S2C_ENTITY_ANIM: 0xE,
+    S2C_ENTITY_MOVE: 0xF
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -23,16 +28,35 @@ export const MessageTypeNames = Object.fromEntries(
 );
 
 export const EntityType = {
-    House: 1,
-    Whale: 2,
-    CampFire: 3,
-    Ship: 4,
-    Island: 5,
-    Shark: 6,
-    Dock: 7,
-    Bridge: 8,
-    Horse: 9,
-    PinkFlowerCorail: 10
+    Anchor: 1,
+    Anglerfish: 2,
+    BlueFlowers: 3,
+    Boat: 4,
+    Bridge: 5,
+    ButterflyFish: 6,
+    CampFire_Space: 7, // "Camp fire.glb"
+    Campfire: 8,       // "Campfire.glb"
+    Crayfish: 9,
+    Dock: 10,
+    Fighter: 11,
+    Fish: 12,
+    FlowerGroup: 13,
+    Grass: 14,
+    Horse: 15,
+    House: 16,
+    Iceberg: 17,
+    Island: 18,
+    Ladybug: 19,
+    Lionfish: 20,
+    PinkFlowerCorail: 21,
+    Rock: 22,
+    Shack: 23,
+    Shark: 24,
+    Ship: 25,
+    Tree: 26,
+    Trout: 27,
+    Whale: 28,
+    WoodenSign: 29
 } as const;
 
 export type EntityType = typeof EntityType[keyof typeof EntityType];
@@ -60,6 +84,7 @@ export interface LobbyInfo {
 export interface PacketLobbyJoined {
     lobbyId: number;
     success: boolean;
+    playerId: number;
 }
 
 export interface EntityState {
@@ -73,6 +98,13 @@ export interface EntityState {
     rotZ: number;
     scale: number;
     animId: number;
+    destX: number;
+    destY: number;
+    destZ: number;
+    velX: number;
+    velY: number;
+    velZ: number;
+    finalAnimId: number;
     modelPath: string;
 }
 

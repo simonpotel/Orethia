@@ -13,6 +13,7 @@
 #include "Dock.hpp"
 #include "Bridge.hpp"
 #include "Horse.hpp"
+#include "Fighter.hpp"
 #include "PinkFlowerCorail.hpp"
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;

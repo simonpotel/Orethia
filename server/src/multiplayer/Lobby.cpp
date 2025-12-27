@@ -55,3 +55,4 @@ int Lobby::getPlayerCount() const {
 Game& Lobby::getGame() {
     return *game;
 }
+

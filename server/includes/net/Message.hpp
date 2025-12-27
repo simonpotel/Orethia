@@ -14,22 +14,46 @@ enum class MessageType {
     S2C_LOBBY_LIST = 0x4,
     S2C_LOBBY_JOINED = 0x5,
     S2C_ENTITY_CREATE = 0x7,
-    S2C_ENTITY_UPDATE = 0x8,
+    S2C_ENTITY_UPDATE = 0x8, 
     S2C_ENTITY_DELETE = 0x9,
-    S2C_BATCH = 0xA // batch de plusieurs packets du même type
+    S2C_BATCH = 0xA, // batch de plusieurs packets du même type
+    S2C_ENTITY_POSITION = 0xB,
+    S2C_ENTITY_ROTATION = 0xC,
+    S2C_ENTITY_SCALE = 0xD,
+    S2C_ENTITY_ANIM = 0xE,
+    S2C_ENTITY_MOVE = 0xF
 };
 
 enum class EntityType {
-    House = 1,
-    Whale = 2,
-    CampFire = 3,
-    Ship = 4,
-    Island = 5,
-    Shark = 6,
-    Dock = 7,
-    Bridge = 8,
-    Horse = 9,
-    PinkFlowerCorail = 10
+    Anchor = 1,
+    Anglerfish = 2,
+    BlueFlowers = 3,
+    Boat = 4,
+    Bridge = 5,
+    ButterflyFish = 6,
+    CampFire_Space = 7, 
+    Campfire = 8,       
+    Crayfish = 9,
+    Dock = 10,
+    Fighter = 11,
+    Fish = 12,
+    FlowerGroup = 13,
+    Grass = 14,
+    Horse = 15,
+    House = 16,
+    Iceberg = 17,
+    Island = 18,
+    Ladybug = 19,
+    Lionfish = 20,
+    PinkFlowerCorail = 21,
+    Rock = 22,
+    Shack = 23,
+    Shark = 24,
+    Ship = 25,
+    Tree = 26,
+    Trout = 27,
+    Whale = 28,
+    WoodenSign = 29
 };
 
 struct LobbyInfo {
@@ -60,6 +84,9 @@ struct EntityState {
     float rotX, rotY, rotZ;
     float scale;
     int animId;
+    float destX, destY, destZ; 
+    float velX, velY, velZ;
+    int finalAnimId;
     char modelPath[64];
 };
 
@@ -82,6 +109,34 @@ struct PacketEntityUpdate {
 
 struct PacketEntityDelete {
     int id;
+};
+
+struct PacketEntityPosition {
+    int id;
+    float x, y, z;
+};
+
+struct PacketEntityRotation {
+    int id;
+    float rotX, rotY, rotZ;
+};
+
+struct PacketEntityScale {
+    int id;
+    float scale;
+};
+
+struct PacketEntityAnim {
+    int id;
+    int animId;
+};
+
+struct PacketEntityMove {
+    int id;
+    float destX, destY, destZ;
+    float velX, velY, velZ;
+    int moveAnimId;
+    int finalAnimId;
 };
 
 struct MessageHeader {

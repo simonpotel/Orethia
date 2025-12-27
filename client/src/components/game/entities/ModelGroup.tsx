@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useMemo, memo, useEffect } from 'react';
+import { useLayoutEffect, useRef, useMemo, memo, useEffect, useState, useCallback } from 'react';
 import { useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { matrix, position, rotation, quaternion, scale } from '@/components/game/entities/entityUtils';
+import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import type { EntityState } from '@/network/client/messageTypes';
 
 interface ModelGroupProps {
@@ -105,6 +106,10 @@ interface AnimatedInstanceProps {
 
 const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animations, onSelect }: AnimatedInstanceProps) {
     const groupRef = useRef<THREE.Group>(null);
+    const entityRef = useRef(entity);
+    entityRef.current = entity;
+
+    const [localAnimId, setLocalAnimId] = useState(entity.animId);
 
     const clonedScene = useMemo(() => {
         const clone = cloneSkeleton(scene);
@@ -120,22 +125,31 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
 
     const { actions, names } = useAnimations(animations, groupRef);
 
+    // sync animation quand le mouvement change (destination ou animId)
     useEffect(() => {
-        if (names.length === 0 || entity.animId < 0) return;
-        const animName = names[entity.animId] || names[0];
+        setLocalAnimId(entity.animId);
+    }, [entity.animId, entity.destX, entity.destZ]);
+
+    // joue l'animation locale
+    useEffect(() => {
+        if (names.length === 0 || localAnimId < 0) return;
+        const animName = names[localAnimId] || names[0];
         const action = actions[animName];
         if (action) {
             action.reset().fadeIn(0.2).play();
             return () => { action.fadeOut(0.2); };
         }
-    }, [entity.animId, actions, names]);
+    }, [localAnimId, actions, names]);
+
+    const handleArrival = useCallback((finalAnimId: number) => {
+        setLocalAnimId(finalAnimId);
+    }, []);
+
+    useEntityInterpolation({ entity, groupRef, onArrival: handleArrival });
 
     return (
         <group
             ref={groupRef}
-            position={[entity.x, entity.y, entity.z]}
-            rotation={[entity.rotX, entity.rotY, entity.rotZ]}
-            scale={entity.scale}
             onClick={onSelect ? (e) => {
                 e.stopPropagation();
                 onSelect(entity.id);
@@ -144,9 +158,8 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
             <primitive object={clonedScene} />
         </group>
     );
-}, (prev, next) => {
-    return prev.entity === next.entity && prev.scene === next.scene;
 });
+
 
 export const ModelGroup = memo(ModelGroupComponent, (prev, next) => {
     if (prev.modelPath !== next.modelPath) return false;
