@@ -17,7 +17,7 @@ export function GameRouter({ state }: GameRouterProps) {
         case AppStatus.DISCONNECTED:
             return (
                 <LoginView
-                    onConnect={(host, port) => game.client.connect(host, port)}
+                    onConnect={(host, port, secure) => game.client.connect(host, port, secure)}
                 />
             );
 

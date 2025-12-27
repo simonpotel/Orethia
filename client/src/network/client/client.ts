@@ -13,10 +13,12 @@ export class Client {
     onMessageDebug?: (data: ArrayBuffer) => void;
 
     // connexion au serveur avec promesse
-    connect(host: string, port: number): Promise<void> {
+    connect(host: string, port: number, secure: boolean = false): Promise<void> {
         return new Promise((resolve, reject) => {
             try {
-                this.socket = new WebSocket(`ws://${host}:${port}`); // création du socket websocket
+                const protocol = secure ? 'wss' : 'ws';
+                const url = secure ? `${protocol}://${host}` : `${protocol}://${host}:${port}`;
+                this.socket = new WebSocket(url); // création du socket websocket
                 this.socket.binaryType = 'arraybuffer'; // type de données envoyées et reçues par le socket
 
                 this.socket.onopen = () => {

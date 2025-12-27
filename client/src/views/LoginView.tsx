@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/Button';
+import { BACKEND_CONFIG } from '@/config';
 
 interface LoginViewProps {
-    onConnect: (host: string, port: number) => void;
+    onConnect: (host: string, port: number, secure: boolean) => void;
 }
 
 export function LoginView({ onConnect }: LoginViewProps) {
@@ -10,9 +11,7 @@ export function LoginView({ onConnect }: LoginViewProps) {
             <p className="text-gray-400">Connect to server to play</p>
             <div className="flex gap-2">
                 <Button onClick={() => {
-                    const host = window.location.hostname;
-                    const port = 3041;
-                    onConnect(host, port);
+                    onConnect(BACKEND_CONFIG.host, BACKEND_CONFIG.port, BACKEND_CONFIG.secure);
                 }}>
                     Connect
                 </Button>
