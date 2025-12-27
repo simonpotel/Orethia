@@ -68,7 +68,7 @@ export function Island({ radius = 20, sandWidth = 5, segments = 64 }: IslandProp
                 receiveShadow
             >
                 <primitive object={sandGeometry} attach="geometry" />
-                <meshStandardMaterial color="#e2cda8" roughness={0.8} />
+                <meshStandardMaterial color="#f5e6c8" roughness={0.7} />
             </mesh>
 
             {/* bordure de terre marron */}
@@ -78,7 +78,7 @@ export function Island({ radius = 20, sandWidth = 5, segments = 64 }: IslandProp
                 receiveShadow
             >
                 <primitive object={earthGeometry} attach="geometry" />
-                <meshStandardMaterial color="#8B7355" roughness={0.9} />
+                <meshStandardMaterial color="#9e8b6d" roughness={0.85} />
             </mesh>
 
             {/* herbe sur le dessus */}
@@ -88,7 +88,7 @@ export function Island({ radius = 20, sandWidth = 5, segments = 64 }: IslandProp
                 receiveShadow
             >
                 <primitive object={grassGeometry} attach="geometry" />
-                <meshStandardMaterial color="#567d46" roughness={1.0} />
+                <meshStandardMaterial color="#5a9e4a" roughness={0.95} />
             </mesh>
         </group>
     );

@@ -6,7 +6,7 @@ import type { EntityState } from '@/network/client/messageTypes';
 // composants de rendu partagés avec le jeu
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
-import { SunsetLighting } from '@/components/game/render/SunsetLighting';
+import { TropicalLighting } from '@/components/game/render/TropicalLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Island } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
@@ -43,11 +43,11 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 {/* caméra isométrique partagée avec le jeu */}
                 <IsometricCamera zoom={20} />
 
-                {/* couleur de fond du monde (pêche sunset) */}
-                <color attach="background" args={['#ffd4a6']} />
+                {/* couleur de fond du monde (bleu ciel tropical) */}
+                <color attach="background" args={['#87ceeb']} />
 
-                {/* configuration des lumières scene (sunset) */}
-                <SunsetLighting />
+                {/* configuration des lumières scene (tropical) */}
+                <TropicalLighting />
 
                 {/* chargement des assets avec suspense */}
                 <SceneLoader>
