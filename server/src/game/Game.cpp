@@ -10,6 +10,38 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
     addEntity<CampFire>(-2.0f, 0.0f, 0.0f, 0.0f, -22.9f, 0.0f, 0.035f);
     addEntity<Ship>(1.0f, -0.3f, -36.5f, 0.0f, 0.0f, 0.0f, 300.0f);
     addEntity<Island>(61.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f);
+    addEntity<Island>(-70.0f, 0.0f, -50.0f, 0.0f, 45.0f, 0.0f, 0.35f);
+    addEntity<Island>(20.0f, 0.0f, 85.0f, 0.0f, -30.0f, 0.0f, 0.45f);
+    addEntity<Island>(-90.0f, 0.0f, 30.0f, 0.0f, 120.0f, 0.0f, 0.30f);
+    addEntity<Island>(100.0f, 0.0f, -100.0f, 0.0f, 0.0f, 0.0f, 0.50f);
+    addEntity<Island>(-20.0f, 0.0f, -110.0f, 0.0f, -15.0f, 0.0f, 0.40f);
+    
+    // positions des îles pour spawner les fighters
+    float islandPositions[6][3] = {
+        {61.5f, 0.0f, 0.0f},
+        {-70.0f, 0.0f, -50.0f},
+        {20.0f, 0.0f, 85.0f},
+        {-90.0f, 0.0f, 30.0f},
+        {100.0f, 0.0f, -100.0f},
+        {-20.0f, 0.0f, -110.0f}
+    };
+    
+    // génère 5 fighters par île (6 îles = 30 fighters)
+    for (int island = 0; island < 6; island++) {
+        float islandX = islandPositions[island][0];
+        float islandY = islandPositions[island][1];
+        float islandZ = islandPositions[island][2];
+        
+        for (int i = 0; i < 5; i++) {
+            float angle = (float)(rand() % 360) * 3.14159f / 180.0f;
+            float dist = 25.0f + (rand() % 150) / 10.0f; 
+            float x = islandX + dist * std::cos(angle);
+            float z = islandZ + dist * std::sin(angle);
+            float rotY = (float)(rand() % 360) * 3.14159f / 180.0f;
+            addEntity<Fighter>(x, 2.0f, z, 0.0f, rotY, 0.0f, 1f);
+        }
+    }
+    
     addEntity<Shark>(24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 200.0f);
     addEntity<Bridge>(22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 400.0f);
     
