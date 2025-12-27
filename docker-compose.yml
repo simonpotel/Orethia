@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   server:
     build: 
@@ -12,7 +10,8 @@ services:
     volumes:
       - ./server:/app
       - /app/build
-    command: /bin/bash ./watch.sh
+    working_dir: /app
+    command: ["/bin/bash", "./watch.sh"]
     restart: always
 
   client:

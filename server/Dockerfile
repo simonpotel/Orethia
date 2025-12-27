@@ -12,10 +12,12 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-COPY . .
+COPY watch.sh .
 RUN chmod +x watch.sh
 
-CMD ["./watch.sh"]
+COPY . .
+
+CMD ["/bin/bash", "./watch.sh"]
 
 FROM ubuntu:22.04 AS builder
 
