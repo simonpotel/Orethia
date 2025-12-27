@@ -63,7 +63,7 @@ export function parseLobbyJoinedAligned(buffer: ArrayBuffer): PacketLobbyJoined 
     return {
         lobbyId: view.getInt32(0, true),
         success: view.getUint8(4) !== 0,
-        playerId: view.getInt32(8, true)
+        playerId: view.getInt32(5, true)
     };
 }
 
