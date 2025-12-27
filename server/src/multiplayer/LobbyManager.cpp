@@ -30,10 +30,3 @@ Lobby* LobbyManager::getLobbyForPlayer(int clientSocket) {
 const std::vector<std::unique_ptr<Lobby>>& LobbyManager::getLobbies() const {
     return lobbies;
 }
-
-void LobbyManager::onTick() {
-    for (auto& lobby : lobbies) {
-        lobby->onTick();
-    }
-}
-

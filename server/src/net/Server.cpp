@@ -68,9 +68,8 @@ void Server::start() {
     
     std::cout << "WebSocket server listening on port " << port << std::endl;
     
-    // boucle principale (tick global 1 Hz)
+    // boucle principale
     while (running) {
-        lobbyManager.onTick();
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 }
