@@ -14,7 +14,7 @@ export const MessageType = {
     S2C_ENTITY_UPDATE: 0x8,
     S2C_ENTITY_DELETE: 0x9,
     S2C_BATCH: 0xA, // batch de plusieurs packets du même type
-    S2C_ENTITY_MOVE: 0xF
+    S2C_ENTITY_MOVE: 0xB
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
