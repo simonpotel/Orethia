@@ -55,9 +55,6 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
         addEntity<Horse>(x, 0.0f, z, 0.0f, rotY, 0.0f, 1.0f);
     }
     
-    // lance la boucle de jeu autoritaire
-    gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
-    
     // génération d'un champ de fleurs sur l'herbe
     int flowersToSpawn = 100;
     float islandRadius = 20.0f;
@@ -84,6 +81,10 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
         float rotY = (float)(rand() % 360);
         addEntity<PinkFlowerCorail>(x, 0.0f, z, 0.0f, rotY, 0.0f, 0.4f);
     }
+    
+    // lance la boucle de jeu autoritaire APRÈS que toutes les entités soient initialisées
+    // (évite une race condition où le thread accède aux entités pendant leur création)
+    gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
 }
 
 Game::~Game() {
