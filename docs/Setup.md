@@ -7,36 +7,53 @@
 
 ## Développement
 
-### 1. Serveur (Docker + Watch)
-
-Le serveur tourne dans un conteneur Docker avec un système de **hot-reload**. À chaque modification d'un fichier `.cpp` ou `.hpp`, il se recompile automatiquement.
+### Serveur Docker + Client local (recommandé)
 
 ```bash
-docker compose up server -d
+# lance le serveur avec hot-reload
+docker compose --profile dev up -d --build
+
+# lance le client avec hmr
+cd client && npm install && npm run dev
 ```
 
-> Le serveur écoute sur le port **3041**.
+> - Serveur : `ws://localhost:3041`
+> - Client : `http://localhost:3040`
 
-### 2. Client (Local)
-
-Pour développer le frontend rapidement avec le HMR (Hot Module Replacement) :
+### Arrêter le serveur dev
 
 ```bash
-cd client
-npm install
-npm run dev
+docker compose --profile dev down
 ```
-
-> Le client est accessible sur `http://localhost:3040`.
 
 ---
 
-## Production (Docker)
+## Production
 
-Pour lancer l'environnement complet optimisé (Serveur + Client buildé servi par Nginx) :
+Lance l'environnement complet optimisé (serveur compilé + client nginx) :
 
 ```bash
-docker compose up -d --build
+docker compose --profile prod up -d --build
 ```
 
-> Le client de production est accessible sur `http://localhost:3040`.
+### Arrêter la prod
+
+```bash
+docker compose --profile prod down
+```
+
+> - Client : `http://localhost:3040`
+> - Serveur : `ws://localhost:3041`
+
+---
+
+## Commandes utiles
+
+| Commande | Description |
+|----------|-------------|
+| `docker compose --profile dev up -d --build` | Dev avec hot-reload serveur |
+| `docker compose --profile prod up -d --build` | Production optimisée |
+| `docker compose --profile dev down` | Arrêter le dev |
+| `docker compose --profile prod down` | Arrêter la prod |
+| `docker compose logs -f` | Logs en temps réel |
+| `docker compose ps` | État des containers |

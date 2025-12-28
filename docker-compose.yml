@@ -1,9 +1,7 @@
 services:
+  # serveur de développement avec hot-reload
   server:
-    build: 
-      context: ./server
-      dockerfile: Dockerfile
-      target: dev
+    build: ./server
     container_name: climatic-server
     ports:
       - "3041:3041"
@@ -11,16 +9,24 @@ services:
       - ./server:/app
       - /app/build
     working_dir: /app
-    command: ["/bin/bash", "./watch.sh"]
-    restart: always
+    command: ["./watch.sh"]
+    profiles: ["dev"]
+    restart: unless-stopped
 
+  # serveur de production optimisé
+  server-prod:
+    build: ./server
+    container_name: climatic-server
+    ports:
+      - "3041:3041"
+    profiles: ["prod"]
+    restart: unless-stopped
+
+  # client de production servi par nginx
   client:
-    build: 
-      context: ./client
-      dockerfile: Dockerfile
+    build: ./client
     container_name: climatic-client
     ports:
       - "3040:3040"
-    depends_on:
-      - server
-    restart: always
+    profiles: ["prod"]
+    restart: unless-stopped

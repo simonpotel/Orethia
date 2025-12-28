@@ -1,4 +1,5 @@
-FROM ubuntu:22.04 AS dev
+# serveur c++ websocket
+FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -15,37 +16,13 @@ WORKDIR /app
 COPY . .
 RUN chmod +x watch.sh
 
-CMD ["./watch.sh"]
-
-FROM ubuntu:22.04 AS builder
-
-ENV DEBIAN_FRONTEND=noninteractive
-
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    cmake \
-    libssl-dev \
-    pkg-config \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-
-COPY . .
-
+# compile le serveur
 RUN mkdir -p build && cd build && \
     cmake -DCMAKE_BUILD_TYPE=Release .. && \
     make -j$(nproc)
 
-FROM ubuntu:22.04 AS prod
-
-RUN apt-get update && apt-get install -y \
-    libssl-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /app
-
-COPY --from=builder /app/build/bin/server .
-
 EXPOSE 3041
 
-CMD ["./server"]
+# par défaut lance le serveur compilé (prod)
+# en dev, on override avec ./watch.sh via docker-compose
+CMD ["./build/bin/server"]

@@ -30,25 +30,24 @@ pipeline {
             }
         }
 
-
         stage('Validate Docker Compose') {
             steps {
                 echo 'Validating Docker Compose configuration...'
-                sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} config --quiet'
+                sh 'docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} config --quiet'
             }
         }
 
         stage('Stop Existing Containers') {
             steps {
                 echo 'Stopping and removing existing containers...'
-                sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
+                sh 'docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
             }
         }
 
         stage('Build and Deploy') {
             steps {
-                echo 'Building and starting containers...'
-                sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} up --build -d'
+                echo 'Building and starting production containers...'
+                sh 'docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} up --build -d'
             }
         }
 
@@ -59,10 +58,10 @@ pipeline {
                     sleep(time: 15, unit: 'SECONDS')
                     sh '''
                         echo "Checking container status..."
-                        docker-compose -f ${DOCKER_COMPOSE_FILE} ps
+                        docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} ps
                         
                         echo "Checking container logs..."
-                        docker-compose -f ${DOCKER_COMPOSE_FILE} logs --tail=30
+                        docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} logs --tail=30
                     '''
                 }
             }
@@ -72,11 +71,11 @@ pipeline {
     post {
         success {
             echo 'Deployment completed successfully!'
-            sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} ps'
+            sh 'docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} ps'
         }
         failure {
             echo 'Deployment failed!'
-            sh 'docker-compose -f ${DOCKER_COMPOSE_FILE} logs --tail=100 || true'
+            sh 'docker compose --profile prod -f ${DOCKER_COMPOSE_FILE} logs --tail=100 || true'
         }
         always {
             cleanWs(cleanWhenNotBuilt: false,
