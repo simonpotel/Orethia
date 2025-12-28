@@ -107,23 +107,40 @@ void Server::handleClient(int clientSocket) {
         int received = recv(clientSocket, buffer, sizeof(buffer), 0);
         
         if (received <= 0) {
+            std::cout << "[WS] recv returned " << received << " for socket " << clientSocket << std::endl;
             break;
         }
         
         // si le handshake websocket n'est pas fait
         if (!wsHandshake[clientSocket]) {
             std::string request(buffer, received);
+            std::cout << "[WS] Received handshake request (" << received << " bytes) from socket " << clientSocket << std::endl;
+            std::cout << "[WS] Request preview: " << request.substr(0, std::min((size_t)200, request.length())) << std::endl;
+            
             std::string key = WebSocket::extractWebSocketKey(request);
+            std::cout << "[WS] Extracted WebSocket key: '" << key << "'" << std::endl;
             
             if (!key.empty()) {
                 // envoie la réponse de handshake
                 std::string response = WebSocket::createHandshakeResponse(key);
-                ::send(clientSocket, response.c_str(), response.length(), 0);
-                wsHandshake[clientSocket] = true;
-                std::cout << "WebSocket handshake completed [socket: " << clientSocket << "]" << std::endl;
+                std::cout << "[WS] Sending handshake response (" << response.length() << " bytes):" << std::endl;
+                std::cout << response << std::endl;
                 
-                // envoie la liste des lobbies au client
-                sendLobbyList(clientSocket);
+                ssize_t sent = ::send(clientSocket, response.c_str(), response.length(), 0);
+                std::cout << "[WS] send() returned: " << sent << std::endl;
+                
+                if (sent == (ssize_t)response.length()) {
+                    wsHandshake[clientSocket] = true;
+                    std::cout << "[WS] WebSocket handshake completed [socket: " << clientSocket << "]" << std::endl;
+                    
+                    // envoie la liste des lobbies au client
+                    sendLobbyList(clientSocket);
+                    std::cout << "[WS] Lobby list sent to socket " << clientSocket << std::endl;
+                } else {
+                    std::cerr << "[WS] ERROR: Failed to send full handshake response!" << std::endl;
+                }
+            } else {
+                std::cout << "[WS] No WebSocket key found in request - not a WebSocket upgrade request?" << std::endl;
             }
             continue;
         }
@@ -165,7 +182,7 @@ void Server::handleClient(int clientSocket) {
                 sendMessage(clientSocket, MessageType::PONG, nullptr, 0);
             }
         } else {
-            std::cout << "No handler for message type: " << static_cast<int>(header.type) << std::endl;
+            std::cout << "[WS] No handler for message type: " << static_cast<int>(header.type) << std::endl;
         }
         
         // libère la mémoire des données du message
