@@ -1,8 +1,25 @@
 services:
-  # serveur de développement avec hot-reload
+  # serveur de production optimisé (défaut)
   server:
     build: ./server
     container_name: climatic-server
+    ports:
+      - "3041:3041"
+    restart: unless-stopped
+
+  # client de production servi par nginx (défaut)
+  client:
+    build: ./client
+    container_name: climatic-client
+    ports:
+      - "3040:3040"
+    restart: unless-stopped
+
+  # serveur de développement avec hot-reload
+  server-dev:
+    build: ./server
+    container_name: climatic-server-dev
+    profiles: ["dev"]
     ports:
       - "3041:3041"
     volumes:
@@ -10,23 +27,4 @@ services:
       - /app/build
     working_dir: /app
     command: ["./watch.sh"]
-    profiles: ["dev"]
-    restart: unless-stopped
-
-  # serveur de production optimisé
-  server-prod:
-    build: ./server
-    container_name: climatic-server
-    ports:
-      - "3041:3041"
-    profiles: ["prod"]
-    restart: unless-stopped
-
-  # client de production servi par nginx
-  client:
-    build: ./client
-    container_name: climatic-client
-    ports:
-      - "3040:3040"
-    profiles: ["prod"]
     restart: unless-stopped

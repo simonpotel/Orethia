@@ -11,7 +11,7 @@
 
 ```bash
 # lance le serveur avec hot-reload
-docker compose --profile dev up -d --build
+docker compose --profile dev up server-dev -d --build
 
 # lance le client avec hmr
 cd client && npm install && npm run dev
@@ -33,13 +33,13 @@ docker compose --profile dev down
 Lance l'environnement complet optimisé (serveur compilé + client nginx) :
 
 ```bash
-docker compose --profile prod up -d --build
+docker compose up -d --build
 ```
 
 ### Arrêter la prod
 
 ```bash
-docker compose --profile prod down
+docker compose down
 ```
 
 > - Client : `http://localhost:3040`
@@ -51,9 +51,9 @@ docker compose --profile prod down
 
 | Commande | Description |
 |----------|-------------|
-| `docker compose --profile dev up -d --build` | Dev avec hot-reload serveur |
-| `docker compose --profile prod up -d --build` | Production optimisée |
+| `docker compose --profile dev up server-dev -d --build` | Dev avec hot-reload |
+| `docker compose up -d --build` | Production (défaut) |
 | `docker compose --profile dev down` | Arrêter le dev |
-| `docker compose --profile prod down` | Arrêter la prod |
+| `docker compose down` | Arrêter la prod |
 | `docker compose logs -f` | Logs en temps réel |
 | `docker compose ps` | État des containers |
