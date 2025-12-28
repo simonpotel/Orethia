@@ -115,7 +115,8 @@ void Server::handleClient(int clientSocket) {
         if (!wsHandshake[clientSocket]) {
             std::string request(buffer, received);
             std::cout << "[WS] Received handshake request (" << received << " bytes) from socket " << clientSocket << std::endl;
-            std::cout << "[WS] Request preview: " << request.substr(0, std::min((size_t)200, request.length())) << std::endl;
+            std::cout << "[WS] Full request:\n" << request << std::endl;
+            std::cout << "[WS] --- End of request ---" << std::endl;
             
             std::string key = WebSocket::extractWebSocketKey(request);
             std::cout << "[WS] Extracted WebSocket key: '" << key << "'" << std::endl;
