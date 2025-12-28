@@ -10,6 +10,7 @@ interface ModelGroupProps {
     modelPath: string;
     entities: EntityState[];
     onSelect?: (id: number) => void;
+    onMeshCount?: (modelPath: string, count: number) => void;
 }
 
 interface MeshData {
@@ -17,7 +18,7 @@ interface MeshData {
     material: THREE.Material | THREE.Material[];
 }
 
-function ModelGroupComponent({ modelPath, entities, onSelect }: ModelGroupProps) {
+function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
     const { scene, animations } = useGLTF(`/models/${modelPath}`);
 
     const { staticEntities, animatedEntities } = useMemo(() => {
@@ -40,6 +41,13 @@ function ModelGroupComponent({ modelPath, entities, onSelect }: ModelGroupProps)
         });
         return result;
     }, [scene]);
+
+    // rapporte le nombre de meshes au parent
+    useEffect(() => {
+        if (onMeshCount) {
+            onMeshCount(modelPath, meshes.length);
+        }
+    }, [modelPath, meshes.length, onMeshCount]);
 
     const meshRefs = useRef<THREE.InstancedMesh[]>([]);
 
@@ -73,8 +81,6 @@ function ModelGroupComponent({ modelPath, entities, onSelect }: ModelGroupProps)
                     args={[meshData.geometry, meshData.material, maxInstances]}
                     frustumCulled={true}
                     matrixAutoUpdate={false}
-                    castShadow
-                    receiveShadow
                     onClick={onSelect ? (e) => {
                         e.stopPropagation();
                         const instanceId = e.instanceId;
@@ -115,8 +121,6 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         const clone = cloneSkeleton(scene);
         clone.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
-                obj.castShadow = true;
-                obj.receiveShadow = true;
                 obj.frustumCulled = true;
             }
         });
@@ -125,12 +129,10 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
 
     const { actions, names } = useAnimations(animations, groupRef);
 
-    // sync animation quand le mouvement change (destination ou animId)
     useEffect(() => {
         setLocalAnimId(entity.animId);
     }, [entity.animId, entity.destX, entity.destZ]);
 
-    // joue l'animation locale
     useEffect(() => {
         if (names.length === 0 || localAnimId < 0) return;
         const animName = names[localAnimId] || names[0];

@@ -5,8 +5,9 @@ import { Island } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
-import { SunsetLighting } from '@/components/game/render/SunsetLighting';
+import { TropicalLighting } from '@/components/game/render/TropicalLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
+import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 
 // vue principale 3d du lobby
 export function LobbyView() {
@@ -17,22 +18,25 @@ export function LobbyView() {
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <div className="absolute inset-0">
                 <Canvas
-                    dpr={window.devicePixelRatio}
-                    performance={{ min: 0.5 }} // optimisation performance
+                    dpr={Math.min(window.devicePixelRatio, 1.5)} // limite le dpr pour perf
+                    performance={{ min: 0.5 }}
                     gl={{
                         powerPreference: "high-performance",
-                        antialias: true,
+                        antialias: false, // désactivé pour perf
                     }}
-                    shadows // active les ombres projetées
                 >
+                    {/* stats.js (fps/ms/mb) et capture gpu */}
+                    <StatsMonitor />
+                    <GpuStatsCapture />
+
                     {/* configuration de la caméra isométrique */}
                     <IsometricCamera zoom={20} />
 
-                    {/* couleur de fond du monde (pêche sunset) */}
-                    <color attach="background" args={['#ffd4a6']} />
+                    {/* couleur de fond du monde (bleu ciel tropical) */}
+                    <color attach="background" args={['#87ceeb']} />
 
-                    {/* configuration des lumières scene */}
-                    <SunsetLighting />
+                    {/* configuration des lumières scene (tropical) */}
+                    <TropicalLighting />
 
                     {/* chargement des éléments de la scène */}
                     <SceneLoader>

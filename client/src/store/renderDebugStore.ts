@@ -4,11 +4,20 @@ export interface RenderStats {
     totalInstances: number;    // nombre total d'instances rendues
     entityCount: number;       // nombre total d'entités dans le state
     modelDetails: ModelDetail[]; // détails par modèle
+    gpuStats: GpuStats;        // stats gpu temps réel
 }
 
 export interface ModelDetail {
     modelPath: string;
     instanceCount: number;
+    meshCount: number;  // nombre de meshes dans le modèle (= draw calls par groupe)
+}
+
+export interface GpuStats {
+    drawCalls: number;
+    triangles: number;
+    textures: number;
+    geometries: number;
 }
 
 // store pour les statistiques de rendu
@@ -17,7 +26,8 @@ class RenderDebugStore {
         modelsLoaded: 0,
         totalInstances: 0,
         entityCount: 0,
-        modelDetails: []
+        modelDetails: [],
+        gpuStats: { drawCalls: 0, triangles: 0, textures: 0, geometries: 0 }
     };
     private listeners: Set<() => void> = new Set();
 
@@ -35,6 +45,12 @@ class RenderDebugStore {
             totalInstances: details.reduce((sum, d) => sum + d.instanceCount, 0),
             modelDetails: details
         };
+        this.notifyListeners();
+    }
+
+    // met à jour les stats gpu
+    updateGpuStats(gpuStats: GpuStats) {
+        this.stats = { ...this.stats, gpuStats };
         this.notifyListeners();
     }
 

@@ -5,18 +5,10 @@ export function SunsetLighting() {
             {/* lumière ambiante chaude globale */}
             <ambientLight intensity={0.4} color="#ffb89a" />
 
-            {/* soleil principal orangé bas sur l'horizon */}
             <directionalLight
                 position={[60, 20, -40]}
                 intensity={1.5}
                 color="#ff7b3d"
-                castShadow
-                shadow-mapSize={[2048, 2048]}
-                shadow-camera-left={-50}
-                shadow-camera-right={50}
-                shadow-camera-top={50}
-                shadow-camera-bottom={-50}
-                shadow-bias={-0.0001}
             />
 
             {/* lumière de contre-jour bleu/violet opposée au soleil */}
