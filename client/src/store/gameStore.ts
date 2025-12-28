@@ -4,10 +4,6 @@ import {
     parseEntityCreate,
     parseEntityDelete,
     parseEntityUpdate,
-    parseEntityPosition,
-    parseEntityRotation,
-    parseEntityScale,
-    parseEntityAnim,
     parseEntityMove,
     parseLobbyJoinedAligned,
     parseLobbyList
@@ -49,10 +45,6 @@ export class Game {
         d.registerHandler(MessageType.S2C_ENTITY_CREATE, data => this.handleEntityCreate(data));
         d.registerHandler(MessageType.S2C_ENTITY_UPDATE, data => this.handleEntityUpdate(data));
         d.registerHandler(MessageType.S2C_ENTITY_DELETE, data => this.handleEntityDelete(data));
-        d.registerHandler(MessageType.S2C_ENTITY_POSITION, data => this.handleEntityPosition(data));
-        d.registerHandler(MessageType.S2C_ENTITY_ROTATION, data => this.handleEntityRotation(data));
-        d.registerHandler(MessageType.S2C_ENTITY_SCALE, data => this.handleEntityScale(data));
-        d.registerHandler(MessageType.S2C_ENTITY_ANIM, data => this.handleEntityAnim(data));
         d.registerHandler(MessageType.S2C_ENTITY_MOVE, data => this.handleEntityMove(data));
     }
 
@@ -92,41 +84,6 @@ export class Game {
         this.updateState(s => { s.entities.delete(parseEntityDelete(data)); });
     }
 
-    private handleEntityPosition(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, x, y, z } = parseEntityPosition(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, x, y, z });
-        });
-    }
-
-    private handleEntityRotation(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, rotX, rotY, rotZ } = parseEntityRotation(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, rotX, rotY, rotZ });
-        });
-    }
-
-    private handleEntityScale(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, scale } = parseEntityScale(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, scale });
-        });
-    }
-
-    private handleEntityAnim(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, animId } = parseEntityAnim(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, animId });
-        });
-    }
 
     private handleEntityMove(data?: ArrayBuffer) {
         if (!data) return;

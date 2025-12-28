@@ -20,11 +20,7 @@ public:
     EntityType getType() const { return state.type; }
     
     // setters de callbacks
-    void setPositionCallback(Callback cb) { onPositionChange = cb; }
-    void setRotationCallback(Callback cb) { onRotationChange = cb; }
-    void setScaleCallback(Callback cb) { onScaleChange = cb; }
-    void setAnimCallback(Callback cb) { onAnimChange = cb; }
-    void setMoveCallback(Callback cb) { onMoveChange = cb; }
+    void setOnMove(Callback cb) { onMove = cb; }
     
     // tick de la boucle de jeu
     virtual void onTick(float dt);
@@ -40,11 +36,7 @@ public:
 
 protected:
     EntityState state;
-    Callback onPositionChange;
-    Callback onRotationChange;
-    Callback onScaleChange;
-    Callback onAnimChange;
-    Callback onMoveChange;
+    Callback onMove;
 };
 
 #endif

@@ -31,10 +31,6 @@ void Entity::setPosition(float x, float y, float z) {
     state.x = x;
     state.y = y;
     state.z = z;
-    // broadcast uniquement si l'entité est immobile (évite le flood pendant les déplacements)
-    if (onPositionChange && state.velX == 0.0f && state.velY == 0.0f && state.velZ == 0.0f) {
-        onPositionChange(this);
-    }
 }
 
 void Entity::setRotation(float rotX, float rotY, float rotZ) {
@@ -42,19 +38,21 @@ void Entity::setRotation(float rotX, float rotY, float rotZ) {
     state.rotX = rotX;
     state.rotY = rotY;
     state.rotZ = rotZ;
-    if (onRotationChange) onRotationChange(this);
+    state.rotX = rotX;
+    state.rotY = rotY;
+    state.rotZ = rotZ;
 }
 
 void Entity::setScale(float scale) {
     if (state.scale == scale) return;
     state.scale = scale;
-    if (onScaleChange) onScaleChange(this);
+    state.scale = scale;
 }
 
 void Entity::setAnimId(int animId) {
     if (state.animId == animId) return;
     state.animId = animId;
-    if (onAnimChange) onAnimChange(this);
+    state.animId = animId;
 }
 
 void Entity::setMove(float destX, float destY, float destZ, 
@@ -68,7 +66,8 @@ void Entity::setMove(float destX, float destY, float destZ,
     state.velZ = velZ;
     state.animId = moveAnimId;
     state.finalAnimId = finalAnimId;
-    if (onMoveChange) onMoveChange(this);
+    state.finalAnimId = finalAnimId;
+    if (onMove) onMove(this);
 }
 
 void Entity::onTick(float) {

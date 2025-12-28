@@ -20,10 +20,6 @@ enum class MessageType : int {
     S2C_ENTITY_UPDATE = 0x8, 
     S2C_ENTITY_DELETE = 0x9,
     S2C_BATCH = 0xA, // batch de plusieurs packets du même type
-    S2C_ENTITY_POSITION = 0xB,
-    S2C_ENTITY_ROTATION = 0xC,
-    S2C_ENTITY_SCALE = 0xD,
-    S2C_ENTITY_ANIM = 0xE,
     S2C_ENTITY_MOVE = 0xF
 };
 
@@ -112,26 +108,6 @@ struct PacketEntityUpdate {
 
 struct PacketEntityDelete {
     int id;
-};
-
-struct PacketEntityPosition {
-    int id;
-    float x, y, z;
-};
-
-struct PacketEntityRotation {
-    int id;
-    float rotX, rotY, rotZ;
-};
-
-struct PacketEntityScale {
-    int id;
-    float scale;
-};
-
-struct PacketEntityAnim {
-    int id;
-    int animId;
 };
 
 struct PacketEntityMove {

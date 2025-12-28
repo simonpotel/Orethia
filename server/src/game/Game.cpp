@@ -122,14 +122,6 @@ void Game::queueMove(Entity* entity) {
     pendingMoves.insert(entity->getId());
 }
 
-void Game::queueRotation(Entity* entity) {
-    pendingRotations.insert(entity->getId());
-}
-
-void Game::queuePosition(Entity* entity) {
-    pendingPositions.insert(entity->getId());
-}
-
 void Game::flushPendingBroadcasts() {
     if (clients.empty()) return;
 
@@ -159,66 +151,6 @@ void Game::flushPendingBroadcasts() {
         }
         pendingMoves.clear();
     }
-
-    // batch des rotations
-    if (!pendingRotations.empty()) {
-        std::vector<PacketEntityRotation> packets;
-        std::vector<const void*> ptrs;
-        packets.reserve(pendingRotations.size());
-        
-        for (int id : pendingRotations) {
-            auto it = entities.find(id);
-            if (it == entities.end()) continue;
-            EntityState s = it->second->getState();
-            PacketEntityRotation p;
-            p.id = id;
-            p.rotX = s.rotX; p.rotY = s.rotY; p.rotZ = s.rotZ;
-            packets.push_back(p);
-        }
-        for (auto& p : packets) ptrs.push_back(&p);
-        
-        for (int socket : clients) {
-            Message::sendBatches(socket, MessageType::S2C_ENTITY_ROTATION, ptrs, sizeof(PacketEntityRotation));
-        }
-        pendingRotations.clear();
-    }
-
-    // batch des positions
-    if (!pendingPositions.empty()) {
-        std::vector<PacketEntityPosition> packets;
-        std::vector<const void*> ptrs;
-        packets.reserve(pendingPositions.size());
-        
-        for (int id : pendingPositions) {
-            auto it = entities.find(id);
-            if (it == entities.end()) continue;
-            EntityState s = it->second->getState();
-            PacketEntityPosition p;
-            p.id = id;
-            p.x = s.x; p.y = s.y; p.z = s.z;
-            packets.push_back(p);
-        }
-        for (auto& p : packets) ptrs.push_back(&p);
-        
-        for (int socket : clients) {
-            Message::sendBatches(socket, MessageType::S2C_ENTITY_POSITION, ptrs, sizeof(PacketEntityPosition));
-        }
-        pendingPositions.clear();
-    }
-}
-
-void Game::broadcastEntityScale(Entity* entity) {
-    PacketEntityScale packet;
-    packet.id = entity->getId();
-    packet.scale = entity->getState().scale;
-    broadcast(MessageType::S2C_ENTITY_SCALE, &packet, sizeof(packet));
-}
-
-void Game::broadcastEntityAnim(Entity* entity) {
-    PacketEntityAnim packet;
-    packet.id = entity->getId();
-    packet.animId = entity->getState().animId;
-    broadcast(MessageType::S2C_ENTITY_ANIM, &packet, sizeof(packet));
 }
 
 int Game::addPlayer(int clientSocket) {
