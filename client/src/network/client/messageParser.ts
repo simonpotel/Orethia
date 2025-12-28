@@ -123,21 +123,24 @@ export function parseEntityDelete(buffer: ArrayBuffer): number {
 }
 
 
-export function parseEntityMove(buffer: ArrayBuffer): { id: number; x: number; y: number; z: number; destX: number; destY: number; destZ: number; velX: number; velY: number; velZ: number; moveAnimId: number; finalAnimId: number } {
+export function parseEntityMove(buffer: ArrayBuffer): { id: number; x: number; y: number; z: number; rotX: number; rotY: number; rotZ: number; destX: number; destY: number; destZ: number; velX: number; velY: number; velZ: number; moveAnimId: number; finalAnimId: number } {
     const view = new DataView(buffer);
     return {
         id: view.getInt32(0, true),
         x: view.getFloat32(4, true),
         y: view.getFloat32(8, true),
         z: view.getFloat32(12, true),
-        destX: view.getFloat32(16, true),
-        destY: view.getFloat32(20, true),
-        destZ: view.getFloat32(24, true),
-        velX: view.getFloat32(28, true),
-        velY: view.getFloat32(32, true),
-        velZ: view.getFloat32(36, true),
-        moveAnimId: view.getInt32(40, true),
-        finalAnimId: view.getInt32(44, true)
+        rotX: view.getFloat32(16, true),
+        rotY: view.getFloat32(20, true),
+        rotZ: view.getFloat32(24, true),
+        destX: view.getFloat32(28, true),
+        destY: view.getFloat32(32, true),
+        destZ: view.getFloat32(36, true),
+        velX: view.getFloat32(40, true),
+        velY: view.getFloat32(44, true),
+        velZ: view.getFloat32(48, true),
+        moveAnimId: view.getInt32(52, true),
+        finalAnimId: view.getInt32(56, true)
     };
 }
 

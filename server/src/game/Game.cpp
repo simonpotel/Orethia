@@ -138,6 +138,7 @@ void Game::flushPendingBroadcasts() {
             PacketEntityMove p;
             p.id = id;
             p.x = s.x; p.y = s.y; p.z = s.z;
+            p.rotX = s.rotX; p.rotY = s.rotY; p.rotZ = s.rotZ;
             p.destX = s.destX; p.destY = s.destY; p.destZ = s.destZ;
             p.velX = s.velX; p.velY = s.velY; p.velZ = s.velZ;
             p.moveAnimId = s.animId;

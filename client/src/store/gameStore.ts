@@ -87,12 +87,12 @@ export class Game {
 
     private handleEntityMove(data?: ArrayBuffer) {
         if (!data) return;
-        const { id, x, y, z, destX, destY, destZ, velX, velY, velZ, moveAnimId, finalAnimId } = parseEntityMove(data);
+        const { id, x, y, z, rotX, rotY, rotZ, destX, destY, destZ, velX, velY, velZ, moveAnimId, finalAnimId } = parseEntityMove(data);
         this.updateState(s => {
             const e = s.entities.get(id);
             if (e) {
                 s.entities.set(id, {
-                    ...e, x, y, z, destX, destY, destZ, velX, velY, velZ,
+                    ...e, x, y, z, rotX, rotY, rotZ, destX, destY, destZ, velX, velY, velZ,
                     animId: moveAnimId, finalAnimId
                 });
             }

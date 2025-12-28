@@ -112,7 +112,8 @@ struct PacketEntityDelete {
 
 struct PacketEntityMove {
     int id;
-    float x, y, z;           
+    float x, y, z;
+    float rotX, rotY, rotZ;
     float destX, destY, destZ;
     float velX, velY, velZ;
     int moveAnimId;
