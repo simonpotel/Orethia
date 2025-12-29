@@ -28,7 +28,7 @@ export function HierarchyPanel({
             {entities.map(e => (
                 <div
                     key={e.id}
-                    onClick={() => game.selectEntity(e.id)}
+                    onClick={() => game.updateState(s => { s.editor.selectedEntityId = e.id; })}
                     onContextMenu={ev => {
                         ev.preventDefault();
                         onContextMenu(ev.clientX, ev.clientY, e.id);

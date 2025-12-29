@@ -48,7 +48,9 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
         }
 
         setIsReplaying(true);
+        // on reset tout l'état pour un replay propre
         game.resetState(true);
+
         let currentIndex = 0;
 
         replayTimerRef.current = setInterval(() => {
@@ -58,7 +60,12 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                 return;
             }
             const log = messages[currentIndex];
-            game.client.dispatcher.dispatch(log.message.type, log.message.data);
+
+            // on ne rejoue que les messages entrants (server -> client)
+            if (!log.isSent) {
+                game.handleWorkerBatch([{ type: log.message.type, payload: log.message.data }]);
+            }
+
             currentIndex++;
         }, replaySpeed);
     }, [isReplaying, replaySpeed, messages]);

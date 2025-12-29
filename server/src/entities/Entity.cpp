@@ -21,7 +21,6 @@ Entity::Entity(int id, EntityType type, float x, float y, float z,
     state.velY = 0.0f;
     state.velZ = 0.0f;
     state.finalAnimId = animId;
-    // copie le chemin du modèle
     std::memset(state.modelPath, 0, sizeof(state.modelPath));
     std::strncpy(state.modelPath, modelPath.c_str(), sizeof(state.modelPath) - 1);
 }

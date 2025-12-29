@@ -57,7 +57,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                     <Island radius={20} sandWidth={5} />
                     {/* groupe décalé pour poser les modèles sur l'île */}
                     <group position={[0, 0.5, 0]}>
-                        <Models entities={entities} onSelect={id => game.selectEntity(id)} />
+                        <Models entities={entities} onSelect={id => game.updateState(s => { s.editor.selectedEntityId = id; })} />
                     </group>
                     {selectedEntity && <SelectionIndicator entity={selectedEntity} />}
                 </SceneLoader>
