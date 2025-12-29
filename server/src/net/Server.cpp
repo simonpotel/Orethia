@@ -151,17 +151,21 @@ void Server::handleClient(int clientSocket) {
         std::vector<uint8_t> payload;
         
         if (!WebSocket::decodeFrame(frame, payload)) {
+            std::cout << "[WS] Failed to decode frame from socket " << clientSocket << std::endl;
             continue;
         }
         
         // traite le payload comme un message
         if (payload.size() < 8) {
+            std::cout << "[WS] Payload too small: " << payload.size() << " bytes" << std::endl;
             continue;
         }
         
         // décode le header
         MessageHeader header;
         memcpy(&header, payload.data(), sizeof(MessageHeader));
+        
+        std::cout << "[WS] Message type: " << static_cast<int>(header.type) << " size: " << header.size << std::endl;
         
         // extrait les données
         void* data = nullptr;
@@ -242,18 +246,27 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
     PacketJoinLobby* packet = (PacketJoinLobby*)data;
     Lobby* lobby = lobbyManager.getLobby(packet->lobbyId);
     
-    PacketLobbyJoined response;
-    response.lobbyId = packet->lobbyId;
-    response.success = false;
-    
     if (lobby) {
         if (lobby->addPlayer(clientSocket)) {
-            response.success = true;
-            std::cout << "Player " << clientSocket << " joined lobby " << packet->lobbyId << std::endl;
+            std::cout << "[JOIN] Player " << clientSocket << " joined lobby " << packet->lobbyId << std::endl;
+        } else {
+            std::cout << "[JOIN] failed to add player to lobby" << std::endl;
+            // échec: envoie une réponse négative
+            PacketLobbyJoined response;
+            response.lobbyId = packet->lobbyId;
+            response.success = false;
+            response.playerId = -1;
+            sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
         }
+    } else {
+        std::cout << "[JOIN] Lobby not found!" << std::endl;
+        // lobby inexistant
+        PacketLobbyJoined response;
+        response.lobbyId = packet->lobbyId;
+        response.success = false;
+        response.playerId = -1;
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
     }
-    
-    sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
 }
 
 void Server::sendLobbyList(int clientSocket) {

@@ -6,7 +6,7 @@ LobbyManager::~LobbyManager() {}
 
 void LobbyManager::init() {
     // on crée un seul lobby pour le moment
-    lobbies.push_back(std::make_unique<Lobby>(1));
+    lobbies.push_back(std::make_unique<Lobby>(0));
 }
 
 Lobby* LobbyManager::getLobby(int id) {
