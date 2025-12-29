@@ -19,7 +19,7 @@ public:
     // callback appelé quand un payload websocket est décodé (bytes bruts, pas encore parsé)
     using RawPayloadCallback = std::function<void(const std::vector<uint8_t>&)>;
 
-    Connection(const std::string& host, int port);
+    Connection();
     ~Connection();
 
     // ouvre la connexion tcp et effectue le handshake websocket
@@ -36,8 +36,6 @@ public:
     void setRawPayloadCallback(RawPayloadCallback callback);
 
 private:
-    std::string host;
-    int port;
     int socketFd;
     std::atomic<bool> connected;
     std::thread receiveThread;

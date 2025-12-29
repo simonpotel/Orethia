@@ -19,7 +19,7 @@ public:
     // handler global appelé pour tous les packets
     using GlobalHandler = std::function<void(MessageType, const void*, int)>;
 
-    Client(const std::string& host, int port);
+    Client();
     ~Client();
 
     // démarre la connexion au server

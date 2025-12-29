@@ -20,11 +20,12 @@ set(SERVER_SOURCES
 
 # OpenSSL
 find_package(OpenSSL REQUIRED)
-
-# Executable
-add_executable(daemon main.cpp ${SOURCES} ${SERVER_SOURCES})
-target_link_libraries(daemon OpenSSL::Crypto)
-
-# Threads
 find_package(Threads REQUIRED)
-target_link_libraries(daemon Threads::Threads)
+
+# Executable daemon
+add_executable(daemon main.cpp ${SOURCES} ${SERVER_SOURCES})
+target_link_libraries(daemon OpenSSL::Crypto Threads::Threads)
+
+# Executable stresser
+add_executable(stresser stresser.cpp ${SOURCES} ${SERVER_SOURCES})
+target_link_libraries(stresser OpenSSL::Crypto Threads::Threads)

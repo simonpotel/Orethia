@@ -1,4 +1,5 @@
 #include "net/Connection.hpp"
+#include "net/Config.hpp"
 #include <net/WebSocket.hpp>
 #include <utils/CryptoUtils.hpp>
 #include <iostream>
@@ -20,8 +21,8 @@
 
 namespace net {
 
-Connection::Connection(const std::string& host, int port)
-    : host(host), port(port), socketFd(-1), connected(false) {
+Connection::Connection()
+    : socketFd(-1), connected(false) {
 }
 
 Connection::~Connection() {
@@ -30,9 +31,9 @@ Connection::~Connection() {
 
 bool Connection::connect() {
     // résolution dns du nom d'hôte
-    struct hostent* server = gethostbyname(host.c_str());
+    struct hostent* server = gethostbyname(Config::SERVER_HOST);
     if (!server) {
-        std::cout << "Error: cannot resolve host " << host << std::endl;
+        std::cout << "Error: cannot resolve host " << Config::SERVER_HOST << std::endl;
         return false;
     }
 
@@ -47,12 +48,12 @@ bool Connection::connect() {
     struct sockaddr_in serverAddr;
     std::memset(&serverAddr, 0, sizeof(serverAddr));
     serverAddr.sin_family = AF_INET;
-    serverAddr.sin_port = htons(port);
+    serverAddr.sin_port = htons(Config::SERVER_PORT);
     std::memcpy(&serverAddr.sin_addr.s_addr, server->h_addr, server->h_length);
 
     // connexion tcp
     if (::connect(socketFd, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
-        std::cout << "Error: cannot connect to " << host << ":" << port << std::endl;
+        std::cout << "Error: cannot connect to " << Config::SERVER_HOST << ":" << Config::SERVER_PORT << std::endl;
         close(socketFd);
         socketFd = -1;
         return false;
@@ -71,7 +72,7 @@ bool Connection::connect() {
     // lance le thread de réception
     receiveThread = std::thread(&Connection::receiveLoop, this);
     
-    std::cout << "Connected to " << host << ":" << port << std::endl;
+    // std::cout << "Connected to " << Config::SERVER_HOST << ":" << Config::SERVER_PORT << std::endl;
     return true;
 }
 
@@ -90,8 +91,6 @@ void Connection::disconnect() {
     if (receiveThread.joinable()) {
         receiveThread.join();
     }
-    
-    std::cout << "Disconnected" << std::endl;
 }
 
 bool Connection::isConnected() const {
@@ -133,7 +132,7 @@ bool Connection::performHandshake() {
     // construit la requête http upgrade
     std::ostringstream request;
     request << "GET / HTTP/1.1\r\n";
-    request << "Host: " << host << ":" << port << "\r\n";
+    request << "Host: " << Config::SERVER_HOST << ":" << Config::SERVER_PORT << "\r\n";
     request << "Upgrade: websocket\r\n";
     request << "Connection: Upgrade\r\n";
     request << "Sec-WebSocket-Key: " << key << "\r\n";
@@ -143,7 +142,9 @@ bool Connection::performHandshake() {
     std::string reqStr = request.str();
     
     // envoie la requête
+    // std::cout << "Sending Handshake:\n" << reqStr << std::endl;
     if (::send(socketFd, reqStr.c_str(), reqStr.size(), 0) != (ssize_t)reqStr.size()) {
+        std::cout << "Error: failed to send handshake request" << std::endl;
         return false;
     }
     
@@ -151,13 +152,18 @@ bool Connection::performHandshake() {
     char buffer[1024];
     int received = recv(socketFd, buffer, sizeof(buffer) - 1, 0);
     if (received <= 0) {
+        std::cout << "Error: failed to receive handshake response (ret=" << received << ")" << std::endl;
         return false;
     }
     buffer[received] = '\0';
     
     // vérifie que le server a accepté (101 switching protocols)
     std::string response(buffer);
-    return response.find("101") != std::string::npos;
+    if (response.find("101") == std::string::npos) {
+        std::cout << "Error: server rejected handshake. Response:\n" << response << std::endl;
+        return false;
+    }
+    return true;
 }
 
 void Connection::receiveLoop() {
@@ -169,7 +175,7 @@ void Connection::receiveLoop() {
         
         if (received <= 0) {
             if (connected) {
-                std::cout << "Connection lost" << std::endl;
+                // std::cout << "Connection lost" << std::endl;
                 connected = false;
             }
             break;

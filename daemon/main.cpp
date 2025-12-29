@@ -7,8 +7,8 @@
 int main() {
     std::cout << "Starting Daemon..." << std::endl;
     
-    // crée le client
-    net::Client client("localhost", 3041);
+    // crée le client (host/port par défaut via Config)
+    net::Client client;
     
     // handler global pour tous les messages
     client.onAny([](MessageType type, const void* data, int size) {

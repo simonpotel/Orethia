@@ -3,8 +3,8 @@
 
 namespace net {
 
-Client::Client(const std::string& host, int port)
-    : connection(std::make_unique<Connection>(host, port)), globalHandler(nullptr), running(false) {
+Client::Client()
+    : connection(std::make_unique<Connection>()), globalHandler(nullptr), running(false) {
     
     // configure le callback pour traiter les messages reçus
     connection->setRawPayloadCallback([this](const std::vector<uint8_t>& data) {
