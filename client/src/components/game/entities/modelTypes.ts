@@ -9,14 +9,14 @@ export interface ModelsProps {
 
 // props pour un groupe de modèles (toutes les entités qui partagent le même modèle)
 export interface ModelGroupProps {
-    modelPath: string; // chemin vers le fichier 3d (ex: "grass.glb")
-    entities: EntityState[]; // tableau des entités à afficher
+    modelPath: string;
+    entities: EntityState[];
     onSelect?: (id: number) => void;
+    onMeshCount?: (modelPath: string, count: number) => void;
 }
 
-// structure pour stocker les données d'un mesh extrait du gltf
 export interface MeshData {
-    geometry: THREE.BufferGeometry; // la forme 3d
-    material: THREE.Material | THREE.Material[]; // le(s) matériau(x)
+    geometry: THREE.BufferGeometry;
+    material: THREE.Material | THREE.Material[];
 }
 

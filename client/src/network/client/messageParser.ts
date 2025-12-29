@@ -122,55 +122,25 @@ export function parseEntityDelete(buffer: ArrayBuffer): number {
     return view.getInt32(0, true);
 }
 
-// parsers pour les packets granulaires
-export function parseEntityPosition(buffer: ArrayBuffer): { id: number; x: number; y: number; z: number } {
+
+export function parseEntityMove(buffer: ArrayBuffer): { id: number; x: number; y: number; z: number; rotX: number; rotY: number; rotZ: number; destX: number; destY: number; destZ: number; velX: number; velY: number; velZ: number; moveAnimId: number; finalAnimId: number } {
     const view = new DataView(buffer);
     return {
         id: view.getInt32(0, true),
         x: view.getFloat32(4, true),
         y: view.getFloat32(8, true),
-        z: view.getFloat32(12, true)
-    };
-}
-
-export function parseEntityRotation(buffer: ArrayBuffer): { id: number; rotX: number; rotY: number; rotZ: number } {
-    const view = new DataView(buffer);
-    return {
-        id: view.getInt32(0, true),
-        rotX: view.getFloat32(4, true),
-        rotY: view.getFloat32(8, true),
-        rotZ: view.getFloat32(12, true)
-    };
-}
-
-export function parseEntityScale(buffer: ArrayBuffer): { id: number; scale: number } {
-    const view = new DataView(buffer);
-    return {
-        id: view.getInt32(0, true),
-        scale: view.getFloat32(4, true)
-    };
-}
-
-export function parseEntityAnim(buffer: ArrayBuffer): { id: number; animId: number } {
-    const view = new DataView(buffer);
-    return {
-        id: view.getInt32(0, true),
-        animId: view.getInt32(4, true)
-    };
-}
-
-export function parseEntityMove(buffer: ArrayBuffer): { id: number; destX: number; destY: number; destZ: number; velX: number; velY: number; velZ: number; moveAnimId: number; finalAnimId: number } {
-    const view = new DataView(buffer);
-    return {
-        id: view.getInt32(0, true),
-        destX: view.getFloat32(4, true),
-        destY: view.getFloat32(8, true),
-        destZ: view.getFloat32(12, true),
-        velX: view.getFloat32(16, true),
-        velY: view.getFloat32(20, true),
-        velZ: view.getFloat32(24, true),
-        moveAnimId: view.getInt32(28, true),
-        finalAnimId: view.getInt32(32, true)
+        z: view.getFloat32(12, true),
+        rotX: view.getFloat32(16, true),
+        rotY: view.getFloat32(20, true),
+        rotZ: view.getFloat32(24, true),
+        destX: view.getFloat32(28, true),
+        destY: view.getFloat32(32, true),
+        destZ: view.getFloat32(36, true),
+        velX: view.getFloat32(40, true),
+        velY: view.getFloat32(44, true),
+        velZ: view.getFloat32(48, true),
+        moveAnimId: view.getInt32(52, true),
+        finalAnimId: view.getInt32(56, true)
     };
 }
 
@@ -188,14 +158,6 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseEntityUpdate(data);
             case MessageType.S2C_ENTITY_DELETE:
                 return { id: parseEntityDelete(data) };
-            case MessageType.S2C_ENTITY_POSITION:
-                return parseEntityPosition(data);
-            case MessageType.S2C_ENTITY_ROTATION:
-                return parseEntityRotation(data);
-            case MessageType.S2C_ENTITY_SCALE:
-                return parseEntityScale(data);
-            case MessageType.S2C_ENTITY_ANIM:
-                return parseEntityAnim(data);
             case MessageType.S2C_ENTITY_MOVE:
                 return parseEntityMove(data);
             default:

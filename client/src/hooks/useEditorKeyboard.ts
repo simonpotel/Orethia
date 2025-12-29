@@ -11,7 +11,7 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
 
             if (!selectedEntity) {
                 // seul escape est actif sans sélection
-                if (ev.key === 'Escape') game.selectEntity(null);
+                if (ev.key === 'Escape') game.updateState(s => { s.editor.selectedEntityId = null; });
                 return;
             }
 
@@ -35,7 +35,7 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
                 case 'w': game.updateEntity(id, { rotX: (e.rotX || 0) - rotStep }); break;
                 case 'x': game.updateEntity(id, { rotX: (e.rotX || 0) + rotStep }); break;
                 // escape pour annuler la sélection
-                case 'escape': game.selectEntity(null); break;
+                case 'escape': game.updateState(s => { s.editor.selectedEntityId = null; }); break;
             }
 
             // +/- pour l'échelle

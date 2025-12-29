@@ -1,212 +1,145 @@
-import { Client } from '@/network/client/client';
 import { MessageType } from '@/network/client/messageTypes';
-import {
-    parseEntityCreate,
-    parseEntityDelete,
-    parseEntityUpdate,
-    parseEntityPosition,
-    parseEntityRotation,
-    parseEntityScale,
-    parseEntityAnim,
-    parseEntityMove,
-    parseLobbyJoinedAligned,
-    parseLobbyList
-} from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
+import { BACKEND_CONFIG } from '@/config';
 
-// class game centrale pour gérer la connexion au serveur et la synchronisation des états
-// elle maintient un état local et synchronise avec le serveur via des messages réseau
-
+// classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
-    public client: Client; // client websocket pour la communication réseau
-    public state: GameState; // état local du jeu (mis à jour par le serveur via les messages réseau)
-    private listeners: ((state: GameState) => void)[] = []; // liste des fonctions de callback pour les écouteurs d'événements
+    // public client: Client; // old
+    public worker: Worker;
+    public state: GameState;
+    private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
 
+    // callback pour le debug
+    public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
 
     constructor() {
-        this.client = new Client(); // création du client websocket 
-        this.state = { ...initialGameState, entities: new Map() }; // état initial du jeu (mis à jour par le serveur via les messages réseau)
-        this.setupNetworkHandlers(); // configuration des gestionnaires de messages réseau
+        // worker network optimisé
+        this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
+        this.state = { ...initialGameState, entities: new Map() };
+
+        this.worker.onmessage = (e) => {
+            const msg = e.data;
+            switch (msg.type) {
+                case 'CONNECTED':
+                    this.updateState(s => { s.status = AppStatus.CONNECTED; });
+                    break;
+                case 'DISCONNECTED':
+                    this.updateState(s => {
+                        s.status = AppStatus.DISCONNECTED;
+                        s.entities.clear();
+                        s.multiplayer.lobbies = [];
+                    });
+                    break;
+                case 'BATCH':
+                    this.handleWorkerBatch(msg.payload);
+                    break;
+                case 'ERROR':
+                    console.error("network error", msg.error);
+                    break;
+                case 'DEBUG_PACKET':
+                    if (this.onDebugMessage) {
+                        this.onDebugMessage(msg.buffer, msg.direction === 'OUT');
+                    }
+                    break;
+            }
+        };
+
+        // auto-connect dev local
+        this.worker.postMessage({
+            type: 'CONNECT',
+            host: BACKEND_CONFIG.host,
+            port: BACKEND_CONFIG.port,
+            secure: BACKEND_CONFIG.secure
+        });
     }
 
-    private setupNetworkHandlers() {
-        this.client.onConnect = () => { // callback lors de la connexion au serveur
-            this.updateState(s => { s.status = AppStatus.CONNECTED; }); //
-        }; // mise à jour GameState pour indiquer que le jeu est connecté au serveur
+    // traitement du batch reçu du worker
+    public handleWorkerBatch(updates: any[]) {
+        // 1. fast path: application directe des mouvements (0 latence, pas de react)
+        for (const update of updates) {
+            if (update.type === MessageType.S2C_ENTITY_MOVE) {
+                const { payload } = update;
+                const e = this.state.entities.get(payload.id);
+                if (e) {
+                    e.x = payload.x; e.y = payload.y; e.z = payload.z;
+                    e.rotX = payload.rotX; e.rotY = payload.rotY; e.rotZ = payload.rotZ;
+                    e.destX = payload.destX; e.destY = payload.destY; e.destZ = payload.destZ;
+                    e.velX = payload.velX; e.velY = payload.velY; e.velZ = payload.velZ;
+                    e.animId = payload.moveAnimId;
+                    e.finalAnimId = payload.finalAnimId;
+                }
+            }
+        }
 
-        this.client.onDisconnect = () => { // callback lors de la déconnexion au serveur
+        // 2. slow path: filtrage des updates nécessitant une notif react (créations, suppressions, lobby...)
+        const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE);
+
+        if (reactUpdates.length > 0) {
             this.updateState(s => {
-                s.status = AppStatus.DISCONNECTED;
-                s.multiplayer.lobbyId = null;
-                s.multiplayer.lobbies = [];
-                s.entities.clear();
+                for (const update of reactUpdates) {
+                    const { type, payload } = update;
+                    switch (type) {
+                        case MessageType.S2C_ENTITY_CREATE:
+                        case MessageType.S2C_ENTITY_UPDATE:
+                            s.entities.set(payload.id, payload);
+                            break;
+                        case MessageType.S2C_ENTITY_DELETE:
+                            s.entities.delete(payload.id);
+                            break;
+                        case MessageType.S2C_LOBBY_LIST:
+                            s.multiplayer.lobbies = payload;
+                            break;
+                        case MessageType.S2C_LOBBY_JOINED:
+                            if (payload.success) {
+                                s.status = AppStatus.IN_LOBBY;
+                                s.multiplayer.lobbyId = payload.lobbyId;
+                            }
+                            break;
+                    }
+                }
             });
-        }; // mise à jour GameState pour indiquer que le jeu est déconnecté du serveur
-
-        // chaque handler va gérer un type de message spécifique reçu du serveur
-        // et appeler une fonction en fonction du type de message
-        this.client.dispatcher.registerHandler(MessageType.S2C_LOBBY_LIST, (data?: ArrayBuffer) => this.handleLobbyList(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_LOBBY_JOINED, (data?: ArrayBuffer) => this.handleLobbyJoined(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_CREATE, (data?: ArrayBuffer) => this.handleEntityCreate(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_UPDATE, (data?: ArrayBuffer) => this.handleEntityUpdate(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_DELETE, (data?: ArrayBuffer) => this.handleEntityDelete(data));
-        // handlers pour les packets granulaires
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_POSITION, (data?: ArrayBuffer) => this.handleEntityPosition(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_ROTATION, (data?: ArrayBuffer) => this.handleEntityRotation(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_SCALE, (data?: ArrayBuffer) => this.handleEntityScale(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_ANIM, (data?: ArrayBuffer) => this.handleEntityAnim(data));
-        this.client.dispatcher.registerHandler(MessageType.S2C_ENTITY_MOVE, (data?: ArrayBuffer) => this.handleEntityMove(data));
-    }
-
-    // quand on reçoit la liste des lobbies
-    private handleLobbyList(data?: ArrayBuffer) {
-        if (!data) return;
-        const lobbies = parseLobbyList(data); // décodage du message 
-        this.updateState(s => { s.multiplayer.lobbies = lobbies; }); // mise à jour GameState pour mettre à jour la liste des lobbies
-    }
-
-    // quand on reçoit le message de join d'un lobby (on a join en succès ou en échec)
-    private handleLobbyJoined(data?: ArrayBuffer) {
-        if (!data) return;
-        const packet = parseLobbyJoinedAligned(data); // décodage du message 
-        if (packet.success) {
-            this.updateState(s => {
-                s.status = AppStatus.IN_LOBBY; // mise à jour GameState pour indiquer que le jeu est dans un lobby
-                s.multiplayer.lobbyId = packet.lobbyId; // mise à jour GameState pour mettre à jour l'id du lobby
-            });
-        } else {
-            alert('Failed to join lobby');
         }
     }
 
-    // quand on reçoit le message de création d'une entité
-    private handleEntityCreate(data?: ArrayBuffer) {
-        if (!data) return;
-        const entity = parseEntityCreate(data); // décodage du message 
-        this.updateState(s => {
-            const newEntities = new Map(s.entities); // création d'un nouvel objet Map pour les entités
-            newEntities.set(entity.id, entity); // ajout de l'entité à la Map
-            s.entities = newEntities; // mise à jour GameState pour mettre à jour la Map des entités
-        }); // mise à jour GameState pour mettre à jour la Map des entités
-    }
-
-    // quand on reçoit le message de mise à jour d'une entité
-    private handleEntityUpdate(data?: ArrayBuffer) {
-        if (!data) return; // si le message est vide, on ne fait rien
-        const entity = parseEntityUpdate(data); // décodage du message 
-        this.updateState(s => {
-            const newEntities = new Map(s.entities); // création d'un nouvel objet Map pour les entités
-            newEntities.set(entity.id, entity); // ajout de l'entité à la Map
-            s.entities = newEntities; // mise à jour GameState pour mettre à jour la Map des entités
-        });
-    }
-
-    // quand on reçoit le message de suppression d'une entité
-    private handleEntityDelete(data?: ArrayBuffer) {
-        if (!data) return;
-        const id = parseEntityDelete(data); // décodage du message 
-        this.updateState(s => {
-            const newEntities = new Map(s.entities); // création d'un nouvel objet Map pour les entités
-            newEntities.delete(id); // suppression de l'entité de la Map
-            s.entities = newEntities; // mise à jour GameState pour mettre à jour la Map des entités
-        });
-    }
-
-    // handlers pour les packets granulaires (mise à jour partielle d'entité)
-    private handleEntityPosition(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, x, y, z } = parseEntityPosition(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, x, y, z });
-        });
-    }
-
-    private handleEntityRotation(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, rotX, rotY, rotZ } = parseEntityRotation(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, rotX, rotY, rotZ });
-        });
-    }
-
-    private handleEntityScale(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, scale } = parseEntityScale(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, scale });
-        });
-    }
-
-    private handleEntityAnim(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, animId } = parseEntityAnim(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, animId });
-        });
-    }
-
-    private handleEntityMove(data?: ArrayBuffer) {
-        if (!data) return;
-        const { id, destX, destY, destZ, velX, velY, velZ, moveAnimId, finalAnimId } = parseEntityMove(data);
-        this.updateState(s => {
-            const e = s.entities.get(id);
-            if (e) s.entities.set(id, { ...e, destX, destY, destZ, velX, velY, velZ, animId: moveAnimId, finalAnimId });
-        });
-    }
-
-    // quand on veut rejoindre un lobby
+    // envoi de données (via le worker)
     public joinLobby(lobbyId: number) {
         this.updateState(s => { s.status = AppStatus.WAITING_JOINT; });
-
-        const buffer = new ArrayBuffer(4); // création d'un buffer de 4 octets
-        new DataView(buffer).setInt32(0, lobbyId, true); // ajout de l'id du lobby au buffer
-        this.client.send(MessageType.JOIN_LOBBY, buffer); // envoi du message de join au serveur
+        const buffer = new ArrayBuffer(4);
+        new DataView(buffer).setInt32(0, lobbyId, true);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.JOIN_LOBBY, data: buffer }, [buffer]);
     }
 
-    // quand on veut mettre à jour l'état du jeu
-    private updateState(updater: (state: GameState) => void) {
-        const newState: GameState = { ...this.state, multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] }, entities: new Map(this.state.entities) }; // création d'un nouvel état du jeu
-        updater(newState); // mise à jour de l'état du jeu
-        this.state = newState; // mise à jour de l'état du jeu
-        this.notifyListeners(); // notification des écouteurs d'événements
-    }
-
-    // quand on veut souscrire à un événement
-    public subscribe(listener: (state: GameState) => void) {
-        this.listeners.push(listener); // ajout de l'écouteur à la liste des écouteurs
-        listener(this.state); // notification de l'écouteur avec l'état du jeu
-        return () => { // fonction de désabonnement
-            this.listeners = this.listeners.filter(l => l !== listener); // suppression de l'écouteur de la liste des écouteurs
+    // met à jour l'état immutable et notifie les listeners
+    public updateState(updater: (state: GameState) => void) {
+        const newState: GameState = {
+            ...this.state,
+            multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
+            entities: new Map(this.state.entities)
         };
-    }
-
-    // quand on veut notifier les écouteurs d'événements
-    private notifyListeners() {
-        if (this.notificationsSuspended) return;
-        this.listeners.forEach(l => l(this.state)); // notification de chaque écouteur avec l'état du jeu
-    }
-
-    public suspendNotifications() {
-        this.notificationsSuspended = true;
-    }
-
-    public resumeNotifications() {
-        this.notificationsSuspended = false;
+        updater(newState);
+        this.state = newState;
         this.notifyListeners();
     }
 
+    public subscribe(listener: (state: GameState) => void) {
+        this.listeners.push(listener);
+        listener(this.state);
+        return () => { this.listeners = this.listeners.filter(l => l !== listener); };
+    }
+
+    private notifyListeners() {
+        if (this.notificationsSuspended) return;
+        this.listeners.forEach(l => l(this.state));
+    }
+
+    public suspendNotifications() { this.notificationsSuspended = true; }
+    public resumeNotifications() { this.notificationsSuspended = false; this.notifyListeners(); }
+
     public resetState(keepLobby = false) {
         if (keepLobby) {
-            this.state = {
-                ...this.state,
-                entities: new Map()
-            };
+            this.state = { ...this.state, entities: new Map() };
         } else {
             this.state = {
                 ...initialGameState,
@@ -217,23 +150,6 @@ export class Game {
         this.notifyListeners();
     }
 
-    public enterEditor() {
-        this.updateState(s => {
-            s.status = AppStatus.EDITOR;
-            s.entities = new Map();
-        });
-    }
-
-    // --- méthodes de l'éditeur ---
-
-    // sélectionne une entité par son id (ou null pour déselectionner)
-    public selectEntity(id: number | null) {
-        this.updateState(s => {
-            s.editor.selectedEntityId = id;
-        });
-    }
-
-    // ajoute une nouvelle entité à la scène
     public addEntity(modelPath: string): number {
         const id = Math.max(0, ...Array.from(this.state.entities.keys())) + 1;
         this.updateState(s => {
@@ -247,7 +163,6 @@ export class Game {
         return id;
     }
 
-    // met à jour les propriétés d'une entité
     public updateEntity(id: number, changes: Partial<import('@/network/client/messageTypes').EntityState>) {
         this.updateState(s => {
             const e = s.entities.get(id);
@@ -255,17 +170,13 @@ export class Game {
         });
     }
 
-    // supprime une entité
     public deleteEntity(id: number) {
         this.updateState(s => {
             s.entities.delete(id);
-            if (s.editor.selectedEntityId === id) {
-                s.editor.selectedEntityId = null;
-            }
+            if (s.editor.selectedEntityId === id) s.editor.selectedEntityId = null;
         });
     }
 
-    // renomme une entité (change le modèle)
     public renameEntity(id: number, newName: string) {
         this.updateState(s => {
             const e = s.entities.get(id);
@@ -277,4 +188,4 @@ export class Game {
     }
 }
 
-export const game = new Game(); // création de l'instance du jeu
+export const game = new Game();

@@ -17,7 +17,7 @@ export function GameRouter({ state }: GameRouterProps) {
         case AppStatus.DISCONNECTED:
             return (
                 <LoginView
-                    onConnect={(host, port, secure) => game.client.connect(host, port, secure)}
+                    onConnect={(host, port, secure) => game.worker.postMessage({ type: 'CONNECT', host, port, secure })}
                 />
             );
 
@@ -26,8 +26,8 @@ export function GameRouter({ state }: GameRouterProps) {
                 <LobbyBrowserView
                     lobbies={state.multiplayer.lobbies}
                     onJoin={(id) => game.joinLobby(id)}
-                    onDisconnect={() => game.client.disconnect()}
-                    onEnterEditor={() => game.enterEditor()}
+                    onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                    onEnterEditor={() => game.updateState(s => { s.status = AppStatus.EDITOR; s.entities = new Map(); })}
                 />
             );
 

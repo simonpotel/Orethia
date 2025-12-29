@@ -26,10 +26,9 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
         {-20.0f, 0.0f, -110.0f}
     };
     
-    // génère 5 fighters par île (6 îles = 30 fighters)
+    // génère 5 fighters par île
     for (int island = 0; island < 6; island++) {
         float islandX = islandPositions[island][0];
-        float islandY = islandPositions[island][1];
         float islandZ = islandPositions[island][2];
         
         for (int i = 0; i < 5; i++) {
@@ -45,35 +44,31 @@ Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
     addEntity<Shark>(24.5f, 0.0f, -30.5f, -103.1f, 0.0f, 0.0f, 200.0f);
     addEntity<Bridge>(22.0f, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f, 400.0f);
     
-    // génère 15 chevaux à des positions aléatoires sur l'île
+    // génère 15 chevaux
     for (int i = 0; i < 15; i++) {
         float angle = (float)(rand() % 360) * 3.14159f / 180.0f;
-        float dist = 3.0f + (rand() % 100) / 10.0f; // distance 3 à 13 du centre
+        float dist = 3.0f + (rand() % 100) / 10.0f;
         float x = dist * std::cos(angle);
         float z = dist * std::sin(angle);
         float rotY = (float)(rand() % 360) * 3.14159f / 180.0f;
         addEntity<Horse>(x, 0.0f, z, 0.0f, rotY, 0.0f, 1.0f);
     }
     
-    // génération d'un champ de fleurs sur l'herbe
+    
+    // génération des fleurs
     int flowersToSpawn = 100;
-    float islandRadius = 20.0f;
-    float grassBaseRadius = islandRadius * 0.92f;
-    float varScale = 6.0f;
-    float varAmp = 0.03f;
+    float grassBaseRadius = 20.0f * 0.92f;
     
     for (int i = 0; i < flowersToSpawn; i++) {
         float angle = (float)(rand() % 3600) / 10.0f * (3.14159f / 180.0f);
-        float variation = std::sin(angle * varScale) * varAmp + std::cos(angle * (varScale + 3.0f)) * (varAmp * 0.6f);
-        float maxRadiusAtAngle = grassBaseRadius * (1.0f + variation);
-        float dist = ((float)(rand() % 1000) / 1000.0f) * (maxRadiusAtAngle - 0.5f);
+        float variation = std::sin(angle * 6.0f) * 0.03f + std::cos(angle * 9.0f) * 0.018f;
+        float maxRadius = grassBaseRadius * (1.0f + variation);
+        float dist = ((float)(rand() % 1000) / 1000.0f) * (maxRadius - 0.5f);
         
         float x = dist * cos(angle);
         float z = dist * sin(angle);
         
-        // exclure la zone du campfire
-        float distToCampfire = std::sqrt(std::pow(x - (-2.0f), 2) + std::pow(z, 2));
-        if (distToCampfire < 2.0f) {
+        if (std::sqrt((x + 2.0f) * (x + 2.0f) + z * z) < 2.0f) {
             i--;
             continue;
         }
@@ -102,34 +97,18 @@ void Game::runAuthoritativeLoop() {
         float deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
         lastTime = currentTime;
 
-        // met à jour les systèmes autoritaires (mouvements, IA, etc.)
-        updateAuthoritativeSystems(deltaTime);
-
-        // environ 60 FPS
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));
-    }
-}
-
-void Game::updateAuthoritativeSystems(float deltaTime) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    
-    // timer pour sync périodique des positions (toutes les 500ms)
-    syncTimer += deltaTime;
-    
-    bool shouldSync = syncTimer >= 0.5f;
-    if (shouldSync) {
-        syncTimer = 0.0f;
-    }
-
-    // met à jour toutes les entités
-    onTick(deltaTime);
-    
-    // broadcast périodique des positions pour synchronisation autoritaire
-    if (shouldSync) {
-        for (auto& pair : entities) {
-            // on envoie la position actuelle du serveur
-            broadcastEntityPosition(pair.second.get());
+        {
+            std::lock_guard<std::recursive_mutex> lock(mutex);
+            onTick(deltaTime);
+            
+            tickCounter++;
+            if (tickCounter >= BROADCAST_INTERVAL) {
+                tickCounter = 0;
+                flushPendingBroadcasts();
+            }
         }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
 }
 
@@ -139,60 +118,46 @@ void Game::onTick(float deltaTime) {
     }
 }
 
-void Game::broadcastEntityPosition(Entity* entity) {
-    PacketEntityPosition packet;
-    packet.id = entity->getId();
-    EntityState state = entity->getState();
-    packet.x = state.x;
-    packet.y = state.y;
-    packet.z = state.z;
-    broadcast(MessageType::S2C_ENTITY_POSITION, &packet, sizeof(packet));
+void Game::queueMove(Entity* entity) {
+    pendingMoves.insert(entity->getId());
 }
 
-void Game::broadcastEntityRotation(Entity* entity) {
-    PacketEntityRotation packet;
-    packet.id = entity->getId();
-    EntityState state = entity->getState();
-    packet.rotX = state.rotX;
-    packet.rotY = state.rotY;
-    packet.rotZ = state.rotZ;
-    broadcast(MessageType::S2C_ENTITY_ROTATION, &packet, sizeof(packet));
-}
+void Game::flushPendingBroadcasts() {
+    if (clients.empty()) return;
 
-void Game::broadcastEntityScale(Entity* entity) {
-    PacketEntityScale packet;
-    packet.id = entity->getId();
-    packet.scale = entity->getState().scale;
-    broadcast(MessageType::S2C_ENTITY_SCALE, &packet, sizeof(packet));
-}
-
-void Game::broadcastEntityAnim(Entity* entity) {
-    PacketEntityAnim packet;
-    packet.id = entity->getId();
-    packet.animId = entity->getState().animId;
-    broadcast(MessageType::S2C_ENTITY_ANIM, &packet, sizeof(packet));
-}
-
-void Game::broadcastEntityMove(Entity* entity) {
-    PacketEntityMove packet;
-    packet.id = entity->getId();
-    EntityState state = entity->getState();
-    packet.destX = state.destX;
-    packet.destY = state.destY;
-    packet.destZ = state.destZ;
-    packet.velX = state.velX;
-    packet.velY = state.velY;
-    packet.velZ = state.velZ;
-    packet.moveAnimId = state.animId;
-    packet.finalAnimId = state.finalAnimId;
-    broadcast(MessageType::S2C_ENTITY_MOVE, &packet, sizeof(packet));
+    // batch des moves
+    if (!pendingMoves.empty()) {
+        std::vector<PacketEntityMove> packets;
+        std::vector<const void*> ptrs;
+        packets.reserve(pendingMoves.size());
+        
+        for (int id : pendingMoves) {
+            auto it = entities.find(id);
+            if (it == entities.end()) continue;
+            EntityState s = it->second->getState();
+            PacketEntityMove p;
+            p.id = id;
+            p.x = s.x; p.y = s.y; p.z = s.z;
+            p.rotX = s.rotX; p.rotY = s.rotY; p.rotZ = s.rotZ;
+            p.destX = s.destX; p.destY = s.destY; p.destZ = s.destZ;
+            p.velX = s.velX; p.velY = s.velY; p.velZ = s.velZ;
+            p.moveAnimId = s.animId;
+            p.finalAnimId = s.finalAnimId;
+            packets.push_back(p);
+        }
+        for (auto& p : packets) ptrs.push_back(&p);
+        
+        for (int socket : clients) {
+            Message::sendBatches(socket, MessageType::S2C_ENTITY_MOVE, ptrs, sizeof(PacketEntityMove));
+        }
+        pendingMoves.clear();
+    }
 }
 
 int Game::addPlayer(int clientSocket) {
     std::lock_guard<std::recursive_mutex> lock(mutex);
     clients.push_back(clientSocket);
 
-    // collecte tous les packets EntityCreate pour un envoi batch
     std::vector<PacketEntityCreate> createPackets;
     std::vector<const void*> packetPtrs;
     
@@ -206,10 +171,9 @@ int Game::addPlayer(int clientSocket) {
         i++;
     }
     
-    // envoie tous les packets en un seul batch
     Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, packetPtrs, sizeof(PacketEntityCreate));
 
-    std::cout << "Player added. Socket: " << clientSocket << " (sent " << createPackets.size() << " entities in batch)" << std::endl;
+    std::cout << "Player added. Socket: " << clientSocket << " (sent " << createPackets.size() << " entities)" << std::endl;
     return 0;
 }
 
@@ -231,7 +195,6 @@ void Game::removePlayer(int clientSocket) {
 }
 
 void Game::broadcast(MessageType type, const void* data, int size) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
     for (int socket : clients) {
         Message::send(socket, type, data, size);
     }

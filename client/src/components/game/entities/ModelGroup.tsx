@@ -5,18 +5,7 @@ import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { matrix, position, rotation, quaternion, scale } from '@/components/game/entities/entityUtils';
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import type { EntityState } from '@/network/client/messageTypes';
-
-interface ModelGroupProps {
-    modelPath: string;
-    entities: EntityState[];
-    onSelect?: (id: number) => void;
-    onMeshCount?: (modelPath: string, count: number) => void;
-}
-
-interface MeshData {
-    geometry: THREE.BufferGeometry;
-    material: THREE.Material | THREE.Material[];
-}
+import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
 
 function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
     const { scene, animations } = useGLTF(`/models/${modelPath}`);
@@ -147,7 +136,12 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         setLocalAnimId(finalAnimId);
     }, []);
 
-    useEntityInterpolation({ entity, groupRef, onArrival: handleArrival });
+    const handleAnimChange = useCallback((newAnimId: number) => {
+        setLocalAnimId(newAnimId);
+    }, []);
+
+    // on passe handleAnimChange pour que useFrame puisse déclencher le changement d'anim
+    useEntityInterpolation({ entity, groupRef, onArrival: handleArrival, onAnimChange: handleAnimChange });
 
     return (
         <group

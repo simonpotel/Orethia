@@ -44,7 +44,7 @@ export function DebugButton({ children, onClick, variant = 'primary', className 
 interface DebugStatCardProps {
     label: string;
     value: string | number;
-    color?: 'white' | 'emerald' | 'cyan' | 'red';
+    color?: 'white' | 'emerald' | 'cyan' | 'red' | 'amber';
     size?: 'normal' | 'large';
 }
 
@@ -53,7 +53,8 @@ export function DebugStatCard({ label, value, color = 'white', size = 'large' }:
         white: 'text-white',
         emerald: 'text-emerald-400',
         cyan: 'text-cyan-400',
-        red: 'text-red-400'
+        red: 'text-red-400',
+        amber: 'text-amber-400'
     };
 
     const sizes = {
@@ -73,14 +74,15 @@ export function DebugStatCard({ label, value, color = 'white', size = 'large' }:
 interface DebugInfoRowProps {
     label: string;
     value: string | number;
-    valueColor?: 'white' | 'emerald' | 'cyan';
+    valueColor?: 'white' | 'emerald' | 'cyan' | 'amber';
 }
 
 export function DebugInfoRow({ label, value, valueColor = 'white' }: DebugInfoRowProps) {
     const colors = {
         white: 'text-white',
         emerald: 'text-emerald-400',
-        cyan: 'text-cyan-400'
+        cyan: 'text-cyan-400',
+        amber: 'text-amber-400'
     };
 
     return (

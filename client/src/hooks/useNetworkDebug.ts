@@ -7,14 +7,19 @@ import { networkDebugStore, type LoggedMessage } from '@/store/networkDebugStore
 // doit être appelé dans un composant toujours monté (ex: Debug)
 export function useNetworkCapture() {
     useEffect(() => {
+        // active le mode debug sur le worker
+        game.worker.postMessage({ type: 'ENABLE_DEBUG', enabled: true });
+
         // configure le callback de debug sur le client
-        game.client.onMessageDebug = (buffer: ArrayBuffer) => {
-            networkDebugStore.addFromBuffer(buffer);
+        game.onDebugMessage = (buffer: ArrayBuffer, isSent: boolean) => {
+            // on capture tous les messages (in et out)
+            networkDebugStore.addFromBuffer(buffer, isSent);
         };
 
-        // cleanup: désactive la capture
+        // cleanup: désactive la capture et le debug mode
         return () => {
-            game.client.onMessageDebug = undefined;
+            game.worker.postMessage({ type: 'ENABLE_DEBUG', enabled: false });
+            game.onDebugMessage = null;
         };
     }, []);
 }

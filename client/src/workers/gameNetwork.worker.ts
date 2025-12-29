@@ -1,0 +1,104 @@
+import { MessageType } from '../network/client/messageTypes';
+import {
+    decodeMessage,
+    encodeMessage,
+    parseBatchPacket,
+    parseMessageData
+} from '../network/client/messageParser';
+
+// worker module 
+const ctx: Worker = self as any;
+
+// état local du worker
+let socket: WebSocket | null = null;
+let pendingUpdates: any[] = [];
+const FLUSH_INTERVAL_MS = 16; // ~60 fois par seconde on envoie tout au main thread
+let debugMode = false;
+
+// boucle d'envoi vers le main thread
+// on n'envoie pas à chaque message (trop d'overhead postMessage), on batch par frame
+function flushToMain() {
+    if (pendingUpdates.length > 0) {
+        // on transfère le tableau d'updates
+        ctx.postMessage({ type: 'BATCH', payload: pendingUpdates });
+        pendingUpdates = [];
+    }
+    // on utilise setTimeout pour ne pas bloquer le thread worker s'il a beaucoup de parsing à faire
+    setTimeout(flushToMain, FLUSH_INTERVAL_MS);
+}
+flushToMain();
+
+// gestion des messages entrants du main thread
+ctx.onmessage = (e) => {
+    const msg = e.data;
+    switch (msg.type) {
+        case 'CONNECT':
+            connect(msg.host, msg.port, msg.secure);
+            break;
+        case 'DISCONNECT':
+            if (socket) socket.close();
+            socket = null;
+            pendingUpdates = [];
+            break;
+        case 'SEND':
+            if (socket?.readyState === WebSocket.OPEN) {
+                const buffer = encodeMessage(msg.msgType, msg.data);
+                socket.send(buffer);
+                if (debugMode) {
+                    // on clone le buffer car il peut être détruit par le send ou le transfert
+                    ctx.postMessage({ type: 'DEBUG_PACKET', direction: 'OUT', buffer: buffer.slice(0) });
+                }
+            }
+            break;
+        case 'ENABLE_DEBUG':
+            debugMode = msg.enabled;
+            break;
+    }
+};
+
+function connect(host: string, port: number, secure: boolean) {
+    if (socket) socket.close();
+
+    const protocol = secure ? 'wss' : 'ws';
+    const url = secure ? `${protocol}://${host}` : `${protocol}://${host}:${port}`;
+
+    try {
+        socket = new WebSocket(url);
+        socket.binaryType = 'arraybuffer';
+
+        socket.onopen = () => ctx.postMessage({ type: 'CONNECTED' });
+        socket.onclose = () => ctx.postMessage({ type: 'DISCONNECTED' });
+        socket.onerror = () => ctx.postMessage({ type: 'ERROR', error: 'WebSocket error' });
+
+        socket.onmessage = (event) => {
+            const raw = event.data as ArrayBuffer;
+
+            if (debugMode) {
+                ctx.postMessage({ type: 'DEBUG_PACKET', direction: 'IN', buffer: raw.slice(0) });
+            }
+
+            const { type, data } = decodeMessage(raw);
+
+            if (type === MessageType.S2C_BATCH && data) {
+                const batch = parseBatchPacket(data);
+                // on éclate le batch immédiatement
+                for (const packet of batch.packets) {
+                    processPacket(batch.packetType, packet);
+                }
+            } else {
+                processPacket(type, data);
+            }
+        };
+
+    } catch (e: any) {
+        ctx.postMessage({ type: 'ERROR', error: e.message });
+    }
+}
+
+// transforme le buffer en objet js propre pour le main thread
+function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
+    const payload = parseMessageData(type, data);
+    if (payload) {
+        pendingUpdates.push({ type, payload });
+    }
+}
