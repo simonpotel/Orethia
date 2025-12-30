@@ -8,6 +8,7 @@ import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { TropicalLighting } from '@/components/game/render/TropicalLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
+import { ChatWindow } from '@/components/game/ChatWindow';
 
 // vue principale 3d du lobby
 export function LobbyView() {
@@ -55,6 +56,7 @@ export function LobbyView() {
                     <IsometricControls minZoom={10} maxZoom={60} />
                 </Canvas>
             </div>
-        </div>
+            <ChatWindow />
+        </div >
     );
 }

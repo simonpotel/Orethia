@@ -1,5 +1,5 @@
 import { MessageType, EntityType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -20,6 +20,17 @@ export function encodeMessage(type: MessageType, data?: ArrayBuffer): ArrayBuffe
     }
 
     return buffer;
+}
+
+function decodeString(view: DataView, offset: number, maxLength: number): string {
+    const bytes = new Uint8Array(view.buffer, offset, maxLength);
+    // Find first null terminator
+    let len = 0;
+    while (len < maxLength && bytes[len] !== 0) {
+        len++;
+    }
+    // Decode only valid bytes
+    return new TextDecoder().decode(bytes.subarray(0, len));
 }
 
 // décode un message en un objet
@@ -144,6 +155,40 @@ export function parseEntityMove(buffer: ArrayBuffer): { id: number; x: number; y
     };
 }
 
+export function parseChatList(buffer: ArrayBuffer): PacketChatList {
+    const view = new DataView(buffer);
+    const count = view.getInt32(0, true);
+    const messages: ChatMessageData[] = [];
+    const sizeOfMessage = 64 + 256;
+
+    for (let i = 0; i < count; i++) {
+        const offset = 4 + (i * sizeOfMessage);
+
+        const sender = decodeString(view, offset, 64);
+        const message = decodeString(view, offset + 64, 256);
+
+        messages.push({ sender, message });
+    }
+    return { count, messages };
+}
+
+export function parseChatNew(buffer: ArrayBuffer): PacketChatNew {
+    const view = new DataView(buffer);
+    const sender = decodeString(view, 0, 64);
+    const message = decodeString(view, 64, 256);
+
+    return { message: { sender, message } };
+}
+
+export function encodeChatSend(message: string): ArrayBuffer {
+    const buffer = new ArrayBuffer(256);
+    const encoder = new TextEncoder();
+    const messageBytes = encoder.encode(message);
+    const target = new Uint8Array(buffer);
+    target.set(messageBytes.slice(0, 255));
+    return buffer;
+}
+
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) return null;
     try {
@@ -160,6 +205,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { id: parseEntityDelete(data) };
             case MessageType.S2C_ENTITY_MOVE:
                 return parseEntityMove(data);
+            case MessageType.S2C_CHAT_LIST:
+                return parseChatList(data);
+            case MessageType.S2C_CHAT_NEW:
+                return parseChatNew(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

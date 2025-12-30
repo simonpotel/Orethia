@@ -173,6 +173,20 @@ int Game::addPlayer(int clientSocket) {
     
     Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, packetPtrs, sizeof(PacketEntityCreate));
 
+
+    // send chat history
+    if (!chatHistory.empty()) {
+        PacketChatList chatPacket;
+        chatPacket.count = 0;
+        int max = 20;
+        int start = chatHistory.size() > max ? chatHistory.size() - max : 0;
+        for (int i = start; i < (int)chatHistory.size(); ++i) {
+            chatPacket.messages[chatPacket.count] = chatHistory[i];
+            chatPacket.count++;
+        }
+        Message::send(clientSocket, MessageType::S2C_CHAT_LIST, &chatPacket, sizeof(chatPacket));
+    }
+
     std::cout << "Player added. Socket: " << clientSocket << " (sent " << createPackets.size() << " entities)" << std::endl;
     return 0;
 }
@@ -198,4 +212,21 @@ void Game::broadcast(MessageType type, const void* data, int size) {
     for (int socket : clients) {
         Message::send(socket, type, data, size);
     }
+}
+
+void Game::onChatReceive(int clientSocket, const char* message) {
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    
+    ChatMessageData chatMsg;
+    memset(&chatMsg, 0, sizeof(chatMsg));
+    snprintf(chatMsg.sender, 64, "@[Client %d]", clientSocket);
+    strncpy(chatMsg.message, message, 256);
+    chatMsg.message[255] = '\0';
+    
+    chatHistory.push_back(chatMsg);
+    
+    PacketChatNew packet;
+    packet.message = chatMsg;
+    
+    broadcast(MessageType::S2C_CHAT_NEW, &packet, sizeof(packet));
 }

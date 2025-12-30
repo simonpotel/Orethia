@@ -39,6 +39,7 @@ private:
     
     // handlers internes
     void onJoinLobby(int clientSocket, void* data, int size);
+    void onChatSend(int clientSocket, void* data, int size);
     void sendLobbyList(int clientSocket);
 
 public:

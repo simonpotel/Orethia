@@ -20,7 +20,10 @@ enum class MessageType : int {
     S2C_ENTITY_UPDATE = 0x8, 
     S2C_ENTITY_DELETE = 0x9,
     S2C_BATCH = 0xA, // batch de plusieurs packets du même type
-    S2C_ENTITY_MOVE = 0xB
+    S2C_ENTITY_MOVE = 0xB,
+    C2S_CHAT_SEND = 0xC,
+    S2C_CHAT_LIST = 0xD,
+    S2C_CHAT_NEW = 0xE
 };
 
 enum class EntityType {
@@ -118,6 +121,24 @@ struct PacketEntityMove {
     float velX, velY, velZ;
     int moveAnimId;
     int finalAnimId;
+};
+
+struct PacketChatSend {
+    char message[256];
+};
+
+struct ChatMessageData {
+    char sender[64];
+    char message[256];
+};
+
+struct PacketChatList {
+    int count;
+    ChatMessageData messages[20];
+};
+
+struct PacketChatNew {
+    ChatMessageData message;
 };
 
 struct MessageHeader {

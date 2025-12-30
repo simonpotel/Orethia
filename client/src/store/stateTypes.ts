@@ -1,4 +1,5 @@
-import type { LobbyInfo, EntityState } from '@/network/client/messageTypes';
+import type { LobbyInfo, EntityState, ChatMessageData } from '@/network/client/messageTypes';
+
 
 // énumération des états de l'application
 // c'est à dire de la connexion au serveur et de la présence dans un lobby
@@ -14,6 +15,7 @@ export type AppStatus = typeof AppStatus[keyof typeof AppStatus];
 export interface MultiplayerState {
     lobbyId: number | null;
     lobbies: LobbyInfo[];
+    selfPlayerId: number | null;
 }
 
 // interface pour l'état de l'éditeur
@@ -28,6 +30,7 @@ export interface GameState {
     multiplayer: MultiplayerState;
     entities: Map<number, EntityState>;
     editor: EditorState;
+    chat: ChatMessageData[];
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -35,10 +38,13 @@ export const initialGameState: GameState = {
     status: AppStatus.DISCONNECTED,
     multiplayer: {
         lobbyId: null,
-        lobbies: []
+        lobbies: [],
+        selfPlayerId: null
     },
     entities: new Map(),
     editor: {
         selectedEntityId: null
-    }
+    },
+    chat: []
 };
+

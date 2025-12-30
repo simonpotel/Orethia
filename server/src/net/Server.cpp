@@ -1,4 +1,5 @@
 #include "net/Server.hpp"
+#include "../../includes/game/Game.hpp"
 #include <thread>
 #include <iostream>
 #include <algorithm>
@@ -49,6 +50,7 @@ Server::Server(int port) : port(port), running(false) {
     // enregistre le handler interne pour rejoindre un lobby
     using namespace std::placeholders;
     dispatcher.registerHandler(MessageType::JOIN_LOBBY, std::bind(&Server::onJoinLobby, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_CHAT_SEND, std::bind(&Server::onChatSend, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -266,6 +268,17 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
         response.success = false;
         response.playerId = -1;
         sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+    }
+}
+
+void Server::onChatSend(int clientSocket, void* data, int size) {
+    if (size < (int)sizeof(PacketChatSend)) return;
+    
+    PacketChatSend* packet = (PacketChatSend*)data;
+    
+    Lobby* lobby = lobbyManager.getLobbyForPlayer(clientSocket);
+    if (lobby) {
+        lobby->getGame().onChatReceive(clientSocket, packet->message);
     }
 }
 

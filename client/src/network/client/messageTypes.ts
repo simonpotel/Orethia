@@ -14,7 +14,10 @@ export const MessageType = {
     S2C_ENTITY_UPDATE: 0x8,
     S2C_ENTITY_DELETE: 0x9,
     S2C_BATCH: 0xA, // batch de plusieurs packets du même type
-    S2C_ENTITY_MOVE: 0xB
+    S2C_ENTITY_MOVE: 0xB,
+    C2S_CHAT_SEND: 0xC,
+    S2C_CHAT_LIST: 0xD,
+    S2C_CHAT_NEW: 0xE
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -112,4 +115,18 @@ export const AVAILABLE_MODELS = [
     "PinkFlowerCorail.glb", "Rock.glb", "Shack.glb", "Shark.glb", "Ship.glb",
     "Tree.glb", "Trout.glb", "Whale.glb", "Wooden Sign.glb"
 ] as const;
+
+export interface ChatMessageData {
+    sender: string;
+    message: string;
+}
+
+export interface PacketChatList {
+    count: number;
+    messages: ChatMessageData[];
+}
+
+export interface PacketChatNew {
+    message: ChatMessageData;
+}
 

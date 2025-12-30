@@ -1,4 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
+import { encodeChatSend } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
 import { BACKEND_CONFIG } from '@/config';
@@ -95,6 +96,16 @@ export class Game {
                             if (payload.success) {
                                 s.status = AppStatus.IN_LOBBY;
                                 s.multiplayer.lobbyId = payload.lobbyId;
+                                s.multiplayer.selfPlayerId = payload.playerId;
+                            }
+                            break;
+                        case MessageType.S2C_CHAT_LIST:
+                            if (payload.messages) s.chat = payload.messages;
+                            break;
+                        case MessageType.S2C_CHAT_NEW:
+                            if (payload.message) {
+                                s.chat = [...s.chat, payload.message];
+                                if (s.chat.length > 50) s.chat = s.chat.slice(-50);
                             }
                             break;
                     }
@@ -109,6 +120,11 @@ export class Game {
         const buffer = new ArrayBuffer(4);
         new DataView(buffer).setInt32(0, lobbyId, true);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.JOIN_LOBBY, data: buffer }, [buffer]);
+    }
+
+    public sendChat(message: string) {
+        const buffer = encodeChatSend(message);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
     }
 
     // met à jour l'état immutable et notifie les listeners
