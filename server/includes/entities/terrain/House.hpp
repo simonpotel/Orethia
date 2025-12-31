@@ -1,7 +1,7 @@
 #ifndef HOUSE_HPP
 #define HOUSE_HPP
 
-#include "../game/Entity.hpp"
+#include "game/Entity.hpp"
 
 class House : public Entity {
 public:

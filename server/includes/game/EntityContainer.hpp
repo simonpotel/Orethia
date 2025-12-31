@@ -1,21 +1,25 @@
-#ifndef ENTITIES_HPP
-#define ENTITIES_HPP
+#ifndef ENTITY_CONTAINER_HPP
+#define ENTITY_CONTAINER_HPP
 
 #include <map>
 #include <memory>
 #include <functional>
-#include "Entity.hpp"
-#include "../entities/House.hpp"
-#include "../entities/Whale.hpp"
-#include "../entities/CampFire.hpp"
-#include "../entities/Ship.hpp"
-#include "../entities/Island.hpp"
-#include "../entities/Shark.hpp"
-#include "../entities/Dock.hpp"
-#include "../entities/Bridge.hpp"
-#include "../entities/Horse.hpp"
-#include "../entities/Fighter.hpp"
-#include "../entities/PinkFlowerCorail.hpp"
+#include "game/Entity.hpp"
+
+// terrain
+#include "entities/terrain/House.hpp"
+#include "entities/terrain/Whale.hpp"
+#include "entities/terrain/CampFire.hpp"
+#include "entities/terrain/Ship.hpp"
+#include "entities/terrain/Island.hpp"
+#include "entities/terrain/Shark.hpp"
+#include "entities/terrain/Dock.hpp"
+#include "entities/terrain/Bridge.hpp"
+#include "entities/terrain/PinkFlowerCorail.hpp"
+
+// npc
+#include "entities/npc/Horse.hpp"
+#include "entities/npc/Fighter.hpp"
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 

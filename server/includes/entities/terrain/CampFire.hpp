@@ -1,7 +1,7 @@
 #ifndef CAMPFIRE_HPP
 #define CAMPFIRE_HPP
 
-#include "../game/Entity.hpp"
+#include "game/Entity.hpp"
 
 class CampFire : public Entity {
 public:

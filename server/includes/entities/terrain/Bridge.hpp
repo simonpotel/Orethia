@@ -1,7 +1,7 @@
 #ifndef BRIDGE_HPP
 #define BRIDGE_HPP
 
-#include "../game/Entity.hpp"
+#include "game/Entity.hpp"
 
 class Bridge : public Entity {
 public:

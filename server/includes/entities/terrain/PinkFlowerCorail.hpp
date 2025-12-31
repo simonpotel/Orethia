@@ -1,7 +1,7 @@
 #ifndef PINK_FLOWER_CORAIL_HPP
 #define PINK_FLOWER_CORAIL_HPP
 
-#include "../game/Entity.hpp"
+#include "game/Entity.hpp"
 
 class PinkFlowerCorail : public Entity {
 public:

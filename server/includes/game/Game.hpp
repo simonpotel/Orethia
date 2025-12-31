@@ -9,10 +9,10 @@
 #include <thread>
 #include <atomic>
 #include <chrono>
-#include "../net/Message.hpp"
-#include "Entities.hpp"
-#include "Terrain.hpp"
-#include "NPCs.hpp"
+#include "net/Message.hpp"
+#include "game/EntityContainer.hpp"
+#include "game/Terrain.hpp"
+#include "game/NPCs.hpp"
 
 class Lobby;
 

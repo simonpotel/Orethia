@@ -1,7 +1,7 @@
 #ifndef DOCK_HPP
 #define DOCK_HPP
 
-#include "../game/Entity.hpp"
+#include "game/Entity.hpp"
 
 class Dock : public Entity {
 public:

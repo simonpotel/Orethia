@@ -1,9 +1,9 @@
-#ifndef FIGHTER_HPP
-#define FIGHTER_HPP
+#ifndef HORSE_HPP
+#define HORSE_HPP
 
-#include "../game/Entity.hpp"
+#include "game/Entity.hpp"
 
-class Fighter : public Entity {
+class Horse : public Entity {
 private:
     float waypointA[2];
     float waypointB[2];
@@ -14,7 +14,7 @@ private:
     void startMove();
 
 public:
-    Fighter(int id, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId = 0);
+    Horse(int id, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId = 12);
     void onTick(float dt) override;
 };
 

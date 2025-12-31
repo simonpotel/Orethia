@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 #include <functional>
-#include "../net/Message.hpp"
+#include "net/Message.hpp"
 
 class Entity {
 public:

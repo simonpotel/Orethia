@@ -1,7 +1,7 @@
 #ifndef TERRAIN_HPP
 #define TERRAIN_HPP
 
-#include "Entities.hpp"
+#include "game/EntityContainer.hpp"
 
 class Terrain : public EntityContainer {
 public:

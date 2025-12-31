@@ -1,7 +1,7 @@
 #ifndef NPCS_HPP
 #define NPCS_HPP
 
-#include "Entities.hpp"
+#include "game/EntityContainer.hpp"
 
 class NPCs : public EntityContainer {
 public:

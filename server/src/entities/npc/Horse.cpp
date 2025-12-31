@@ -1,4 +1,4 @@
-#include "entities/Horse.hpp"
+#include "entities/npc/Horse.hpp"
 #include <cmath>
 #include <cstdlib>
 

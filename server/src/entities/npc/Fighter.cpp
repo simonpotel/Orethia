@@ -1,4 +1,4 @@
-#include "entities/Fighter.hpp"
+#include "entities/npc/Fighter.hpp"
 #include <cmath>
 #include <cstdlib>
 
