@@ -1,4 +1,4 @@
-#include "../../includes/entities/Entity.hpp"
+#include "game/Entity.hpp"
 #include <cstring>
 
 Entity::Entity(int id, EntityType type, float x, float y, float z,
@@ -37,20 +37,15 @@ void Entity::setRotation(float rotX, float rotY, float rotZ) {
     state.rotX = rotX;
     state.rotY = rotY;
     state.rotZ = rotZ;
-    state.rotX = rotX;
-    state.rotY = rotY;
-    state.rotZ = rotZ;
 }
 
 void Entity::setScale(float scale) {
     if (state.scale == scale) return;
     state.scale = scale;
-    state.scale = scale;
 }
 
 void Entity::setAnimId(int animId) {
     if (state.animId == animId) return;
-    state.animId = animId;
     state.animId = animId;
 }
 
@@ -64,7 +59,6 @@ void Entity::setMove(float destX, float destY, float destZ,
     state.velY = velY;
     state.velZ = velZ;
     state.animId = moveAnimId;
-    state.finalAnimId = finalAnimId;
     state.finalAnimId = finalAnimId;
     if (onMove) onMove(this);
 }

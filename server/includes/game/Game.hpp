@@ -10,7 +10,9 @@
 #include <atomic>
 #include <chrono>
 #include "../net/Message.hpp"
-#include "../entities/Entities.hpp"
+#include "Entities.hpp"
+#include "Terrain.hpp"
+#include "NPCs.hpp"
 
 class Lobby;
 
@@ -35,6 +37,9 @@ private:
     std::thread gameLoopThread;
     std::atomic<bool> isRunning;
     
+    Terrain terrain;
+    NPCs npcs;
+    
     // queues pour batch les callbacks
     std::set<int> pendingMoves;
     int tickCounter = 0;
@@ -46,14 +51,6 @@ private:
     void queueMove(Entity* entity);
     
     void flushPendingBroadcasts();
-    
-    template<typename T, typename... Args>
-    void addEntity(Args&&... args) {
-        int id = nextEntityId++;
-        auto entity = std::make_unique<T>(id, std::forward<Args>(args)...);
-        entity->setOnMove([this](Entity* e) { queueMove(e); });
-        entities[id] = std::move(entity);
-    }
 };
 
 #endif

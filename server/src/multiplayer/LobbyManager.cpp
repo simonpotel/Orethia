@@ -1,4 +1,4 @@
-#include "../../includes/multiplayer/LobbyManager.hpp"
+#include "multiplayer/LobbyManager.hpp"
 
 LobbyManager::LobbyManager() {}
 

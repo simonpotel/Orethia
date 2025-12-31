@@ -114,7 +114,18 @@ Tous les handlers sont appelés dans l'ordre d'enregistrement.
 
 ---
 
+## Broadcast & Mouvements
+
+### setOnMove
+Le serveur utilise un système de callback pour savoir quand une entité bouge. La méthode `setMove` déclenche automatiquement ce callback s'il est configuré.
+
+### Fréquence d'envoi
+Pour optimiser la bande passante, les mouvements ne sont pas envoyés instantanément mais regroupés (**batch**) et envoyés à intervalle régulier (tous les 15 ticks par défaut).
+
+---
+
 ## Références
 
 - [RFC 6455 - WebSocket Protocol](https://datatracker.ietf.org/doc/html/rfc6455)
 - [MDN - WebSocket API](https://developer.mozilla.org/fr/docs/Web/API/WebSocket)
+

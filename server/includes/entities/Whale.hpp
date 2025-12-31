@@ -1,7 +1,7 @@
 #ifndef WHALE_HPP
 #define WHALE_HPP
 
-#include "Entity.hpp"
+#include "../game/Entity.hpp"
 
 class Whale : public Entity {
 public:

@@ -1,7 +1,7 @@
 #ifndef SHIP_HPP
 #define SHIP_HPP
 
-#include "Entity.hpp"
+#include "../game/Entity.hpp"
 
 class Ship : public Entity {
 public:

@@ -93,11 +93,30 @@ void onTick(float dt) {
 }
 ```
 
-## 5. Instancier dans Game.cpp
+## 5. Instancier l'Entité
 
-Dans `server/src/game/Game.cpp`, ajoutez l'entité à la liste du monde via la méthode template `addEntity`.
+Selon le type d'entité, vous devez l'ajouter dans le bon conteneur :
 
+### Entité Statique (Décor)
+Si l'entité ne bouge jamais (maison, île, fleur), ajoutez-là dans `server/src/game/Terrain.cpp` :
 ```cpp
-// configuration automatique des callbacks réseau et du thread autoritaire
-addEntity<MyEntity>(x, y, z); 
+void Terrain::initialize() {
+    addEntity<MyEntity>(x, y, z);
+}
 ```
+
+### Entité Animée (NPC)
+Si l'entité doit se déplacer (monstre, animal), ajoutez-là dans `server/src/game/NPCs.cpp` :
+```cpp
+void NPCs::initialize() {
+    addEntity<MyEntity>(x, y, z);
+}
+```
+*Note : les entités dans NPCs ont automatiquement le broadcast réseau activé pour leurs mouvements.*
+
+## 6. Include Final
+N'oubliez pas d'ajouter votre include dans `server/includes/entities/Entities.hpp` pour que le serveur connaisse votre classe.
+```cpp
+#include "MaClasse.hpp"
+```
+
