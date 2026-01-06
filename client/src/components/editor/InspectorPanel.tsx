@@ -38,13 +38,13 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
                         <div className="text-gray-500 uppercase text-[7px]">Transform</div>
                         <div className="grid grid-cols-1 gap-1">
                             <div className="flex items-center gap-2 text-gray-600">
-                                x <NumInput value={entity.x} onChange={v => game.updateEntity(entity.id, { x: v })} />
+                                x <NumInput value={entity.x} onChange={v => game.updateEntity(entity.id, { x: v, destX: v, velX: 0, velY: 0, velZ: 0 })} />
                             </div>
                             <div className="flex items-center gap-2 text-gray-600">
-                                y <NumInput value={entity.y} onChange={v => game.updateEntity(entity.id, { y: v })} step={0.1} />
+                                y <NumInput value={entity.y} onChange={v => game.updateEntity(entity.id, { y: v, destY: v, velX: 0, velY: 0, velZ: 0 })} step={0.1} />
                             </div>
                             <div className="flex items-center gap-2 text-gray-600">
-                                z <NumInput value={entity.z} onChange={v => game.updateEntity(entity.id, { z: v })} />
+                                z <NumInput value={entity.z} onChange={v => game.updateEntity(entity.id, { z: v, destZ: v, velX: 0, velY: 0, velZ: 0 })} />
                             </div>
                         </div>
                     </div>
