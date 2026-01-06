@@ -31,18 +31,23 @@ export function EditorView() {
     // raccourcis clavier
     useEditorKeyboard(selectedEntity);
 
+    const handleExport = () => {
+        const data = JSON.stringify(entitiesList, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `map_export_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
     return (
         <div className="w-screen h-screen bg-[#0a0a0a] text-white flex flex-col font-mono overflow-hidden relative">
             {/* zone principale : hiérarchie + scène + inspecteur */}
             <div className="flex-1 flex overflow-hidden relative">
-                <HierarchyPanel
-                    entities={entitiesList}
-                    selectedId={selectedId}
-                    renaming={renaming}
-                    onCancelRename={() => setRenaming(null)}
-                    onContextMenu={(x, y, entityId) => setContextMenu({ x, y, entityId })}
-                />
-
                 <EditorScene
                     entities={state.entities}
                     selectedEntity={selectedEntity}
@@ -50,7 +55,7 @@ export function EditorView() {
                 />
 
                 {/* overlay for keybinds */}
-                <div className="absolute bottom-3 left-48 pointer-events-none select-none z-10">
+                <div className="absolute bottom-3 left-4 pointer-events-none select-none z-10">
                     <div className="flex flex-wrap gap-x-4 text-[7px] text-white/20 uppercase tracking-[0.2em]">
                         <span>ZQSD move</span>
                         <span>A/E rotY</span>
@@ -65,13 +70,24 @@ export function EditorView() {
                 />
             </div>
 
-            {/* catalogue d'assets en bas */}
-            <AssetCatalog
-                models={models}
-                loading={loading}
-                loadedAsset={loadedAsset}
-                onSelectAsset={setLoadedAsset}
-            />
+            {/* zone du bas : hiérarchie + catalogue d'assets */}
+            <div className="h-52 border-t border-white/5 flex">
+                <HierarchyPanel
+                    entities={entitiesList}
+                    selectedId={selectedId}
+                    renaming={renaming}
+                    onCancelRename={() => setRenaming(null)}
+                    onContextMenu={(x, y, entityId) => setContextMenu({ x, y, entityId })}
+                    onExport={handleExport}
+                />
+
+                <AssetCatalog
+                    models={models}
+                    loading={loading}
+                    loadedAsset={loadedAsset}
+                    onSelectAsset={setLoadedAsset}
+                />
+            </div>
 
             {/* menu contextuel (clic droit) */}
             {contextMenu && (
