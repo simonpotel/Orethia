@@ -18,6 +18,19 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
             const e = selectedEntity;
             const id = e.id;
 
+            // suppression
+            if (ev.key === 'Delete' || ev.key === 'Backspace') {
+                game.deleteEntity(id);
+                return;
+            }
+
+            // duplication (ctrl+c ou cmd+c)
+            if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'c') {
+                ev.preventDefault();
+                game.duplicateEntity(id);
+                return;
+            }
+
             // calcul des pas de déplacement et rotation (plus rapide avec shift)
             const moveStep = ev.shiftKey ? 2 : 0.5;
             const rotStep = ev.shiftKey ? 0.5 : 0.2;

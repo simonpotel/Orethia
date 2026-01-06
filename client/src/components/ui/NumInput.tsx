@@ -8,7 +8,7 @@ interface NumInputProps {
 }
 
 // composant d'input numérique avec gestion d'état local
-export function NumInput({ value, onChange, step = 0.5, className = '' }: NumInputProps) {
+export function NumInput({ value, onChange, className = '' }: NumInputProps) {
     // on garde une version locale pour que la saisie soit fluide
     const [local, setLocal] = useState(value.toString());
     useEffect(() => setLocal(value.toString()), [value]);
@@ -23,7 +23,7 @@ export function NumInput({ value, onChange, step = 0.5, className = '' }: NumInp
     return (
         <input
             type="number"
-            step={step}
+            step="any" // allows any decimal precision typing
             value={local}
             onChange={e => setLocal(e.target.value)}
             onBlur={submit}

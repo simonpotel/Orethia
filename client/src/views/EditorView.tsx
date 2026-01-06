@@ -106,6 +106,13 @@ export function EditorView() {
                     y={contextMenu.y}
                     items={[
                         {
+                            label: 'Duplicate',
+                            onClick: () => {
+                                game.duplicateEntity(contextMenu.entityId);
+                                setContextMenu(null);
+                            }
+                        },
+                        {
                             label: 'Rename',
                             onClick: () => {
                                 setRenaming(contextMenu.entityId);

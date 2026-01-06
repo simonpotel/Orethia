@@ -202,6 +202,24 @@ export class Game {
             }
         });
     }
+
+    public duplicateEntity(id: number) {
+        this.updateState(s => {
+            const e = s.entities.get(id);
+            if (e) {
+                const newId = Math.max(0, ...Array.from(s.entities.keys())) + 1;
+                s.entities.set(newId, {
+                    ...e,
+                    id: newId,
+                    x: e.x + 2, // décalage pour visibilité
+                    z: e.z + 2,
+                    destX: e.x + 2,
+                    destZ: e.z + 2
+                });
+                s.editor.selectedEntityId = newId;
+            }
+        });
+    }
 }
 
 export const game = new Game();
