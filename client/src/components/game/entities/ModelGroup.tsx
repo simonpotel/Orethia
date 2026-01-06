@@ -70,6 +70,8 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
                     args={[meshData.geometry, meshData.material, maxInstances]}
                     frustumCulled={true}
                     matrixAutoUpdate={false}
+                    castShadow
+                    receiveShadow
                     onClick={onSelect ? (e) => {
                         e.stopPropagation();
                         const instanceId = e.instanceId;
@@ -111,6 +113,8 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         clone.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 obj.frustumCulled = true;
+                obj.castShadow = true;
+                obj.receiveShadow = true;
             }
         });
         return clone;

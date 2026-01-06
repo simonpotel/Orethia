@@ -7,6 +7,8 @@ import { useAvailableModels } from '@/hooks/useAvailableModels';
 import { useEditorKeyboard } from '@/hooks/useEditorKeyboard';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 
+import type { EntityState } from '@/network/client/messageTypes';
+
 // sous-composants de l'éditeur
 import { HierarchyPanel } from '@/components/editor/HierarchyPanel';
 import { InspectorPanel } from '@/components/editor/InspectorPanel';
@@ -44,6 +46,13 @@ export function EditorView() {
         URL.revokeObjectURL(url);
     };
 
+    const handleImport = (newEntities: EntityState[]) => {
+        game.updateState(s => {
+            s.entities = new Map(newEntities.map(e => [e.id, e]));
+            s.editor.selectedEntityId = null;
+        });
+    };
+
     return (
         <div className="w-screen h-screen bg-[#0a0a0a] text-white flex flex-col font-mono overflow-hidden relative">
             {/* zone principale : hiérarchie + scène + inspecteur */}
@@ -79,6 +88,7 @@ export function EditorView() {
                     onCancelRename={() => setRenaming(null)}
                     onContextMenu={(x, y, entityId) => setContextMenu({ x, y, entityId })}
                     onExport={handleExport}
+                    onImport={handleImport}
                 />
 
                 <AssetCatalog

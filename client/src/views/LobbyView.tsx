@@ -5,7 +5,7 @@ import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
-import { TropicalLighting } from '@/components/game/render/TropicalLighting';
+import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
@@ -25,6 +25,7 @@ export function LobbyView() {
                         powerPreference: "high-performance",
                         antialias: false, // désactivé pour perf
                     }}
+                    shadows="soft"  // PCF soft shadows pour low-poly
                 >
                     {/* stats.js (fps/ms/mb) et capture gpu */}
                     <StatsMonitor />
@@ -33,11 +34,11 @@ export function LobbyView() {
                     {/* configuration de la caméra isométrique */}
                     <IsometricCamera zoom={20} />
 
-                    {/* couleur de fond du monde (bleu ciel tropical) */}
-                    <color attach="background" args={['#87ceeb']} />
+                    {/* couleur de fond du monde (ciel bleu tropical) */}
+                    <color attach="background" args={['#e7e7e7ff']} />
 
-                    {/* configuration des lumières scene (tropical) */}
-                    <TropicalLighting />
+                    {/* configuration des lumières dynamiques jour/nuit */}
+                    <DynamicLighting cycleDuration={60} />
 
                     {/* chargement des éléments de la scène */}
                     <SceneLoader>
