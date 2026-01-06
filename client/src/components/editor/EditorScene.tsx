@@ -5,7 +5,7 @@ import type { EntityState } from '@/network/client/messageTypes';
 
 // composants de rendu partagés avec le jeu
 import { PerspectiveCamera, OrbitControls } from '@react-three/drei';
-import { TropicalLighting } from '@/components/game/render/TropicalLighting';
+import { SunsetLighting } from '@/components/game/render/SunsetLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
@@ -37,15 +37,15 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                     powerPreference: "high-performance",
                     antialias: true,
                 }}
-                shadows
+                shadows="soft"  // PCF soft shadows pour low-poly
             >
                 <PerspectiveCamera makeDefault position={[30, 30, 30]} />
 
-                {/* couleur de fond du monde (bleu ciel tropical) */}
-                <color attach="background" args={['#87ceeb']} />
+                {/* couleur de fond du monde (ciel coucher de soleil) */}
+                <color attach="background" args={['#ffa07a']} />
 
-                {/* configuration des lumières scene (tropical) */}
-                <TropicalLighting />
+                {/* configuration des lumières scene (sunset avec shadows) */}
+                <SunsetLighting />
 
                 {/* chargement des assets avec suspense */}
                 <SceneLoader>
