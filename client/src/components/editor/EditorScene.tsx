@@ -4,8 +4,7 @@ import { game } from '@/store/gameStore';
 import type { EntityState } from '@/network/client/messageTypes';
 
 // composants de rendu partagés avec le jeu
-import { IsometricCamera } from '@/components/game/render/IsometricCamera';
-import { IsometricControls } from '@/components/game/render/IsometricControls';
+import { PerspectiveCamera, OrbitControls } from '@react-three/drei';
 import { TropicalLighting } from '@/components/game/render/TropicalLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Terrain } from '@/components/game/world/Terrain';
@@ -40,8 +39,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 }}
                 shadows
             >
-                {/* caméra isométrique partagée avec le jeu */}
-                <IsometricCamera zoom={20} />
+                <PerspectiveCamera makeDefault position={[30, 30, 30]} />
 
                 {/* couleur de fond du monde (bleu ciel tropical) */}
                 <color attach="background" args={['#87ceeb']} />
@@ -62,9 +60,10 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                     {selectedEntity && <SelectionIndicator entity={selectedEntity} />}
                 </SceneLoader>
 
-                {/* contrôles de navigation partagés */}
-                <IsometricControls minZoom={10} maxZoom={60} />
+                {/* contrôles de navigation libres pour l'éditeur */}
+                <OrbitControls makeDefault />
             </Canvas>
         </div>
     );
 }
+
