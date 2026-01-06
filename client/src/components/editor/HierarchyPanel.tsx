@@ -9,6 +9,7 @@ interface HierarchyPanelProps {
     onCancelRename: () => void;
     onContextMenu: (x: number, y: number, entityId: number) => void;
     onExport: () => void;
+    onImport: (entities: EntityState[]) => void;
 }
 
 export function HierarchyPanel({
@@ -17,20 +18,53 @@ export function HierarchyPanel({
     renaming,
     onCancelRename,
     onContextMenu,
-    onExport
+    onExport,
+    onImport
 }: HierarchyPanelProps) {
+    const handleImportClick = () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json';
+        input.onchange = (e: any) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target?.result as string);
+                    if (Array.isArray(data)) {
+                        onImport(data);
+                    }
+                } catch (err) {
+                    console.error('Failed to parse import file:', err);
+                }
+            };
+            reader.readAsText(file);
+        };
+        input.click();
+    };
+
     return (
         <div className="w-80 shrink-0 h-full border-r border-white/10 bg-[#111] flex flex-col">
             {/* titre du panneau */}
             <div className="px-2 py-1.5 text-[8px] text-gray-600 uppercase border-b border-white/5 flex justify-between items-center shrink-0">
                 <span>hierarchy ({entities.length})</span>
-                <button
-                    onClick={onExport}
-                    className="text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 px-2 rounded cursor-pointer transition-colors"
-                    title="Export to JSON"
-                >
-                    EXPORT
-                </button>
+                <div className="flex gap-2">
+                    <button
+                        onClick={handleImportClick}
+                        className="text-green-400 bg-green-500/10 hover:bg-green-500/20 hover:text-green-300 px-2 rounded cursor-pointer transition-colors"
+                        title="Import from JSON"
+                    >
+                        IMPORT
+                    </button>
+                    <button
+                        onClick={onExport}
+                        className="text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 px-2 rounded cursor-pointer transition-colors"
+                        title="Export to JSON"
+                    >
+                        EXPORT
+                    </button>
+                </div>
             </div>
 
             {/* liste des entités avec scroll */}
