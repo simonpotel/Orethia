@@ -35,6 +35,20 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
             const moveStep = ev.shiftKey ? 2 : 0.5;
             const rotStep = ev.shiftKey ? 0.5 : 0.2;
 
+            // mouvement vertical
+            // ctrl+s pour descendre
+            if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+                ev.preventDefault();
+                game.updateEntity(id, { y: e.y - moveStep, destY: e.y - moveStep, velX: 0, velY: 0, velZ: 0 });
+                return;
+            }
+            // space pour monter
+            if (ev.key === ' ') {
+                ev.preventDefault();
+                game.updateEntity(id, { y: e.y + moveStep, destY: e.y + moveStep, velX: 0, velY: 0, velZ: 0 });
+                return;
+            }
+
             switch (ev.key.toLowerCase()) {
                 // zqsd pour le déplacement horizontal
                 case 'z': game.updateEntity(id, { z: e.z - moveStep, destZ: e.z - moveStep, velX: 0, velY: 0, velZ: 0 }); break;
@@ -56,7 +70,7 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
                 game.updateEntity(id, { scale: e.scale + 0.1 });
             }
             if (ev.key === '-') {
-                game.updateEntity(id, { scale: Math.max(0.1, e.scale - 0.1) });
+                game.updateEntity(id, { scale: e.scale - 0.1 });
             }
         };
 
