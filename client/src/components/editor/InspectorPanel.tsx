@@ -23,13 +23,33 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
             {/* propriétés de l'entité sélectionnée */}
             {entity ? (
                 <div className="p-3 space-y-4 text-[9px]">
+                    {/* id & Type */}
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                            <div className="text-gray-500 uppercase text-[7px] tracking-widest">ID</div>
+                            <input
+                                readOnly
+                                value={entity.id}
+                                className="w-full bg-white/5 border border-white/5 px-2 py-1.5 rounded text-[8px] text-gray-500 outline-none cursor-not-allowed"
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <div className="text-gray-500 uppercase text-[7px] tracking-widest">Type</div>
+                            <NumInput
+                                value={entity.type}
+                                onChange={v => game.updateEntity(entity.id, { type: v as any })}
+                                step={1}
+                            />
+                        </div>
+                    </div>
+
                     {/* modèle */}
                     <div className="space-y-1">
                         <div className="text-gray-500 uppercase text-[7px] tracking-widest">Model</div>
                         <input
-                            readOnly
                             value={entity.modelPath}
-                            className="w-full bg-white/5 border border-white/5 px-2 py-1 rounded text-[8px] text-gray-400 outline-none cursor-not-allowed"
+                            onChange={(e) => game.updateEntity(entity.id, { modelPath: e.target.value })}
+                            className="w-full bg-white/5 border border-white/5 px-2 py-1.5 rounded text-[8px] text-gray-300 outline-none focus:border-blue-500/30 transition-colors"
                         />
                     </div>
 
@@ -68,10 +88,40 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
                         Scale <NumInput value={entity.scale} onChange={v => game.updateEntity(entity.id, { scale: Math.max(0.1, v) })} step={0.1} />
                     </div>
 
+                    {/* Animation */}
+                    <div className="space-y-1.5 border-t border-white/5 pt-2">
+                        <div className="text-gray-500 uppercase text-[7px]">Animation</div>
+                        <div className="grid grid-cols-2 gap-2">
+                            <div className="flex items-center gap-2 text-gray-600">
+                                ID <NumInput value={entity.animId} onChange={v => game.updateEntity(entity.id, { animId: v })} step={1} />
+                            </div>
+                            <div className="flex items-center gap-2 text-gray-600">
+                                Fin <NumInput value={entity.finalAnimId} onChange={v => game.updateEntity(entity.id, { finalAnimId: v })} step={1} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Physics (Advanced) */}
+                    <div className="space-y-1.5 border-t border-white/5 pt-2">
+                        <div className="text-gray-500 uppercase text-[7px]">Physics (Dest / Vel)</div>
+                        <div className="grid grid-cols-1 gap-1.5 bg-black/20 p-2 rounded">
+                            <div className="grid grid-cols-3 gap-1">
+                                <NumInput value={entity.destX} onChange={v => game.updateEntity(entity.id, { destX: v })} />
+                                <NumInput value={entity.destY} onChange={v => game.updateEntity(entity.id, { destY: v })} step={0.1} />
+                                <NumInput value={entity.destZ} onChange={v => game.updateEntity(entity.id, { destZ: v })} />
+                            </div>
+                            <div className="grid grid-cols-3 gap-1 opacity-70">
+                                <NumInput value={entity.velX} onChange={v => game.updateEntity(entity.id, { velX: v })} step={0.1} />
+                                <NumInput value={entity.velY} onChange={v => game.updateEntity(entity.id, { velY: v })} step={0.1} />
+                                <NumInput value={entity.velZ} onChange={v => game.updateEntity(entity.id, { velZ: v })} step={0.1} />
+                            </div>
+                        </div>
+                    </div>
+
                     {/* bouton supprimer */}
                     <button
                         onClick={() => game.deleteEntity(entity.id)}
-                        className="w-full py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded text-[7px] uppercase mt-4 font-bold border border-red-500/20"
+                        className="w-full py-1.5 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded text-[7px] uppercase mt-4 font-bold border border-red-500/20 transition-colors"
                     >
                         Delete
                     </button>

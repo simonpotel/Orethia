@@ -24,7 +24,6 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
 
             switch (ev.key.toLowerCase()) {
                 // zqsd pour le déplacement horizontal
-                // zqsd pour le déplacement horizontal
                 case 'z': game.updateEntity(id, { z: e.z - moveStep, destZ: e.z - moveStep, velX: 0, velY: 0, velZ: 0 }); break;
                 case 's': game.updateEntity(id, { z: e.z + moveStep, destZ: e.z + moveStep, velX: 0, velY: 0, velZ: 0 }); break;
                 case 'q': game.updateEntity(id, { x: e.x - moveStep, destX: e.x - moveStep, velX: 0, velY: 0, velZ: 0 }); break;
