@@ -10,14 +10,14 @@ interface NumInputProps {
 // composant d'input numérique avec gestion d'état local
 export function NumInput({ value, onChange, step = 0.5, className = '' }: NumInputProps) {
     // on garde une version locale pour que la saisie soit fluide
-    const [local, setLocal] = useState(value.toFixed(1));
-    useEffect(() => setLocal(value.toFixed(1)), [value]);
+    const [local, setLocal] = useState(value.toString());
+    useEffect(() => setLocal(value.toString()), [value]);
 
     // soumission de la valeur finale
     const submit = () => {
         const v = parseFloat(local);
         if (!isNaN(v)) onChange(v);
-        else setLocal(value.toFixed(1));
+        else setLocal(value.toString());
     };
 
     return (
