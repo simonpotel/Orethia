@@ -1,5 +1,5 @@
 #include "net/Server.hpp"
-#include "../../includes/game/Game.hpp"
+#include "game/Game.hpp"
 #include <thread>
 #include <iostream>
 #include <algorithm>

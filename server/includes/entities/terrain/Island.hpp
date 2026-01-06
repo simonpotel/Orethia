@@ -1,7 +1,7 @@
 #ifndef ISLAND_HPP
 #define ISLAND_HPP
 
-#include "Entity.hpp"
+#include "game/Entity.hpp"
 
 class Island : public Entity {
 public:

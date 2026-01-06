@@ -1,7 +1,7 @@
 #ifndef SHARK_HPP
 #define SHARK_HPP
 
-#include "Entity.hpp"
+#include "game/Entity.hpp"
 
 class Shark : public Entity {
 public:

@@ -1,5 +1,5 @@
-#include "../../includes/multiplayer/Lobby.hpp"
-#include "../../includes/game/Game.hpp"
+#include "multiplayer/Lobby.hpp"
+#include "game/Game.hpp"
 #include <algorithm>
 
 Lobby::Lobby(int id) : id(id) {
