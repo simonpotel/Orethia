@@ -13,7 +13,9 @@ const ctx: Worker = self as any;
 let socket: WebSocket | null = null;
 let pendingUpdates: any[] = [];
 const FLUSH_INTERVAL_MS = 16; // ~60 fois par seconde on envoie tout au main thread
+const PING_INTERVAL_MS = 30000; // 30s keep-alive pour cloudflare zero trust
 let debugMode = false;
+let pingInterval: any = null;
 
 // boucle d'envoi vers le main thread
 // on n'envoie pas à chaque message (trop d'overhead postMessage), on batch par frame
@@ -37,6 +39,7 @@ ctx.onmessage = (e) => {
             break;
         case 'DISCONNECT':
             if (socket) socket.close();
+            if (pingInterval) clearInterval(pingInterval);
             socket = null;
             pendingUpdates = [];
             break;
@@ -58,6 +61,7 @@ ctx.onmessage = (e) => {
 
 function connect(host: string, port: number, secure: boolean) {
     if (socket) socket.close();
+    if (pingInterval) clearInterval(pingInterval);
 
     const protocol = secure ? 'wss' : 'ws';
     const url = secure ? `${protocol}://${host}` : `${protocol}://${host}:${port}`;
@@ -66,9 +70,23 @@ function connect(host: string, port: number, secure: boolean) {
         socket = new WebSocket(url);
         socket.binaryType = 'arraybuffer';
 
-        socket.onopen = () => ctx.postMessage({ type: 'CONNECTED' });
-        socket.onclose = () => ctx.postMessage({ type: 'DISCONNECTED' });
-        socket.onerror = () => ctx.postMessage({ type: 'ERROR', error: 'WebSocket error' });
+        socket.onopen = () => {
+            ctx.postMessage({ type: 'CONNECTED' });
+            // start heartbeat
+            pingInterval = setInterval(() => {
+                if (socket?.readyState === WebSocket.OPEN) {
+                    socket.send(encodeMessage(MessageType.PING));
+                }
+            }, PING_INTERVAL_MS);
+        };
+        socket.onclose = () => {
+            if (pingInterval) clearInterval(pingInterval);
+            ctx.postMessage({ type: 'DISCONNECTED' });
+        };
+        socket.onerror = () => {
+            if (pingInterval) clearInterval(pingInterval);
+            ctx.postMessage({ type: 'ERROR', error: 'WebSocket error' });
+        };
 
         socket.onmessage = (event) => {
             const raw = event.data as ArrayBuffer;
