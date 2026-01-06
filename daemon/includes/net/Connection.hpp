@@ -3,6 +3,9 @@
 
 #include <net/Message.hpp>
 #include <net/WebSocket.hpp>
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+
 #include <string>
 #include <thread>
 #include <atomic>
@@ -40,6 +43,10 @@ private:
     std::atomic<bool> connected;
     std::thread receiveThread;
     RawPayloadCallback rawPayloadCallback;
+    
+    // SSL handles
+    SSL_CTX* sslCtx;
+    SSL* ssl;
 
     // effectue le handshake http upgrade vers websocket
     bool performHandshake();
@@ -49,6 +56,10 @@ private:
     std::vector<uint8_t> encodeClientFrame(const std::vector<uint8_t>& payload);
     // génère une clé websocket aléatoire en base64
     std::string generateWebSocketKey();
+    
+    // wrappers pour send/recv qui gèrent SSL si activé
+    ssize_t sendData(const void* buf, size_t len);
+    ssize_t receiveData(void* buf, size_t len);
 };
 
 } // namespace net

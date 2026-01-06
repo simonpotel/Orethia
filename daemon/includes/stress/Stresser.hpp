@@ -23,7 +23,7 @@ struct ClientStats {
 
 class Stresser {
 public:
-    static constexpr int DEFAULT_CLIENT_COUNT = 1500;
+    static constexpr int DEFAULT_CLIENT_COUNT = 15000;
     static constexpr int TARGET_LOBBY_ID = 0;
 
     Stresser(int count = DEFAULT_CLIENT_COUNT);

@@ -22,7 +22,7 @@
 namespace net {
 
 Connection::Connection()
-    : socketFd(-1), connected(false) {
+    : socketFd(-1), connected(false), sslCtx(nullptr), ssl(nullptr) {
 }
 
 Connection::~Connection() {
@@ -59,6 +59,40 @@ bool Connection::connect() {
         return false;
     }
 
+    // SSL handshake
+    if (Config::SERVER_SECURE) {
+        SSL_library_init();
+        SSL_load_error_strings();
+        OpenSSL_add_all_algorithms();
+        
+        const SSL_METHOD* method = TLS_client_method();
+        sslCtx = SSL_CTX_new(method);
+        if (!sslCtx) {
+            std::cerr << "Unable to create SSL context" << std::endl;
+            close(socketFd);
+            socketFd = -1;
+            return false;
+        }
+
+        ssl = SSL_new(sslCtx);
+        SSL_set_fd(ssl, socketFd);
+        
+        // SNI is important for cloudflare/vhosts
+        SSL_set_tlsext_host_name(ssl, Config::SERVER_HOST);
+
+        if (SSL_connect(ssl) != 1) {
+            std::cout << "Error: SSL connect failed" << std::endl;
+            ERR_print_errors_fp(stderr);
+            SSL_free(ssl); // free ssl object
+            SSL_CTX_free(sslCtx);
+            ssl = nullptr;
+            sslCtx = nullptr;
+            close(socketFd);
+            socketFd = -1;
+            return false;
+        }
+    }
+
     // handshake websocket (http upgrade)
     if (!performHandshake()) {
         std::cout << "Error: websocket handshake failed" << std::endl;
@@ -82,6 +116,16 @@ void Connection::disconnect() {
     connected = false;
     
     // ferme le socket
+    if (ssl) {
+        SSL_shutdown(ssl);
+        SSL_free(ssl);
+        ssl = nullptr;
+    }
+    if (sslCtx) {
+        SSL_CTX_free(sslCtx);
+        sslCtx = nullptr;
+    }
+
     if (socketFd >= 0) {
         close(socketFd);
         socketFd = -1;
@@ -117,7 +161,7 @@ bool Connection::sendMessage(MessageType type, const void* data, int size) {
     std::vector<uint8_t> frame = encodeClientFrame(buffer);
     
     // envoi sur le socket
-    ssize_t sent = ::send(socketFd, (const char*)frame.data(), frame.size(), 0);
+    ssize_t sent = sendData(frame.data(), frame.size());
     return sent == (ssize_t)frame.size();
 }
 
@@ -143,14 +187,14 @@ bool Connection::performHandshake() {
     
     // envoie la requête
     // std::cout << "Sending Handshake:\n" << reqStr << std::endl;
-    if (::send(socketFd, reqStr.c_str(), reqStr.size(), 0) != (ssize_t)reqStr.size()) {
+    if (sendData(reqStr.c_str(), reqStr.size()) != (ssize_t)reqStr.size()) {
         std::cout << "Error: failed to send handshake request" << std::endl;
         return false;
     }
     
     // attend la réponse du server
     char buffer[1024];
-    int received = recv(socketFd, buffer, sizeof(buffer) - 1, 0);
+    int received = receiveData(buffer, sizeof(buffer) - 1);
     if (received <= 0) {
         std::cout << "Error: failed to receive handshake response (ret=" << received << ")" << std::endl;
         return false;
@@ -171,7 +215,7 @@ void Connection::receiveLoop() {
     
     while (connected) {
         // attend des données
-        ssize_t received = recv(socketFd, (char*)buffer.data(), buffer.size(), 0);
+        ssize_t received = receiveData(buffer.data(), buffer.size());
         
         if (received <= 0) {
             if (connected) {
@@ -246,6 +290,20 @@ std::string Connection::generateWebSocketKey() {
     
     // encode en base64 (réutilise CryptoUtils du server)
     return CryptoUtils::base64Encode(bytes, 16);
+}
+
+ssize_t Connection::sendData(const void* buf, size_t len) {
+    if (Config::SERVER_SECURE && ssl) {
+        return SSL_write(ssl, buf, len);
+    }
+    return ::send(socketFd, (const char*)buf, len, 0);
+}
+
+ssize_t Connection::receiveData(void* buf, size_t len) {
+    if (Config::SERVER_SECURE && ssl) {
+        return SSL_read(ssl, buf, len);
+    }
+    return ::recv(socketFd, (char*)buf, len, 0);
 }
 
 } // namespace net
