@@ -42,8 +42,8 @@ export function useEditorKeyboard(selectedEntity: EntityState | null) {
                 game.updateEntity(id, { y: e.y - moveStep, destY: e.y - moveStep, velX: 0, velY: 0, velZ: 0 });
                 return;
             }
-            // space pour monter
-            if (ev.key === ' ') {
+            // space ou ctrl+z pour monter
+            if (ev.key === ' ' || ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z')) {
                 ev.preventDefault();
                 game.updateEntity(id, { y: e.y + moveStep, destY: e.y + moveStep, velX: 0, velY: 0, velZ: 0 });
                 return;
