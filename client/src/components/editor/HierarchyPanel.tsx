@@ -8,6 +8,7 @@ interface HierarchyPanelProps {
     renaming: number | null;
     onCancelRename: () => void;
     onContextMenu: (x: number, y: number, entityId: number) => void;
+    onExport: () => void;
 }
 
 export function HierarchyPanel({
@@ -15,48 +16,58 @@ export function HierarchyPanel({
     selectedId,
     renaming,
     onCancelRename,
-    onContextMenu
+    onContextMenu,
+    onExport
 }: HierarchyPanelProps) {
     return (
-        <div className="w-44 border-r border-white/5 bg-[#0d0d0d] overflow-y-auto">
+        <div className="w-80 shrink-0 h-full border-r border-white/10 bg-[#111] flex flex-col">
             {/* titre du panneau */}
-            <div className="px-2 py-1.5 text-[8px] text-gray-600 uppercase border-b border-white/5">
-                hierarchy ({entities.length})
+            <div className="px-2 py-1.5 text-[8px] text-gray-600 uppercase border-b border-white/5 flex justify-between items-center shrink-0">
+                <span>hierarchy ({entities.length})</span>
+                <button
+                    onClick={onExport}
+                    className="text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 px-2 rounded cursor-pointer transition-colors"
+                    title="Export to JSON"
+                >
+                    EXPORT
+                </button>
             </div>
 
-            {/* liste des entités */}
-            {entities.map(e => (
-                <div
-                    key={e.id}
-                    onClick={() => game.updateState(s => { s.editor.selectedEntityId = e.id; })}
-                    onContextMenu={ev => {
-                        ev.preventDefault();
-                        onContextMenu(ev.clientX, ev.clientY, e.id);
-                    }}
-                    className={`px-2 py-1 text-[9px] cursor-pointer border-l-2 truncate ${selectedId === e.id
-                        ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                        : 'border-transparent text-gray-600 hover:bg-white/5'
-                        }`}
-                >
-                    {renaming === e.id ? (
-                        <input
-                            autoFocus
-                            defaultValue={e.modelPath.replace(/\.glb$/, '')}
-                            onBlur={ev => {
-                                game.renameEntity(e.id, ev.target.value);
-                                onCancelRename();
-                            }}
-                            onKeyDown={ev => {
-                                if (ev.key === 'Enter') ev.currentTarget.blur();
-                                if (ev.key === 'Escape') onCancelRename();
-                            }}
-                            className="bg-black/40 border border-white/20 px-1 w-full rounded text-[9px] outline-none"
-                        />
-                    ) : (
-                        e.modelPath.replace(/\.glb$/, '')
-                    )}
-                </div>
-            ))}
+            {/* liste des entités avec scroll */}
+            <div className="flex-1 overflow-y-auto">
+                {entities.map(e => (
+                    <div
+                        key={e.id}
+                        onClick={() => game.updateState(s => { s.editor.selectedEntityId = e.id; })}
+                        onContextMenu={ev => {
+                            ev.preventDefault();
+                            onContextMenu(ev.clientX, ev.clientY, e.id);
+                        }}
+                        className={`px-2 py-1 text-[9px] cursor-pointer border-l-2 truncate ${selectedId === e.id
+                            ? 'border-blue-500 bg-blue-500/10 text-blue-400'
+                            : 'border-transparent text-gray-600 hover:bg-white/5'
+                            }`}
+                    >
+                        {renaming === e.id ? (
+                            <input
+                                autoFocus
+                                defaultValue={e.modelPath.replace(/\.glb$/, '')}
+                                onBlur={ev => {
+                                    game.renameEntity(e.id, ev.target.value);
+                                    onCancelRename();
+                                }}
+                                onKeyDown={ev => {
+                                    if (ev.key === 'Enter') ev.currentTarget.blur();
+                                    if (ev.key === 'Escape') onCancelRename();
+                                }}
+                                className="bg-black/40 border border-white/20 px-1 w-full rounded text-[9px] outline-none"
+                            />
+                        ) : (
+                            e.modelPath.replace(/\.glb$/, '')
+                        )}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }

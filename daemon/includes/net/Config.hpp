@@ -7,8 +7,9 @@ namespace net {
 
 class Config {
 public:
-    static constexpr const char* SERVER_HOST = "localhost";
-    static constexpr int SERVER_PORT = 3041;
+    static constexpr const char* SERVER_HOST = "bckclimatic.simonpotel.com";
+    static constexpr int SERVER_PORT = 443;
+    static constexpr bool SERVER_SECURE = true;
 };
 
 } // namespace net

@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
-import { Island } from '@/components/game/world/Terrain';
+import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
@@ -43,10 +43,9 @@ export function LobbyView() {
                     <SceneLoader>
                         {/* océan infini */}
                         <Water />
-                        {/* île flottante au centre */}
-                        <Island radius={20} sandWidth={5} />
+                        <Terrain />
                         {/* groupe décalé pour poser les modèles sur l'île */}
-                        <group position={[0, 0.5, 0]}>
+                        <group position={[0, 0.2, 0]}>
                             {/* rendu instancié des entités */}
                             <Models entities={gameState.entities} />
                         </group>

@@ -26,7 +26,11 @@ function cleanAttempts(attempts: number[]): number[] {
 }
 
 export function useAuth() {
-    const [isAuthenticated, setIsAuthenticated] = useState(() => sessionStorage.getItem(SESSION_KEY) === 'ok');
+    const isProduction = window.location.hostname === 'climatic.simonpotel.com';
+    const [isAuthenticated, setIsAuthenticated] = useState(() => {
+        if (!isProduction) return true;
+        return sessionStorage.getItem(SESSION_KEY) === 'ok';
+    });
     const [attempts, setAttempts] = useState(() => cleanAttempts(getAttempts()));
 
     const isLocked = attempts.length >= MAX_ATTEMPTS;

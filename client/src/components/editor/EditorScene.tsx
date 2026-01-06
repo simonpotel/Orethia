@@ -8,7 +8,7 @@ import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { TropicalLighting } from '@/components/game/render/TropicalLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
-import { Island } from '@/components/game/world/Terrain';
+import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
 
@@ -54,9 +54,9 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                     {/* océan infini */}
                     <Water />
                     {/* île flottante au centre */}
-                    <Island radius={20} sandWidth={5} />
+                    <Terrain />
                     {/* groupe décalé pour poser les modèles sur l'île */}
-                    <group position={[0, 0.5, 0]}>
+                    <group position={[0, 0.2, 0]}>
                         <Models entities={entities} onSelect={id => game.updateState(s => { s.editor.selectedEntityId = id; })} />
                     </group>
                     {selectedEntity && <SelectionIndicator entity={selectedEntity} />}

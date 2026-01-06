@@ -55,7 +55,29 @@ enum class EntityType {
     Tree = 26,
     Trout = 27,
     Whale = 28,
-    WoodenSign = 29
+    WoodenSign = 29,
+    Adventurer_1 = 30,
+    Adventurer = 31,
+    Backpack = 32,
+    Campfire_1 = 33,
+    Grass_1 = 34,
+    GrassWispy = 35,
+    MountainGroup = 36,
+    Mushroom_1 = 37,
+    Mushroom_2 = 38,
+    Mushroom = 39,
+    PickupHealth = 40,
+    PineTrees = 41,
+    RockFlatGrass = 42,
+    RockFlat = 43,
+    Rocks = 44,
+    StructureRoof = 45,
+    TentHalf = 46,
+    Tent = 47,
+    WoodLogMoss = 48,
+    WoodLog = 49,
+    WorkbenchAnvil = 50,
+    Workbench = 51
 };
 
 struct LobbyInfo {
@@ -98,7 +120,13 @@ static const char* AVAILABLE_MODELS[] = {
     "Dock.glb", "Fish.glb", "Flower Group.glb", "Grass.glb", "Horse.glb",
     "House.glb", "Iceberg.glb", "Island.glb", "Ladybug.glb", "Lionfish.glb",
     "PinkFlowerCorail.glb", "Rock.glb", "Shack.glb", "Shark.glb", "Ship.glb",
-    "Tree.glb", "Trout.glb", "Whale.glb", "Wooden Sign.glb"
+    "Tree.glb", "Trout.glb", "Whale.glb", "Wooden Sign.glb",
+    "Adventurer (1).glb", "Adventurer.glb", "Backpack.glb", "Campfire (1).glb",
+    "Grass (1).glb", "Grass Wispy.glb", "Mountain Group.glb", "Mushroom (1).glb",
+    "Mushroom (2).glb", "Mushroom.glb", "Pickup Health.glb", "Pine Trees.glb",
+    "Rock Flat Grass.glb", "Rock Flat.glb", "Rocks.glb", "Structure Roof.glb",
+    "Tent Half.glb", "Tent.glb", "Wood Log with Moss.glb", "Wood Log.glb",
+    "Workbench Anvil.glb", "Workbench.glb"
 };
 
 struct PacketEntityCreate {

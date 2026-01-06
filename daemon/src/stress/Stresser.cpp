@@ -74,7 +74,7 @@ void Stresser::run() {
         
         // petite pause tous les 50 clients pour ne pas tuer l'OS lors de la création de threads
         if (clientsStarted % 50 == 0) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
 
@@ -107,6 +107,12 @@ void Stresser::monitorLoop() {
             if (duration < 2000) {
                 activeCount++;
             }
+
+            PacketChatSend packet;
+            std::string msg = "PNL " + std::to_string(stat->id);
+            strncpy(packet.message, msg.c_str(), sizeof(packet.message) - 1);
+            packet.message[sizeof(packet.message) - 1] = '\0';
+            clients[stat->id]->send(MessageType::C2S_CHAT_SEND, &packet, sizeof(packet));
         }
         
         // affichage propre (écraser la ligne précédente avec \r)
