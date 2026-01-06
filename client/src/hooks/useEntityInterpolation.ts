@@ -20,7 +20,7 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
     const pos = useRef(new THREE.Vector3(entity.x, entity.y, entity.z));
     const quat = useRef(new THREE.Quaternion());
     const euler = useRef(new THREE.Euler());
-    const lastDest = useRef({ x: entity.destX, z: entity.destZ });
+    const lastDest = useRef({ x: entity.destX, y: entity.destY, z: entity.destZ });
     const lastAnimId = useRef(entity.animId);
     const arrived = useRef(false);
 
@@ -35,8 +35,9 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
         }
 
         // détecte un nouveau mouvement (changement de destination)
-        if (entity.destX !== lastDest.current.x || entity.destZ !== lastDest.current.z) {
+        if (entity.destX !== lastDest.current.x || entity.destY !== lastDest.current.y || entity.destZ !== lastDest.current.z) {
             lastDest.current.x = entity.destX;
+            lastDest.current.y = entity.destY;
             lastDest.current.z = entity.destZ;
             pos.current.set(entity.x, entity.y, entity.z);
             arrived.current = false;

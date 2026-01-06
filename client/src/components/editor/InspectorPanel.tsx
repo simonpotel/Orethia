@@ -86,7 +86,7 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
                     <div className="h-2"></div>
 
                     <Field label="Scale">
-                        <NumInput value={entity.scale} onChange={v => update({ scale: Math.max(0.1, v) })} step={0.1} />
+                        <NumInput value={entity.scale} onChange={v => update({ scale: v })} step={0.1} />
                     </Field>
                 </div>
 

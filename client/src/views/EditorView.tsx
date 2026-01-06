@@ -67,6 +67,7 @@ export function EditorView() {
                 <div className="absolute bottom-3 left-4 pointer-events-none select-none z-10">
                     <div className="flex flex-wrap gap-x-4 text-[7px] text-white/20 uppercase tracking-[0.2em]">
                         <span>ZQSD move</span>
+                        <span>Space/Ctrl+Z/S vert</span>
                         <span>A/E rotY</span>
                         <span>W/X rotX</span>
                         <span>+/- scale</span>
