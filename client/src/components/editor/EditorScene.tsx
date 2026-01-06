@@ -1,11 +1,12 @@
 // scène 3d de l'éditeur - réutilise les composants de game/render
+import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { game } from '@/store/gameStore';
 import type { EntityState } from '@/network/client/messageTypes';
 
 // composants de rendu partagés avec le jeu
 import { PerspectiveCamera, OrbitControls } from '@react-three/drei';
-import { SunsetLighting } from '@/components/game/render/SunsetLighting';
+import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
@@ -21,15 +22,29 @@ interface EditorSceneProps {
 }
 
 export function EditorScene({ entities, selectedEntity, onDrop }: EditorSceneProps) {
+    const [timeOfDay, setTimeOfDay] = useState(0.2);
+
     return (
         <div
-            className="flex-1 bg-[#0d0d0d]"
+            className="flex-1 bg-[#0d0d0d] relative"
             onDragOver={e => e.preventDefault()}
             onDrop={e => {
                 const model = e.dataTransfer.getData('model');
                 if (model) onDrop(model);
             }}
         >
+            <div className="absolute top-6 right-4 z-20 bg-black/40 px-2 py-1 rounded shadow-lg backdrop-blur-sm">
+                <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value={timeOfDay}
+                    onChange={e => setTimeOfDay(parseFloat(e.target.value))}
+                    className="w-32 cursor-pointer accent-blue-500"
+                />
+            </div>
+
             <Canvas
                 dpr={window.devicePixelRatio}
                 performance={{ min: 0.5 }}
@@ -37,15 +52,15 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                     powerPreference: "high-performance",
                     antialias: true,
                 }}
-                shadows="soft"  // PCF soft shadows pour low-poly
+                shadows="soft"
             >
                 <PerspectiveCamera makeDefault position={[30, 30, 30]} />
 
-                {/* couleur de fond du monde (ciel coucher de soleil) */}
-                <color attach="background" args={['#ffa07a']} />
+                {/* couleur de fond du monde (géré par DynamicLighting) */}
+                <color attach="background" args={['#87ceeb']} />
 
-                {/* configuration des lumières scene (sunset avec shadows) */}
-                <SunsetLighting />
+                {/* éclairage avec temps manuel */}
+                <DynamicLighting manualTime={timeOfDay} />
 
                 {/* chargement des assets avec suspense */}
                 <SceneLoader>
@@ -66,4 +81,3 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
         </div>
     );
 }
-

@@ -5,7 +5,7 @@ import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
-import { SunsetLighting } from '@/components/game/render/SunsetLighting';
+import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
@@ -34,11 +34,11 @@ export function LobbyView() {
                     {/* configuration de la caméra isométrique */}
                     <IsometricCamera zoom={20} />
 
-                    {/* couleur de fond du monde (ciel coucher de soleil) */}
-                    <color attach="background" args={['#ffa07a']} />
+                    {/* couleur de fond du monde (ciel bleu tropical) */}
+                    <color attach="background" args={['#e7e7e7ff']} />
 
-                    {/* configuration des lumières scene (sunset avec shadows) */}
-                    <SunsetLighting />
+                    {/* configuration des lumières dynamiques jour/nuit */}
+                    <DynamicLighting cycleDuration={60} />
 
                     {/* chargement des éléments de la scène */}
                     <SceneLoader>
