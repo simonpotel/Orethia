@@ -59,11 +59,31 @@ class ModelScanner {
         return models;
     }
 
+    private makeEnumNamesUnique(models: ModelInfo[]): ModelInfo[] {
+        const nameCount = new Map<string, number>();
+        const result: ModelInfo[] = [];
+
+        for (const model of models) {
+            let uniqueName = model.enumName;
+            const count = nameCount.get(model.enumName) || 0;
+
+            if (count > 0) {
+                uniqueName = `${model.enumName}_${count + 1}`;
+            }
+
+            nameCount.set(model.enumName, count + 1);
+            result.push({ ...model, enumName: uniqueName });
+        }
+
+        return result;
+    }
+
     private generateTypeScriptCode(models: ModelInfo[]): { entityType: string; availableModels: string } {
-        const sorted = [...models].sort((a, b) => a.enumName.localeCompare(b.enumName));
+        const sorted = [...models].sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+        const uniqueModels = this.makeEnumNamesUnique(sorted);
 
         let entityType = 'export const EntityType = {\n';
-        sorted.forEach((model, index) => {
+        uniqueModels.forEach((model, index) => {
             entityType += `    ${model.enumName}: ${index + 1},\n`;
         });
         entityType += '} as const;\n\nexport type EntityType = typeof EntityType[keyof typeof EntityType];';
@@ -72,7 +92,7 @@ class ModelScanner {
         const chunks: string[] = [];
         let currentChunk: string[] = [];
 
-        sorted.forEach((model) => {
+        uniqueModels.forEach((model) => {
             currentChunk.push(`"${model.relativePath}"`);
             if (currentChunk.length >= 5) {
                 chunks.push('    ' + currentChunk.join(', '));
@@ -90,10 +110,11 @@ class ModelScanner {
     }
 
     private generateCppCode(models: ModelInfo[]): { entityType: string; availableModels: string } {
-        const sorted = [...models].sort((a, b) => a.enumName.localeCompare(b.enumName));
+        const sorted = [...models].sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+        const uniqueModels = this.makeEnumNamesUnique(sorted);
 
         let entityType = 'enum class EntityType {\n';
-        sorted.forEach((model, index) => {
+        uniqueModels.forEach((model, index) => {
             entityType += `    ${model.enumName} = ${index + 1},\n`;
         });
         entityType += '};';
@@ -102,7 +123,7 @@ class ModelScanner {
         const chunks: string[] = [];
         let currentChunk: string[] = [];
 
-        sorted.forEach((model) => {
+        uniqueModels.forEach((model) => {
             currentChunk.push(`"${model.relativePath}"`);
             if (currentChunk.length >= 5) {
                 chunks.push('    ' + currentChunk.join(', '));
