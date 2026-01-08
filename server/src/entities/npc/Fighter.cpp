@@ -3,7 +3,7 @@
 #include <cstdlib>
 
 Fighter::Fighter(int id, float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId)
-    : Entity(id, EntityType::Fighter, x, y, z, rotX, rotY, rotZ, scale, animId, "Whale.glb") {
+    : Entity(id, EntityType::Whale, x, y, z, rotX, rotY, rotZ, scale, animId, "Whale.glb") {
     // génère deux waypoints de patrol opposés (plus larges pour l'eau)
     float radius = 10.0f + (rand() % 100) / 10.0f;
     float angle = (rand() % 360) * 3.14159f / 180.0f;
