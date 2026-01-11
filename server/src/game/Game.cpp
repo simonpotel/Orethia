@@ -5,18 +5,18 @@
 #include <iostream>
 
 Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
-    // lie les conteneurs aux entités de game
-    terrain.bind(&entities, &nextEntityId);
-    npcs.bind(&entities, &nextEntityId);
+    // lie les layers aux entités de game
+    ground.bind(&entities, &nextEntityId);
+    assets.bind(&entities, &nextEntityId);
+    characters.bind(&entities, &nextEntityId);
     
-    // configure le callback pour les npcs (seuls eux bougent)
-    npcs.setOnMoveCallback([this](Entity* e) { queueMove(e); });
+    // configure le callback pour les characters (seuls eux bougent)
+    characters.setOnMoveCallback([this](Entity* e) { queueMove(e); });
     
-    // initialise le terrain (éléments statiques)
-    terrain.initialize();
-    
-    // initialise les npcs (entités animées)
-    npcs.initialize();
+    // initialise les layers dans l'ordre
+    ground.initialize();      // sol de base
+    assets.initialize();      // objets décoratifs
+    characters.initialize();  // personnages/NPCs
     
     // lance la boucle de jeu après que toutes les entités soient initialisées
     gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);

@@ -1,9 +1,10 @@
-#ifndef NPCS_HPP
-#define NPCS_HPP
+#ifndef CHARACTERS_LAYER_HPP
+#define CHARACTERS_LAYER_HPP
 
 #include "game/EntityContainer.hpp"
 
-class NPCs : public EntityContainer {
+// layer pour les personnages animés (npcs, joueurs)
+class CharactersLayer : public EntityContainer {
 public:
     using OnMoveCallback = std::function<void(Entity*)>;
     

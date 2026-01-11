@@ -1,11 +1,10 @@
 #include "game/Entity.hpp"
 #include <cstring>
 
-Entity::Entity(int id, EntityType type, float x, float y, float z,
+Entity::Entity(int id, float x, float y, float z,
                float rotX, float rotY, float rotZ, float scale,
                int animId, const std::string& modelPath) {
     state.id = id;
-    state.type = type;
     state.x = x;
     state.y = y;
     state.z = z;

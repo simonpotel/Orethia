@@ -10,14 +10,13 @@ class Entity {
 public:
     using Callback = std::function<void(Entity*)>;
 
-    Entity(int id, EntityType type, float x, float y, float z, 
+    Entity(int id, float x, float y, float z, 
            float rotX, float rotY, float rotZ, float scale, 
            int animId, const std::string& modelPath);
     virtual ~Entity() = default;
 
     EntityState getState() const { return state; }
     int getId() const { return state.id; }
-    EntityType getType() const { return state.type; }
     
     // setters de callbacks
     void setOnMove(Callback cb) { onMove = cb; }

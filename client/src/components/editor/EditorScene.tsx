@@ -9,7 +9,6 @@ import { PerspectiveCamera, OrbitControls } from '@react-three/drei';
 import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Terrain } from '@/components/game/world/Terrain';
-import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
 
 // composant spécifique à l'éditeur
@@ -64,9 +63,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
 
                 {/* chargement des assets avec suspense */}
                 <SceneLoader>
-                    {/* océan infini */}
-                    <Water />
-                    {/* île flottante au centre */}
+                    {/* sol simple */}
                     <Terrain />
                     {/* groupe décalé pour poser les modèles sur l'île */}
                     <group position={[0, 0.2, 0]}>
