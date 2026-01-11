@@ -170,7 +170,7 @@ export class Game {
         const id = Math.max(0, ...Array.from(this.state.entities.keys())) + 1;
         this.updateState(s => {
             s.entities.set(id, {
-                id, type: 1, x: 0, y: 0, z: 0,
+                id, x: 0, y: 0, z: 0,
                 rotX: 0, rotY: 0, rotZ: 0, scale: 1, animId: 0, modelPath,
                 destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1
             });

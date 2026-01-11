@@ -53,9 +53,7 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
                             className="w-full bg-black/40 border border-white/10 px-2 py-1 rounded text-[9px] text-gray-300 outline-none focus:border-blue-500"
                         />
                     </Field>
-                    <Field label="Type">
-                        <NumInput value={entity.type} onChange={v => update({ type: v as any })} step={1} />
-                    </Field>
+
                 </div>
 
                 {/* Transform */}
