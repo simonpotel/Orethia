@@ -11,8 +11,9 @@
 #include <chrono>
 #include "net/Message.hpp"
 #include "game/EntityContainer.hpp"
-#include "game/Terrain.hpp"
-#include "game/NPCs.hpp"
+#include "game/layers/Ground.hpp"
+#include "game/layers/Assets.hpp"
+#include "game/layers/Characters.hpp"
 
 class Lobby;
 
@@ -37,8 +38,10 @@ private:
     std::thread gameLoopThread;
     std::atomic<bool> isRunning;
     
-    Terrain terrain;
-    NPCs npcs;
+    // layers d'entités
+    GroundLayer ground;
+    AssetsLayer assets;
+    CharactersLayer characters;
     
     // queues pour batch les callbacks
     std::set<int> pendingMoves;

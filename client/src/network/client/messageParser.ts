@@ -1,4 +1,4 @@
-import { MessageType, EntityType } from '@/network/client/messageTypes';
+import { MessageType } from '@/network/client/messageTypes';
 import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
@@ -98,23 +98,22 @@ export function parseLobbyList(buffer: ArrayBuffer): LobbyInfo[] {
 export function parseEntityState(view: DataView, offset: number): EntityState {
     return {
         id: view.getInt32(offset, true),
-        type: view.getInt32(offset + 4, true) as EntityType,
-        x: view.getFloat32(offset + 8, true),
-        y: view.getFloat32(offset + 12, true),
-        z: view.getFloat32(offset + 16, true),
-        rotX: view.getFloat32(offset + 20, true),
-        rotY: view.getFloat32(offset + 24, true),
-        rotZ: view.getFloat32(offset + 28, true),
-        scale: view.getFloat32(offset + 32, true),
-        animId: view.getInt32(offset + 36, true),
-        destX: view.getFloat32(offset + 40, true),
-        destY: view.getFloat32(offset + 44, true),
-        destZ: view.getFloat32(offset + 48, true),
-        velX: view.getFloat32(offset + 52, true),
-        velY: view.getFloat32(offset + 56, true),
-        velZ: view.getFloat32(offset + 60, true),
-        finalAnimId: view.getInt32(offset + 64, true),
-        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 68, 64)).replace(/\0/g, '')
+        x: view.getFloat32(offset + 4, true),
+        y: view.getFloat32(offset + 8, true),
+        z: view.getFloat32(offset + 12, true),
+        rotX: view.getFloat32(offset + 16, true),
+        rotY: view.getFloat32(offset + 20, true),
+        rotZ: view.getFloat32(offset + 24, true),
+        scale: view.getFloat32(offset + 28, true),
+        animId: view.getInt32(offset + 32, true),
+        destX: view.getFloat32(offset + 36, true),
+        destY: view.getFloat32(offset + 40, true),
+        destZ: view.getFloat32(offset + 44, true),
+        velX: view.getFloat32(offset + 48, true),
+        velY: view.getFloat32(offset + 52, true),
+        velZ: view.getFloat32(offset + 56, true),
+        finalAnimId: view.getInt32(offset + 60, true),
+        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 64)).replace(/\0/g, '')
     };
 }
 
