@@ -33,9 +33,14 @@ public:
                  float velX, float velY, float velZ, 
                  int moveAnimId, int finalAnimId);
 
+    void moveTo(float destX, float destZ, float speed, int moveAnimId, int finalAnimId);
+
 protected:
     EntityState state;
     Callback onMove;
+
+    bool hasArrived() const;
+    void stopMovement();
 };
 
 #endif

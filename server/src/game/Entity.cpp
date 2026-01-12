@@ -1,5 +1,6 @@
 #include "game/Entity.hpp"
 #include <cstring>
+#include <cmath>
 
 Entity::Entity(int id, float x, float y, float z,
                float rotX, float rotY, float rotZ, float scale,
@@ -62,6 +63,48 @@ void Entity::setMove(float destX, float destY, float destZ,
     if (onMove) onMove(this);
 }
 
-void Entity::onTick(float) {
-    // implémentation par défaut vide, les sous-classes overrident
+void Entity::onTick(float dt) {
+    if (state.velX == 0.0f && state.velY == 0.0f && state.velZ == 0.0f) return;
+
+    state.x += state.velX * dt;
+    state.y += state.velY * dt;
+    state.z += state.velZ * dt;
+
+    if (hasArrived()) {
+        stopMovement();
+    }
+}
+
+void Entity::moveTo(float destX, float destZ, float speed, int moveAnimId, int finalAnimId) {
+    float dx = destX - state.x;
+    float dz = destZ - state.z;
+    float dist = std::sqrt(dx * dx + dz * dz);
+    
+    if (dist < 0.1f) {
+        stopMovement();
+        return;
+    }
+    
+    float vX = (dx / dist) * speed;
+    float vZ = (dz / dist) * speed;
+    float angle = std::atan2(dx, dz);
+    
+    setRotation(0.0f, angle, 0.0f);
+    setMove(destX, state.y, destZ, vX, 0.0f, vZ, moveAnimId, finalAnimId);
+}
+
+bool Entity::hasArrived() const {
+    float dx = state.destX - state.x;
+    float dz = state.destZ - state.z;
+    return (dx * dx + dz * dz) < 0.25f;
+}
+
+void Entity::stopMovement() {
+    state.x = state.destX;
+    state.z = state.destZ;
+    state.velX = 0.0f;
+    state.velY = 0.0f;
+    state.velZ = 0.0f;
+    state.animId = state.finalAnimId;
+    if (onMove) onMove(this);
 }
