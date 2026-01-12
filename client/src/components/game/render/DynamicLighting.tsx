@@ -8,6 +8,8 @@ interface DynamicLightingProps {
     cycleDuration?: number;
     // temps manuel dans le cycle [0, 1] - si défini, désactive le cycle auto
     manualTime?: number;
+    // si true, met à jour la couleur de fond de la scène selon le cycle (défaut: true)
+    updateBackground?: boolean;
 }
 
 // présets de couleurs pour chaque phase
@@ -76,7 +78,7 @@ function smoothstep(t: number): number {
     return t * t * (3 - 2 * t);
 }
 
-export function DynamicLighting({ cycleDuration = 60, manualTime }: DynamicLightingProps) {
+export function DynamicLighting({ cycleDuration = 60, manualTime, updateBackground = true }: DynamicLightingProps) {
     const ambientRef = useRef<THREE.AmbientLight>(null);
     const sunRef = useRef<THREE.DirectionalLight>(null);
     const fillRef = useRef<THREE.DirectionalLight>(null);
@@ -134,9 +136,13 @@ export function DynamicLighting({ cycleDuration = 60, manualTime }: DynamicLight
             hemisphereRef.current.intensity = preset.hemisphereIntensity;
         }
 
-        // mise à jour du background de la scène
-        if (state.scene.background instanceof THREE.Color) {
-            state.scene.background.copy(preset.background);
+        // mise à jour du background de la scène si activé
+        if (updateBackground) {
+            if (state.scene.background instanceof THREE.Color) {
+                state.scene.background.copy(preset.background);
+            } else {
+                state.scene.background = preset.background.clone();
+            }
         }
     });
 
@@ -155,14 +161,13 @@ export function DynamicLighting({ cycleDuration = 60, manualTime }: DynamicLight
                 shadow-mapSize-width={4096}
                 shadow-mapSize-height={4096}
                 shadow-camera-near={1}
-                shadow-camera-far={300}
-                shadow-camera-left={-100}
-                shadow-camera-right={100}
-                shadow-camera-top={100}
-                shadow-camera-bottom={-100}
-                shadow-bias={-0.00005}
-                shadow-normalBias={0.02}
-                shadow-radius={8}
+                shadow-camera-far={500}
+                shadow-camera-left={-150}
+                shadow-camera-right={150}
+                shadow-camera-top={150}
+                shadow-camera-bottom={-150}
+                shadow-bias={-0.0001}
+                shadow-normalBias={0.05}
             />
 
             {/* lumière de remplissage */}
