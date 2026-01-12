@@ -81,16 +81,16 @@ FPacketLobbyJoined FMessageParser::ParseLobbyJoined(const TArray<uint8>& Buffer)
 FEntityState FMessageParser::ParseEntityState(const TArray<uint8>& Buffer, int32 Offset)
 {
 	FEntityState State;
-	if (Buffer.Num() < Offset + 132) return State;
+	if (Buffer.Num() < Offset + 128) return State;
 	State.Id = ReadInt32(Buffer, Offset);
-	State.Position = FVector(ReadFloat(Buffer, Offset + 8), ReadFloat(Buffer, Offset + 16), ReadFloat(Buffer, Offset + 12));
-	State.Rotation = FRotator(ReadFloat(Buffer, Offset + 20), ReadFloat(Buffer, Offset + 24), ReadFloat(Buffer, Offset + 28));
-	State.Scale = ReadFloat(Buffer, Offset + 32);
-	State.AnimId = ReadInt32(Buffer, Offset + 36);
-	State.Destination = FVector(ReadFloat(Buffer, Offset + 40), ReadFloat(Buffer, Offset + 48), ReadFloat(Buffer, Offset + 44));
-	State.Velocity = FVector(ReadFloat(Buffer, Offset + 52), ReadFloat(Buffer, Offset + 60), ReadFloat(Buffer, Offset + 56));
-	State.FinalAnimId = ReadInt32(Buffer, Offset + 64);
-	State.ModelPath = ReadString(Buffer, Offset + 68, 64);
+	State.Position = FVector(ReadFloat(Buffer, Offset + 4), ReadFloat(Buffer, Offset + 12), ReadFloat(Buffer, Offset + 8));
+	State.Rotation = FRotator(ReadFloat(Buffer, Offset + 16), ReadFloat(Buffer, Offset + 20), ReadFloat(Buffer, Offset + 24));
+	State.Scale = ReadFloat(Buffer, Offset + 28);
+	State.AnimId = ReadInt32(Buffer, Offset + 32);
+	State.Destination = FVector(ReadFloat(Buffer, Offset + 36), ReadFloat(Buffer, Offset + 44), ReadFloat(Buffer, Offset + 40));
+	State.Velocity = FVector(ReadFloat(Buffer, Offset + 48), ReadFloat(Buffer, Offset + 56), ReadFloat(Buffer, Offset + 52));
+	State.FinalAnimId = ReadInt32(Buffer, Offset + 60);
+	State.ModelPath = ReadString(Buffer, Offset + 64, 64);
 	return State;
 }
 
