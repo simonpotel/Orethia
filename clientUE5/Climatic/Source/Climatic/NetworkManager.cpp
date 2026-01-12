@@ -30,7 +30,8 @@ void ANetworkManager::Connect()
 
 	FModuleManager::Get().LoadModuleChecked<FWebSocketsModule>(TEXT("WebSockets"));
 
-	FString Url = FString::Printf(TEXT("ws://%s:%d"), *Host, Port);
+	FString Protocol = bSecure ? TEXT("wss") : TEXT("ws");
+	FString Url = FString::Printf(TEXT("%s://%s:%d"), *Protocol, *Host, Port);
 	UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Connecting to %s..."), *Url);
 
 	WebSocket = FWebSocketsModule::Get().CreateWebSocket(Url, TEXT(""));

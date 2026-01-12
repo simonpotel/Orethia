@@ -25,6 +25,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Network")
 	int32 Port = 3041;
 
+	UPROPERTY(EditAnywhere, Category = "Network")
+	bool bSecure = false;
+
 	UPROPERTY(BlueprintAssignable, Category = "Network")
 	FOnNetworkConnected OnConnected;
 
