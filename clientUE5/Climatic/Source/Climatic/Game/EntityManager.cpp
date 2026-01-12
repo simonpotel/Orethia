@@ -19,6 +19,19 @@ void AEntityManager::BeginPlay()
 		ANetworkManager::Instance->OnEntityDeleted.AddUObject(this, &AEntityManager::OnEntityDeleted);
 		ANetworkManager::Instance->OnEntityMoved.AddUObject(this, &AEntityManager::OnEntityMoved);
 	}
+
+	// Spawn du terrain (Map) pour matcher le client
+	FEntityState MapState;
+	MapState.Id = -999; // ID spécial pour la map
+	MapState.ModelPath = "maps/1.glb";
+	MapState.Scale = 1.0f;
+	// Client: position={[0, -1, 0]} (Y=-1m) -> Unreal: Z=-100cm
+	MapState.Position = FVector(0, 0, -1.0f);
+	MapState.Rotation = FRotator::ZeroRotator;
+	MapState.Velocity = FVector::ZeroVector;
+	MapState.Destination = MapState.Position;
+	
+	OnEntityCreated(MapState);
 }
 
 void AEntityManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -46,6 +59,10 @@ void AEntityManager::OnEntityCreated(const FEntityState& State)
 {
 	// évite les doublons
 	if (Entities.Contains(State.Id)) return;
+
+	UE_LOG(LogTemp, Log, TEXT("Entity Created - Id: %d, Model: %s, Scale: %f, Pos: %s"), 
+		State.Id, *State.ModelPath, State.Scale, *State.Position.ToString());
+
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

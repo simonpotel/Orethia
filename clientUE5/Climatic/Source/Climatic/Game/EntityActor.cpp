@@ -11,12 +11,6 @@ AEntityActor::AEntityActor()
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	RootComponent = MeshComponent;
 	
-	// mesh par défaut (cube) en attendant le chargement du modèle
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (CubeMesh.Succeeded())
-	{
-		MeshComponent->SetStaticMesh(CubeMesh.Object);
-	}
 }
 
 void AEntityActor::Initialize(const FEntityState& State)
@@ -47,6 +41,8 @@ void AEntityActor::UpdateTarget(const FEntityState& State)
 	TargetRot = State.Rotation;
 	Destination = State.Destination * 100.0f;
 	Velocity = State.Velocity * 100.0f;
+	
+	SetActorScale3D(FVector(State.Scale));
 	
 	// détection d'un nouveau mouvement (changement de destination)
 	if (!Destination.Equals(LastDestination, 1.0f))
@@ -139,7 +135,6 @@ void AEntityActor::LoadMesh(const FString& Path)
 
 	// configuration gltfruntime
 	FglTFRuntimeConfig Config;
-	Config.TransformBaseType = EglTFRuntimeTransformBaseType::YForward;
 
 	UglTFRuntimeAsset* Asset = UglTFRuntimeFunctionLibrary::glTFLoadAssetFromFilename(FullPath, false, Config);
 	if (!Asset)
