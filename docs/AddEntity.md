@@ -4,31 +4,14 @@
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 ![Threejs](https://img.shields.io/badge/threejs-black?style=for-the-badge&logo=three.js&logoColor=white)
 
-Ce guide explique comment ajouter un nouveau modèle 3D, créer sa classe et lui donner un comportement autonome.
+Ce guide explique comment ajouter un nouveau modèle 3D, créer sa classe et lui donner un comportement autonome. Depuis la suppression de `EntityType`, les entités sont identifiées uniquement par leur `modelPath`.
 
-## 1. Définir le Type (Shared)
+## 1. Ajouter le Modèle (Client)
 
-Ajouter l'identifiant dans `EntityType`.
+Placer le fichier `.glb` dans `client/public/models/MonModele.glb`. 
+Le serveur utilise le nom du fichier pour indiquer au client quel modèle charger.
 
-**Serveur** : `server/includes/net/Message.hpp`
-```cpp
-enum class EntityType {
-    MON_ENTITE = 10 // nouvel id unique
-};
-```
-
-**Client** : `client/src/network/client/messageTypes.ts`
-```typescript
-export enum EntityType {
-    MON_ENTITE = 10 // même id que le serveur
-}
-```
-
-## 2. Ajouter le Modèle (Client)
-
-Placer le fichier `.glb` dans `client/public/models/MonModele.glb`. Aucun code n'est requis pour le chargement, le serveur transmet le nom du fichier.
-
-## 3. Créer la Classe & Comportement (Serveur)
+## 2. Créer la Classe & Comportement (Serveur)
 
 Créer `MaClasse.hpp` dans `server/includes/entities/`. On utilise `onTick` pour la logique métier.
 
@@ -39,7 +22,7 @@ private:
 
 public:
     MyEntity(int id, float x, float y, float z) 
-        : Entity(id, EntityType::MON_ENTITE, x, y, z, 0, 0, 0, 1.0f, 0, "MonModele.glb") {}
+        : Entity(id, x, y, z, 0, 0, 0, 1.0f, 0, "MonModele.glb") {}
 
     // tick appelé 60 fois par seconde par le serveur
     void onTick(float dt) override {
@@ -70,7 +53,7 @@ public:
 };
 ```
 
-## 4. Concepts d'Implémentation
+## 3. Concepts d'Implémentation
 
 ### Mouvement & Animations
 La méthode `setMove` est la plus importante. Elle permet d'envoyer en **un seul packet** tout ce dont le client a besoin pour animer l'entité :
@@ -93,7 +76,7 @@ void onTick(float dt) {
 }
 ```
 
-## 5. Instancier l'Entité
+## 4. Instancier l'Entité
 
 Selon le type d'entité, vous devez l'ajouter dans le bon conteneur :
 
@@ -114,9 +97,8 @@ void NPCs::initialize() {
 ```
 *Note : les entités dans NPCs ont automatiquement le broadcast réseau activé pour leurs mouvements.*
 
-## 6. Include Final
+## 5. Include Final
 N'oubliez pas d'ajouter votre include dans `server/includes/entities/Entities.hpp` pour que le serveur connaisse votre classe.
 ```cpp
 #include "MaClasse.hpp"
 ```
-
