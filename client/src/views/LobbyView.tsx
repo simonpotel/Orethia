@@ -2,12 +2,14 @@ import { Canvas } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
 import { Terrain } from '@/components/game/world/Terrain';
+import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
-import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
+{/* import { OrbitControls } from '@react-three/drei'; */ }
+import { IsometricControls } from '@/components/game/render/IsometricControls';
 
 // vue principale 3d du lobby
 export function LobbyView() {
@@ -31,10 +33,8 @@ export function LobbyView() {
                     <GpuStatsCapture />
 
                     {/* configuration de la caméra isométrique */}
-                    <IsometricCamera zoom={20} />
+                    <IsometricCamera zoom={10} />
 
-                    {/* couleur de fond du monde (ciel bleu tropical) */}
-                    <color attach="background" args={['#e7e7e7ff']} />
 
                     {/* configuration des lumières dynamiques jour/nuit */}
                     <DynamicLighting cycleDuration={60} />
@@ -43,6 +43,7 @@ export function LobbyView() {
                     <SceneLoader>
                         {/* sol simple */}
                         <Terrain />
+                        <Water />
                         {/* groupe décalé pour poser les modèles sur l'île */}
                         <group position={[0, 0.2, 0]}>
                             {/* rendu instancié des entités */}
@@ -51,7 +52,10 @@ export function LobbyView() {
                     </SceneLoader>
 
                     {/* contrôles de navigation (rotation uniquement horizontale) */}
-                    <IsometricControls minZoom={10} maxZoom={60} />
+                    <IsometricControls minZoom={1} maxZoom={100} />
+
+                    {/* contrôles de navigation libres pour l'éditeur */}
+                    {/*<OrbitControls makeDefault />*/}
                 </Canvas>
             </div>
             <ChatWindow />

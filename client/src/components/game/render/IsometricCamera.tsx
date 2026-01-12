@@ -11,8 +11,8 @@ export function IsometricCamera({ zoom = 20 }: IsometricCameraProps) {
             makeDefault
             position={[30, 30, 30]} // positionné à 45 degrés
             zoom={zoom}
-            near={0.1}
-            far={500}
+            near={-5000}
+            far={10000}
             onUpdate={c => c.lookAt(0, 0, 0)} // regarde toujours le centre
         />
     );

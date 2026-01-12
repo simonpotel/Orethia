@@ -1,8 +1,7 @@
 #include "game/layers/Assets.hpp"
 
 void AssetsLayer::initialize() {
-    // rock flat grass
-    addEntity<Entity>(-1.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 50.0f, 0, "Rock Flat Grass.glb");
+    // rock flat 
     
     // campfire
     addEntity<Entity>(-13.0f, 10.0f, 7.0f, 0.0f, 0.0f, 0.0f, 4.0f, 0, "Campfire (1).glb");
@@ -27,8 +26,6 @@ void AssetsLayer::initialize() {
     addEntity<Entity>(-6.5f, 8.2f, 17.0f, 0.0f, 0.0f, 0.0f, 1.3f, 0, "Flower Group.glb");
     addEntity<Entity>(21.0f, 8.2f, 14.5f, 0.0f, 0.2f, 0.0f, 1.4f, 0, "Flower Group.glb");
     
-    // grass
-    addEntity<Entity>(0.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0, "Grass (1).glb");
     
     // mushroom
     addEntity<Entity>(-1.5f, 8.3f, -4.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0, "Mushroom (1).glb");

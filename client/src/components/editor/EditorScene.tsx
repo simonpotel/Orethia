@@ -9,6 +9,7 @@ import { PerspectiveCamera, OrbitControls } from '@react-three/drei';
 import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Terrain } from '@/components/game/world/Terrain';
+import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
 
 // composant spécifique à l'éditeur
@@ -53,10 +54,9 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 }}
                 shadows="soft"
             >
-                <PerspectiveCamera makeDefault position={[30, 30, 30]} />
+                <PerspectiveCamera makeDefault position={[30, 30, 30]} far={8000} />
 
-                {/* couleur de fond du monde (géré par DynamicLighting) */}
-                <color attach="background" args={['#87ceeb']} />
+
 
                 {/* éclairage avec temps manuel */}
                 <DynamicLighting manualTime={timeOfDay} />
@@ -65,6 +65,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 <SceneLoader>
                     {/* sol simple */}
                     <Terrain />
+                    <Water />
                     {/* groupe décalé pour poser les modèles sur l'île */}
                     <group position={[0, 0.2, 0]}>
                         <Models entities={entities} onSelect={id => game.updateState(s => { s.editor.selectedEntityId = id; })} />
