@@ -48,7 +48,6 @@ void AEntityManager::OnEntityCreated(const FEntityState& State)
 	{
 		NewEntity->Initialize(State);
 		Entities.Add(State.Id, NewEntity);
-		UE_LOG(LogTemp, Log, TEXT("[EntityManager] Spawned Entity %d"), State.Id);
 	}
 }
 
@@ -71,13 +70,8 @@ void AEntityManager::OnEntityDeleted(int32 Id)
 
 void AEntityManager::OnEntityMoved(const FPacketEntityMove& Move)
 {
-	if (Entities.Contains(Move.Id))
+	if (Entities.Contains(Move.Id) && Entities[Move.Id])
 	{
-		if (Entities[Move.Id])
-		{
-			Entities[Move.Id]->UpdateTargetMove(Move);
-			// Log simple pour debug
-			// UE_LOG(LogTemp, Verbose, TEXT("[EntityManager] Moved Entity %d"), Move.Id);
-		}
+		Entities[Move.Id]->UpdateTargetMove(Move);
 	}
 }

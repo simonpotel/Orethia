@@ -2,6 +2,7 @@
 #include "MessageParser.h"
 #include "WebSocketsModule.h"
 #include "IWebSocket.h"
+#include "EntityManager.h"
 
 ANetworkManager* ANetworkManager::Instance = nullptr;
 
@@ -14,12 +15,24 @@ void ANetworkManager::BeginPlay()
 {
 	Super::BeginPlay();
 	Instance = this;
+	
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	EntityManager = GetWorld()->SpawnActor<AEntityManager>(AEntityManager::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	
 	Connect();
 }
 
 void ANetworkManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Disconnect();
+	
+	if (EntityManager)
+	{
+		EntityManager->Destroy();
+		EntityManager = nullptr;
+	}
+	
 	Instance = nullptr;
 	Super::EndPlay(EndPlayReason);
 }
@@ -32,7 +45,6 @@ void ANetworkManager::Connect()
 
 	FString Protocol = bSecure ? TEXT("wss") : TEXT("ws");
 	FString Url = FString::Printf(TEXT("%s://%s:%d"), *Protocol, *Host, Port);
-	UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Connecting to %s..."), *Url);
 
 	WebSocket = FWebSocketsModule::Get().CreateWebSocket(Url, TEXT(""));
 	WebSocket->OnConnected().AddUObject(this, &ANetworkManager::HandleConnected);
@@ -53,7 +65,6 @@ void ANetworkManager::Disconnect()
 
 void ANetworkManager::JoinLobby(int32 LobbyId)
 {
-	UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Joining lobby %d"), LobbyId);
 	TArray<uint8> Data = FMessageParser::EncodeJoinLobby(LobbyId);
 	SendBinaryMessage(EMessageType::JOIN_LOBBY, Data);
 }
@@ -72,18 +83,16 @@ void ANetworkManager::SendBinaryMessage(int32 Type, const TArray<uint8>& Data)
 
 void ANetworkManager::HandleConnected()
 {
-	UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Connected!"));
 	OnConnected.Broadcast();
 }
 
 void ANetworkManager::HandleConnectionError(const FString& Error)
 {
-	UE_LOG(LogTemp, Error, TEXT("[NetworkManager] Error: %s"), *Error);
+	UE_LOG(LogTemp, Error, TEXT("[NetworkManager] Connection error: %s"), *Error);
 }
 
 void ANetworkManager::HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean)
 {
-	UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Disconnected"));
 	OnDisconnected.Broadcast();
 }
 
@@ -101,23 +110,16 @@ void ANetworkManager::ProcessMessage(const TArray<uint8>& Buffer)
 	TArray<uint8> Data;
 	if (!FMessageParser::DecodeMessage(Buffer, Type, Size, Data)) return;
 
-	UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Received type %d (%d bytes)"), Type, Size);
-
 	if (Type == EMessageType::S2C_BATCH && Data.Num() > 0)
 	{
 		int32 PacketType;
 		TArray<TArray<uint8>> Packets;
 		if (FMessageParser::ParseBatchPacket(Data, PacketType, Packets))
 		{
-			UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Batch decoded: Type %d, Count %d"), PacketType, Packets.Num());
 			for (const TArray<uint8>& Packet : Packets)
 			{
 				ProcessPacket(PacketType, Packet);
 			}
-		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[NetworkManager] Failed to parse Batch packet!"));
 		}
 	}
 	else
@@ -134,7 +136,6 @@ void ANetworkManager::ProcessPacket(int32 Type, const TArray<uint8>& Data)
 		if (Data.Num() > 0)
 		{
 			TArray<FLobbyInfo> Lobbies = FMessageParser::ParseLobbyList(Data);
-			UE_LOG(LogTemp, Log, TEXT("[NetworkManager] %d lobbies received"), Lobbies.Num());
 			OnLobbyListReceived.Broadcast(Lobbies);
 			if (Lobbies.Num() > 0) JoinLobby(Lobbies[0].Id);
 		}
@@ -142,17 +143,13 @@ void ANetworkManager::ProcessPacket(int32 Type, const TArray<uint8>& Data)
 	case EMessageType::S2C_LOBBY_JOINED:
 		if (Data.Num() > 0)
 		{
-			FPacketLobbyJoined Response = FMessageParser::ParseLobbyJoined(Data);
-			UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Joined lobby %d"), Response.LobbyId);
-			OnLobbyJoined.Broadcast(Response);
+			OnLobbyJoined.Broadcast(FMessageParser::ParseLobbyJoined(Data));
 		}
 		break;
 	case EMessageType::S2C_ENTITY_CREATE:
 		if (Data.Num() > 0)
 		{
-			FEntityState Entity = FMessageParser::ParseEntityState(Data);
-			UE_LOG(LogTemp, Log, TEXT("[NetworkManager] Entity created: %d"), Entity.Id);
-			OnEntityCreated.Broadcast(Entity);
+			OnEntityCreated.Broadcast(FMessageParser::ParseEntityState(Data));
 		}
 		break;
 	case EMessageType::S2C_ENTITY_UPDATE:

@@ -12,7 +12,8 @@ public class Climatic : ModuleRules
 			"Engine", 
 			"InputCore", 
 			"EnhancedInput",
-			"WebSockets"
+			"WebSockets",
+			"glTFRuntime"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {  });

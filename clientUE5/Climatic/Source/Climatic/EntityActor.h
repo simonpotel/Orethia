@@ -24,6 +24,9 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	UStaticMeshComponent* MeshComponent;
 
+	FString CurrentModelPath;
 	FVector TargetPos;
 	FRotator TargetRot;
+
+	void LoadMesh(const FString& Path);
 };

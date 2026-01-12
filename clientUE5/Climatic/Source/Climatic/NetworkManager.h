@@ -6,6 +6,8 @@
 #include "IWebSocket.h"
 #include "NetworkManager.generated.h"
 
+class AEntityManager;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnNetworkConnected);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnNetworkDisconnected);
 
@@ -60,6 +62,9 @@ protected:
 
 private:
 	TSharedPtr<IWebSocket> WebSocket;
+	
+	UPROPERTY()
+	AEntityManager* EntityManager;
 
 	void HandleConnected();
 	void HandleConnectionError(const FString& Error);
