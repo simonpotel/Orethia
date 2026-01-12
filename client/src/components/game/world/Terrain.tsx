@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 
-const MAP_MODEL_PATH = '/models/Low Poly Modular Terrain Pack/Terrain_Assets/Meshes/GLB/Islands/CPT/LOD/H/CPT_Island_H_a_01_LOD.glb';
+const MAP_MODEL_PATH = '/models/maps/1.glb';
 
 export function Terrain() {
     const { scene } = useGLTF(MAP_MODEL_PATH);
