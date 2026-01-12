@@ -53,7 +53,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 }}
                 shadows="soft"
             >
-                <PerspectiveCamera makeDefault position={[30, 30, 30]} />
+                <PerspectiveCamera makeDefault position={[30, 30, 30]} far={8000} />
 
                 {/* couleur de fond du monde (géré par DynamicLighting) */}
                 <color attach="background" args={['#87ceeb']} />
