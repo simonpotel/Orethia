@@ -1,3 +1,5 @@
+// climatic module build configuration
+
 using UnrealBuildTool;
 
 public class Climatic : ModuleRules
@@ -5,6 +7,10 @@ public class Climatic : ModuleRules
 	public Climatic(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		
+		PublicIncludePaths.AddRange(new string[] {
+			ModuleDirectory
+		});
 	
 		PublicDependencyModuleNames.AddRange(new string[] { 
 			"Core", 
@@ -16,6 +22,6 @@ public class Climatic : ModuleRules
 			"glTFRuntime"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] {  });
+		PrivateDependencyModuleNames.AddRange(new string[] { });
 	}
 }

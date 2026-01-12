@@ -1,4 +1,6 @@
-#include "MessageParser.h"
+// parseur de messages binaires
+
+#include "Network/MessageParser.h"
 
 TArray<uint8> FMessageParser::EncodeMessage(int32 Type, const TArray<uint8>& Data)
 {
@@ -30,9 +32,12 @@ bool FMessageParser::DecodeMessage(const TArray<uint8>& Buffer, int32& OutType, 
 bool FMessageParser::ParseBatchPacket(const TArray<uint8>& Buffer, int32& OutPacketType, TArray<TArray<uint8>>& OutPackets)
 {
 	if (Buffer.Num() < 12) return false;
+	
+	// format: [packetType: 4] [count: 4] [packetSize: 4] [packets...]
 	OutPacketType = ReadInt32(Buffer, 0);
 	int32 Count = ReadInt32(Buffer, 4);
 	int32 PacketSize = ReadInt32(Buffer, 8);
+	
 	OutPackets.Empty();
 	int32 Offset = 12;
 	for (int32 i = 0; i < Count; i++)
@@ -51,6 +56,7 @@ TArray<FLobbyInfo> FMessageParser::ParseLobbyList(const TArray<uint8>& Buffer)
 {
 	TArray<FLobbyInfo> Lobbies;
 	if (Buffer.Num() < 4) return Lobbies;
+	
 	int32 Count = ReadInt32(Buffer, 0);
 	int32 Offset = 4;
 	for (int32 i = 0; i < Count; i++)
@@ -82,15 +88,35 @@ FEntityState FMessageParser::ParseEntityState(const TArray<uint8>& Buffer, int32
 {
 	FEntityState State;
 	if (Buffer.Num() < Offset + 128) return State;
+	
+	// format binaire: voir server/includes/net/packets/
 	State.Id = ReadInt32(Buffer, Offset);
-	State.Position = FVector(ReadFloat(Buffer, Offset + 4), ReadFloat(Buffer, Offset + 12), ReadFloat(Buffer, Offset + 8));
-	State.Rotation = FRotator(ReadFloat(Buffer, Offset + 16), ReadFloat(Buffer, Offset + 20), ReadFloat(Buffer, Offset + 24));
+	// position: x, y, z (converti de y-up vers z-up pour unreal)
+	State.Position = FVector(
+		ReadFloat(Buffer, Offset + 4),
+		ReadFloat(Buffer, Offset + 12),
+		ReadFloat(Buffer, Offset + 8)
+	);
+	State.Rotation = FRotator(
+		ReadFloat(Buffer, Offset + 16),
+		ReadFloat(Buffer, Offset + 20),
+		ReadFloat(Buffer, Offset + 24)
+	);
 	State.Scale = ReadFloat(Buffer, Offset + 28);
 	State.AnimId = ReadInt32(Buffer, Offset + 32);
-	State.Destination = FVector(ReadFloat(Buffer, Offset + 36), ReadFloat(Buffer, Offset + 44), ReadFloat(Buffer, Offset + 40));
-	State.Velocity = FVector(ReadFloat(Buffer, Offset + 48), ReadFloat(Buffer, Offset + 56), ReadFloat(Buffer, Offset + 52));
+	State.Destination = FVector(
+		ReadFloat(Buffer, Offset + 36),
+		ReadFloat(Buffer, Offset + 44),
+		ReadFloat(Buffer, Offset + 40)
+	);
+	State.Velocity = FVector(
+		ReadFloat(Buffer, Offset + 48),
+		ReadFloat(Buffer, Offset + 56),
+		ReadFloat(Buffer, Offset + 52)
+	);
 	State.FinalAnimId = ReadInt32(Buffer, Offset + 60);
 	State.ModelPath = ReadString(Buffer, Offset + 64, 64);
+	
 	return State;
 }
 
@@ -98,13 +124,31 @@ FPacketEntityMove FMessageParser::ParseEntityMove(const TArray<uint8>& Buffer, i
 {
 	FPacketEntityMove Move;
 	if (Buffer.Num() < Offset + 60) return Move;
+	
 	Move.Id = ReadInt32(Buffer, Offset);
-	Move.Position = FVector(ReadFloat(Buffer, Offset + 4), ReadFloat(Buffer, Offset + 12), ReadFloat(Buffer, Offset + 8));
-	Move.Rotation = FRotator(ReadFloat(Buffer, Offset + 16), ReadFloat(Buffer, Offset + 20), ReadFloat(Buffer, Offset + 24));
-	Move.Destination = FVector(ReadFloat(Buffer, Offset + 28), ReadFloat(Buffer, Offset + 36), ReadFloat(Buffer, Offset + 32));
-	Move.Velocity = FVector(ReadFloat(Buffer, Offset + 40), ReadFloat(Buffer, Offset + 48), ReadFloat(Buffer, Offset + 44));
+	Move.Position = FVector(
+		ReadFloat(Buffer, Offset + 4),
+		ReadFloat(Buffer, Offset + 12),
+		ReadFloat(Buffer, Offset + 8)
+	);
+	Move.Rotation = FRotator(
+		ReadFloat(Buffer, Offset + 16),
+		ReadFloat(Buffer, Offset + 20),
+		ReadFloat(Buffer, Offset + 24)
+	);
+	Move.Destination = FVector(
+		ReadFloat(Buffer, Offset + 28),
+		ReadFloat(Buffer, Offset + 36),
+		ReadFloat(Buffer, Offset + 32)
+	);
+	Move.Velocity = FVector(
+		ReadFloat(Buffer, Offset + 40),
+		ReadFloat(Buffer, Offset + 48),
+		ReadFloat(Buffer, Offset + 44)
+	);
 	Move.MoveAnimId = ReadInt32(Buffer, Offset + 52);
 	Move.FinalAnimId = ReadInt32(Buffer, Offset + 56);
+	
 	return Move;
 }
 
@@ -136,12 +180,16 @@ float FMessageParser::ReadFloat(const TArray<uint8>& Buffer, int32 Offset)
 FString FMessageParser::ReadString(const TArray<uint8>& Buffer, int32 Offset, int32 MaxLength)
 {
 	if (Offset >= Buffer.Num()) return FString();
+	
+	// trouve le premier null terminator
 	int32 End = Offset;
 	while (End < Offset + MaxLength && End < Buffer.Num() && Buffer[End] != 0) End++;
+	
 	TArray<char> Chars;
 	Chars.SetNumUninitialized(End - Offset + 1);
 	FMemory::Memcpy(Chars.GetData(), Buffer.GetData() + Offset, End - Offset);
 	Chars[End - Offset] = 0;
+	
 	return FString(UTF8_TO_TCHAR(Chars.GetData()));
 }
 

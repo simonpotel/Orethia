@@ -1,4 +1,6 @@
-#include "EntityManager.h"
+// gestionnaire des entités du jeu
+
+#include "Game/EntityManager.h"
 
 AEntityManager::AEntityManager()
 {
@@ -9,6 +11,7 @@ void AEntityManager::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// abonnement aux events du network manager
 	if (ANetworkManager::Instance)
 	{
 		ANetworkManager::Instance->OnEntityCreated.AddUObject(this, &AEntityManager::OnEntityCreated);
@@ -20,6 +23,7 @@ void AEntityManager::BeginPlay()
 
 void AEntityManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	// désabonnement des events
 	if (ANetworkManager::Instance)
 	{
 		ANetworkManager::Instance->OnEntityCreated.RemoveAll(this);
@@ -27,22 +31,31 @@ void AEntityManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		ANetworkManager::Instance->OnEntityDeleted.RemoveAll(this);
 		ANetworkManager::Instance->OnEntityMoved.RemoveAll(this);
 	}
+	
+	// nettoyage des entités
 	for (auto& Pair : Entities)
 	{
 		if (Pair.Value) Pair.Value->Destroy();
 	}
 	Entities.Empty();
+	
 	Super::EndPlay(EndPlayReason);
 }
 
 void AEntityManager::OnEntityCreated(const FEntityState& State)
 {
+	// évite les doublons
 	if (Entities.Contains(State.Id)) return;
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	
-	AEntityActor* NewEntity = GetWorld()->SpawnActor<AEntityActor>(AEntityActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AEntityActor* NewEntity = GetWorld()->SpawnActor<AEntityActor>(
+		AEntityActor::StaticClass(), 
+		FVector::ZeroVector, 
+		FRotator::ZeroRotator, 
+		Params
+	);
 	
 	if (NewEntity)
 	{
@@ -53,25 +66,28 @@ void AEntityManager::OnEntityCreated(const FEntityState& State)
 
 void AEntityManager::OnEntityUpdated(const FEntityState& State)
 {
-	if (Entities.Contains(State.Id))
+	if (AEntityActor** Found = Entities.Find(State.Id))
 	{
-		Entities[State.Id]->UpdateTarget(State);
+		(*Found)->UpdateTarget(State);
 	}
 }
 
 void AEntityManager::OnEntityDeleted(int32 Id)
 {
-	if (Entities.Contains(Id))
+	if (AEntityActor** Found = Entities.Find(Id))
 	{
-		if (Entities[Id]) Entities[Id]->Destroy();
+		if (*Found) (*Found)->Destroy();
 		Entities.Remove(Id);
 	}
 }
 
 void AEntityManager::OnEntityMoved(const FPacketEntityMove& Move)
 {
-	if (Entities.Contains(Move.Id) && Entities[Move.Id])
+	if (AEntityActor** Found = Entities.Find(Move.Id))
 	{
-		Entities[Move.Id]->UpdateTargetMove(Move);
+		if (*Found)
+		{
+			(*Found)->UpdateMove(Move);
+		}
 	}
 }

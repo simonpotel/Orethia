@@ -1,8 +1,10 @@
-#include "NetworkManager.h"
-#include "MessageParser.h"
+// gestionnaire de connexion websocket au serveur
+
+#include "Network/NetworkManager.h"
+#include "Network/MessageParser.h"
+#include "Game/EntityManager.h"
 #include "WebSocketsModule.h"
 #include "IWebSocket.h"
-#include "EntityManager.h"
 
 ANetworkManager* ANetworkManager::Instance = nullptr;
 
@@ -16,6 +18,7 @@ void ANetworkManager::BeginPlay()
 	Super::BeginPlay();
 	Instance = this;
 	
+	// spawn automatique de l'entity manager
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	EntityManager = GetWorld()->SpawnActor<AEntityManager>(AEntityManager::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
@@ -43,6 +46,7 @@ void ANetworkManager::Connect()
 
 	FModuleManager::Get().LoadModuleChecked<FWebSocketsModule>(TEXT("WebSockets"));
 
+	// construction de l'url (ws:// ou wss://)
 	FString Protocol = bSecure ? TEXT("wss") : TEXT("ws");
 	FString Url = FString::Printf(TEXT("%s://%s:%d"), *Protocol, *Host, Port);
 
@@ -88,7 +92,7 @@ void ANetworkManager::HandleConnected()
 
 void ANetworkManager::HandleConnectionError(const FString& Error)
 {
-	UE_LOG(LogTemp, Error, TEXT("[NetworkManager] Connection error: %s"), *Error);
+	UE_LOG(LogTemp, Error, TEXT("[network] erreur de connexion: %s"), *Error);
 }
 
 void ANetworkManager::HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean)
@@ -110,6 +114,7 @@ void ANetworkManager::ProcessMessage(const TArray<uint8>& Buffer)
 	TArray<uint8> Data;
 	if (!FMessageParser::DecodeMessage(Buffer, Type, Size, Data)) return;
 
+	// traitement des batch (plusieurs packets du même type)
 	if (Type == EMessageType::S2C_BATCH && Data.Num() > 0)
 	{
 		int32 PacketType;
@@ -137,29 +142,44 @@ void ANetworkManager::ProcessPacket(int32 Type, const TArray<uint8>& Data)
 		{
 			TArray<FLobbyInfo> Lobbies = FMessageParser::ParseLobbyList(Data);
 			OnLobbyListReceived.Broadcast(Lobbies);
+			// auto-join premier lobby
 			if (Lobbies.Num() > 0) JoinLobby(Lobbies[0].Id);
 		}
 		break;
+		
 	case EMessageType::S2C_LOBBY_JOINED:
 		if (Data.Num() > 0)
 		{
 			OnLobbyJoined.Broadcast(FMessageParser::ParseLobbyJoined(Data));
 		}
 		break;
+		
 	case EMessageType::S2C_ENTITY_CREATE:
 		if (Data.Num() > 0)
 		{
 			OnEntityCreated.Broadcast(FMessageParser::ParseEntityState(Data));
 		}
 		break;
+		
 	case EMessageType::S2C_ENTITY_UPDATE:
-		if (Data.Num() > 0) OnEntityUpdated.Broadcast(FMessageParser::ParseEntityState(Data));
+		if (Data.Num() > 0)
+		{
+			OnEntityUpdated.Broadcast(FMessageParser::ParseEntityState(Data));
+		}
 		break;
+		
 	case EMessageType::S2C_ENTITY_DELETE:
-		if (Data.Num() > 0) OnEntityDeleted.Broadcast(FMessageParser::ParseEntityDelete(Data));
+		if (Data.Num() > 0)
+		{
+			OnEntityDeleted.Broadcast(FMessageParser::ParseEntityDelete(Data));
+		}
 		break;
+		
 	case EMessageType::S2C_ENTITY_MOVE:
-		if (Data.Num() > 0) OnEntityMoved.Broadcast(FMessageParser::ParseEntityMove(Data));
+		if (Data.Num() > 0)
+		{
+			OnEntityMoved.Broadcast(FMessageParser::ParseEntityMove(Data));
+		}
 		break;
 	}
 }

@@ -1,8 +1,10 @@
+// gestionnaire de connexion websocket au serveur
+
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "MessageTypes.h"
+#include "Network/MessageTypes.h"
 #include "IWebSocket.h"
 #include "NetworkManager.generated.h"
 
@@ -19,8 +21,10 @@ class CLIMATIC_API ANetworkManager : public AActor
 public:
 	ANetworkManager();
 
+	// instance singleton pour accès global
 	static ANetworkManager* Instance;
 
+	// configuration de connexion (éditable dans l'éditeur)
 	UPROPERTY(EditAnywhere, Category = "Network")
 	FString Host = TEXT("localhost");
 
@@ -30,12 +34,14 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Network")
 	bool bSecure = false;
 
+	// events blueprint pour la connexion
 	UPROPERTY(BlueprintAssignable, Category = "Network")
 	FOnNetworkConnected OnConnected;
 
 	UPROPERTY(BlueprintAssignable, Category = "Network")
 	FOnNetworkDisconnected OnDisconnected;
 
+	// fonctions publiques
 	UFUNCTION(BlueprintCallable, Category = "Network")
 	void Connect();
 
@@ -48,7 +54,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Network")
 	bool IsConnected() const;
 
-	// C++ Delegates
+	// delegates c++ pour les autres systèmes
 	TMulticastDelegate<void(const TArray<FLobbyInfo>&)> OnLobbyListReceived;
 	TMulticastDelegate<void(const FPacketLobbyJoined&)> OnLobbyJoined;
 	TMulticastDelegate<void(const FEntityState&)> OnEntityCreated;
@@ -63,14 +69,17 @@ protected:
 private:
 	TSharedPtr<IWebSocket> WebSocket;
 	
+	// entity manager spawné automatiquement
 	UPROPERTY()
 	AEntityManager* EntityManager;
 
+	// handlers websocket
 	void HandleConnected();
 	void HandleConnectionError(const FString& Error);
 	void HandleClosed(int32 StatusCode, const FString& Reason, bool bWasClean);
 	void HandleBinaryMessage(const void* Data, SIZE_T Size, bool bIsLastFragment);
 	
+	// traitement des messages
 	void ProcessMessage(const TArray<uint8>& Buffer);
 	void ProcessPacket(int32 Type, const TArray<uint8>& Data);
 	void SendBinaryMessage(int32 Type, const TArray<uint8>& Data);
