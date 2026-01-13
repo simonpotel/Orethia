@@ -57,7 +57,7 @@ struct EntityState {
     float destX, destY, destZ; 
     float velX, velY, velZ;
     int finalAnimId;
-    char modelPath[64];
+    char modelPath[256];
 };
 
 struct PacketEntityCreate {
