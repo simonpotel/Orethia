@@ -11,11 +11,11 @@ export default defineConfig({
     server: {
         port: 3040,
         host: true,
-        allowedHosts: ['localhost', 'climatic.simonpotel.com']
+        allowedHosts: ['localhost', 'orethia.com']
     },
     preview: {
         port: 3040,
         host: true,
-        allowedHosts: ['localhost', 'climatic.simonpotel.com']
+        allowedHosts: ['localhost', 'orethia.com']
     }
 })
