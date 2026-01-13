@@ -18,7 +18,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map() };
+        this.state = { ...initialGameState, entities: new Map(), camps: new Map() };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -30,6 +30,7 @@ export class Game {
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
                         s.entities.clear();
+                        s.camps.clear();
                         s.multiplayer.lobbies = [];
                     });
                     break;
@@ -108,6 +109,12 @@ export class Game {
                                 if (s.chat.length > 50) s.chat = s.chat.slice(-50);
                             }
                             break;
+                        case MessageType.S2C_CAMP_ENTITIES:
+                            s.camps.set(payload.campId, {
+                                adventurerIds: payload.adventurerIds,
+                                otherIds: payload.otherIds
+                            });
+                            break;
                     }
                 }
             });
@@ -127,12 +134,17 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
     }
 
+    public selectEntity(entityId: number | null) {
+        this.updateState(s => { s.editor.selectedEntityId = entityId; });
+    }
+
     // met à jour l'état immutable et notifie les listeners
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
             ...this.state,
             multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
-            entities: new Map(this.state.entities)
+            entities: new Map(this.state.entities),
+            camps: new Map(this.state.camps)
         };
         updater(newState);
         this.state = newState;
@@ -160,7 +172,8 @@ export class Game {
             this.state = {
                 ...initialGameState,
                 multiplayer: { ...initialGameState.multiplayer, lobbies: [] },
-                entities: new Map()
+                entities: new Map(),
+                camps: new Map()
             };
         }
         this.notifyListeners();

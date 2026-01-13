@@ -13,11 +13,12 @@ export const MessageType = {
     S2C_ENTITY_CREATE: 0x7,
     S2C_ENTITY_UPDATE: 0x8,
     S2C_ENTITY_DELETE: 0x9,
-    S2C_BATCH: 0xA, // batch de plusieurs packets du même type
+    S2C_BATCH: 0xA,
     S2C_ENTITY_MOVE: 0xB,
     C2S_CHAT_SEND: 0xC,
     S2C_CHAT_LIST: 0xD,
-    S2C_CHAT_NEW: 0xE
+    S2C_CHAT_NEW: 0xE,
+    S2C_CAMP_ENTITIES: 0xF
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -84,5 +85,13 @@ export interface PacketChatList {
 
 export interface PacketChatNew {
     message: ChatMessageData;
+}
+
+export interface PacketCampEntities {
+    campId: number;
+    adventurerCount: number;
+    otherCount: number;
+    adventurerIds: number[];
+    otherIds: number[];
 }
 

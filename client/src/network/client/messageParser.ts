@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -188,6 +188,26 @@ export function encodeChatSend(message: string): ArrayBuffer {
     return buffer;
 }
 
+export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
+    const view = new DataView(buffer);
+    const campId = view.getInt32(0, true);
+    const adventurerCount = view.getInt32(4, true);
+    const otherCount = view.getInt32(8, true);
+
+    const adventurerIds: number[] = [];
+    const otherIds: number[] = [];
+
+    for (let i = 0; i < adventurerCount; i++) {
+        adventurerIds.push(view.getInt32(12 + (i * 4), true));
+    }
+
+    for (let i = 0; i < otherCount; i++) {
+        otherIds.push(view.getInt32(12 + (50 * 4) + (i * 4), true));
+    }
+
+    return { campId, adventurerCount, otherCount, adventurerIds, otherIds };
+}
+
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) return null;
     try {
@@ -208,6 +228,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseChatList(data);
             case MessageType.S2C_CHAT_NEW:
                 return parseChatNew(data);
+            case MessageType.S2C_CAMP_ENTITIES:
+                return parseCampEntities(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
