@@ -1,11 +1,11 @@
-#ifndef ADVENTURER_HPP
-#define ADVENTURER_HPP
+#ifndef CHARACTER_HPP
+#define CHARACTER_HPP
 
 #include "game/Entity.hpp"
 
-class Adventurer : public Entity {
+class Character : public Entity {
 public:
-    Adventurer(int id, float x, float y, float z,
+    Character(int id, float x, float y, float z,
                float rotX, float rotY, float rotZ, float scale,
                int animId, const std::string& modelPath);
     

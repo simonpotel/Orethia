@@ -1,7 +1,7 @@
-#include "game/entities/Adventurer.hpp"
+#include "game/entities/Character.hpp"
 #include <cmath>
 
-Adventurer::Adventurer(int id, float x, float y, float z,
+Character::Character(int id, float x, float y, float z,
                        float rotX, float rotY, float rotZ, float scale,
                        int animId, const std::string& modelPath)
     : Entity(id, x, y, z, rotX, rotY, rotZ, scale, animId, modelPath) {
@@ -11,7 +11,7 @@ Adventurer::Adventurer(int id, float x, float y, float z,
     patrolBZ = z;
 }
 
-void Adventurer::setPatrolPoints(float x1, float z1, float x2, float z2) {
+void Character::setPatrolPoints(float x1, float z1, float x2, float z2) {
     patrolAX = x1;
     patrolAZ = z1;
     patrolBX = x2;
@@ -20,7 +20,7 @@ void Adventurer::setPatrolPoints(float x1, float z1, float x2, float z2) {
     moveTo(patrolBX, patrolBZ, MOVE_SPEED, ANIM_WALK, ANIM_IDLE);
 }
 
-void Adventurer::onTick(float dt) {
+void Character::onTick(float dt) {
     bool wasMoving = (state.velX != 0.0f || state.velZ != 0.0f);
     
     Entity::onTick(dt);

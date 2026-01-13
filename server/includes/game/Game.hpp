@@ -10,12 +10,13 @@
 #include <atomic>
 #include <chrono>
 #include "net/Message.hpp"
-#include "game/EntityContainer.hpp"
-#include "game/layers/Ground.hpp"
-#include "game/layers/Assets.hpp"
-#include "game/layers/Characters.hpp"
+#include "game/Entity.hpp"
+#include "game/entities/Character.hpp"
+#include "game/entities/camps/Seasonic.hpp"
 
 class Lobby;
+
+using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 
 class Game {
 public:
@@ -26,6 +27,9 @@ public:
     void removePlayer(int clientSocket);
     void onTick(float deltaTime);
     void onChatReceive(int clientSocket, const char* message);
+    
+    Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
+    size_t getCampCount() const { return camps.size(); }
 
 private:
     Lobby* lobby;
@@ -38,22 +42,48 @@ private:
     std::thread gameLoopThread;
     std::atomic<bool> isRunning;
     
-    // layers d'entités
-    GroundLayer ground;
-    AssetsLayer assets;
-    CharactersLayer characters;
+    std::vector<std::unique_ptr<Camp>> camps;
     
-    // queues pour batch les callbacks
     std::set<int> pendingMoves;
     int tickCounter = 0;
-    static constexpr int BROADCAST_INTERVAL = 15; // envoie tous les N ticks
+    static constexpr int BROADCAST_INTERVAL = 15;
     
     void runAuthoritativeLoop();
     void broadcast(MessageType type, const void* data, int size);
-    
     void queueMove(Entity* entity);
-    
     void flushPendingBroadcasts();
+    void loadWorld();
+    void removeEntity(Entity* entity);
+    
+    template<typename T, typename... Args>
+    T* createEntity(Args&&... args) {
+        int id = nextEntityId++;
+        auto entity = std::make_unique<T>(id, std::forward<Args>(args)...);
+        T* ptr = entity.get();
+        entities[id] = std::move(entity);
+        return ptr;
+    }
+    
+    template<typename CampT>
+    CampT* addCamp(float x, float y, float z) {
+        auto camp = std::make_unique<CampT>(x, y, z);
+        
+        camp->setup(
+            [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {
+                return createEntity<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+            },
+            [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {
+                return createEntity<Character>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+            },
+            [this](Entity* e) { queueMove(e); }
+        );
+        
+        camp->setEntityRemover([this](Entity* e) { removeEntity(e); });
+        
+        CampT* ptr = camp.get();
+        camps.push_back(std::move(camp));
+        return ptr;
+    }
 };
 
 #endif
