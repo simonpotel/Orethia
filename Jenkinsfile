@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        COMPOSE_PROJECT_NAME = 'Orethia'
+        COMPOSE_PROJECT_NAME = 'orethia'
         DOCKER_COMPOSE_FILE = 'docker-compose.yml'
         GIT_REPO_URL = 'https://github.com/simonpotel/Orethia.git'
         GIT_CREDENTIALS_ID = 'github-pat'
