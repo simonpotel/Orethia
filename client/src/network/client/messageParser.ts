@@ -113,7 +113,7 @@ export function parseEntityState(view: DataView, offset: number): EntityState {
         velY: view.getFloat32(offset + 52, true),
         velZ: view.getFloat32(offset + 56, true),
         finalAnimId: view.getInt32(offset + 60, true),
-        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 64)).replace(/\0/g, '')
+        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 256)).replace(/\0/g, '')
     };
 }
 
