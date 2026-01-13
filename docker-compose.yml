@@ -1,3 +1,5 @@
+name: orethia
+
 services:
   # serveur de production optimisé (défaut)
   server:
