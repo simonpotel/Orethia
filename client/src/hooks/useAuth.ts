@@ -26,7 +26,7 @@ function cleanAttempts(attempts: number[]): number[] {
 }
 
 export function useAuth() {
-    const isProduction = window.location.hostname === 'climatic.simonpotel.com';
+    const isProduction = window.location.hostname === 'orethia.com';
     const [isAuthenticated, setIsAuthenticated] = useState(() => {
         if (!isProduction) return true;
         return sessionStorage.getItem(SESSION_KEY) === 'ok';

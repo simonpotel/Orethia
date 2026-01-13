@@ -31,4 +31,4 @@ Le pipeline défini dans le `Jenkinsfile` effectue les actions suivantes :
 3.  **Déploiement** : Build et démarrage des nouveaux conteneurs via `docker-compose`.
 4.  **Verification** : Health check basique pour s'assurer que les services tournent.
 
-Cela permet de mettre à jour le site de production (`climatic.simonpotel.com`) automatiquement et sans interruption majeure.
+Cela permet de mettre à jour le site de production (`orethia.com`) automatiquement et sans interruption majeure.
