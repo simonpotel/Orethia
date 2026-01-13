@@ -5,20 +5,7 @@
 #include <iostream>
 
 Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
-    // lie les layers aux entités de game
-    ground.bind(&entities, &nextEntityId);
-    assets.bind(&entities, &nextEntityId);
-    characters.bind(&entities, &nextEntityId);
-    
-    // configure le callback pour les characters (seuls eux bougent)
-    characters.setOnMoveCallback([this](Entity* e) { queueMove(e); });
-    
-    // initialise les layers dans l'ordre
-    ground.initialize();      // sol de base
-    assets.initialize();      // objets décoratifs
-    characters.initialize();  // personnages/NPCs
-    
-    // lance la boucle de jeu après que toutes les entités soient initialisées
+    loadWorld();
     gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
 }
 
@@ -65,7 +52,6 @@ void Game::queueMove(Entity* entity) {
 void Game::flushPendingBroadcasts() {
     if (clients.empty()) return;
 
-    // batch des moves
     if (!pendingMoves.empty()) {
         std::vector<PacketEntityMove> packets;
         std::vector<const void*> ptrs;
@@ -113,8 +99,6 @@ int Game::addPlayer(int clientSocket) {
     
     Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, packetPtrs, sizeof(PacketEntityCreate));
 
-
-    // send chat history
     if (!chatHistory.empty()) {
         PacketChatList chatPacket;
         chatPacket.count = 0;
@@ -169,4 +153,24 @@ void Game::onChatReceive(int clientSocket, const char* message) {
     packet.message = chatMsg;
     
     broadcast(MessageType::S2C_CHAT_NEW, &packet, sizeof(packet));
+}
+
+void Game::removeEntity(Entity* entity) {
+    if (!entity) return;
+    
+    int id = entity->getId();
+    pendingMoves.erase(id);
+    entities.erase(id);
+    
+    PacketEntityDelete deletePacket;
+    deletePacket.id = id;
+    broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
+}
+
+void Game::loadWorld() {
+    addCamp<Seasonic>(0.0f, 8.0f, 0.0f);
+    addCamp<Seasonic>(0.0f, 8.0f, -140.0f);
+    addCamp<Seasonic>(0.0f, 8.0f, 140.0f);
+    addCamp<Seasonic>(-140.0f, 8.0f, 0.0f);
+    addCamp<Seasonic>(140.0f, 8.0f, 0.0f);
 }
