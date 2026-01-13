@@ -1,0 +1,36 @@
+# UE5 Generated
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+Releases/
+
+# Plugins (Ignore intermediate build files for plugins)
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# IDE & Visual Studio
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+
+# MacOS / OS X
+.DS_Store
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Crash Reports
+config/
+!config/Default*.ini
+
+# Local/Private builds
+*_BuiltData.uasset
