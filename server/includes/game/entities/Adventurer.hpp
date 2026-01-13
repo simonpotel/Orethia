@@ -19,8 +19,8 @@ private:
     float waitTime = 0.0f;
     static constexpr float WAIT_DURATION = 2.0f;
     static constexpr float MOVE_SPEED = 2.0f;
-    static constexpr int ANIM_IDLE = 4;
-    static constexpr int ANIM_WALK = 22;
+    static constexpr int ANIM_IDLE = 0;
+    static constexpr int ANIM_WALK = 1;
 };
 
 #endif

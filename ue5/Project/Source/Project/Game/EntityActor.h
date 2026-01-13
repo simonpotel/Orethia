@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "glTFRuntimeAsset.h"
 #include "Network/MessageTypes.h"
 #include "EntityActor.generated.h"
 
@@ -32,13 +33,32 @@ public:
 	// mise à jour du mouvement avec interpolation
 	void UpdateMove(const FPacketEntityMove& Move);
 
+	// joue une animation par index
+	void UpdateAnimation(int32 AnimId);
+
 protected:
 	virtual void Tick(float DeltaTime) override;
 
 private:
-	// composant mesh
-	UPROPERTY(VisibleAnywhere)
+	// composant racine (scene component) pour découpler le mesh de l'acteur
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	USceneComponent* SceneRoot;
+
+	// composant mesh (statique)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
 	UStaticMeshComponent* MeshComponent;
+
+	// composant mesh (squelettique pour anims)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
+	USkeletalMeshComponent* SkeletalMeshComponent;
+
+	// Animations chargées
+	UPROPERTY()
+	TArray<UAnimSequence*> Animations;
+	
+	// Asset glTF runtime conservé pour charger les anims
+	UPROPERTY()
+	UglTFRuntimeAsset* CurrentAsset;
 
 	// état d'interpolation
 	FVector CurrentPos;           // position interpolée actuelle
