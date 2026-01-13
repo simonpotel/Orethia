@@ -14,16 +14,22 @@ import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { createXRStore, XR, useXR } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
 import type { EntityState } from '@/network/client/messageTypes';
+import { game } from '@/store/gameStore';
 
 const store = createXRStore();
 
 function GameWorld({ entities }: { entities: Map<number, EntityState> }) {
+    const handleEntityClick = (entityId: number) => {
+        game.selectEntity(entityId);
+        console.log('Selected entity:', entityId);
+    };
+
     return (
         <SceneLoader>
             <Terrain />
             <Water />
             <group position={[0, 0.2, 0]}>
-                <Models entities={entities} />
+                <Models entities={entities} onSelect={handleEntityClick} />
             </group>
         </SceneLoader>
     );

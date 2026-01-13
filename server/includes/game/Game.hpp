@@ -39,6 +39,7 @@ private:
     std::map<int, int> playerEntities;
     std::recursive_mutex mutex;
     int nextEntityId;
+    int nextCampId;
     std::thread gameLoopThread;
     std::atomic<bool> isRunning;
     
@@ -54,6 +55,7 @@ private:
     void flushPendingBroadcasts();
     void loadWorld();
     void removeEntity(Entity* entity);
+    void sendCampEntities(int clientSocket);
     
     template<typename T, typename... Args>
     T* createEntity(Args&&... args) {
@@ -67,6 +69,7 @@ private:
     template<typename CampT>
     CampT* addCamp(float x, float y, float z) {
         auto camp = std::make_unique<CampT>(x, y, z);
+        camp->setCampId(nextCampId++);
         
         camp->setup(
             [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {

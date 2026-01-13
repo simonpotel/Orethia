@@ -3,8 +3,9 @@
 #include "multiplayer/Lobby.hpp"
 #include <algorithm>
 #include <iostream>
+#include <cstring>
 
-Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), isRunning(true) {
+Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), nextCampId(0), isRunning(true) {
     loadWorld();
     gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
 }
@@ -99,6 +100,8 @@ int Game::addPlayer(int clientSocket) {
     
     Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, packetPtrs, sizeof(PacketEntityCreate));
 
+    sendCampEntities(clientSocket);
+
     if (!chatHistory.empty()) {
         PacketChatList chatPacket;
         chatPacket.count = 0;
@@ -173,4 +176,35 @@ void Game::loadWorld() {
     addCamp<Seasonic>(0.0f, 8.0f, 140.0f);
     addCamp<Seasonic>(-140.0f, 8.0f, 0.0f);
     addCamp<Seasonic>(140.0f, 8.0f, 0.0f);
+}
+
+void Game::sendCampEntities(int clientSocket) {
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    
+    for (const auto& camp : camps) {
+        PacketCampEntities packet;
+        memset(&packet, 0, sizeof(packet));
+        
+        packet.campId = camp->getCampId();
+        packet.adventurerCount = 0;
+        packet.otherCount = 0;
+        
+        const auto& entities = camp->getEntities();
+        for (Entity* entity : entities) {
+            const EntityState state = entity->getState();
+            std::string modelPath(state.modelPath);
+            
+            if (modelPath.find("Adventurer (1).glb") != std::string::npos) {
+                if (packet.adventurerCount < 50) {
+                    packet.adventurerIds[packet.adventurerCount++] = entity->getId();
+                }
+            } else {
+                if (packet.otherCount < 50) {
+                    packet.otherIds[packet.otherCount++] = entity->getId();
+                }
+            }
+        }
+        
+        Message::send(clientSocket, MessageType::S2C_CAMP_ENTITIES, &packet, sizeof(packet));
+    }
 }

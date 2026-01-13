@@ -1,7 +1,7 @@
 #include "game/entities/Camp.hpp"
 
 Camp::Camp(const std::string& name, float x, float y, float z) 
-    : name(name), x(x), y(y), z(z) {
+    : name(name), campId(0), x(x), y(y), z(z) {
 }
 
 void Camp::addEntity(Entity* entity) {

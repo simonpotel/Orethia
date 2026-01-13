@@ -31,6 +31,7 @@ export interface GameState {
     entities: Map<number, EntityState>;
     editor: EditorState;
     chat: ChatMessageData[];
+    camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -45,6 +46,7 @@ export const initialGameState: GameState = {
     editor: {
         selectedEntityId: null
     },
-    chat: []
+    chat: [],
+    camps: new Map()
 };
 

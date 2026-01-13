@@ -1,4 +1,4 @@
-# Climatic : Seasons Of War
+# Orethia : Seasons Of War
 
 <img src="./client/public/logo.png" alt="Logo" />
 

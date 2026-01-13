@@ -2,9 +2,9 @@ pipeline {
     agent any
 
     environment {
-        COMPOSE_PROJECT_NAME = 'climatic'
+        COMPOSE_PROJECT_NAME = 'Orethia'
         DOCKER_COMPOSE_FILE = 'docker-compose.yml'
-        GIT_REPO_URL = 'https://github.com/simonpotel/climatic.git'
+        GIT_REPO_URL = 'https://github.com/simonpotel/Orethia.git'
         GIT_CREDENTIALS_ID = 'github-pat'
         VITE_ACCESS_HASH = '20a16315b17735687f97c4f2c521ca634d598eea517368b1e17e9a58c62c5c2c'
     }

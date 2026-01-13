@@ -15,6 +15,8 @@ public:
     virtual ~Camp() = default;
 
     const std::string& getName() const { return name; }
+    int getCampId() const { return campId; }
+    void setCampId(int id) { campId = id; }
     float getX() const { return x; }
     float getY() const { return y; }
     float getZ() const { return z; }
@@ -29,6 +31,7 @@ public:
 
 protected:
     std::string name;
+    int campId;
     float x, y, z;
     std::vector<Entity*> entities;
     EntityRemover entityRemover;

@@ -5,7 +5,7 @@
 ![Threejs](https://img.shields.io/badge/threejs-black?style=for-the-badge&logo=three.js&logoColor=white)
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
 
-Ce document détaille l'utilisation des modèles 3D dans Climatic, de l'export Blender à l'intégration dynamique dans le moteur de rendu.
+Ce document détaille l'utilisation des modèles 3D dans Orethia, de l'export Blender à l'intégration dynamique dans le moteur de rendu.
 
 <img src="./.Assets/ModelsSample.png" alt="Models Sample" />
 
