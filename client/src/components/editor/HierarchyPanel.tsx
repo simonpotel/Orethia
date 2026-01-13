@@ -2,6 +2,8 @@
 import { game } from '@/store/gameStore';
 import type { EntityState } from '@/network/client/messageTypes';
 
+import { getDefaultWorldEntities } from './defaultWorld';
+
 interface HierarchyPanelProps {
     entities: EntityState[];
     selectedId: number | null;
@@ -50,6 +52,17 @@ export function HierarchyPanel({
             <div className="px-2 py-1.5 text-[8px] text-gray-600 uppercase border-b border-white/5 flex justify-between items-center shrink-0">
                 <span>hierarchy ({entities.length})</span>
                 <div className="flex gap-2">
+                    <button
+                        onClick={() => {
+                            if (window.confirm('Replace current entries with default world?')) {
+                                onImport(getDefaultWorldEntities());
+                            }
+                        }}
+                        className="text-yellow-400 bg-yellow-500/10 hover:bg-yellow-500/20 hover:text-yellow-300 px-2 rounded cursor-pointer transition-colors"
+                        title="Load Default World"
+                    >
+                        DEFAULT
+                    </button>
                     <button
                         onClick={handleImportClick}
                         className="text-green-400 bg-green-500/10 hover:bg-green-500/20 hover:text-green-300 px-2 rounded cursor-pointer transition-colors"
