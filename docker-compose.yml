@@ -2,7 +2,7 @@ services:
   # serveur de production optimisé (défaut)
   server:
     build: ./server
-    container_name: Orethia-server
+    container_name: orethia-server
     ports:
       - "3041:3041"
     restart: unless-stopped
@@ -13,7 +13,7 @@ services:
       context: ./client
       args:
         - VITE_ACCESS_HASH=${VITE_ACCESS_HASH}
-    container_name: Orethia-client
+    container_name: orethia-client
     ports:
       - "3040:3040"
     restart: unless-stopped
@@ -21,7 +21,7 @@ services:
   # serveur de développement avec hot-reload
   server-dev:
     build: ./server
-    container_name: Orethia-server-dev
+    container_name: orethia-server-dev
     profiles: ["dev"]
     ports:
       - "3041:3041"
