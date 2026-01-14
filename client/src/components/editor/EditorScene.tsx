@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { game } from '@/store/gameStore';
 import type { EntityState } from '@/network/client/messageTypes';
 import { PerspectiveCamera, OrbitControls } from '@react-three/drei';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
+import { Lightning } from '@/components/game/render/Lightning';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
@@ -14,7 +16,19 @@ interface EditorSceneProps {
     onDrop: (model: string) => void;
 }
 
+function getTimeLabel(t: number): string {
+    if (t < 0.20 || t >= 0.85) return 'nuit';
+    if (t < 0.30) return 'aube';
+    if (t < 0.45) return 'matin';
+    if (t < 0.55) return 'midi';
+    if (t < 0.70) return 'apres-midi';
+    if (t < 0.80) return 'golden hour';
+    return 'crepuscule';
+}
+
 export function EditorScene({ entities, selectedEntity, onDrop }: EditorSceneProps) {
+    const [timeOfDay, setTimeOfDay] = useState(0.75);
+
     return (
         <div
             className="flex-1 bg-[#0d0d0d] relative"
@@ -24,16 +38,30 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 if (model) onDrop(model);
             }}
         >
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20">
+                <div className="bg-black/60 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/10 flex items-center gap-3">
+                    <span className="text-[9px] text-white/40 uppercase">cycle</span>
+                    <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={timeOfDay}
+                        onChange={e => setTimeOfDay(parseFloat(e.target.value))}
+                        className="w-40 h-1 rounded-full appearance-none cursor-pointer bg-white/20"
+                    />
+                    <span className="text-[10px] text-white/50 w-20">{getTimeLabel(timeOfDay)}</span>
+                </div>
+            </div>
+
             <Canvas
+                shadows
                 dpr={window.devicePixelRatio}
                 performance={{ min: 0.5 }}
-                gl={{
-                    powerPreference: "high-performance",
-                    antialias: true,
-                }}
+                gl={{ powerPreference: "high-performance", antialias: true }}
             >
                 <PerspectiveCamera makeDefault position={[30, 30, 30]} far={8000} />
-                <ambientLight intensity={1} />
+                <Lightning timeOfDay={timeOfDay} intensity={1} />
                 <SceneLoader>
                     <Terrain />
                     <Water />

@@ -7,6 +7,7 @@ import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
+import { Lightning } from '@/components/game/render/Lightning';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
@@ -40,22 +41,7 @@ function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
-            <ambientLight intensity={0.4} />
-            {/* lumière directionnelle avec ombres - intensity réduite car on a des ombres */}
-            <directionalLight
-                position={[50, 150, 50]}
-                intensity={1.2}
-                castShadow
-                shadow-mapSize-width={2048}
-                shadow-mapSize-height={2048}
-                shadow-camera-near={0.5}
-                shadow-camera-far={500}
-                shadow-camera-left={-200}
-                shadow-camera-right={200}
-                shadow-camera-top={200}
-                shadow-camera-bottom={-200}
-                shadow-bias={-0.0005}
-            />
+            <Lightning timeOfDay={0.75} intensity={1} />
             <GameWorld entities={entities} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
