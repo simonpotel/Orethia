@@ -11,6 +11,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 // objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
 // (garbage collector = lag spikes)
 const tempMatrix = new THREE.Matrix4();
+const tempInstanceMatrix = new THREE.Matrix4();
 const tempPosition = new THREE.Vector3();
 const tempRotation = new THREE.Euler();
 const tempQuaternion = new THREE.Quaternion();
@@ -35,10 +36,16 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
     // extrait les meshes du modèle pour créer des instances
     const meshes = useMemo(() => {
         const result: MeshData[] = [];
+        scene.updateMatrixWorld(true);
         scene.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 const mesh = obj as THREE.Mesh;
-                result.push({ name: mesh.name, geometry: mesh.geometry, material: mesh.material });
+                result.push({
+                    name: mesh.name,
+                    geometry: mesh.geometry,
+                    material: mesh.material,
+                    matrixWorld: mesh.matrixWorld.clone()
+                });
             }
         });
         return result;
@@ -49,7 +56,11 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     useEffect(() => {
         if (onMeshCount) onMeshCount(modelPath, meshes.length);
-    }, [modelPath, meshes.length, onMeshCount]);
+        // Log pour identifier les modèles "lourds"
+        if (meshes.length > 3) {
+            console.warn(`[Perf] ${modelPath}: ${meshes.length} meshes × ${staticEntities.length} instances = ${meshes.length * Math.max(staticEntities.length, 1)} draw calls`);
+        }
+    }, [modelPath, meshes.length, onMeshCount, staticEntities.length]);
 
     // useLayoutEffect pour synchroniser les matrices AVANT le rendu
     // (évite le flash visuel d'entités mal positionnées)
@@ -65,13 +76,16 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
             mesh.count = count;
 
             // met à jour la matrice de chaque instance
+            const meshData = meshes[m];
             for (let i = 0; i < count; i++) {
                 const e = staticEntities[i];
                 tempPosition.set(e.x, e.y, e.z);
                 tempRotation.set(e.rotX, e.rotY, e.rotZ);
                 tempQuaternion.setFromEuler(tempRotation);
                 tempScale.set(e.scale, e.scale, e.scale);
-                tempMatrix.compose(tempPosition, tempQuaternion, tempScale);
+                tempInstanceMatrix.compose(tempPosition, tempQuaternion, tempScale);
+                // applique la transformation originale du mesh puis celle de l'instance
+                tempMatrix.copy(tempInstanceMatrix).multiply(meshData.matrixWorld);
                 mesh.setMatrixAt(i, tempMatrix);
             }
 
