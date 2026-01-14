@@ -371,7 +371,7 @@ void Game::sendCampEntities(int clientSocket) {
             const EntityState state = entity->getState();
             std::string modelPath(state.modelPath);
             
-            if (modelPath.find("Adventurer (1).glb") != std::string::npos) {
+            if (modelPath.find("Adventurer_1.glb") != std::string::npos) {
                 if (packet.adventurerCount < 50) {
                     packet.adventurerIds[packet.adventurerCount++] = entity->getId();
                 }
