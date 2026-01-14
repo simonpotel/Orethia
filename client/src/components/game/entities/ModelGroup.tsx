@@ -6,6 +6,7 @@ import { matrix, position, rotation, quaternion, scale } from '@/components/game
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import type { EntityState } from '@/network/client/messageTypes';
 import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
+import { FireLight } from '@/components/game/entities/FireLight';
 
 function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
     const { scene, animations } = useGLTF(`/models/${modelPath}`);
@@ -25,7 +26,8 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         scene.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 const mesh = obj as THREE.Mesh;
-                result.push({ geometry: mesh.geometry, material: mesh.material });
+                // On garde name pour le FireLight exclusion des ombres
+                result.push({ name: mesh.name, geometry: mesh.geometry, material: mesh.material });
             }
         });
         return result;
@@ -61,26 +63,42 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
 
+    // Détection si c'est un feu de camp pour ajouter la lumière
+    const isCampfire = modelPath.toLowerCase().includes('camp');
+
     return (
         <group>
-            {meshes.length > 0 && meshes.map((meshData, index) => (
-                <instancedMesh
-                    key={index}
-                    ref={(el) => { if (el) meshRefs.current[index] = el; }}
-                    args={[meshData.geometry, meshData.material, maxInstances]}
-                    frustumCulled={true}
-                    matrixAutoUpdate={false}
-                    castShadow
-                    receiveShadow
-                    onClick={onSelect ? (e) => {
-                        e.stopPropagation();
-                        const instanceId = e.instanceId;
-                        if (instanceId !== undefined && staticEntities[instanceId]) {
-                            onSelect(staticEntities[instanceId].id);
-                        }
-                    } : undefined}
+            {isCampfire && entities.map(entity => (
+                <FireLight
+                    key={`fire-${entity.id}`}
+                    x={entity.x}
+                    y={entity.y}
+                    z={entity.z}
                 />
             ))}
+
+            {meshes.length > 0 && meshes.map((meshData, index) => {
+                const isFireMesh = isCampfire && (meshData.name.toLowerCase().includes('fire') || meshData.name.toLowerCase().includes('flame'));
+
+                return (
+                    <instancedMesh
+                        key={index}
+                        ref={(el) => { if (el) meshRefs.current[index] = el; }}
+                        args={[meshData.geometry, meshData.material, maxInstances]}
+                        frustumCulled={true}
+                        matrixAutoUpdate={false}
+                        castShadow={!isFireMesh} // Disable shadows for fire mesh so light can escape
+                        receiveShadow
+                        onClick={onSelect ? (e) => {
+                            e.stopPropagation();
+                            const instanceId = e.instanceId;
+                            if (instanceId !== undefined && staticEntities[instanceId]) {
+                                onSelect(staticEntities[instanceId].id);
+                            }
+                        } : undefined}
+                    />
+                );
+            })}
             {animatedEntities.map((entity) => (
                 <AnimatedInstance
                     key={entity.id}
