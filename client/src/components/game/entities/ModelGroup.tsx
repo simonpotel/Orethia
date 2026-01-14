@@ -63,7 +63,6 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
 
-    // Détection si c'est un feu de camp pour ajouter la lumière
     const isCampfire = modelPath.toLowerCase().includes('camp');
 
     return (
@@ -77,28 +76,22 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
                 />
             ))}
 
-            {meshes.length > 0 && meshes.map((meshData, index) => {
-                const isFireMesh = isCampfire && (meshData.name.toLowerCase().includes('fire') || meshData.name.toLowerCase().includes('flame'));
-
-                return (
-                    <instancedMesh
-                        key={index}
-                        ref={(el) => { if (el) meshRefs.current[index] = el; }}
-                        args={[meshData.geometry, meshData.material, maxInstances]}
-                        frustumCulled={true}
-                        matrixAutoUpdate={false}
-                        castShadow={!isFireMesh} // Disable shadows for fire mesh so light can escape
-                        receiveShadow
-                        onClick={onSelect ? (e) => {
-                            e.stopPropagation();
-                            const instanceId = e.instanceId;
-                            if (instanceId !== undefined && staticEntities[instanceId]) {
-                                onSelect(staticEntities[instanceId].id);
-                            }
-                        } : undefined}
-                    />
-                );
-            })}
+            {meshes.length > 0 && meshes.map((meshData, index) => (
+                <instancedMesh
+                    key={index}
+                    ref={(el) => { if (el) meshRefs.current[index] = el; }}
+                    args={[meshData.geometry, meshData.material, maxInstances]}
+                    frustumCulled={true}
+                    matrixAutoUpdate={false}
+                    onClick={onSelect ? (e) => {
+                        e.stopPropagation();
+                        const instanceId = e.instanceId;
+                        if (instanceId !== undefined && staticEntities[instanceId]) {
+                            onSelect(staticEntities[instanceId].id);
+                        }
+                    } : undefined}
+                />
+            ))}
             {animatedEntities.map((entity) => (
                 <AnimatedInstance
                     key={entity.id}
@@ -131,8 +124,6 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         clone.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 obj.frustumCulled = true;
-                obj.castShadow = true;
-                obj.receiveShadow = true;
             }
         });
         return clone;

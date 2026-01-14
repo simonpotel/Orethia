@@ -1,4 +1,3 @@
-
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -16,7 +15,6 @@ export function Water() {
             ref={waterRef}
             rotation={[-Math.PI / 2, 0, 0]}
             position={[0, -2, 0]}
-            receiveShadow
         >
             <planeGeometry args={[10000, 10000]} />
             <meshStandardMaterial
@@ -29,3 +27,4 @@ export function Water() {
         </mesh>
     );
 }
+

@@ -6,7 +6,6 @@ import { Models } from '@/components/game/entities/Models';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
-import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
@@ -41,7 +40,7 @@ function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
-            <DynamicLighting cycleDuration={60} />
+            <ambientLight intensity={1} />
             <GameWorld entities={entities} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
@@ -63,7 +62,7 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
 
     return (
         <>
-            <DynamicLighting cycleDuration={60} updateBackground={false} />
+            <ambientLight intensity={1} />
             <group scale={sceneScale} position={scenePosition}>
                 <GameWorld entities={entities} />
             </group>
@@ -100,7 +99,6 @@ export function LobbyView() {
                             powerPreference: "high-performance",
                             antialias: false,
                         }}
-                        shadows="soft"
                     >
                         <DesktopScene entities={gameState.entities} />
                     </Canvas>
@@ -131,7 +129,6 @@ export function LobbyView() {
                         antialias: false,
                         alpha: true,
                     }}
-                    shadows="soft"
                 >
                     <XR store={store}>
                         <ARScene entities={gameState.entities} />
