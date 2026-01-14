@@ -177,31 +177,31 @@ void Game::loadWorld() {
     addCamp<Seasonic>(-140.0f, 8.0f, 0.0f);
     addCamp<Seasonic>(140.0f, 8.0f, 0.0f);
 
-    createEntity<Entity>(-25.5f, 10.0f, -11.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_11.glb");
-    createEntity<Entity>(-72.5f, 5.5f, -68.0f, 0.0f, 0.0f, 0.0f, 15.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_16.glb");
-    createEntity<Entity>(-61.5f, 7.8f, 113.0f, 0.0f, 0.0f, 0.0f, 4.0f, 0, "Assets Nature/Tree/Automn/Stumps/Oak_Stump_01.glb");
-    createEntity<Entity>(-88.5f, 10.0f, 94.5f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-66.5f, 10.0f, 128.0f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-72.5f, 10.0f, 105.5f, 0.0f, -1.0f, 0.0f, 20.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-87.0f, 10.0f, 123.0f, 0.0f, -0.19999999999999996f, 0.0f, 20.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-69.0f, 10.0f, 87.0f, 0.0f, 0.0f, 0.0f, 30.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_06.glb");
-    createEntity<Entity>(-93.5f, 7.0f, -118.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_NoLeaves_crk_l_Snow_03.glb");
-    createEntity<Entity>(-77.0f, 9.0f, -127.5f, 0.12217303f, 0.2f, 0.0f, 5.0f, 0, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_l_Snow_04.glb");
-    createEntity<Entity>(-127.5f, 10.0f, -114.5f, 0.0f, 1.2f, 0.0f, 20.0f, 0, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Apple_Trees/Apple_Tree_s_Snow_03.glb");
-    createEntity<Entity>(-68.0f, 10.0f, -152.5f, 0.0f, -0.4f, 0.0f, 10.0f, 0, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_m_Snow_BT_06.glb");
-    createEntity<Entity>(-55.0f, 10.0f, -122.0f, 0.0f, 0.8f, 0.0f, 30.0f, 0, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_s_Snow_BT_06.glb");
-    createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -1.9999999999999998f, 0.0f, 1.0f, 0, "Boat.glb");
-    createEntity<Entity>(-8.0f, -6.0f, -232.5f, 0.0f, -1.5999999999999999f, 0.0f, 20.0f, 0, "Sail Ship.glb");
-    createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2000000000000006f, 0.0f, 50.0f, 0, "Shipping Port.glb");
-    createEntity<Entity>(6.5f, 0.0f, 273.0f, 0.0f, 3.600000000000001f, 0.0f, 8.0f, 0, "Ship.glb");
-    createEntity<Entity>(-667.0f, -6.0f, -163.0f, 0.0f, 1.4f, 0.0f, 30.0f, 0, "Sail Ship.glb");
-    createEntity<Entity>(-688.0f, -6.0f, -112.0f, 0.0f, 1.4f, 0.0f, 15.0f, 0, "Sail Ship.glb");
-    createEntity<Entity>(-665.0f, -6.0f, -217.5f, 0.0f, 1.4f, 0.0f, 15.0f, 0, "Sail Ship.glb");
-    createEntity<Entity>(-705.0f, -6.0f, -252.0f, 0.0f, 1.4f, 0.0f, 15.0f, 0, "Sail Ship.glb");
-    createEntity<Entity>(-732.0f, -6.0f, -86.5f, 0.0f, 1.4f, 0.0f, 15.0f, 0, "Sail Ship.glb");
-    createEntity<Entity>(139.5f, 9.0f, -94.0f, 0.0f, 0.0f, 0.0f, 7.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb");
-    createEntity<Entity>(153.5f, 9.0f, -57.0f, 0.0f, -0.2f, 0.0f, 10.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb");
-    createEntity<Entity>(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb");
+    createEntity<Entity>(-25.5f, 10.0f, -11.0f, 0.0f, 0.0f, 0.0f, 10.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_11.glb");
+    createEntity<Entity>(-72.5f, 5.5f, -68.0f, 0.0f, 0.0f, 0.0f, 15.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_16.glb");
+    createEntity<Entity>(-61.5f, 7.8f, 113.0f, 0.0f, 0.0f, 0.0f, 4.0f, -1, "Assets Nature/Tree/Automn/Stumps/Oak_Stump_01.glb");
+    createEntity<Entity>(-88.5f, 10.0f, 94.5f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-66.5f, 10.0f, 128.0f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-72.5f, 10.0f, 105.5f, 0.0f, -1.0f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-87.0f, 10.0f, 123.0f, 0.0f, -0.19999999999999996f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-69.0f, 10.0f, 87.0f, 0.0f, 0.0f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_06.glb");
+    createEntity<Entity>(-93.5f, 7.0f, -118.0f, 0.0f, 0.0f, 0.0f, 3.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_NoLeaves_crk_l_Snow_03.glb");
+    createEntity<Entity>(-77.0f, 9.0f, -127.5f, 0.12217303f, 0.2f, 0.0f, 5.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_l_Snow_04.glb");
+    createEntity<Entity>(-127.5f, 10.0f, -114.5f, 0.0f, 1.2f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Apple_Trees/Apple_Tree_s_Snow_03.glb");
+    createEntity<Entity>(-68.0f, 10.0f, -152.5f, 0.0f, -0.4f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_m_Snow_BT_06.glb");
+    createEntity<Entity>(-55.0f, 10.0f, -122.0f, 0.0f, 0.8f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_s_Snow_BT_06.glb");
+    createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -1.9999999999999998f, 0.0f, 1.0f, -1, "Boat.glb");
+    createEntity<Entity>(-8.0f, -6.0f, -232.5f, 0.0f, -1.5999999999999999f, 0.0f, 20.0f, -1, "Sail Ship.glb");
+    createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2000000000000006f, 0.0f, 50.0f, -1, "Shipping Port.glb");
+    createEntity<Entity>(6.5f, 0.0f, 273.0f, 0.0f, 3.600000000000001f, 0.0f, 8.0f, -1, "Ship.glb");
+    createEntity<Entity>(-667.0f, -6.0f, -163.0f, 0.0f, 1.4f, 0.0f, 30.0f, -1, "Sail Ship.glb");
+    createEntity<Entity>(-688.0f, -6.0f, -112.0f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
+    createEntity<Entity>(-665.0f, -6.0f, -217.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
+    createEntity<Entity>(-705.0f, -6.0f, -252.0f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
+    createEntity<Entity>(-732.0f, -6.0f, -86.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
+    createEntity<Entity>(139.5f, 9.0f, -94.0f, 0.0f, 0.0f, 0.0f, 7.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb");
+    createEntity<Entity>(153.5f, 9.0f, -57.0f, 0.0f, -0.2f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb");
+    createEntity<Entity>(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb");
     
     const std::vector<std::string> flowerModels = {
         "Mushroom.glb",
