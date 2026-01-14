@@ -353,6 +353,76 @@ void Game::loadWorld() {
     createEntity<Entity>(139.5f, 9.0f, -94.0f, 0.0f, 0.0f, 0.0f, 7.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb");
     createEntity<Entity>(153.5f, 9.0f, -57.0f, 0.0f, -0.2f, 0.0f, 10.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb");
     createEntity<Entity>(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb");
+    
+    const std::vector<std::string> flowerModels = {
+        "Mushroom.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_10.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_11.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_10.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_11.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_12.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_13.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_14.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_15.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_16.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_10.glb"
+    };
+
+    for(int i = 0; i < 150; i++) {
+        float radius = 150.0f;
+        float angle = (float)(rand() % 360) * (3.14159f / 180.0f);
+        float dist = (float)(rand() % (int)radius);
+        float x = cos(angle) * dist;
+        float z = sin(angle) * dist;
+
+        float rotY = ((rand() % 360) / 180.0f) * 3.14159f;
+        int modelIdx = rand() % flowerModels.size();
+        createEntity<Entity>(x, 8.0f, z, 0.0f, rotY, 0.0f, 7.5f, 0, flowerModels[modelIdx].c_str());
+    }
 }
 
 void Game::sendCampEntities(int clientSocket) {
