@@ -1,8 +1,14 @@
-import { GameRouter } from '@/views/GameRouter';
 import { useGameState } from '@/hooks/useGameState';
 import { Debug } from '@/components/debug/Debug';
 import { useAuth } from '@/hooks/useAuth';
 import { LoginScreen } from '@/components/auth/LoginScreen';
+import { AppStatus } from '@/store/stateTypes';
+import { game } from '@/store/gameStore';
+import { LoginView } from '@/views/LoginView';
+import { LobbyBrowserView } from '@/views/LobbyBrowserView';
+import { LoadingView } from '@/views/LoadingView';
+import { LobbyView } from '@/views/LobbyView';
+import { EditorView } from '@/views/EditorView';
 
 export function App() {
     const gameState = useGameState();
@@ -25,9 +31,43 @@ export function App() {
         );
     }
 
+    const renderGameView = () => {
+        switch (gameState.status) {
+            case AppStatus.DISCONNECTED:
+                return (
+                    <LoginView
+                        onConnect={(host, port, secure) => game.worker.postMessage({ type: 'CONNECT', host, port, secure })}
+                    />
+                );
+
+            case AppStatus.CONNECTED:
+                return (
+                    <LobbyBrowserView
+                        lobbies={gameState.multiplayer.lobbies}
+                        onJoin={(id) => game.joinLobby(id)}
+                        onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                        onEnterEditor={() => game.updateState(s => { s.status = AppStatus.EDITOR; s.entities = new Map(); })}
+                    />
+                );
+
+            case AppStatus.WAITING_JOINT:
+                return <LoadingView message="Joining lobby..." />;
+
+            case AppStatus.IN_LOBBY:
+                if (gameState.multiplayer.lobbyId === null) return null;
+                return <LobbyView />;
+
+            case AppStatus.EDITOR:
+                return <EditorView />;
+
+            default:
+                return <div>Unknown State</div>;
+        }
+    };
+
     return (
         <div>
-            <GameRouter state={gameState} />
+            {renderGameView()}
             <Debug />
         </div>
     );
