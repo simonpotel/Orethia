@@ -103,7 +103,8 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     // maxInstances: capacité max du buffer d'instances (au moins 1)
     const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
-    const isCampfire = modelPath.toLowerCase().includes('camp');
+    const pathLower = modelPath.toLowerCase();
+    const hasFireLight = pathLower.includes('camp') || pathLower.includes('lamp');
 
     // handler de clic mémorisé pour éviter de recréer la fonction à chaque render
     const handleStaticClick = useCallback((e: ThreeEvent<MouseEvent>) => {
@@ -117,8 +118,14 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     return (
         <group>
-            {isCampfire && entities.map(entity => (
-                <FireLight key={`fire-${entity.id}`} x={entity.x} y={entity.y} z={entity.z} />
+            {hasFireLight && entities.map(entity => (
+                <FireLight
+                    key={`fire-${entity.id}`}
+                    x={entity.x}
+                    y={entity.y}
+                    z={entity.z}
+                    type={pathLower.includes('lamp') ? 'lamp' : 'camp'}
+                />
             ))}
 
             {/* instancedMesh = un seul draw call pour toutes les entités statiques du même modèle */}
