@@ -40,7 +40,22 @@ function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
-            <ambientLight intensity={1} />
+            <ambientLight intensity={0.4} />
+            {/* lumière directionnelle avec ombres - intensity réduite car on a des ombres */}
+            <directionalLight
+                position={[50, 150, 50]}
+                intensity={1.2}
+                castShadow
+                shadow-mapSize-width={2048}
+                shadow-mapSize-height={2048}
+                shadow-camera-near={0.5}
+                shadow-camera-far={500}
+                shadow-camera-left={-200}
+                shadow-camera-right={200}
+                shadow-camera-top={200}
+                shadow-camera-bottom={-200}
+                shadow-bias={-0.0005}
+            />
             <GameWorld entities={entities} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
@@ -93,11 +108,11 @@ export function LobbyView() {
 
                 <div className="absolute inset-0">
                     <Canvas
-                        dpr={Math.min(window.devicePixelRatio, 1.5)}
-                        performance={{ min: 0.5 }}
+                        shadows
+                        dpr={[1, 2]}
                         gl={{
                             powerPreference: "high-performance",
-                            antialias: false,
+                            antialias: true,
                         }}
                     >
                         <DesktopScene entities={gameState.entities} />
@@ -122,11 +137,11 @@ export function LobbyView() {
 
             <div className="absolute inset-0">
                 <Canvas
-                    dpr={Math.min(window.devicePixelRatio, 1.5)}
-                    performance={{ min: 0.5 }}
+                    shadows
+                    dpr={[1, 2]}
                     gl={{
                         powerPreference: "high-performance",
-                        antialias: false,
+                        antialias: true,
                         alpha: true,
                     }}
                 >

@@ -6,33 +6,57 @@ import { renderDebugStore } from '@/store/renderDebugStore';
 
 function ModelsComponent({ entities, onSelect }: ModelsProps) {
     const meshCountsRef = useRef<Record<string, number>>({});
+    const prevGroupsRef = useRef<Record<string, EntityState[]>>({});
 
     const groups = useMemo(() => {
         const byModel: Record<string, EntityState[]> = {};
         entities.forEach((entity) => {
-            (byModel[entity.modelPath] ??= []).push(entity);
+            const arr = byModel[entity.modelPath];
+            if (arr) arr.push(entity);
+            else byModel[entity.modelPath] = [entity];
         });
-        return byModel;
+
+        const prev = prevGroupsRef.current;
+        const result: Record<string, EntityState[]> = {};
+
+        for (const path in byModel) {
+            const newList = byModel[path];
+            const oldList = prev[path];
+
+            if (oldList && oldList.length === newList.length) {
+                let same = true;
+                for (let i = 0; i < newList.length; i++) {
+                    if (oldList[i] !== newList[i]) { same = false; break; }
+                }
+                result[path] = same ? oldList : newList;
+            } else {
+                result[path] = newList;
+            }
+        }
+
+        prevGroupsRef.current = result;
+        return result;
     }, [entities]);
 
     const handleMeshCount = useCallback((modelPath: string, count: number) => {
         meshCountsRef.current[modelPath] = count;
     }, []);
 
+    const groupEntries = useMemo(() => Object.entries(groups), [groups]);
+
     useEffect(() => {
-        const modelDetails = Object.entries(groups).map(([modelPath, list]) => ({
+        const modelDetails = groupEntries.map(([modelPath, list]) => ({
             modelPath,
             instanceCount: list.length,
             meshCount: meshCountsRef.current[modelPath] || 0
         }));
-
         renderDebugStore.updateModelDetails(modelDetails);
         renderDebugStore.updateStats({ entityCount: entities.size });
-    }, [groups, entities.size]);
+    }, [groupEntries, entities.size]);
 
     return (
         <>
-            {Object.entries(groups).map(([path, list]) => (
+            {groupEntries.map(([path, list]) => (
                 <ModelGroup
                     key={path}
                     modelPath={path}

@@ -15,8 +15,9 @@ export function Water() {
             ref={waterRef}
             rotation={[-Math.PI / 2, 0, 0]}
             position={[0, -2, 0]}
+            receiveShadow
         >
-            <planeGeometry args={[10000, 10000]} />
+            <planeGeometry args={[2000, 2000]} />
             <meshStandardMaterial
                 color="#0077be"
                 transparent
