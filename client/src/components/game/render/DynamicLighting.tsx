@@ -15,44 +15,46 @@ interface DynamicLightingProps {
 // présets de couleurs pour chaque phase
 const PRESETS = {
     day: {
-        ambient: new THREE.Color('#f5f5f0'),
-        ambientIntensity: 0.5,
-        sun: new THREE.Color('#fffaf0'),
-        sunIntensity: 1.6,
+        // "Cinematic Day": High contrast, warm sunlight, cool shadows
+        ambient: new THREE.Color('#ffffff'),
+        ambientIntensity: 0.2, // Lower ambient to make shadows pop
+        sun: new THREE.Color('#fffce3'), // Warm sunlight
+        sunIntensity: 2.5, // Bright sun for dynamic range
         sunPosition: new THREE.Vector3(80, 100, 60),
-        fill: new THREE.Color('#87ceeb'),
-        fillIntensity: 0.3,
-        skyColor: new THREE.Color('#b0e0e6'),
-        groundColor: new THREE.Color('#8fbc8f'),
-        hemisphereIntensity: 0.6,
-        background: new THREE.Color('#87ceeb'),
+        fill: new THREE.Color('#a1c4e8'), // Cool blue fill from sky
+        fillIntensity: 0.5,
+        skyColor: new THREE.Color('#6eb1ff'), // Clear blue sky
+        groundColor: new THREE.Color('#4a5e4a'), // Neutral ground reflection
+        hemisphereIntensity: 0.4,
+        background: new THREE.Color('#6eb1ff'), // Matching sky
     },
     sunset: {
-        ambient: new THREE.Color('#ffb89a'),
-        ambientIntensity: 0.4,
-        sun: new THREE.Color('#ff6b35'),
-        sunIntensity: 1.4,
-        sunPosition: new THREE.Vector3(120, 30, -80),
-        fill: new THREE.Color('#7b68ee'),
-        fillIntensity: 0.25,
-        skyColor: new THREE.Color('#ffd4a6'),
-        groundColor: new THREE.Color('#4169e1'),
-        hemisphereIntensity: 0.5,
-        background: new THREE.Color('#ff7f50'),
+        // "Golden Hour": Deep oranges, purples, and long shadows
+        ambient: new THREE.Color('#ffdebd'),
+        ambientIntensity: 0.3,
+        sun: new THREE.Color('#ffaa00'), // Golden sun
+        sunIntensity: 2.0,
+        sunPosition: new THREE.Vector3(120, 20, -80), // Lower angle
+        fill: new THREE.Color('#5e4fa3'), // Purple/Violet shadows
+        fillIntensity: 0.4,
+        skyColor: new THREE.Color('#ff8c00'), // Orange top
+        groundColor: new THREE.Color('#2e1a47'), // Dark purple ground
+        hemisphereIntensity: 0.4,
+        background: new THREE.Color('#fd5e53'), // Coral sunset background
     },
     night: {
-        // nuit stylée bleu/violet avec lune brillante
-        ambient: new THREE.Color('#2a2a4a'),
-        ambientIntensity: 0.45,
-        sun: new THREE.Color('#a0a0e0'),  // lune bleutée brillante
-        sunIntensity: 0.8,
+        // "Moonlit Mystery": Cold blues, sharp highlights, dark shadows
+        ambient: new THREE.Color('#0b1026'),
+        ambientIntensity: 0.2,
+        sun: new THREE.Color('#b8d0ff'), // Blue moonlight
+        sunIntensity: 1.2, // Bright enough to see
         sunPosition: new THREE.Vector3(-60, 80, 40),
-        fill: new THREE.Color('#4a4a70'),  // reflet violet
-        fillIntensity: 0.35,
-        skyColor: new THREE.Color('#1e1e3f'),  // ciel bleu nuit
-        groundColor: new THREE.Color('#151530'),
-        hemisphereIntensity: 0.5,
-        background: new THREE.Color('#0f0f25'),  // fond bleu très foncé
+        fill: new THREE.Color('#1a2652'), // Deep blue fill
+        fillIntensity: 0.3,
+        skyColor: new THREE.Color('#000000'), // Pitch black sky or very dark blue
+        groundColor: new THREE.Color('#05070a'), // Almost black ground
+        hemisphereIntensity: 0.3,
+        background: new THREE.Color('#050510'), // Deepest blue/black
     },
 };
 
