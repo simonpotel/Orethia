@@ -168,8 +168,8 @@ export function DynamicLighting({ cycleDuration = 60, manualTime, updateBackgrou
                 shadow-camera-right={150}
                 shadow-camera-top={150}
                 shadow-camera-bottom={-150}
-                shadow-bias={-0.0001}
-                shadow-normalBias={0.05}
+                shadow-bias={-0.002}
+                shadow-normalBias={0.04}
             />
 
             {/* lumière de remplissage */}
