@@ -1,6 +1,6 @@
-# Orethia : Seasons Of War
+# Orethia
 
-<img src="./client/public/logo.png" alt="Logo" />
+<img src="./client/public/Logo_title_orethia.svg" alt="Logo" />
 
 ### Frontend
 ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
