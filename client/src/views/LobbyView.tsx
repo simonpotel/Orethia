@@ -86,7 +86,8 @@ export function LobbyView() {
                 <div className="absolute top-4 right-4 z-50">
                     <Button
                         onClick={handleEnterAR}
-                        className="opacity-50 hover:opacity-100 transition-opacity"
+                        variant="danger"
+                        size="sm"
                     >
                         AR
                     </Button>
@@ -115,7 +116,8 @@ export function LobbyView() {
             <div className="absolute top-4 right-4 z-50">
                 <Button
                     onClick={() => setArMode(false)}
-                    className="opacity-50 hover:opacity-100 transition-opacity"
+                    variant="danger"
+                    size="sm"
                 >
                     Desktop
                 </Button>

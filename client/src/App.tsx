@@ -65,10 +65,12 @@ export function App() {
         }
     };
 
+    const showDebug = gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR;
+
     return (
         <div>
             {renderGameView()}
-            <Debug />
+            {showDebug && <Debug />}
         </div>
     );
 }
