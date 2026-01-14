@@ -3,6 +3,8 @@ export const AVAILABLE_MODELS = [
     "Adventurer.glb",
     "Anchor.glb",
     "Anglerfish.glb",
+    "lamp1.glb",
+    "lamp3?glb",
     "Assets Nature/Rocks/Moss/1 Color/Block_Rocks/Concrete_Block_01.glb",
     "Assets Nature/Rocks/Moss/1 Color/Block_Rocks/Concrete_Block_02.glb",
     "Assets Nature/Rocks/Moss/1 Color/Block_Rocks/Concrete_Block_03.glb",

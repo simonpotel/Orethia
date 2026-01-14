@@ -303,6 +303,11 @@ void Game::loadWorld() {
         int modelIdx = rand() % grassModels.size();
         createEntity<Entity>(x, 8.0f, z, 0.0f, rotY, 0.0f, 3.5f, -1, grassModels[modelIdx].c_str());
     }
+
+    createEntity<Entity>(67.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp1.glb");
+    createEntity<Entity>(-79.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp3.glb");
+    createEntity<Entity>(0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp1.glb");
+    createEntity<Entity>(0.0f, 0.0f, -71.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp3.glb");
 }
 
 void Game::sendCampEntities(int clientSocket) {
