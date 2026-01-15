@@ -23,7 +23,7 @@ const LOCOMOTION_CONFIG = {
     DEADZONE: 0.1,
 };
 
-function XRKeyboardLocomotion() {
+function XRLocomotion() {
     const originRef = useRef<THREE.Group>(null);
     const keysPressed = useRef<Set<string>>(new Set());
     const snapTurnCooldown = useRef(false);
@@ -45,9 +45,7 @@ function XRKeyboardLocomotion() {
 
         const session = gl.xr.getSession();
         const keys = keysPressed.current;
-        let moveX = 0;
-        let moveZ = 0;
-        let moveY = 0;
+        let moveX = 0, moveZ = 0, moveY = 0;
         let isBoosting = keys.has('control');
 
         if (keys.has('z') || keys.has('w') || keys.has('arrowup')) moveZ -= 1;
@@ -73,13 +71,10 @@ function XRKeyboardLocomotion() {
                     if (Math.abs(sy) > LOCOMOTION_CONFIG.DEADZONE) moveZ += sy;
                 } else if (source.handedness === 'right') {
                     if (Math.abs(sy) > LOCOMOTION_CONFIG.DEADZONE) moveY -= sy;
-
-                    if (Math.abs(sx) > 0.7) {
-                        if (!snapTurnCooldown.current) {
-                            originRef.current.rotation.y += sx > 0 ? -LOCOMOTION_CONFIG.SNAP_TURN_ANGLE : LOCOMOTION_CONFIG.SNAP_TURN_ANGLE;
-                            snapTurnCooldown.current = true;
-                        }
-                    } else {
+                    if (Math.abs(sx) > 0.7 && !snapTurnCooldown.current) {
+                        originRef.current.rotation.y += sx > 0 ? -LOCOMOTION_CONFIG.SNAP_TURN_ANGLE : LOCOMOTION_CONFIG.SNAP_TURN_ANGLE;
+                        snapTurnCooldown.current = true;
+                    } else if (Math.abs(sx) <= 0.7) {
                         snapTurnCooldown.current = false;
                     }
                 }
@@ -92,35 +87,34 @@ function XRKeyboardLocomotion() {
         forward.normalize();
 
         const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).negate();
-
         const inputMag = Math.min(1, new THREE.Vector2(moveX, moveZ).length());
-        const moveDir = new THREE.Vector3()
-            .addScaledVector(forward, -moveZ)
-            .addScaledVector(right, moveX);
+        const moveDir = new THREE.Vector3().addScaledVector(forward, -moveZ).addScaledVector(right, moveX);
 
         if (moveDir.length() > 0) moveDir.normalize().multiplyScalar(inputMag);
 
         const finalMove = new THREE.Vector3(moveDir.x, moveY, moveDir.z);
-        const currentSpeed = isBoosting ? LOCOMOTION_CONFIG.SPEED_BOOST : LOCOMOTION_CONFIG.SPEED;
-
-        originRef.current.position.add(finalMove.multiplyScalar(currentSpeed * delta));
+        const speed = isBoosting ? LOCOMOTION_CONFIG.SPEED_BOOST : LOCOMOTION_CONFIG.SPEED;
+        originRef.current.position.add(finalMove.multiplyScalar(speed * delta));
     });
 
     return <XROrigin ref={originRef} />;
 }
 
-const store = createXRStore();
+const store = createXRStore({
+    frameRate: 'high',
+    foveation: 1,
+    depthSensing: false,
+});
 
-function GameWorld({ entities }: { entities: Map<number, EntityState> }) {
+function GameWorld({ entities, showWater = true }: { entities: Map<number, EntityState>; showWater?: boolean }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
-        console.log('Selected entity:', entityId);
     };
 
     return (
         <SceneLoader>
             <Terrain />
-            <Water />
+            {showWater && <Water />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -135,7 +129,7 @@ function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={0.75} intensity={1} />
-            <GameWorld entities={entities} />
+            <GameWorld entities={entities} showWater={true} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
@@ -151,15 +145,25 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
         }
     }, [isPresenting, scene]);
 
-    const sceneScale = 0.35;
-    const scenePosition: [number, number, number] = [0, -0.6, -1.2];
-
     return (
         <>
-            <ambientLight intensity={1.2} />
-            <XRKeyboardLocomotion />
-            <group scale={sceneScale} position={scenePosition}>
-                <GameWorld entities={entities} />
+            <ambientLight intensity={0.6} />
+            <directionalLight
+                position={[5, 10, 5]}
+                intensity={1}
+                castShadow
+                shadow-mapSize-width={512}
+                shadow-mapSize-height={512}
+                shadow-camera-near={0.1}
+                shadow-camera-far={50}
+                shadow-camera-left={-10}
+                shadow-camera-right={10}
+                shadow-camera-top={10}
+                shadow-camera-bottom={-10}
+            />
+            <XRLocomotion />
+            <group scale={0.35} position={[0, -0.6, -1.2]}>
+                <GameWorld entities={entities} showWater={false} />
             </group>
         </>
     );
@@ -177,29 +181,20 @@ export function LobbyView() {
     if (!arMode) {
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
-                <div className="absolute top-4 right-4 z-50 flex gap-2">
-                    <Button
-                        onClick={handleEnterAR}
-                        variant="danger"
-                        size="sm"
-                    >
+                <div className="absolute top-4 right-4 z-50">
+                    <Button onClick={handleEnterAR} variant="danger" size="sm">
                         AR
                     </Button>
                 </div>
-
                 <div className="absolute inset-0">
                     <Canvas
                         shadows
                         dpr={[1, 2]}
-                        gl={{
-                            powerPreference: "high-performance",
-                            antialias: true,
-                        }}
+                        gl={{ powerPreference: "high-performance", antialias: true }}
                     >
                         <DesktopScene entities={gameState.entities} />
                     </Canvas>
                 </div>
-
                 <ChatWindow />
             </div>
         );
@@ -207,25 +202,21 @@ export function LobbyView() {
 
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-4 right-4 z-50 flex gap-2">
-                <Button
-                    onClick={() => setArMode(false)}
-                    variant="danger"
-                    size="sm"
-                >
+            <div className="absolute top-4 right-4 z-50">
+                <Button onClick={() => setArMode(false)} variant="danger" size="sm">
                     Desktop
                 </Button>
             </div>
-
             <div className="absolute inset-0">
                 <Canvas
-                    shadows={false}
-                    dpr={1}
+                    shadows="basic"
+                    dpr={2}
                     gl={{
                         powerPreference: "high-performance",
-                        antialias: false,
+                        antialias: true,
                         alpha: true,
                     }}
+                    frameloop="always"
                 >
                     <XR store={store}>
                         <ARScene entities={gameState.entities} />
