@@ -62,37 +62,61 @@ const fragmentShader = `
 
   void main() {
     vec2 worldPos = vPosition.xz;
-    vec2 worldUv = worldPos * 0.005; // Slightly larger texture coordinates
-
-    // 1. Base Gradient Noise
-    // Slowly moving noise field
-    float n = snoise(worldUv * uScale + uTime * uSpeed * 0.5);
-
-    // 2. Isolines (Contours)
-    // We create lines where the noise value is specific
-    // Using sin(big_number * noise) creates repeating rings
-    // Reduce the multiplier to get FEWER lines
-    float pattern = sin(n * 5.0 + uTime * uSpeed); 
-    
-    // 3. Thin sharp lines
-    // We only take the very peak
-    float lines = smoothstep(0.98 - uThickness, 0.98, pattern);
-
-    // 4. CUT the lines (The "Trait par ci par la" effect)
-    // We use a high frequency noise to masking the lines, breaking them into segments
-    float cutNoise = snoise(worldUv * 4.0 + uTime * 0.1);
-    // Only show the line if the cutNoise is high enough
-    lines *= smoothstep(0.3, 0.4, cutNoise);
-
-    // 5. Radial Mask (Shoreline only)
     float dist = length(worldPos);
-    // Smooth fade: Active 150 -> 600
-    float shoreMask = smoothstep(700.0, 300.0, dist);
     
-    lines *= shoreMask;
+    // ---------------------------------------------
+    // PATTERN A: SHORE (Outward Ripples)
+    // ---------------------------------------------
+    // Distort the distance for organic shore shape
+    float shoreDistortion = snoise(worldPos * 0.02 + uTime * 0.05) * 10.0;
+    float radius = dist + shoreDistortion;
+    
+    // Concentric waves moving outward
+    float waveCycle = sin(radius * 0.4 - uTime * 4.0); // Hardcoded 'shore' params from prev step
+    float shoreLines = smoothstep(0.95 - 0.1, 0.95, waveCycle); // Thickness 0.1
+    
+    // Break up shore lines
+    float shoreBreak = snoise(worldPos * 0.1 + uTime * 0.1);
+    shoreLines *= smoothstep(0.2, 0.5, shoreBreak);
+
+    // ---------------------------------------------
+    // PATTERN B: DEEP OCEAN (Sparse Dashes)
+    // ---------------------------------------------
+    vec2 oceanUv = worldPos * 0.005;
+    float oceanN = snoise(oceanUv * 0.8 + uTime * 0.2 * 0.5); // Slow drift
+    float oceanPattern = sin(oceanN * 5.0 + uTime * 0.2);
+    float oceanLines = smoothstep(0.98 - 0.02, 0.98, oceanPattern); // Very thin 0.02
+    
+    // Cut ocean lines into dashes
+    float oceanCut = snoise(oceanUv * 4.0 + uTime * 0.1);
+    oceanLines *= smoothstep(0.3, 0.4, oceanCut);
+
+    // ---------------------------------------------
+    // MIXING ZONES
+    // ---------------------------------------------
+    
+    // Shore Zone: Narrow band
+    // Factor 0 = Shore, Factor 1 = Ocean
+    // We bring the transition very close to the center
+    // Doubling the zone size: 160 -> 280 (approx 2x width from previous 210)
+    float mixFactor = smoothstep(160.0, 280.0, dist);
+    
+    // Also fade out the very center hole (island position)
+    // Sharpen the hole fade-in slightly
+    float centerHole = smoothstep(130.0, 150.0, dist);
+    
+    // Combine patterns
+    // We mask shoreLines so they disappear in deep ocean
+    // We mask oceanLines so they disappear near shore
+    
+    shoreLines *= (1.0 - mixFactor) * centerHole;
+    oceanLines *= mixFactor;
+    
+    // Add them together (max logic)
+    float finalLines = max(shoreLines, oceanLines);
 
     // Mix Colors
-    vec3 color = mix(uBaseColor, uLineColor, lines);
+    vec3 color = mix(uBaseColor, uLineColor, finalLines);
     
     gl_FragColor = vec4(color, 0.95);
     #include <colorspace_fragment>
@@ -134,9 +158,9 @@ export function Water() {
     const config = useMemo(() => ({
         uBaseColor: new THREE.Color('#226fa6'),
         uLineColor: new THREE.Color('#ffffff'),
-        uScale: 0.8,   // Lower scale = cleaner, larger curves
-        uThickness: 0.02, // Very thin
-        uSpeed: 0.2
+        uScale: 1.0,
+        uThickness: 0.1,
+        uSpeed: 1.0
     }), []);
 
     return (
