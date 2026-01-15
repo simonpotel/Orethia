@@ -9,7 +9,7 @@
 // avec ajout/suppression de joueurs et exécution de la game loop
 TEST(SingleGameTest, BasicFunctionality) {
     // crée un lobby (qui instancie automatiquement une game avec son thread)
-    auto lobby = std::make_unique<Lobby>(1);
+    auto lobby = std::make_unique<Lobby>(1, 4);
     
     // simule 3 joueurs qui rejoignent la partie
     std::vector<int> mockSockets = {1001, 1002, 1003};
