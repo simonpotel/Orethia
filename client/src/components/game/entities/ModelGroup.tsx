@@ -6,6 +6,7 @@ import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import type { EntityState } from '@/network/client/messageTypes';
 import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
 import { FireLight } from '@/components/game/entities/FireLight';
+import { Smoke } from '@/components/game/entities/Smoke';
 import type { ThreeEvent } from '@react-three/fiber';
 
 // objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
@@ -121,13 +122,21 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
     return (
         <group>
             {hasFireLight && entities.map(entity => (
-                <FireLight
-                    key={`fire-${entity.id}`}
-                    x={entity.x}
-                    y={entity.y}
-                    z={entity.z}
-                    type={pathLower.includes('lamp') ? 'lamp' : 'camp'}
-                />
+                <group key={`effects-${entity.id}`}>
+                    <FireLight
+                        x={entity.x}
+                        y={entity.y}
+                        z={entity.z}
+                        type={pathLower.includes('lamp') ? 'lamp' : 'camp'}
+                    />
+                    {pathLower.includes('camp') && (
+                        <Smoke
+                            x={entity.x}
+                            y={entity.y + 1}
+                            z={entity.z}
+                        />
+                    )}
+                </group>
             ))}
 
             {/* instancedMesh = un seul draw call pour toutes les entités statiques du même modèle */}

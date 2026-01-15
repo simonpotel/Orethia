@@ -151,6 +151,7 @@ export function Lightning({
                 shadow-camera-bottom={-200}
                 shadow-bias={-0.0003}
                 shadow-normalBias={0.02}
+                shadow-radius={4}
             />
 
             <directionalLight position={[60, 50, -40]} color={c.fill} intensity={c.fillI * intensity} />
