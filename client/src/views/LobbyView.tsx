@@ -8,7 +8,7 @@ import { Wind } from '@/components/game/world/Wind';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
-import { CampBoundaries } from '@/components/game/render/CampBoundaries';
+// import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
@@ -108,7 +108,7 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, camps, showWater = true }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>; showWater?: boolean }) {
+function GameWorld({ entities, camps: _camps, showWater = true }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>; showWater?: boolean }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };

@@ -72,7 +72,7 @@ export function Wind() {
         blending: THREE.AdditiveBlending
     }), []);
 
-    useFrame((state, delta) => {
+    useFrame((_state, delta) => {
         if (material) {
             material.uniforms.uTime.value += delta;
         }
