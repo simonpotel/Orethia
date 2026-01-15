@@ -31,7 +31,7 @@ export interface GameState {
     entities: Map<number, EntityState>;
     editor: EditorState;
     chat: ChatMessageData[];
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
+    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     gameStarted: boolean;
     showStartMessage: boolean;
     winnerId: number | null;

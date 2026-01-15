@@ -227,12 +227,29 @@ void Game::onGameStarted() {
     gameStarted = true;
     startTime = std::chrono::steady_clock::now();
 
+    // assigne les camps aux joueurs
+    int playerIndex = 0;
     for (auto& pair : players) {
+        int playerId = pair.first;
+        
+        // initialise l'or
         pair.second->setGold(100);
         PacketPlayerGoldUpdate p;
-        p.playerId = pair.second->getId();
+        p.playerId = playerId;
         p.gold = pair.second->getGold();
         broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &p, sizeof(p));
+        
+        // assigne un camp à ce joueur
+        if (playerIndex < (int)camps.size()) {
+            camps[playerIndex]->setOwnerId(playerId);
+            std::cout << "Camp " << playerIndex << " assigned to player " << playerId << std::endl;
+        }
+        playerIndex++;
+    }
+    
+    // envoie les mises à jour de propriété des camps à tous les clients
+    for (int socket : clients) {
+        sendCampEntities(socket);
     }
 }
 

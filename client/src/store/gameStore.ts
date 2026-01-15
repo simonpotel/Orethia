@@ -112,7 +112,8 @@ export class Game {
                         case MessageType.S2C_CAMP_ENTITIES:
                             s.camps.set(payload.campId, {
                                 adventurerIds: payload.adventurerIds,
-                                otherIds: payload.otherIds
+                                otherIds: payload.otherIds,
+                                ownerId: payload.ownerId
                             });
                             break;
                         case MessageType.S2C_GAME_START:

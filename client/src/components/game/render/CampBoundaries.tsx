@@ -7,10 +7,19 @@ import type { EntityState } from '@/network/client/messageTypes';
 
 interface CampBoundaryMeshProps {
     bounds: CampBounds;
+    ownerId: number;
+    selfPlayerId: number | null;
 }
 
-function CampBoundaryMesh({ bounds }: CampBoundaryMeshProps) {
+function getPlayerColor(ownerId: number, selfPlayerId: number | null): number {
+    if (ownerId === 0) return 0x888888; // pas de propriétaire - gris
+    if (ownerId === selfPlayerId) return 0x0088ff; // notre camp - bleu
+    return 0xff4444; // camp ennemi - rouge
+}
+
+function CampBoundaryMesh({ bounds, ownerId, selfPlayerId }: CampBoundaryMeshProps) {
     const lineRef = useRef<THREE.Line>(null);
+    const color = getPlayerColor(ownerId, selfPlayerId);
 
     const geometry = useMemo(() => {
         const width = bounds.maxX - bounds.minX;
@@ -33,11 +42,10 @@ function CampBoundaryMesh({ bounds }: CampBoundaryMeshProps) {
     }, [bounds.maxX, bounds.minX, bounds.maxZ, bounds.minZ]);
 
     const material = useMemo(() => new THREE.LineBasicMaterial({
-        color: 0x0088ff,
+        color,
         linewidth: 4,
         depthTest: false
-    }), []);
-
+    }), [color]);
 
     const lineObj = useMemo(() => new THREE.Line(geometry, material), [geometry, material]);
 
@@ -56,11 +64,12 @@ function CampBoundaryMesh({ bounds }: CampBoundaryMeshProps) {
 }
 
 interface CampBoundariesProps {
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
+    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     entities: Map<number, EntityState>;
+    selfPlayerId: number | null;
 }
 
-export function CampBoundaries({ camps, entities }: CampBoundariesProps) {
+export function CampBoundaries({ camps, entities, selfPlayerId }: CampBoundariesProps) {
     const campsRef = useRef(camps);
     const entitiesRef = useRef(entities);
 
@@ -77,10 +86,18 @@ export function CampBoundaries({ camps, entities }: CampBoundariesProps) {
 
     return (
         <group>
-            {campBounds.map((bounds) => (
-                <CampBoundaryMesh key={bounds.campId} bounds={bounds} />
-            ))}
+            {campBounds.map((bounds) => {
+                const campData = camps.get(bounds.campId);
+                const ownerId = campData?.ownerId ?? 0;
+                return (
+                    <CampBoundaryMesh
+                        key={bounds.campId}
+                        bounds={bounds}
+                        ownerId={ownerId}
+                        selfPlayerId={selfPlayerId}
+                    />
+                );
+            })}
         </group>
     );
 }
-
