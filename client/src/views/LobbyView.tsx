@@ -7,6 +7,7 @@ import { Water } from '@/components/game/world/Water';
 import { Wind } from '@/components/game/world/Wind';
 import { Rain } from '@/components/game/world/Rain';
 import { Snow } from '@/components/game/world/Snow';
+import { Birds } from '@/components/game/world/Birds';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
@@ -110,8 +111,11 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, showWater = true }: { entities: Map<number, EntityState>; showWater?: boolean }) {
-    const gameState = useGameState();
+function GameWorld({ entities, camps: _camps, showWater = true }: {
+    entities: Map<number, EntityState>;
+    camps?: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
+    showWater?: boolean
+}) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
@@ -121,9 +125,10 @@ function GameWorld({ entities, showWater = true }: { entities: Map<number, Entit
             <Terrain />
             {showWater && <Water />}
             <Wind />
-            {/*<CampBoundaries camps={camps} entities={entities} />*/}
-            {gameState.weather?.current === 1 && <Rain />}
-            {gameState.weather?.current === 2 && <Snow />}
+            <Birds />
+            {/*<CampBoundaries camps={_camps} entities={entities} />*/}
+            {game.state.weather.current === 1 && <Rain />}
+            {game.state.weather.current === 2 && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
