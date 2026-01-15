@@ -19,5 +19,6 @@ export interface MeshData {
     name: string;
     geometry: THREE.BufferGeometry;
     material: THREE.Material | THREE.Material[];
+    matrixWorld: THREE.Matrix4;
 }
 

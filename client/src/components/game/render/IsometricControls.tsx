@@ -13,7 +13,7 @@ interface IsometricControlsProps {
 
 // contrôles isométriques : rotation horizontale uniquement, pas de tilt vertical
 export function IsometricControls({
-    minZoom = 10,
+    minZoom = 5,
     maxZoom = 60,
     panSpeed = 1.5
 }: IsometricControlsProps) {

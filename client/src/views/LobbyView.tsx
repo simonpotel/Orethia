@@ -1,20 +1,115 @@
-import { useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
-import { DynamicLighting } from '@/components/game/render/DynamicLighting';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
+import { Lightning } from '@/components/game/render/Lightning';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
-import { createXRStore, XR, useXR } from '@react-three/xr';
+import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
 import type { EntityState } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
+import * as THREE from 'three';
+
+const LOCOMOTION_CONFIG = {
+    SPEED: 2.0,
+    SPEED_BOOST: 5.0,
+    SNAP_TURN_ANGLE: Math.PI / 4,
+    DEADZONE: 0.1,
+};
+
+function XRKeyboardLocomotion() {
+    const originRef = useRef<THREE.Group>(null);
+    const keysPressed = useRef<Set<string>>(new Set());
+    const snapTurnCooldown = useRef(false);
+    const { camera, gl } = useThree();
+
+    useEffect(() => {
+        const hDown = (e: KeyboardEvent) => keysPressed.current.add(e.key.toLowerCase());
+        const hUp = (e: KeyboardEvent) => keysPressed.current.delete(e.key.toLowerCase());
+        window.addEventListener('keydown', hDown);
+        window.addEventListener('keyup', hUp);
+        return () => {
+            window.removeEventListener('keydown', hDown);
+            window.removeEventListener('keyup', hUp);
+        };
+    }, []);
+
+    useFrame((_, delta) => {
+        if (!originRef.current) return;
+
+        const session = gl.xr.getSession();
+        const keys = keysPressed.current;
+        let moveX = 0;
+        let moveZ = 0;
+        let moveY = 0;
+        let isBoosting = keys.has('control');
+
+        // Inputs Clavier
+        if (keys.has('z') || keys.has('w') || keys.has('arrowup')) moveZ -= 1;
+        if (keys.has('s') || keys.has('arrowdown')) moveZ += 1;
+        if (keys.has('q') || keys.has('a') || keys.has('arrowleft')) moveX -= 1;
+        if (keys.has('d') || keys.has('arrowright')) moveX += 1;
+        if (keys.has(' ')) moveY += 1;
+        if (keys.has('shift')) moveY -= 1;
+
+        // Inputs XR Gamepad
+        if (session) {
+            for (const source of session.inputSources) {
+                const gp = source.gamepad;
+                if (!gp) continue;
+
+                if (gp.buttons[0]?.pressed || gp.buttons[1]?.pressed) isBoosting = true;
+
+                const axes = gp.axes;
+                const sx = axes.length > 2 ? axes[2] : axes[0];
+                const sy = axes.length > 2 ? axes[3] : axes[1];
+
+                if (source.handedness === 'left') {
+                    if (Math.abs(sx) > LOCOMOTION_CONFIG.DEADZONE) moveX += sx;
+                    if (Math.abs(sy) > LOCOMOTION_CONFIG.DEADZONE) moveZ += sy;
+                } else if (source.handedness === 'right') {
+                    if (Math.abs(sy) > LOCOMOTION_CONFIG.DEADZONE) moveY -= sy;
+
+                    if (Math.abs(sx) > 0.7) {
+                        if (!snapTurnCooldown.current) {
+                            originRef.current.rotation.y += sx > 0 ? -LOCOMOTION_CONFIG.SNAP_TURN_ANGLE : LOCOMOTION_CONFIG.SNAP_TURN_ANGLE;
+                            snapTurnCooldown.current = true;
+                        }
+                    } else {
+                        snapTurnCooldown.current = false;
+                    }
+                }
+            }
+        }
+
+        const forward = new THREE.Vector3();
+        camera.getWorldDirection(forward);
+        forward.y = 0;
+        forward.normalize();
+
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).negate();
+
+        const inputMag = Math.min(1, new THREE.Vector2(moveX, moveZ).length());
+        const moveDir = new THREE.Vector3()
+            .addScaledVector(forward, -moveZ)
+            .addScaledVector(right, moveX);
+
+        if (moveDir.length() > 0) moveDir.normalize().multiplyScalar(inputMag);
+
+        const finalMove = new THREE.Vector3(moveDir.x, moveY, moveDir.z);
+        const currentSpeed = isBoosting ? LOCOMOTION_CONFIG.SPEED_BOOST : LOCOMOTION_CONFIG.SPEED;
+
+        originRef.current.position.add(finalMove.multiplyScalar(currentSpeed * delta));
+    });
+
+    return <XROrigin ref={originRef} />;
+}
 
 const store = createXRStore();
 
@@ -41,7 +136,7 @@ function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
-            <DynamicLighting cycleDuration={60} />
+            <Lightning timeOfDay={0.75} intensity={1} />
             <GameWorld entities={entities} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
@@ -63,7 +158,9 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
 
     return (
         <>
-            <DynamicLighting cycleDuration={60} updateBackground={false} />
+            <ambientLight intensity={0.5} />
+            <Lightning timeOfDay={0.75} intensity={1} />
+            <XRKeyboardLocomotion speed={2} />
             <group scale={sceneScale} position={scenePosition}>
                 <GameWorld entities={entities} />
             </group>
@@ -86,7 +183,8 @@ export function LobbyView() {
                 <div className="absolute top-4 right-4 z-50">
                     <Button
                         onClick={handleEnterAR}
-                        className="opacity-50 hover:opacity-100 transition-opacity"
+                        variant="danger"
+                        size="sm"
                     >
                         AR
                     </Button>
@@ -94,13 +192,12 @@ export function LobbyView() {
 
                 <div className="absolute inset-0">
                     <Canvas
-                        dpr={Math.min(window.devicePixelRatio, 1.5)}
-                        performance={{ min: 0.5 }}
+                        shadows
+                        dpr={[1, 2]}
                         gl={{
                             powerPreference: "high-performance",
-                            antialias: false,
+                            antialias: true,
                         }}
-                        shadows="soft"
                     >
                         <DesktopScene entities={gameState.entities} />
                     </Canvas>
@@ -116,7 +213,8 @@ export function LobbyView() {
             <div className="absolute top-4 right-4 z-50">
                 <Button
                     onClick={() => setArMode(false)}
-                    className="opacity-50 hover:opacity-100 transition-opacity"
+                    variant="danger"
+                    size="sm"
                 >
                     Desktop
                 </Button>
@@ -124,14 +222,13 @@ export function LobbyView() {
 
             <div className="absolute inset-0">
                 <Canvas
-                    dpr={Math.min(window.devicePixelRatio, 1.5)}
-                    performance={{ min: 0.5 }}
+                    shadows
+                    dpr={[1, 2]}
                     gl={{
                         powerPreference: "high-performance",
-                        antialias: false,
+                        antialias: true,
                         alpha: true,
                     }}
-                    shadows="soft"
                 >
                     <XR store={store}>
                         <ARScene entities={gameState.entities} />

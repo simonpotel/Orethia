@@ -2,103 +2,147 @@ import { useLayoutEffect, useRef, useMemo, memo, useEffect, useState, useCallbac
 import { useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { matrix, position, rotation, quaternion, scale } from '@/components/game/entities/entityUtils';
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import type { EntityState } from '@/network/client/messageTypes';
 import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
 import { FireLight } from '@/components/game/entities/FireLight';
+import type { ThreeEvent } from '@react-three/fiber';
+
+// objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
+// (garbage collector = lag spikes)
+const tempMatrix = new THREE.Matrix4();
+const tempInstanceMatrix = new THREE.Matrix4();
+const tempPosition = new THREE.Vector3();
+const tempRotation = new THREE.Euler();
+const tempQuaternion = new THREE.Quaternion();
+const tempScale = new THREE.Vector3();
 
 function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
     const { scene, animations } = useGLTF(`/models/${modelPath}`);
 
+    // sépare les entités statiques (instanced) des animées (clonées individuellement)
     const { staticEntities, animatedEntities } = useMemo(() => {
         const staticList: EntityState[] = [];
         const animatedList: EntityState[] = [];
-        for (let i = 0; i < entities.length; i++) {
-            if (entities[i].animId < 0) staticList.push(entities[i]);
-            else animatedList.push(entities[i]);
+        const len = entities.length;
+        for (let i = 0; i < len; i++) {
+            const e = entities[i];
+            if (e.animId < 0) staticList.push(e);
+            else animatedList.push(e);
         }
         return { staticEntities: staticList, animatedEntities: animatedList };
     }, [entities]);
 
+    // extrait les meshes du modèle pour créer des instances
     const meshes = useMemo(() => {
         const result: MeshData[] = [];
+        scene.updateMatrixWorld(true);
         scene.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 const mesh = obj as THREE.Mesh;
-                // On garde name pour le FireLight exclusion des ombres
-                result.push({ name: mesh.name, geometry: mesh.geometry, material: mesh.material });
+                result.push({
+                    name: mesh.name,
+                    geometry: mesh.geometry,
+                    material: mesh.material,
+                    matrixWorld: mesh.matrixWorld.clone()
+                });
             }
         });
         return result;
     }, [scene]);
 
-    // rapporte le nombre de meshes au parent
-    useEffect(() => {
-        if (onMeshCount) {
-            onMeshCount(modelPath, meshes.length);
-        }
-    }, [modelPath, meshes.length, onMeshCount]);
-
     const meshRefs = useRef<THREE.InstancedMesh[]>([]);
+    const staticCountRef = useRef(0);
 
+    useEffect(() => {
+        if (onMeshCount) onMeshCount(modelPath, meshes.length);
+        // Log pour identifier les modèles "lourds"
+        if (meshes.length > 3) {
+            console.warn(`[Perf] ${modelPath}: ${meshes.length} meshes × ${staticEntities.length} instances = ${meshes.length * Math.max(staticEntities.length, 1)} draw calls`);
+        }
+    }, [modelPath, meshes.length, onMeshCount, staticEntities.length]);
+
+    // useLayoutEffect pour synchroniser les matrices AVANT le rendu
+    // (évite le flash visuel d'entités mal positionnées)
     useLayoutEffect(() => {
         const count = staticEntities.length;
-        meshRefs.current.forEach((mesh) => {
-            if (!mesh) return;
+        const meshArr = meshRefs.current;
+        const meshLen = meshArr.length;
+
+        for (let m = 0; m < meshLen; m++) {
+            const mesh = meshArr[m];
+            if (!mesh) continue;
+
             mesh.count = count;
+
+            // met à jour la matrice de chaque instance
+            const meshData = meshes[m];
             for (let i = 0; i < count; i++) {
                 const e = staticEntities[i];
-                position.set(e.x, e.y, e.z);
-                rotation.set(e.rotX, e.rotY, e.rotZ);
-                quaternion.setFromEuler(rotation);
-                scale.set(e.scale, e.scale, e.scale);
-                matrix.compose(position, quaternion, scale);
-                mesh.setMatrixAt(i, matrix);
+                tempPosition.set(e.x, e.y, e.z);
+                tempRotation.set(e.rotX, e.rotY, e.rotZ);
+                tempQuaternion.setFromEuler(tempRotation);
+                tempScale.set(e.scale, e.scale, e.scale);
+                tempInstanceMatrix.compose(tempPosition, tempQuaternion, tempScale);
+                // applique la transformation originale du mesh puis celle de l'instance
+                tempMatrix.copy(tempInstanceMatrix).multiply(meshData.matrixWorld);
+                mesh.setMatrixAt(i, tempMatrix);
             }
+
             mesh.instanceMatrix.needsUpdate = true;
-            if (count > 0) mesh.computeBoundingSphere();
-        });
+        }
+
+        // recalcule le bounding sphere seulement si le nombre change
+        if (count > 0 && count !== staticCountRef.current) {
+            for (let m = 0; m < meshLen; m++) {
+                meshArr[m]?.computeBoundingSphere();
+            }
+            staticCountRef.current = count;
+        }
     }, [staticEntities]);
 
+    // maxInstances: capacité max du buffer d'instances (au moins 1)
     const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
+    const pathLower = modelPath.toLowerCase();
+    const hasFireLight = pathLower.includes('camp') || pathLower.includes('lamp');
 
-    // Détection si c'est un feu de camp pour ajouter la lumière
-    const isCampfire = modelPath.toLowerCase().includes('camp');
+    // handler de clic mémorisé pour éviter de recréer la fonction à chaque render
+    const handleStaticClick = useCallback((e: ThreeEvent<MouseEvent>) => {
+        if (!onSelect) return;
+        e.stopPropagation();
+        const instanceId = e.instanceId;
+        if (instanceId !== undefined && staticEntities[instanceId]) {
+            onSelect(staticEntities[instanceId].id);
+        }
+    }, [onSelect, staticEntities]);
 
     return (
         <group>
-            {isCampfire && entities.map(entity => (
+            {hasFireLight && entities.map(entity => (
                 <FireLight
                     key={`fire-${entity.id}`}
                     x={entity.x}
                     y={entity.y}
                     z={entity.z}
+                    type={pathLower.includes('lamp') ? 'lamp' : 'camp'}
                 />
             ))}
 
-            {meshes.length > 0 && meshes.map((meshData, index) => {
-                const isFireMesh = isCampfire && (meshData.name.toLowerCase().includes('fire') || meshData.name.toLowerCase().includes('flame'));
+            {/* instancedMesh = un seul draw call pour toutes les entités statiques du même modèle */}
+            {/* castShadow pour ombres statiques (optimisé car instanced) */}
+            {meshes.map((meshData, index) => (
+                <instancedMesh
+                    key={index}
+                    ref={(el) => { if (el) meshRefs.current[index] = el; }}
+                    args={[meshData.geometry, meshData.material, maxInstances]}
+                    frustumCulled={true}
+                    matrixAutoUpdate={false}
+                    castShadow
+                    onClick={onSelect ? handleStaticClick : undefined}
+                />
+            ))}
 
-                return (
-                    <instancedMesh
-                        key={index}
-                        ref={(el) => { if (el) meshRefs.current[index] = el; }}
-                        args={[meshData.geometry, meshData.material, maxInstances]}
-                        frustumCulled={true}
-                        matrixAutoUpdate={false}
-                        castShadow={!isFireMesh} // Disable shadows for fire mesh so light can escape
-                        receiveShadow
-                        onClick={onSelect ? (e) => {
-                            e.stopPropagation();
-                            const instanceId = e.instanceId;
-                            if (instanceId !== undefined && staticEntities[instanceId]) {
-                                onSelect(staticEntities[instanceId].id);
-                            }
-                        } : undefined}
-                    />
-                );
-            })}
+            {/* les entités animées nécessitent chacune leur propre squelette */}
             {animatedEntities.map((entity) => (
                 <AnimatedInstance
                     key={entity.id}
@@ -119,20 +163,20 @@ interface AnimatedInstanceProps {
     onSelect?: (id: number) => void;
 }
 
+// composant mémorisé pour éviter les re-renders inutiles des entités animées
 const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animations, onSelect }: AnimatedInstanceProps) {
     const groupRef = useRef<THREE.Group>(null);
-    const entityRef = useRef(entity);
-    entityRef.current = entity;
-
     const [localAnimId, setLocalAnimId] = useState(entity.animId);
 
+    // cloneSkeleton: crée une copie du modèle avec son propre squelette
+    // nécessaire car chaque entité animée doit pouvoir jouer des animations indépendamment
+    // on active castShadow pour les ombres dynamiques
     const clonedScene = useMemo(() => {
         const clone = cloneSkeleton(scene);
         clone.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
                 obj.frustumCulled = true;
                 obj.castShadow = true;
-                obj.receiveShadow = true;
             }
         });
         return clone;
@@ -144,6 +188,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         setLocalAnimId(entity.animId);
     }, [entity.animId, entity.destX, entity.destZ]);
 
+    // gestion des animations avec fade in/out pour transitions fluides
     useEffect(() => {
         if (names.length === 0 || localAnimId < 0) return;
         const animName = names[localAnimId] || names[0];
@@ -154,36 +199,22 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         }
     }, [localAnimId, actions, names]);
 
-    const handleArrival = useCallback((finalAnimId: number) => {
-        setLocalAnimId(finalAnimId);
-    }, []);
+    const handleArrival = useCallback((finalAnimId: number) => setLocalAnimId(finalAnimId), []);
+    const handleAnimChange = useCallback((newAnimId: number) => setLocalAnimId(newAnimId), []);
 
-    const handleAnimChange = useCallback((newAnimId: number) => {
-        setLocalAnimId(newAnimId);
-    }, []);
-
-    // on passe handleAnimChange pour que useFrame puisse déclencher le changement d'anim
     useEntityInterpolation({ entity, groupRef, onArrival: handleArrival, onAnimChange: handleAnimChange });
 
+    const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
+        if (!onSelect) return;
+        e.stopPropagation();
+        onSelect(entity.id);
+    }, [onSelect, entity.id]);
+
     return (
-        <group
-            ref={groupRef}
-            onClick={onSelect ? (e) => {
-                e.stopPropagation();
-                onSelect(entity.id);
-            } : undefined}
-        >
+        <group ref={groupRef} onClick={onSelect ? handleClick : undefined}>
             <primitive object={clonedScene} />
         </group>
     );
 });
 
-
-export const ModelGroup = memo(ModelGroupComponent, (prev, next) => {
-    if (prev.modelPath !== next.modelPath) return false;
-    if (prev.entities.length !== next.entities.length) return false;
-    for (let i = 0; i < prev.entities.length; i++) {
-        if (prev.entities[i] !== next.entities[i]) return false;
-    }
-    return true;
-});
+export const ModelGroup = memo(ModelGroupComponent);

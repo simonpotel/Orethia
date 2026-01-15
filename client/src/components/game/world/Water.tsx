@@ -1,4 +1,3 @@
-
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -18,7 +17,7 @@ export function Water() {
             position={[0, -2, 0]}
             receiveShadow
         >
-            <planeGeometry args={[10000, 10000]} />
+            <planeGeometry args={[2000, 2000]} />
             <meshStandardMaterial
                 color="#0077be"
                 transparent
@@ -29,3 +28,4 @@ export function Water() {
         </mesh>
     );
 }
+
