@@ -362,6 +362,7 @@ export function LobbyView() {
                             powerPreference: "high-performance",
                             antialias: true,
                         }}
+                        onPointerMissed={() => game.selectEntity(null as any)}
                     >
                         <DesktopScene
                             entities={gameState.entities}
@@ -406,6 +407,7 @@ export function LobbyView() {
                         alpha: true,
                     }}
                     frameloop="always"
+                    onPointerMissed={() => game.selectEntity(null as any)}
                 >
                     <XR store={store}>
                         <ARScene
