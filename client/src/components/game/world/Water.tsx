@@ -1,5 +1,6 @@
 import { useRef, useMemo } from 'react';
 import { useFrame, extend } from '@react-three/fiber';
+import type { ThreeElement } from '@react-three/fiber';
 import * as THREE from 'three';
 import { shaderMaterial } from '@react-three/drei';
 
@@ -153,18 +154,16 @@ const WaterMaterial = shaderMaterial(
 
 extend({ WaterMaterial });
 
-declare global {
-    namespace JSX {
-        interface IntrinsicElements {
-            waterMaterial: any;
-        }
+declare module '@react-three/fiber' {
+    interface ThreeElements {
+        waterMaterial: ThreeElement<typeof WaterMaterial>;
     }
 }
 
 export function Water() {
     const materialRef = useRef<any>(null);
 
-    useFrame((state, delta) => {
+    useFrame((_, delta) => {
         if (materialRef.current) {
             materialRef.current.uTime += delta;
         }
