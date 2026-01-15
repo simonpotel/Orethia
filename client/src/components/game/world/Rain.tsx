@@ -13,26 +13,16 @@ const rainVertexShader = `
   
   void main() {
     vUv = uv;
-    vec3 pos = position; // local geometry (1x1 vertical plane)
     
-    // Scale length locally (stretch vertically)
-    pos.y *= aLength;
-    pos.x *= 0.1; // Make it thin
-    
-    // Animation: Fall down Y axis
-    // Initial Y - time * speed
     float fall = mod(aPosition.y - uTime * aSpeed, 100.0);
+    vec3 centerPos = vec3(aPosition.x, fall, aPosition.z);
     
-    // World Position
-    // We center the fall range around 0-50 or something
-    vec3 worldPos = vec3(aPosition.x, fall, aPosition.z);
+    vec4 viewPos = viewMatrix * modelMatrix * vec4(centerPos, 1.0);
     
-    worldPos += pos;
+    viewPos.x += position.x * 0.1;
+    viewPos.y += position.y * aLength;
     
-    // Billboard logic (optional, but for rain streaks usually they just face one way or camera)
-    // For simple vertical streaks, standard identity orientation is often okay if they are just lines.
-    
-    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(worldPos, 1.0);
+    gl_Position = projectionMatrix * viewPos;
   }
 `;
 
@@ -55,13 +45,12 @@ export function Rain() {
     const lengths = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
-      // Area size 400x400
-      positions[i * 3 + 0] = (Math.random() - 0.5) * 400; // X
-      positions[i * 3 + 1] = Math.random() * 100;         // Y start (0 to 100 height)
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 400; // Z
+      positions[i * 3 + 0] = (Math.random() - 0.5) * 400;
+      positions[i * 3 + 1] = Math.random() * 100;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
 
-      speeds[i] = Math.random() * 20 + 20; // Fast fall
-      lengths[i] = Math.random() * 2 + 1;  // Length of streak
+      speeds[i] = Math.random() * 20 + 20;
+      lengths[i] = Math.random() * 2 + 1;
     }
     return { positions, speeds, lengths };
   }, []);
@@ -75,7 +64,7 @@ export function Rain() {
     blending: THREE.AdditiveBlending
   }), []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (material) material.uniforms.uTime.value += delta;
   });
 

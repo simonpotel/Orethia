@@ -14,27 +14,19 @@ const snowVertexShader = `
   
   void main() {
     vUv = uv;
-    vec3 pos = position; 
     
-    // Scale size
-    pos *= aSize;
-    
-    // Fall Animation
     float fall = mod(aPosition.y - uTime * aSpeed, 80.0);
     
-    // Horizontal Wobble (Drift)
-    // Uses sine waves based on time and individual offset
     float driftX = sin(uTime * 0.5 + aOffset) * 2.0;
     float driftZ = cos(uTime * 0.3 + aOffset) * 2.0;
     
-    vec3 worldPos = vec3(aPosition.x + driftX, fall, aPosition.z + driftZ);
+    vec3 centerPos = vec3(aPosition.x + driftX, fall, aPosition.z + driftZ);
+
+    vec4 viewPos = viewMatrix * modelMatrix * vec4(centerPos, 1.0);
     
-    worldPos += pos;
-    // Note: Billboarding (facing camera) isn't strictly implemented here for simplicity,
-    // assuming spherical/point-like particles or flat planes facing Z.
-    // For true billboard, we'd adjust 'pos' by viewMatrix.
+    viewPos.xy += position.xy * aSize;
     
-    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(worldPos, 1.0);
+    gl_Position = projectionMatrix * viewPos;
   }
 `;
 
@@ -42,7 +34,6 @@ const snowFragmentShader = `
   varying vec2 vUv;
   
   void main() {
-    // Round soft particles
     vec2 center = vUv - 0.5;
     float dist = length(center);
     float alpha = 1.0 - smoothstep(0.3, 0.5, dist);
@@ -66,9 +57,9 @@ export function Snow() {
       positions[i * 3 + 1] = Math.random() * 80;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
 
-      speeds[i] = Math.random() * 2 + 1; // Slow fall
-      sizes[i] = Math.random() * 0.2 + 0.1; // Small size
-      offsets[i] = Math.random() * 100; // Random phase
+      speeds[i] = Math.random() * 2 + 1;
+      sizes[i] = Math.random() * 0.2 + 0.1;
+      offsets[i] = Math.random() * 100;
     }
     return { positions, speeds, sizes, offsets };
   }, []);
