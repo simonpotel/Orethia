@@ -147,23 +147,10 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
 
     return (
         <>
-            <ambientLight intensity={0.6} />
-            <directionalLight
-                position={[5, 10, 5]}
-                intensity={1}
-                castShadow
-                shadow-mapSize-width={512}
-                shadow-mapSize-height={512}
-                shadow-camera-near={0.1}
-                shadow-camera-far={50}
-                shadow-camera-left={-10}
-                shadow-camera-right={10}
-                shadow-camera-top={10}
-                shadow-camera-bottom={-10}
-            />
             <XRLocomotion />
             <group scale={0.35} position={[0, -0.6, -1.2]}>
-                <GameWorld entities={entities} showWater={false} />
+                <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
+                <GameWorld entities={entities} showWater={true} />
             </group>
         </>
     );
@@ -209,7 +196,7 @@ export function LobbyView() {
             </div>
             <div className="absolute inset-0">
                 <Canvas
-                    shadows="basic"
+                    shadows="soft"
                     dpr={2}
                     gl={{
                         powerPreference: "high-performance",
