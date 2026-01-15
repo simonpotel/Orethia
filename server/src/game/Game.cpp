@@ -37,7 +37,11 @@ void Game::runAuthoritativeLoop() {
             
             checkGameEnd();
         }
-
+        weatherTimer++;
+        if (weatherTimer >= WEATHER_CHANGE_INTERVAL) {
+            weatherTimer = 0;
+            cyclicWeatherChange();
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
 }
@@ -403,4 +407,11 @@ void Game::reset() {
     gameStarted = false;
     
     loadWorld();
+}
+void Game::cyclicWeatherChange() {
+    currentWeather = (currentWeather + 1) % 3;
+    PacketWeatherChange packet;
+    memset(&packet, 0, sizeof(packet));
+    packet.weatherId = currentWeather;
+    broadcast(MessageType::S2C_WEATHER_CHANGE, &packet, sizeof(packet));
 }

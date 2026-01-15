@@ -37,6 +37,9 @@ export interface GameState {
     winnerId: number | null;
     isRaining?: boolean;
     isSnowing?: boolean;
+    weather: {
+        current: number;
+    }
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -57,6 +60,9 @@ export const initialGameState: GameState = {
     showStartMessage: false,
     winnerId: null,
     isRaining: false,
-    isSnowing: false
+    isSnowing: false,
+    weather: {
+        current: 0
+    }
 };
 

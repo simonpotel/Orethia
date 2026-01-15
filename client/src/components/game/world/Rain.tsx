@@ -45,12 +45,13 @@ export function Rain() {
     const lengths = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
-      positions[i * 3 + 0] = (Math.random() - 0.5) * 400;
-      positions[i * 3 + 1] = Math.random() * 100;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
+      // Area size 400x400
+      positions[i * 3 + 0] = (Math.random() - 0.5) * 400; // X
+      positions[i * 3 + 1] = Math.random() * 100;         // Y start (0 to 100 height)
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 400; // Z
 
-      speeds[i] = Math.random() * 20 + 20;
-      lengths[i] = Math.random() * 2 + 1;
+      speeds[i] = Math.random() * 20 + 20; // Fast fall
+      lengths[i] = Math.random() * 2 + 1;  // Length of streak
     }
     return { positions, speeds, lengths };
   }, []);
@@ -64,7 +65,7 @@ export function Rain() {
     blending: THREE.AdditiveBlending
   }), []);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (material) material.uniforms.uTime.value += delta;
   });
 

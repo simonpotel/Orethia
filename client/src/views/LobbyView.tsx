@@ -110,7 +110,7 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, camps: _camps, showWater = true }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>; showWater?: boolean }) {
+function GameWorld({ entities, showWater = true }: { entities: Map<number, EntityState>; showWater?: boolean }) {
     const gameState = useGameState();
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
@@ -122,8 +122,8 @@ function GameWorld({ entities, camps: _camps, showWater = true }: { entities: Ma
             {showWater && <Water />}
             <Wind />
             {/*<CampBoundaries camps={camps} entities={entities} />*/}
-            {gameState.isRaining && <Rain />}
-            {gameState.isSnowing && <Snow />}
+            {gameState.weather?.current === 1 && <Rain />}
+            {gameState.weather?.current === 2 && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -131,20 +131,20 @@ function GameWorld({ entities, camps: _camps, showWater = true }: { entities: Ma
     );
 }
 
-function DesktopScene({ entities, camps }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }> }) {
+function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
     return (
         <>
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={0.75} intensity={1} />
-            <GameWorld entities={entities} camps={camps} showWater={true} />
+            <GameWorld entities={entities} showWater={true} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities, camps }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }> }) {
+function ARScene({ entities }: { entities: Map<number, EntityState> }) {
     const isPresenting = useXR((state) => state.session !== null);
     const { scene } = useThree();
 
@@ -159,7 +159,7 @@ function ARScene({ entities, camps }: { entities: Map<number, EntityState>; camp
             <XRLocomotion />
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
-                <GameWorld entities={entities} camps={camps} showWater={true} />
+                <GameWorld entities={entities} showWater={true} />
             </group>
         </>
     );
@@ -184,6 +184,16 @@ export function LobbyView() {
                         </div>
                     </div>
                 )}
+                {gameState.winnerId !== null && (
+                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
+                        <div className="text-white text-4xl font-bold">
+                            Game Over! Winner: {gameState.winnerId}
+                            <Button onClick={() => window.location.reload()} className="mt-4 pointer-events-auto">
+                                Play Again
+                            </Button>
+                        </div>
+                    </div>
+                )}
                 <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
                     <Button onClick={handleEnterAR} variant="danger" size="sm">
                         AR
@@ -195,7 +205,7 @@ export function LobbyView() {
                         dpr={[1, 2]}
                         gl={{ powerPreference: "high-performance", antialias: true }}
                     >
-                        <DesktopScene entities={gameState.entities} camps={gameState.camps} />
+                        <DesktopScene entities={gameState.entities} />
                     </Canvas>
                 </div>
                 <ChatWindow />
@@ -222,7 +232,7 @@ export function LobbyView() {
                     frameloop="always"
                 >
                     <XR store={store}>
-                        <ARScene entities={gameState.entities} camps={gameState.camps} />
+                        <ARScene entities={gameState.entities} />
                     </XR>
                 </Canvas>
             </div>
