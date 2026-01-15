@@ -12,6 +12,8 @@
 #include "net/Message.hpp"
 #include "game/Entity.hpp"
 #include "game/entities/Character.hpp"
+#include "game/entities/SailShip.hpp"
+#include "game/entities/Animal.hpp"
 #include "game/entities/camps/Seasonic.hpp"
 
 class Lobby;

@@ -20,14 +20,16 @@ const tempScale = new THREE.Vector3();
 function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
     const { scene, animations } = useGLTF(`/models/${modelPath}`);
 
-    // sépare les entités statiques (instanced) des animées (clonées individuellement)
+    // sépare les entités statiques (instanced) des animées/mouvantes (clonées individuellement)
+    // une entité est dynamique si elle a une animation OU une vélocité (mouvement en cours)
     const { staticEntities, animatedEntities } = useMemo(() => {
         const staticList: EntityState[] = [];
         const animatedList: EntityState[] = [];
         const len = entities.length;
         for (let i = 0; i < len; i++) {
             const e = entities[i];
-            if (e.animId < 0) staticList.push(e);
+            const isMoving = e.velX !== 0 || e.velY !== 0 || e.velZ !== 0;
+            if (e.animId < 0 && !isMoving) staticList.push(e);
             else animatedList.push(e);
         }
         return { staticEntities: staticList, animatedEntities: animatedList };

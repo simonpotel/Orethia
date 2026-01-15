@@ -191,9 +191,8 @@ void Game::loadWorld() {
     createEntity<Entity>(-68.0f, 10.0f, -152.5f, 0.0f, -0.4f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_m_Snow_BT_06.glb");
     createEntity<Entity>(-55.0f, 10.0f, -122.0f, 0.0f, 0.8f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_s_Snow_BT_06.glb");
     createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -1.9999999999999998f, 0.0f, 1.0f, -1, "Boat.glb");
-    createEntity<Entity>(-8.0f, -6.0f, -232.5f, 0.0f, -1.5999999999999999f, 0.0f, 20.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2000000000000006f, 0.0f, 50.0f, -1, "Shipping Port.glb");
-    createEntity<Entity>(6.5f, 0.0f, 273.0f, 0.0f, 3.600000000000001f, 0.0f, 8.0f, -1, "Ship.glb");
+    createEntity<Entity>(18.5f, 0.0f, 273.0f, 0.0f, 3.600000000000001f, 0.0f, 8.0f, -1, "Ship.glb");
     createEntity<Entity>(-667.0f, -6.0f, -163.0f, 0.0f, 1.4f, 0.0f, 30.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(-688.0f, -6.0f, -112.0f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(-665.0f, -6.0f, -217.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
@@ -308,6 +307,29 @@ void Game::loadWorld() {
     createEntity<Entity>(-79.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp3.glb");
     createEntity<Entity>(0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp1.glb");
     createEntity<Entity>(0.0f, 0.0f, -71.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp3.glb");
+
+    SailShip* patrolShip = createEntity<SailShip>(-280.0f, -6.0f, -250.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0, "Sail Ship.glb");
+    patrolShip->setOnMove([this](Entity* e) { queueMove(e); });
+    patrolShip->setSquareRoute(0.0f, 0.0f, 500.0f);
+
+    const char* animalModels[] = { "Bull.glb", "Cow.glb", "Stag.glb"};
+    float animalPositions[][2] = {
+        {60.0f, 40.0f}, {30.0f, 80.0f}, {90.0f, 20.0f},
+        {-60.0f, 40.0f}, {-30.0f, 80.0f}, {-90.0f, 20.0f},
+        {60.0f, -40.0f}, {30.0f, -80.0f}, {90.0f, -20.0f},
+        {-60.0f, -40.0f}, {-30.0f, -80.0f}, {-90.0f, -20.0f}
+    };
+
+    for (int type = 0; type < 3; type++) {
+        for (int i = 0; i < 3; i++) {
+            int idx = type * 3 + i;
+            float x = animalPositions[idx][0];
+            float z = animalPositions[idx][1];
+            Animal* animal = createEntity<Animal>(x, 8.0f, z, 0.0f, 0.0f, 0.0f, 2.0f, 10, animalModels[type]);
+            animal->setOnMove([this](Entity* e) { queueMove(e); });
+            animal->startRandomPatrol(x, z, 80.0f);
+        }
+    }
 }
 
 void Game::sendCampEntities(int clientSocket) {
