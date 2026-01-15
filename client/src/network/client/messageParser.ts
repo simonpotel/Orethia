@@ -193,6 +193,14 @@ export function parseWeatherChange(buffer: ArrayBuffer): PacketWeatherChange {
     return { weatherId: view.getInt32(0, true) };
 }
 
+export function parsePlayerGoldUpdate(buffer: ArrayBuffer): { playerId: number; gold: number } {
+    const view = new DataView(buffer);
+    return {
+        playerId: view.getInt32(0, true),
+        gold: view.getInt32(4, true)
+    };
+}
+
 export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     const view = new DataView(buffer);
     const campId = view.getInt32(0, true);
@@ -210,7 +218,9 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
         otherIds.push(view.getInt32(12 + (50 * 4) + (i * 4), true));
     }
 
-    return { campId, adventurerCount, otherCount, adventurerIds, otherIds };
+    const ownerId = view.getInt32(12 + (50 * 4) + (50 * 4), true);
+
+    return { campId, adventurerCount, otherCount, adventurerIds, otherIds, ownerId };
 }
 
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
@@ -241,6 +251,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { winnerId: new DataView(data).getInt32(0, true) };
             case MessageType.S2C_WEATHER_CHANGE:
                 return parseWeatherChange(data);
+            case MessageType.S2C_PLAYER_GOLD_UPDATE:
+                return parsePlayerGoldUpdate(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

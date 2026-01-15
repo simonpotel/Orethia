@@ -3,26 +3,38 @@
 
 #include <vector>
 #include <memory>
-#include "Lobby.hpp"
+#include <mutex>
+#include <thread>
+#include <queue>
+#include <atomic>
+#include <condition_variable>
 
-// gestionnaire des lobbies du serveur
+class Game;
+
 class LobbyManager {
 public:
     LobbyManager();
     ~LobbyManager();
 
-    // initialise le manager avec les lobbies par défaut
     void init();
-    // récupère un lobby par son id
-    Lobby* getLobby(int id);
-    // trouve le lobby d'un joueur
-    Lobby* getLobbyForPlayer(int clientSocket);
-    // liste tous les lobbies
-    const std::vector<std::unique_ptr<Lobby>>& getLobbies() const;
+    Game* getGame(int id);
+    Game* getGameForPlayer(int clientSocket);
+    const std::vector<std::unique_ptr<Game>>& getGames() const;
+    
+    void onGameEnd(int gameId, int winnerId);
 
 private:
-    std::vector<std::unique_ptr<Lobby>> lobbies;
+    std::vector<std::unique_ptr<Game>> games;
+    mutable std::mutex mutex;
+    
+    std::queue<int> pendingRecreations;
+    std::mutex recreationMutex;
+    std::condition_variable recreationCV;
+    std::thread recreationThread;
+    std::atomic<bool> running{true};
+    
+    void createGame(int id);
+    void recreationLoop();
 };
 
 #endif
-

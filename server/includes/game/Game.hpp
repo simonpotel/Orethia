@@ -15,33 +15,48 @@
 #include "game/entities/SailShip.hpp"
 #include "game/entities/Animal.hpp"
 #include "game/entities/camps/Seasonic.hpp"
+#include "game/Player.hpp"
 
-class Lobby;
+class LobbyManager;
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 
 class Game {
 public:
-    Game(Lobby* lobby);
+    Game(LobbyManager* manager, int id, int maxPlayers = 2);
     ~Game();
 
-    void addPlayer(int clientSocket);
+    bool addPlayer(int clientSocket);
     void removePlayer(int clientSocket);
-    void onTick(float deltaTime);
-    void onChatReceive(int clientSocket, const char* message);
-    void onGameStarted();
-    void reset();
+    bool hasPlayer(int clientSocket) const;
+    int getPlayerId(int clientSocket) const;
+    const std::vector<int>& getPlayers() const;
     
-    Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
-    size_t getCampCount() const { return camps.size(); }
+    int getId() const;
+    int getPlayerCount() const;
+    int getMaxPlayers() const;
+    bool isGameStarted() const;
+    
+    void onChatReceive(int clientSocket, const char* message);
+    
+    Camp* getCamp(size_t index);
+    size_t getCampCount() const;
 
 private:
-    Lobby* lobby;
-    EntityMap entities;
+    LobbyManager* manager;
+    int id;
+    int maxPlayers;
+    int nextPlayerId;
+    std::atomic<bool> gameStarted{false};
+    
     std::vector<int> clients;
+    std::map<int, int> playerIds;
+    mutable std::mutex mutex;
+    
+    EntityMap entities;
     std::vector<ChatMessageData> chatHistory;
     std::map<int, int> playerEntities;
-    std::recursive_mutex mutex;
+    std::map<int, std::unique_ptr<Player>> players;
     int nextEntityId;
     int nextCampId;
     std::thread gameLoopThread;
@@ -56,26 +71,30 @@ private:
     int weatherTimer = 0;
     static constexpr int WEATHER_CHANGE_INTERVAL = 2000;
     
-    bool gameStarted = false;
     std::chrono::steady_clock::time_point startTime;
-    static constexpr int GAME_DURATION_SECONDS = 10;
+    static constexpr int GAME_DURATION_SECONDS = 30;
     
     void runAuthoritativeLoop();
+    void onTick(float deltaTime);
     void broadcast(MessageType type, const void* data, int size);
     void queueMove(Entity* entity);
     void flushPendingBroadcasts();
     void loadWorld();
     void removeEntity(Entity* entity);
     void sendCampEntities(int clientSocket);
-    void checkGameEnd();
+    void sendInitialState(int clientSocket);
+    int checkGameEnd();
     void cyclicWeatherChange();
+    void checkAutoStart();
+    void startGame();
+    void onGameStarted();
     
     template<typename T, typename... Args>
     T* createEntity(Args&&... args) {
-        int id = nextEntityId++;
-        auto entity = std::make_unique<T>(id, std::forward<Args>(args)...);
+        int eid = nextEntityId++;
+        auto entity = std::make_unique<T>(eid, std::forward<Args>(args)...);
         T* ptr = entity.get();
-        entities[id] = std::move(entity);
+        entities[eid] = std::move(entity);
         return ptr;
     }
     

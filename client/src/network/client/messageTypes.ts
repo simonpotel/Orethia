@@ -21,7 +21,8 @@ export const MessageType = {
     S2C_CAMP_ENTITIES: 0xF,
     S2C_GAME_START: 0x10,
     S2C_GAME_END: 0x11,
-    S2C_WEATHER_CHANGE: 0x12
+    S2C_WEATHER_CHANGE: 0x12,
+    S2C_PLAYER_GOLD_UPDATE: 0x13
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -96,10 +97,16 @@ export interface PacketCampEntities {
     otherCount: number;
     adventurerIds: number[];
     otherIds: number[];
+    ownerId: number;
 }
 
 export interface PacketWeatherChange {
     weatherId: number;
+}
+
+export interface PacketPlayerGoldUpdate {
+    playerId: number;
+    gold: number;
 }
 
 

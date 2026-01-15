@@ -1,11 +1,13 @@
 #include <cmath>
 #include "game/Game.hpp"
-#include "multiplayer/Lobby.hpp"
+#include "multiplayer/LobbyManager.hpp"
 #include <algorithm>
 #include <iostream>
 #include <cstring>
 
-Game::Game(Lobby* lobby) : lobby(lobby), nextEntityId(1), nextCampId(0), isRunning(true) {
+Game::Game(LobbyManager* manager, int id, int maxPlayers)
+    : manager(manager), id(id), maxPlayers(maxPlayers), nextPlayerId(1), 
+      nextEntityId(1), nextCampId(0), isRunning(true) {
     loadWorld();
     gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
 }
@@ -25,23 +27,39 @@ void Game::runAuthoritativeLoop() {
         float deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
         lastTime = currentTime;
 
-        {
-            std::lock_guard<std::recursive_mutex> lock(mutex);
-            onTick(deltaTime);
-            
-            tickCounter++;
-            if (tickCounter >= BROADCAST_INTERVAL) {
-                tickCounter = 0;
-                flushPendingBroadcasts();
-            }
-            
-            checkGameEnd();
+        if (!gameStarted) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            continue;
         }
+
+        int winnerId = -1;
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            
+            if (gameStarted) {
+                onTick(deltaTime);
+                
+                tickCounter++;
+                if (tickCounter >= BROADCAST_INTERVAL) {
+                    tickCounter = 0;
+                    flushPendingBroadcasts();
+                }
+                
+                winnerId = checkGameEnd();
+            }
+        }
+        
+        if (winnerId != -1) {
+            manager->onGameEnd(id, winnerId);
+            return; 
+        }
+        
         weatherTimer++;
         if (weatherTimer >= WEATHER_CHANGE_INTERVAL) {
             weatherTimer = 0;
             cyclicWeatherChange();
         }
+        
         std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
 }
@@ -64,12 +82,12 @@ void Game::flushPendingBroadcasts() {
         std::vector<const void*> ptrs;
         packets.reserve(pendingMoves.size());
         
-        for (int id : pendingMoves) {
-            auto it = entities.find(id);
+        for (int eid : pendingMoves) {
+            auto it = entities.find(eid);
             if (it == entities.end()) continue;
             EntityState s = it->second->getState();
             PacketEntityMove p;
-            p.id = id;
+            p.id = eid;
             p.x = s.x; p.y = s.y; p.z = s.z;
             p.rotX = s.rotX; p.rotY = s.rotY; p.rotZ = s.rotZ;
             p.destX = s.destX; p.destY = s.destY; p.destZ = s.destZ;
@@ -87,10 +105,140 @@ void Game::flushPendingBroadcasts() {
     }
 }
 
-void Game::addPlayer(int clientSocket) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    clients.push_back(clientSocket);
+bool Game::addPlayer(int clientSocket) {
+    int playerId;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        
+        auto it = std::find(clients.begin(), clients.end(), clientSocket);
+        if (it != clients.end()) {
+            return false;
+        }
+        
+        if ((int)clients.size() >= maxPlayers) {
+            return false;
+        }
+        
+        clients.push_back(clientSocket);
+        playerId = nextPlayerId++;
+        playerIds[clientSocket] = playerId;
+        players[playerId] = std::make_unique<Player>(playerId, 0);
+    }
+    
+    PacketLobbyJoined packet;
+    packet.lobbyId = id;
+    packet.success = true;
+    packet.playerId = playerId;
+    Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
+    
+    sendInitialState(clientSocket);
+    
+    std::cout << "Player " << playerId << " joined game " << id << " (" << clients.size() << "/" << maxPlayers << ")" << std::endl;
+    
+    checkAutoStart();
+    
+    return true;
+}
 
+void Game::removePlayer(int clientSocket) {
+    int playerId = -1;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        
+        auto it = std::find(clients.begin(), clients.end(), clientSocket);
+        if (it != clients.end()) {
+            playerId = playerIds[clientSocket];
+            clients.erase(it);
+            playerIds.erase(clientSocket);
+            players.erase(playerId);
+            
+            if (playerEntities.find(clientSocket) != playerEntities.end()) {
+                int eid = playerEntities[clientSocket];
+                entities.erase(eid);
+                playerEntities.erase(clientSocket);
+                PacketEntityDelete deletePacket;
+                deletePacket.id = eid;
+                broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
+            }
+        }
+    }
+    
+    if (playerId != -1) {
+        std::cout << "Player " << playerId << " removed from game " << id << std::endl;
+    }
+}
+
+bool Game::hasPlayer(int clientSocket) const {
+    std::lock_guard<std::mutex> lock(mutex);
+    return std::find(clients.begin(), clients.end(), clientSocket) != clients.end();
+}
+
+int Game::getPlayerId(int clientSocket) const {
+    std::lock_guard<std::mutex> lock(mutex);
+    auto it = playerIds.find(clientSocket);
+    return (it != playerIds.end()) ? it->second : -1;
+}
+
+const std::vector<int>& Game::getPlayers() const {
+    return clients;
+}
+
+int Game::getId() const {
+    return id;
+}
+
+int Game::getPlayerCount() const {
+    std::lock_guard<std::mutex> lock(mutex);
+    return clients.size();
+}
+
+int Game::getMaxPlayers() const {
+    return maxPlayers;
+}
+
+bool Game::isGameStarted() const {
+    return gameStarted;
+}
+
+void Game::checkAutoStart() {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (gameStarted) return;
+    if ((int)clients.size() >= maxPlayers) {
+        startGame();
+    }
+}
+
+void Game::startGame() {
+    if (gameStarted) return;
+    
+    PacketGameStart packet;
+    packet.dummy = 0;
+    
+    for (int socket : clients) {
+        Message::send(socket, MessageType::S2C_GAME_START, &packet, sizeof(packet));
+    }
+    
+    onGameStarted();
+    
+    std::cout << "Game " << id << " started" << std::endl;
+}
+
+void Game::onGameStarted() {
+    gameStarted = true;
+    startTime = std::chrono::steady_clock::now();
+
+    for (auto& pair : players) {
+        pair.second->setGold(100);
+        PacketPlayerGoldUpdate p;
+        p.playerId = pair.second->getId();
+        p.gold = pair.second->getGold();
+        broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &p, sizeof(p));
+    }
+}
+
+void Game::sendInitialState(int clientSocket) {
+    std::lock_guard<std::mutex> lock(mutex);
+    
     std::vector<PacketEntityCreate> createPackets;
     std::vector<const void*> packetPtrs;
     
@@ -113,30 +261,11 @@ void Game::addPlayer(int clientSocket) {
         chatPacket.count = 0;
         int max = 20;
         int start = chatHistory.size() > max ? chatHistory.size() - max : 0;
-        for (int i = start; i < (int)chatHistory.size(); ++i) {
-            chatPacket.messages[chatPacket.count] = chatHistory[i];
+        for (int j = start; j < (int)chatHistory.size(); ++j) {
+            chatPacket.messages[chatPacket.count] = chatHistory[j];
             chatPacket.count++;
         }
         Message::send(clientSocket, MessageType::S2C_CHAT_LIST, &chatPacket, sizeof(chatPacket));
-    }
-
-    std::cout << "Player added to game. Socket: " << clientSocket << std::endl;
-}
-
-void Game::removePlayer(int clientSocket) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    auto it = std::find(clients.begin(), clients.end(), clientSocket);
-    if (it != clients.end()) {
-        clients.erase(it);
-        if (playerEntities.find(clientSocket) != playerEntities.end()) {
-            int id = playerEntities[clientSocket];
-            entities.erase(id);
-            playerEntities.erase(clientSocket);
-            PacketEntityDelete deletePacket;
-            deletePacket.id = id;
-            broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
-        }
-        std::cout << "Player removed from game. Socket: " << clientSocket << std::endl;
     }
 }
 
@@ -147,7 +276,7 @@ void Game::broadcast(MessageType type, const void* data, int size) {
 }
 
 void Game::onChatReceive(int clientSocket, const char* message) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
+    std::lock_guard<std::mutex> lock(mutex);
     
     ChatMessageData chatMsg;
     memset(&chatMsg, 0, sizeof(chatMsg));
@@ -166,13 +295,21 @@ void Game::onChatReceive(int clientSocket, const char* message) {
 void Game::removeEntity(Entity* entity) {
     if (!entity) return;
     
-    int id = entity->getId();
-    pendingMoves.erase(id);
-    entities.erase(id);
+    int eid = entity->getId();
+    pendingMoves.erase(eid);
+    entities.erase(eid);
     
     PacketEntityDelete deletePacket;
-    deletePacket.id = id;
+    deletePacket.id = eid;
     broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
+}
+
+Camp* Game::getCamp(size_t index) {
+    return index < camps.size() ? camps[index].get() : nullptr;
+}
+
+size_t Game::getCampCount() const {
+    return camps.size();
 }
 
 void Game::loadWorld() {
@@ -185,19 +322,19 @@ void Game::loadWorld() {
     createEntity<Entity>(-25.5f, 10.0f, -11.0f, 0.0f, 0.0f, 0.0f, 10.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_11.glb");
     createEntity<Entity>(-72.5f, 5.5f, -68.0f, 0.0f, 0.0f, 0.0f, 15.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_16.glb");
     createEntity<Entity>(-61.5f, 7.8f, 113.0f, 0.0f, 0.0f, 0.0f, 4.0f, -1, "Assets Nature/Tree/Automn/Stumps/Oak_Stump_01.glb");
-    createEntity<Entity>(-88.5f, 10.0f, 94.5f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-66.5f, 10.0f, 128.0f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-88.5f, 10.0f, 94.5f, 0.0f, 0.6f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-66.5f, 10.0f, 128.0f, 0.0f, 0.6f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
     createEntity<Entity>(-72.5f, 10.0f, 105.5f, 0.0f, -1.0f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-87.0f, 10.0f, 123.0f, 0.0f, -0.19999999999999996f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-87.0f, 10.0f, 123.0f, 0.0f, -0.2f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
     createEntity<Entity>(-69.0f, 10.0f, 87.0f, 0.0f, 0.0f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_06.glb");
     createEntity<Entity>(-93.5f, 7.0f, -118.0f, 0.0f, 0.0f, 0.0f, 3.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_NoLeaves_crk_l_Snow_03.glb");
     createEntity<Entity>(-77.0f, 9.0f, -127.5f, 0.12217303f, 0.2f, 0.0f, 5.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_l_Snow_04.glb");
     createEntity<Entity>(-127.5f, 10.0f, -114.5f, 0.0f, 1.2f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Apple_Trees/Apple_Tree_s_Snow_03.glb");
     createEntity<Entity>(-68.0f, 10.0f, -152.5f, 0.0f, -0.4f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_m_Snow_BT_06.glb");
     createEntity<Entity>(-55.0f, 10.0f, -122.0f, 0.0f, 0.8f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_s_Snow_BT_06.glb");
-    createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -1.9999999999999998f, 0.0f, 1.0f, -1, "Boat.glb");
-    createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2000000000000006f, 0.0f, 50.0f, -1, "Shipping Port.glb");
-    createEntity<Entity>(18.5f, 0.0f, 273.0f, 0.0f, 3.600000000000001f, 0.0f, 8.0f, -1, "Ship.glb");
+    createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -2.0f, 0.0f, 1.0f, -1, "Boat.glb");
+    createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2f, 0.0f, 50.0f, -1, "Shipping Port.glb");
+    createEntity<Entity>(18.5f, 0.0f, 273.0f, 0.0f, 3.6f, 0.0f, 8.0f, -1, "Ship.glb");
     createEntity<Entity>(-667.0f, -6.0f, -163.0f, 0.0f, 1.4f, 0.0f, 30.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(-688.0f, -6.0f, -112.0f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(-665.0f, -6.0f, -217.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
@@ -205,7 +342,6 @@ void Game::loadWorld() {
     createEntity<Entity>(-732.0f, -6.0f, -86.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(139.5f, 9.0f, -94.0f, 0.0f, 0.0f, 0.0f, 7.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb");
     createEntity<Entity>(153.5f, 9.0f, -57.0f, 0.0f, -0.2f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb");
-    createEntity<Entity>(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb");
     
     const std::vector<std::string> flowerModels = {
         "Mushroom.glb",
@@ -213,65 +349,15 @@ void Game::loadWorld() {
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_02.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_03.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_04.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_05.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_06.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_07.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_08.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_09.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_10.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_11.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_01.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_02.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_03.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_04.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_05.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_06.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_07.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_08.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_09.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_01.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_02.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_03.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_04.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_05.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_06.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_07.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_08.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_09.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_10.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_11.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_12.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_13.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_14.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_15.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_16.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_01.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_02.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_03.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_04.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_05.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_06.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_07.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_08.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_01.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_02.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_03.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_04.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_05.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_06.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_07.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_08.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_09.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_10.glb"
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_05.glb"
     };
 
-    for(int i = 0; i < 150; i++) {
+    for(int i = 0; i < 100; i++) {
         float radius = 150.0f;
         float angle = (float)(rand() % 360) * (3.14159f / 180.0f);
         float dist = (float)(rand() % (int)radius);
         float x = cos(angle) * dist;
         float z = sin(angle) * dist;
-
         float rotY = ((rand() % 360) / 180.0f) * 3.14159f;
         int modelIdx = rand() % flowerModels.size();
         createEntity<Entity>(x, 8.0f, z, 0.0f, rotY, 0.0f, 7.5f, -1, flowerModels[modelIdx].c_str());
@@ -280,29 +366,16 @@ void Game::loadWorld() {
     const std::vector<std::string> grassModels = {
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_01.glb",
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_02.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_03.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_04.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_05.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_06.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_07.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_08.glb",
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_01.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_02.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_03.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_04.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_05.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_06.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_07.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_08.glb"
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_02.glb"
     };
 
-    for(int i = 0; i < 600; i++) {
+    for(int i = 0; i < 300; i++) {
         float radius = 150.0f;
         float angle = (float)(rand() % 360) * (3.14159f / 180.0f);
         float dist = (float)(rand() % (int)radius);
         float x = cos(angle) * dist;
         float z = sin(angle) * dist;
-
         float rotY = ((rand() % 360) / 180.0f) * 3.14159f;
         int modelIdx = rand() % grassModels.size();
         createEntity<Entity>(x, 8.0f, z, 0.0f, rotY, 0.0f, 3.5f, -1, grassModels[modelIdx].c_str());
@@ -321,8 +394,7 @@ void Game::loadWorld() {
     float animalPositions[][2] = {
         {60.0f, 40.0f}, {30.0f, 80.0f}, {90.0f, 20.0f},
         {-60.0f, 40.0f}, {-30.0f, 80.0f}, {-90.0f, 20.0f},
-        {60.0f, -40.0f}, {30.0f, -80.0f}, {90.0f, -20.0f},
-        {-60.0f, -40.0f}, {-30.0f, -80.0f}, {-90.0f, -20.0f}
+        {60.0f, -40.0f}, {30.0f, -80.0f}, {90.0f, -20.0f}
     };
 
     for (int type = 0; type < 3; type++) {
@@ -338,18 +410,17 @@ void Game::loadWorld() {
 }
 
 void Game::sendCampEntities(int clientSocket) {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    
     for (const auto& camp : camps) {
         PacketCampEntities packet;
         memset(&packet, 0, sizeof(packet));
         
         packet.campId = camp->getCampId();
+        packet.ownerId = camp->getOwnerId();
         packet.adventurerCount = 0;
         packet.otherCount = 0;
         
-        const auto& entities = camp->getEntities();
-        for (Entity* entity : entities) {
+        const auto& campEntities = camp->getEntities();
+        for (Entity* entity : campEntities) {
             const EntityState state = entity->getState();
             std::string modelPath(state.modelPath);
             
@@ -368,47 +439,31 @@ void Game::sendCampEntities(int clientSocket) {
     }
 }
 
-void Game::onGameStarted() {
-    gameStarted = true;
-    startTime = std::chrono::steady_clock::now();
-}
-
-void Game::checkGameEnd() {
-    if (!gameStarted) return;
+int Game::checkGameEnd() {
+    if (!gameStarted) return -1;
     
     auto now = std::chrono::steady_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - startTime).count();
     
     if (elapsed >= GAME_DURATION_SECONDS) {
-        // choose random winner among connected clients
         int winnerId = 0;
-        if (!clients.empty()) {
-            // Ask lobby for player ID (or deduce it, but here we don't have map)
-            // But we can ask Lobby via pointer
-            int randomSocket = clients[rand() % clients.size()];
-            winnerId = lobby->getPlayerId(randomSocket);
+        if (!players.empty()) {
+            winnerId = players.begin()->first;
         }
         
-        lobby->onGameEnd(winnerId);
+        // Send game end to all players
+        PacketGameEnd packet;
+        packet.winnerId = winnerId;
+        broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+        
+        gameStarted = false;
+        return winnerId;
     }
+    return -1;
 }
 
-void Game::reset() {
-    std::lock_guard<std::recursive_mutex> lock(mutex);
-    entities.clear();
-    camps.clear();
-    chatHistory.clear();
-    playerEntities.clear();
-    pendingMoves.clear();
-    clients.clear();
-    
-    nextEntityId = 1;
-    nextCampId = 0;
-    gameStarted = false;
-    
-    loadWorld();
-}
 void Game::cyclicWeatherChange() {
+    std::lock_guard<std::mutex> lock(mutex);
     currentWeather = (currentWeather + 1) % 3;
     PacketWeatherChange packet;
     memset(&packet, 0, sizeof(packet));

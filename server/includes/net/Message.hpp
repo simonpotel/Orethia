@@ -27,7 +27,8 @@ enum class MessageType : int {
     S2C_CAMP_ENTITIES = 0xF,
     S2C_GAME_START = 0x10,
     S2C_GAME_END = 0x11,
-    S2C_WEATHER_CHANGE = 0x12
+    S2C_WEATHER_CHANGE = 0x12,
+    S2C_PLAYER_GOLD_UPDATE = 0x13
 };
 
 struct LobbyInfo {
@@ -109,6 +110,7 @@ struct PacketCampEntities {
     int otherCount;
     int adventurerIds[50];
     int otherIds[50];
+    int ownerId;
 };
 
 struct PacketGameStart {
@@ -121,6 +123,11 @@ struct PacketGameEnd {
 
 struct PacketWeatherChange {
     int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy,
+};
+
+struct PacketPlayerGoldUpdate {
+    int playerId;
+    int gold;
 };
 
 struct MessageHeader {
