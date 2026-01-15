@@ -37,16 +37,16 @@ void Game::runAuthoritativeLoop() {
             std::lock_guard<std::mutex> lock(mutex);
             
             if (gameStarted) {
-                onTick(deltaTime);
-                
-                tickCounter++;
-                if (tickCounter >= BROADCAST_INTERVAL) {
-                    tickCounter = 0;
-                    flushPendingBroadcasts();
-                }
-                
-                winnerId = checkGameEnd();
+            onTick(deltaTime);
+            
+            tickCounter++;
+            if (tickCounter >= BROADCAST_INTERVAL) {
+                tickCounter = 0;
+                flushPendingBroadcasts();
             }
+            
+                winnerId = checkGameEnd();
+        }
         }
         
         if (winnerId != -1) {
@@ -119,7 +119,7 @@ bool Game::addPlayer(int clientSocket) {
             return false;
         }
         
-        clients.push_back(clientSocket);
+    clients.push_back(clientSocket);
         playerId = nextPlayerId++;
         playerIds[clientSocket] = playerId;
         players[playerId] = std::make_unique<Player>(playerId, 0);
@@ -238,7 +238,7 @@ void Game::onGameStarted() {
 
 void Game::sendInitialState(int clientSocket) {
     std::lock_guard<std::mutex> lock(mutex);
-    
+
     std::vector<PacketEntityCreate> createPackets;
     std::vector<const void*> packetPtrs;
     
@@ -322,19 +322,19 @@ void Game::loadWorld() {
     createEntity<Entity>(-25.5f, 10.0f, -11.0f, 0.0f, 0.0f, 0.0f, 10.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_11.glb");
     createEntity<Entity>(-72.5f, 5.5f, -68.0f, 0.0f, 0.0f, 0.0f, 15.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_16.glb");
     createEntity<Entity>(-61.5f, 7.8f, 113.0f, 0.0f, 0.0f, 0.0f, 4.0f, -1, "Assets Nature/Tree/Automn/Stumps/Oak_Stump_01.glb");
-    createEntity<Entity>(-88.5f, 10.0f, 94.5f, 0.0f, 0.6f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-66.5f, 10.0f, 128.0f, 0.0f, 0.6f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-88.5f, 10.0f, 94.5f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-66.5f, 10.0f, 128.0f, 0.0f, 0.6000000000000001f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
     createEntity<Entity>(-72.5f, 10.0f, 105.5f, 0.0f, -1.0f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
-    createEntity<Entity>(-87.0f, 10.0f, 123.0f, 0.0f, -0.2f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
+    createEntity<Entity>(-87.0f, 10.0f, 123.0f, 0.0f, -0.19999999999999996f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb");
     createEntity<Entity>(-69.0f, 10.0f, 87.0f, 0.0f, 0.0f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_06.glb");
     createEntity<Entity>(-93.5f, 7.0f, -118.0f, 0.0f, 0.0f, 0.0f, 3.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_NoLeaves_crk_l_Snow_03.glb");
     createEntity<Entity>(-77.0f, 9.0f, -127.5f, 0.12217303f, 0.2f, 0.0f, 5.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_l_Snow_04.glb");
     createEntity<Entity>(-127.5f, 10.0f, -114.5f, 0.0f, 1.2f, 0.0f, 20.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Apple_Trees/Apple_Tree_s_Snow_03.glb");
     createEntity<Entity>(-68.0f, 10.0f, -152.5f, 0.0f, -0.4f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_m_Snow_BT_06.glb");
     createEntity<Entity>(-55.0f, 10.0f, -122.0f, 0.0f, 0.8f, 0.0f, 30.0f, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_s_Snow_BT_06.glb");
-    createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -2.0f, 0.0f, 1.0f, -1, "Boat.glb");
-    createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2f, 0.0f, 50.0f, -1, "Shipping Port.glb");
-    createEntity<Entity>(18.5f, 0.0f, 273.0f, 0.0f, 3.6f, 0.0f, 8.0f, -1, "Ship.glb");
+    createEntity<Entity>(96.5f, -2.6f, -178.5f, 0.8726645f, -1.9999999999999998f, 0.0f, 1.0f, -1, "Boat.glb");
+    createEntity<Entity>(22.0f, 6.3f, -234.0f, 0.0f, 3.2000000000000006f, 0.0f, 50.0f, -1, "Shipping Port.glb");
+    createEntity<Entity>(18.5f, 0.0f, 273.0f, 0.0f, 3.600000000000001f, 0.0f, 8.0f, -1, "Ship.glb");
     createEntity<Entity>(-667.0f, -6.0f, -163.0f, 0.0f, 1.4f, 0.0f, 30.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(-688.0f, -6.0f, -112.0f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(-665.0f, -6.0f, -217.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
@@ -342,22 +342,72 @@ void Game::loadWorld() {
     createEntity<Entity>(-732.0f, -6.0f, -86.5f, 0.0f, 1.4f, 0.0f, 15.0f, -1, "Sail Ship.glb");
     createEntity<Entity>(139.5f, 9.0f, -94.0f, 0.0f, 0.0f, 0.0f, 7.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb");
     createEntity<Entity>(153.5f, 9.0f, -57.0f, 0.0f, -0.2f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb");
+    createEntity<Entity>(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb");
     
     const std::vector<std::string> flowerModels = {
-        "Mushroom.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_01.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_02.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_03.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_04.glb",
-        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_05.glb"
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_10.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_11.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_10.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_11.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_12.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_13.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_14.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_15.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_16.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_10.glb"
     };
 
-    for(int i = 0; i < 100; i++) {
+    for(int i = 0; i < 150; i++) {
         float radius = 150.0f;
         float angle = (float)(rand() % 360) * (3.14159f / 180.0f);
         float dist = (float)(rand() % (int)radius);
         float x = cos(angle) * dist;
         float z = sin(angle) * dist;
+
         float rotY = ((rand() % 360) / 180.0f) * 3.14159f;
         int modelIdx = rand() % flowerModels.size();
         createEntity<Entity>(x, 8.0f, z, 0.0f, rotY, 0.0f, 7.5f, -1, flowerModels[modelIdx].c_str());
@@ -366,16 +416,29 @@ void Game::loadWorld() {
     const std::vector<std::string> grassModels = {
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_01.glb",
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_02.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_03.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_04.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_05.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_06.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_07.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_08.glb",
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_01.glb",
-        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_02.glb"
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_02.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_03.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_04.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_05.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_06.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_07.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_08.glb"
     };
 
-    for(int i = 0; i < 300; i++) {
+    for(int i = 0; i < 600; i++) {
         float radius = 150.0f;
         float angle = (float)(rand() % 360) * (3.14159f / 180.0f);
         float dist = (float)(rand() % (int)radius);
         float x = cos(angle) * dist;
         float z = sin(angle) * dist;
+
         float rotY = ((rand() % 360) / 180.0f) * 3.14159f;
         int modelIdx = rand() % grassModels.size();
         createEntity<Entity>(x, 8.0f, z, 0.0f, rotY, 0.0f, 3.5f, -1, grassModels[modelIdx].c_str());
@@ -394,7 +457,8 @@ void Game::loadWorld() {
     float animalPositions[][2] = {
         {60.0f, 40.0f}, {30.0f, 80.0f}, {90.0f, 20.0f},
         {-60.0f, 40.0f}, {-30.0f, 80.0f}, {-90.0f, 20.0f},
-        {60.0f, -40.0f}, {30.0f, -80.0f}, {90.0f, -20.0f}
+        {60.0f, -40.0f}, {30.0f, -80.0f}, {90.0f, -20.0f},
+        {-60.0f, -40.0f}, {-30.0f, -80.0f}, {-90.0f, -20.0f}
     };
 
     for (int type = 0; type < 3; type++) {
@@ -451,14 +515,13 @@ int Game::checkGameEnd() {
             winnerId = players.begin()->first;
         }
         
-        // Send game end to all players
         PacketGameEnd packet;
         packet.winnerId = winnerId;
         broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
         
         gameStarted = false;
         return winnerId;
-    }
+}
     return -1;
 }
 
