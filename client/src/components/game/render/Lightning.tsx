@@ -8,6 +8,8 @@ const DAY = {
     ground: '#8fbc8f',
     shadow: '#6a7b8c',
     rim: '#fff5e6',
+    waterBase: '#3fabce',
+    waterLine: '#ffffff',
 };
 
 const GOLDEN = {
@@ -18,6 +20,8 @@ const GOLDEN = {
     indigo: '#4a3a6e',
     magenta: '#e84a8a',
     sky: '#2d1b4e',
+    waterBase: '#2a3b55',
+    waterLine: '#ffccaa',
 };
 
 const NIGHT = {
@@ -27,6 +31,8 @@ const NIGHT = {
     deep: '#141428',
     purple: '#2a1a3a',
     magic: '#4ecdc4',
+    waterBase: '#02040a',
+    waterLine: '#1a2a3a',
 };
 
 // interpolation
@@ -44,6 +50,92 @@ function getPhase(t: number): { phase: 'night' | 'dawn' | 'day' | 'dusk', blend:
     if (t < 0.30) return { phase: 'dawn', blend: (t - 0.20) / 0.10 };
     if (t < 0.70) return { phase: 'day', blend: 0 };
     return { phase: 'dusk', blend: (t - 0.70) / 0.15 };
+}
+
+export function getCelestialPosition(timeOfDay: number): THREE.Vector3 {
+    const angle = timeOfDay * Math.PI * 2 - Math.PI / 2;
+    const h = Math.abs(Math.sin(angle)) * 40 + 60;
+    // on garde une hauteur minimale de sécurité
+    return new THREE.Vector3(Math.cos(angle) * 100, Math.max(h, 50), -60);
+}
+
+export function getCycleColors(timeOfDay: number) {
+    const { phase, blend } = getPhase(timeOfDay);
+
+    if (phase === 'night') {
+        return {
+            ambient: new THREE.Color(NIGHT.sky),
+            sun: new THREE.Color(NIGHT.moon),
+            fill: new THREE.Color(NIGHT.star),
+            shadow: new THREE.Color(NIGHT.purple),
+            hemiSky: new THREE.Color(NIGHT.deep),
+            hemiGround: new THREE.Color(NIGHT.purple),
+            waterBase: new THREE.Color(NIGHT.waterBase),
+            waterLine: new THREE.Color(NIGHT.waterLine),
+            sunI: 0.4, ambI: 0.15, fillI: 0.2, shadowI: 0.15, hemiI: 0.2,
+        };
+    }
+    if (phase === 'day') {
+        return {
+            ambient: new THREE.Color(DAY.sky),
+            sun: new THREE.Color(DAY.sun),
+            fill: new THREE.Color(DAY.rim),
+            shadow: new THREE.Color(DAY.shadow),
+            hemiSky: new THREE.Color(DAY.sky),
+            hemiGround: new THREE.Color(DAY.ground),
+            waterBase: new THREE.Color(DAY.waterBase),
+            waterLine: new THREE.Color(DAY.waterLine),
+            sunI: 2.0, ambI: 0.5, fillI: 0.4, shadowI: 0.3, hemiI: 0.6,
+        };
+    }
+    if (phase === 'dawn') {
+        const t = blend;
+        const ease = t * t; // Stay darker longer
+        return {
+            ambient: lerpColor(NIGHT.sky, DAY.sky, ease),
+            sun: lerpColor(NIGHT.moon, DAY.sun, ease),
+            fill: lerpColor(NIGHT.star, DAY.rim, ease),
+            shadow: lerpColor(NIGHT.purple, DAY.shadow, ease),
+            hemiSky: lerpColor(NIGHT.deep, DAY.sky, ease),
+            hemiGround: lerpColor(NIGHT.purple, new THREE.Color(DAY.ground).multiplyScalar(0.7).getStyle(), ease), // Darker ground
+            waterBase: lerpColor(NIGHT.waterBase, DAY.waterBase, t),
+            waterLine: lerpColor(NIGHT.waterLine, DAY.waterLine, t),
+            sunI: lerp(0.4, 2.0, ease), ambI: lerp(0.15, 0.5, ease), fillI: lerp(0.2, 0.4, ease),
+            shadowI: lerp(0.15, 0.3, ease), hemiI: lerp(0.2, 0.6, ease),
+        };
+    }
+    // dusk
+    const t = blend;
+    if (t < 0.5) {
+        const s = t * 2;
+        const ease = s * s;
+        return {
+            ambient: lerpColor(DAY.sky, GOLDEN.sky, ease),
+            sun: lerpColor(DAY.sun, GOLDEN.sun, ease),
+            fill: lerpColor(DAY.rim, GOLDEN.glow, ease),
+            shadow: lerpColor(DAY.shadow, GOLDEN.violet, ease),
+            hemiSky: lerpColor(DAY.sky, GOLDEN.salmon, ease),
+            hemiGround: lerpColor(DAY.ground, GOLDEN.indigo, ease),
+            waterBase: lerpColor(DAY.waterBase, GOLDEN.waterBase, s),
+            waterLine: lerpColor(DAY.waterLine, GOLDEN.waterLine, s),
+            sunI: lerp(2.0, 1.8, ease), ambI: lerp(0.5, 0.35, ease), fillI: lerp(0.4, 0.6, ease),
+            shadowI: lerp(0.3, 0.4, ease), hemiI: lerp(0.6, 0.5, ease),
+        };
+    }
+    const s = (t - 0.5) * 2;
+    const ease = s * s;
+    return {
+        ambient: lerpColor(GOLDEN.sky, NIGHT.sky, ease),
+        sun: lerpColor(GOLDEN.sun, NIGHT.moon, ease),
+        fill: lerpColor(GOLDEN.glow, NIGHT.star, ease),
+        shadow: lerpColor(GOLDEN.violet, NIGHT.purple, ease),
+        hemiSky: lerpColor(GOLDEN.salmon, NIGHT.deep, ease),
+        hemiGround: lerpColor(GOLDEN.indigo, NIGHT.purple, ease),
+        waterBase: lerpColor(GOLDEN.waterBase, NIGHT.waterBase, s),
+        waterLine: lerpColor(GOLDEN.waterLine, NIGHT.waterLine, s),
+        sunI: lerp(1.8, 0.4, ease), ambI: lerp(0.35, 0.15, ease), fillI: lerp(0.6, 0.2, ease),
+        shadowI: lerp(0.4, 0.15, ease), hemiI: lerp(0.5, 0.2, ease),
+    };
 }
 
 interface Props {
@@ -67,7 +159,6 @@ export function Lightning({
         return [Math.cos(angle) * 100, Math.max(h, 50), -60] as [number, number, number];
     }, [timeOfDay]);
 
-    // couleurs interpolées
     const c = useMemo(() => {
         if (phase === 'night') {
             return {

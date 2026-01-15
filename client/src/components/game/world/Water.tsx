@@ -3,6 +3,7 @@ import { useFrame, extend } from '@react-three/fiber';
 import type { ThreeElement } from '@react-three/fiber';
 import * as THREE from 'three';
 import { shaderMaterial } from '@react-three/drei';
+import { getCycleColors } from '@/components/game/render/Lightning';
 
 // Shared Noise Functions
 const noiseFunctions = `
@@ -160,22 +161,22 @@ declare module '@react-three/fiber' {
     }
 }
 
-export function Water() {
+
+
+export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
+
+    const colors = useMemo(() => getCycleColors(timeOfDay), [timeOfDay]);
 
     useFrame((_, delta) => {
         if (materialRef.current) {
             materialRef.current.uTime += delta;
+
+            // Dynamic color update
+            materialRef.current.uBaseColor.lerp(colors.waterBase, 0.1);
+            materialRef.current.uLineColor.lerp(colors.waterLine, 0.1);
         }
     });
-
-    const config = useMemo(() => ({
-        uBaseColor: new THREE.Color('#226fa6'),
-        uLineColor: new THREE.Color('#ffffff'),
-        uScale: 1.0,
-        uThickness: 0.1,
-        uSpeed: 1.0
-    }), []);
 
     return (
         <mesh
@@ -183,16 +184,15 @@ export function Water() {
             position={[0, -2.8, 0]}
             receiveShadow
         >
-
-            <planeGeometry args={[4000, 4000, 512, 512]} />
+            <planeGeometry args={[4000, 4000, 256, 256]} />
             <waterMaterial
                 ref={materialRef}
                 key={WaterMaterial.key}
-                uBaseColor={config.uBaseColor}
-                uLineColor={config.uLineColor}
-                uScale={config.uScale}
-                uThickness={config.uThickness}
-                uSpeed={config.uSpeed}
+                uBaseColor={colors.waterBase}
+                uLineColor={colors.waterLine}
+                uScale={1.0}
+                uThickness={0.1}
+                uSpeed={1.0}
                 transparent
             />
         </mesh>

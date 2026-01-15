@@ -112,11 +112,12 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, camps, selfPlayerId, showWater = true }: {
+function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
-    showWater?: boolean
+    showWater?: boolean;
+    timeOfDay?: number;
 }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
@@ -125,7 +126,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true }: {
     return (
         <SceneLoader>
             <Terrain />
-            {showWater && <Water />}
+            {showWater && <Water timeOfDay={timeOfDay} />}
             <Wind />
             <Birds />
             <CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />
@@ -143,17 +144,24 @@ function DesktopScene({ entities, camps, selfPlayerId }: {
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
 }) {
+    const [timeOfDay, setTimeOfDay] = useState(0.75);
+
+    useFrame((_, delta) => {
+        setTimeOfDay(prev => (prev + delta * 0.008) % 1);
+    });
+
     return (
         <>
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
-            <Lightning timeOfDay={0.75} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} />
+            <Lightning timeOfDay={timeOfDay} intensity={1} />
+            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
+
 
 function ARScene({ entities, camps, selfPlayerId }: {
     entities: Map<number, EntityState>;
@@ -175,7 +183,7 @@ function ARScene({ entities, camps, selfPlayerId }: {
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={0.75} />
             </group>
         </>
     );
