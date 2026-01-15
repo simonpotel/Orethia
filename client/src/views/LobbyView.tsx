@@ -160,7 +160,7 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
         <>
             <ambientLight intensity={0.5} />
             <Lightning timeOfDay={0.75} intensity={1} />
-            <XRKeyboardLocomotion speed={2} />
+            <XRKeyboardLocomotion />
             <group scale={sceneScale} position={scenePosition}>
                 <GameWorld entities={entities} />
             </group>
