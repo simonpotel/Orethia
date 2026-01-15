@@ -8,6 +8,7 @@ import { Wind } from '@/components/game/world/Wind';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
+import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
@@ -107,7 +108,7 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, showWater = true }: { entities: Map<number, EntityState>, showWater?: boolean }) {
+function GameWorld({ entities, camps, showWater = true }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>; showWater?: boolean }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
@@ -117,6 +118,7 @@ function GameWorld({ entities, showWater = true }: { entities: Map<number, Entit
             <Terrain />
             {showWater && <Water />}
             <Wind />
+            {/*<CampBoundaries camps={camps} entities={entities} />*/}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -124,20 +126,20 @@ function GameWorld({ entities, showWater = true }: { entities: Map<number, Entit
     );
 }
 
-function DesktopScene({ entities }: { entities: Map<number, EntityState> }) {
+function DesktopScene({ entities, camps }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }> }) {
     return (
         <>
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={0.75} intensity={1} />
-            <GameWorld entities={entities} showWater={true} />
+            <GameWorld entities={entities} camps={camps} showWater={true} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities }: { entities: Map<number, EntityState> }) {
+function ARScene({ entities, camps }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }> }) {
     const isPresenting = useXR((state) => state.session !== null);
     const { scene } = useThree();
 
@@ -152,7 +154,7 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
             <XRLocomotion />
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
-                <GameWorld entities={entities} showWater={true} />
+                <GameWorld entities={entities} camps={camps} showWater={true} />
             </group>
         </>
     );
@@ -181,7 +183,7 @@ export function LobbyView() {
                         dpr={[1, 2]}
                         gl={{ powerPreference: "high-performance", antialias: true }}
                     >
-                        <DesktopScene entities={gameState.entities} />
+                        <DesktopScene entities={gameState.entities} camps={gameState.camps} />
                     </Canvas>
                 </div>
                 <ChatWindow />
@@ -208,7 +210,7 @@ export function LobbyView() {
                     frameloop="always"
                 >
                     <XR store={store}>
-                        <ARScene entities={gameState.entities} />
+                        <ARScene entities={gameState.entities} camps={gameState.camps} />
                     </XR>
                 </Canvas>
             </div>
