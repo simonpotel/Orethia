@@ -56,6 +56,17 @@ export class Game {
             port: BACKEND_CONFIG.port,
             secure: BACKEND_CONFIG.secure
         });
+        // Resource tick (every 1 second)
+        // setInterval(() => {
+        //     if (this.state.status === AppStatus.IN_LOBBY || this.state.status === AppStatus.CONNECTED) {
+        //         this.updateState(s => {
+        //             s.resources.gold += s.resources.rates.gold;
+        //             s.resources.wood += s.resources.rates.wood;
+        //             s.resources.population += s.resources.rates.population;
+        //             s.resources.power += s.resources.rates.power;
+        //         });
+        //     }
+        // }, 1000);
     }
 
     // traitement du batch reçu du worker
@@ -85,9 +96,18 @@ export class Game {
                     const { type, payload } = update;
                     switch (type) {
                         case MessageType.S2C_ENTITY_CREATE:
-                        case MessageType.S2C_ENTITY_UPDATE:
-                            s.entities.set(payload.id, payload);
+                        case MessageType.S2C_ENTITY_UPDATE: {
+                            const existing = s.entities.get(payload.id);
+                            const stats = existing?.stats || {
+                                health: 100,
+                                maxHealth: 100,
+                                attack: 15,
+                                defense: 2,
+                                level: 1
+                            };
+                            s.entities.set(payload.id, { ...payload, stats });
                             break;
+                        }
                         case MessageType.S2C_ENTITY_DELETE:
                             s.entities.delete(payload.id);
                             break;

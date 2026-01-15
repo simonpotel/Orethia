@@ -23,6 +23,21 @@ export interface EditorState {
     selectedEntityId: number | null;
 }
 
+// interface pour les ressources du joueur
+export interface ResourceState {
+    gold: number;
+    wood: number;
+    population: number;
+    power: number;
+    // taux de production par seconde
+    rates: {
+        gold: number;
+        wood: number;
+        population: number;
+        power: number;
+    }
+}
+
 // interface pour l'état du jeu (mis à jour par le serveur via les messages réseau)
 // centrale et doit gérer tous les états du jeu
 export interface GameState {
@@ -51,6 +66,8 @@ export interface ClientOptions {
     epilepticMode: boolean;
     musicVolume: number;
     sfxVolume: number;
+    camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
+    resources: ResourceState;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -83,6 +100,18 @@ export const initialGameState: GameState = {
         epilepticMode: false,
         musicVolume: 50,
         sfxVolume: 50
+    },
+    resources: {
+        gold: 1250,
+        wood: 450,
+        population: 12,
+        power: 85,
+        rates: {
+            gold: 5,
+            wood: 2,
+            population: 0,
+            power: 1
+        }
     }
 };
 

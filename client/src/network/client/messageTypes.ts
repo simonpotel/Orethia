@@ -82,6 +82,13 @@ export interface EntityState {
     velZ: number;
     finalAnimId: number;
     modelPath: string;
+    stats?: {
+        health: number;
+        maxHealth: number;
+        attack: number;
+        defense: number;
+        level: number;
+    };
 }
 
 export interface ChatMessageData {
