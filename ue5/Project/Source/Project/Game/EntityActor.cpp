@@ -118,8 +118,11 @@ void AEntityActor::UpdateAnimation(int32 AnimId)
 		if (SkeletalMeshComponent->AnimationData.AnimToPlay != AnimToPlay)
 		{
 			SkeletalMeshComponent->PlayAnimation(AnimToPlay, true); 
-			// UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Playing Animation ID: %d"), AnimId);
 		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[AEntityActor] UpdateAnimation Failed: Invalid AnimId %d (NumAnims: %d)"), AnimId, Animations.Num());
 	}
 }
 
@@ -192,8 +195,6 @@ void AEntityActor::LoadMesh(const FString& Path)
 
 	// configuration gltfruntime
 	FglTFRuntimeConfig Config;
-	// Permet de charger les animations en même temps
-	Config.bLoadSkeletalAnimation = true; 
 
 	// Chargement de l'asset runtime
 	UglTFRuntimeAsset* Asset = UglTFRuntimeFunctionLibrary::glTFLoadAssetFromFilename(FullPath, false, Config);
@@ -226,30 +227,34 @@ void AEntityActor::LoadMesh(const FString& Path)
 		CurrentModelPath = Path;
 
 		// Charger toutes les animations
-		TArray<UAnimSequence*> Loaded;
 		FglTFRuntimeSkeletalAnimationConfig AnimConfig;
-		Loaded = Asset->LoadSkeletalAnimations(NewSkelMesh, AnimConfig);
 		Animations = Loaded;
+		int32 NumAnims = Asset->GetNumAnimations();
+		for (int32 i = 0; i < NumAnims; i++)
+		{
+			UAnimSequence* Anim = Asset->LoadSkeletalAnimation(NewSkelMesh, i, AnimConfig);
+			if (Anim)
+			{
+				Animations.Add(Anim);
+			}
+		}
 
 		UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Loaded as SKELETAL Mesh: %s (%d animations)"), *Path, Animations.Num());
 
 		// --- LOGIQUE ADAPTATIVE (Skeletal) ---
 		
-		// 1. Rotation Fix
-		SkeletalMeshComponent->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f)); 
-		// Souvent les charas sont bien orientés Z-up dans glTF, sinon tenter -90 Pitch.
-		
-		// 2. Scale Fix
-		FBoxSphereBounds Bounds = NewSkelMesh->GetBounds();
-		float MaxExtent = Bounds.BoxExtent.GetMax();
-		if (MaxExtent < 5.0f)
-		{
-			SkeletalMeshComponent->SetRelativeScale3D(FVector(100.0f));
-		}
-		else
-		{
-			SkeletalMeshComponent->SetRelativeScale3D(FVector(1.0f));
-		}
+			// 1. Rotation Fix
+			// User confirmed "Head Down" with Pitch -90. Trying Pitch 90.0f to stand Upright.
+			SkeletalMeshComponent->SetRelativeRotation(FRotator(90.0f, 0.0f, 0.0f)); 
+			
+			// 2. Scale Fix
+			// User requested dividing by 4 again (0.05 -> 0.0125).
+			FBoxSphereBounds Bounds = NewSkelMesh->GetBounds();
+			SkeletalMeshComponent->SetRelativeScale3D(FVector(0.0125f));
+			
+			// 3. Flicker Fix (Occlusion Culling)
+			// Small scale objects often get culled incorrectly. Increasing BoundsScale helps.
+			SkeletalMeshComponent->SetBoundsScale(10.0f);
 	}
 	else
 	{
@@ -279,25 +284,30 @@ void AEntityActor::LoadMesh(const FString& Path)
 			if (bIsMap || bIsLog)
 			{
 				MeshComponent->SetRelativeRotation(FRotator(-90.0f, 0.0f, 0.0f));
-				UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Asset %s is MAP or LOG. Applying Rotation -90."), *Path);
 			}
 			else
 			{
 				MeshComponent->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
 			}
+			
+			if (bIsMap)
+			{
+				// User requested to raise the map by 89899.0 units
+				MeshComponent->SetRelativeLocation(FVector(0.0f, 0.0f, 89899.0f));
+				UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Raising Map %s by 89899.0"), *Path);
+			}
 
-			// 2. Scale : Détection Mètres vs Centimètres
-			// Seuil ajusté à 5.0 (5m).
+			// 2. Scale Fix
 			float MaxExtent = Bounds.BoxExtent.GetMax();
 			
 			if (MaxExtent < 5.0f)
 			{
-				UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Asset %s is SMALL (MaxExtent=%f < 5.0). Applying Scale x100 (Meters -> CM)."), *Path, MaxExtent);
+				UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Asset %s is SMALL. Applying Scale x100."), *Path);
 				MeshComponent->SetRelativeScale3D(FVector(100.0f));
 			}
 			else
 			{
-				UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Asset %s is LARGE (MaxExtent=%f >= 5.0). Keeping Scale x1 (Already CM?)."), *Path, MaxExtent);
+				UE_LOG(LogTemp, Display, TEXT("[AEntityActor] Asset %s is LARGE. Keeping Scale x1."), *Path);
 				MeshComponent->SetRelativeScale3D(FVector(1.0f));
 			}
 		}

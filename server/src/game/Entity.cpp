@@ -1,6 +1,7 @@
 #include "game/Entity.hpp"
 #include <cstring>
 #include <cmath>
+#include <iostream>
 
 Entity::Entity(int id, float x, float y, float z,
                float rotX, float rotY, float rotZ, float scale,

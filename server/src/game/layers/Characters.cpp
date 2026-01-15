@@ -6,7 +6,7 @@ void CharactersLayer::initialize() {
     int id = addEntity<Adventurer>(
         -4.0f, 8.0f, 11.0f, 
         0.0f, 4.0f, 0.0f, 
-        6.0f, 9, 
+        6.0f, 0, 
         "Adventurer (1).glb"
     );
     
