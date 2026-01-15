@@ -4,6 +4,7 @@ import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
+import { Wind } from '@/components/game/world/Wind';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
@@ -106,7 +107,7 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, showWater = true }: { entities: Map<number, EntityState>; showWater?: boolean }) {
+function GameWorld({ entities, showWater = true }: { entities: Map<number, EntityState>, showWater?: boolean }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
@@ -115,6 +116,7 @@ function GameWorld({ entities, showWater = true }: { entities: Map<number, Entit
         <SceneLoader>
             <Terrain />
             {showWater && <Water />}
+            <Wind />
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
