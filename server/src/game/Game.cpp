@@ -311,6 +311,25 @@ void Game::loadWorld() {
     SailShip* patrolShip = createEntity<SailShip>(-280.0f, -6.0f, -250.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0, "Sail Ship.glb");
     patrolShip->setOnMove([this](Entity* e) { queueMove(e); });
     patrolShip->setSquareRoute(0.0f, 0.0f, 500.0f);
+
+    const char* animalModels[] = { "Bull.glb", "Cow.glb", "Stag.glb"};
+    float animalPositions[][2] = {
+        {60.0f, 40.0f}, {30.0f, 80.0f}, {90.0f, 20.0f},
+        {-60.0f, 40.0f}, {-30.0f, 80.0f}, {-90.0f, 20.0f},
+        {60.0f, -40.0f}, {30.0f, -80.0f}, {90.0f, -20.0f},
+        {-60.0f, -40.0f}, {-30.0f, -80.0f}, {-90.0f, -20.0f}
+    };
+
+    for (int type = 0; type < 3; type++) {
+        for (int i = 0; i < 3; i++) {
+            int idx = type * 3 + i;
+            float x = animalPositions[idx][0];
+            float z = animalPositions[idx][1];
+            Animal* animal = createEntity<Animal>(x, 8.0f, z, 0.0f, 0.0f, 0.0f, 2.0f, 10, animalModels[type]);
+            animal->setOnMove([this](Entity* e) { queueMove(e); });
+            animal->startRandomPatrol(x, z, 80.0f);
+        }
+    }
 }
 
 void Game::sendCampEntities(int clientSocket) {
