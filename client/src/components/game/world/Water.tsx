@@ -3,7 +3,7 @@ import { useFrame, extend } from '@react-three/fiber';
 import * as THREE from 'three';
 import { shaderMaterial } from '@react-three/drei';
 
-// Simplex 2D noise
+// Shared Noise Functions
 const noiseFunctions = `
 vec3 permute(vec3 x) { return mod(((x*34.0)+1.0)*x, 289.0); }
 
@@ -35,12 +35,36 @@ float snoise(vec2 v){
 `;
 
 const vertexShader = `
+  uniform float uTime;
+  
   varying vec2 vUv;
   varying vec3 vPosition;
+  
+  ${noiseFunctions}
   
   void main() {
     vUv = uv;
     vec4 modelPosition = modelMatrix * vec4(position, 1.0);
+    
+    // VERTEX DISPLACEMENT
+    // We want the 'Shore Waves' to have height
+    float dist = length(modelPosition.xz);
+    
+    // Wave Logic matching the fragment shader
+    // Concentric waves moving outward
+    float radius = dist + snoise(modelPosition.xz * 0.02 + uTime * 0.05) * 10.0;
+    float waveHeight = sin(radius * 0.4 - uTime * 4.0);
+    
+    // Mask logic
+    // We only want height near the shore, not in deep ocean
+    // 160 -> 280 is the active zone.
+    float heightMask = smoothstep(300.0, 150.0, dist);
+    
+    // Apply displacement to Y (Up)
+    // We multiply by waveHeight (~ -1 to 1) and heightMask
+    // Peak height: 1.5 units
+    modelPosition.y += waveHeight * heightMask * 1.5;
+
     vPosition = modelPosition.xyz;
     vec4 viewPosition = viewMatrix * modelPosition;
     gl_Position = projectionMatrix * viewPosition;
@@ -72,8 +96,8 @@ const fragmentShader = `
     float radius = dist + shoreDistortion;
     
     // Concentric waves moving outward
-    float waveCycle = sin(radius * 0.4 - uTime * 4.0); // Hardcoded 'shore' params from prev step
-    float shoreLines = smoothstep(0.95 - 0.1, 0.95, waveCycle); // Thickness 0.1
+    float waveCycle = sin(radius * 0.4 - uTime * 4.0); 
+    float shoreLines = smoothstep(0.95 - 0.1, 0.95, waveCycle); 
     
     // Break up shore lines
     float shoreBreak = snoise(worldPos * 0.1 + uTime * 0.1);
@@ -83,11 +107,11 @@ const fragmentShader = `
     // PATTERN B: DEEP OCEAN (Sparse Dashes)
     // ---------------------------------------------
     vec2 oceanUv = worldPos * 0.005;
-    float oceanN = snoise(oceanUv * 0.8 + uTime * 0.2 * 0.5); // Slow drift
+    float oceanN = snoise(oceanUv * 0.8 + uTime * 0.2 * 0.5); 
     float oceanPattern = sin(oceanN * 5.0 + uTime * 0.2);
-    float oceanLines = smoothstep(0.98 - 0.02, 0.98, oceanPattern); // Very thin 0.02
+    float oceanLines = smoothstep(0.98 - 0.02, 0.98, oceanPattern); 
     
-    // Cut ocean lines into dashes
+    // Cut ocean lines
     float oceanCut = snoise(oceanUv * 4.0 + uTime * 0.1);
     oceanLines *= smoothstep(0.3, 0.4, oceanCut);
 
@@ -95,24 +119,15 @@ const fragmentShader = `
     // MIXING ZONES
     // ---------------------------------------------
     
-    // Shore Zone: Narrow band
-    // Factor 0 = Shore, Factor 1 = Ocean
-    // We bring the transition very close to the center
-    // Doubling the zone size: 160 -> 280 (approx 2x width from previous 210)
+    // Shore Zone: 160 -> 280
     float mixFactor = smoothstep(160.0, 280.0, dist);
     
-    // Also fade out the very center hole (island position)
-    // Sharpen the hole fade-in slightly
+    // Center hole
     float centerHole = smoothstep(130.0, 150.0, dist);
-    
-    // Combine patterns
-    // We mask shoreLines so they disappear in deep ocean
-    // We mask oceanLines so they disappear near shore
     
     shoreLines *= (1.0 - mixFactor) * centerHole;
     oceanLines *= mixFactor;
     
-    // Add them together (max logic)
     float finalLines = max(shoreLines, oceanLines);
 
     // Mix Colors
@@ -169,7 +184,8 @@ export function Water() {
             position={[0, -2.8, 0]}
             receiveShadow
         >
-            <planeGeometry args={[10000, 10000]} />
+
+            <planeGeometry args={[4000, 4000, 512, 512]} />
             <waterMaterial
                 ref={materialRef}
                 key={WaterMaterial.key}
