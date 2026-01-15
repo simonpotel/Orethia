@@ -1,4 +1,5 @@
 import { useGameState } from '@/hooks/useGameState';
+
 export function GameHUD() {
     const gameState = useGameState();
     const selectedId = gameState.editor.selectedEntityId;
@@ -13,80 +14,76 @@ export function GameHUD() {
     };
 
     return (
-        <div className="absolute inset-x-0 bottom-0 pointer-events-none p-4 flex items-end justify-center">
-            {/* Main HUD Container */}
-            <div className="flex items-end gap-4 pointer-events-auto">
+        <div className="absolute inset-x-0 bottom-0 pointer-events-none p-4 pb-8 flex items-end justify-center z-50">
+            {/* Main HUD Container - Fixed Width to ensure the bar is consistently sized */}
+            <div className="relative flex items-end justify-between w-[950px] pointer-events-auto">
 
-                {/* Left Panel: Unit Info (Conditional Rendering) */}
-                <div className={`w-80 h-32 transition-all duration-300 ${selectedEntity ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10 pointer-events-none'}`}>
-                    {selectedEntity && (
-                        <div className="w-full h-full bg-[#0f1610]/95 backdrop-blur-md border border-[#3a3a2e] rounded-tl-3xl rounded-bl-lg shadow-lg flex items-center p-4 gap-4 relative">
-                            <div className="absolute top-0 right-0 w-8 h-8 bg-[#0f1610] clip-path-curve-left"></div>
+                {/* THE BAR: Absolute background connecting everything */}
+                {/* z-0 to sit behind the panels (which will be z-10) */}
+                <div className="absolute bottom-3 left-0 right-0 h-24 bg-[#080a08] border-t-[3px] border-[#3a3a2e] rounded-2xl shadow-xl z-0 pointer-events-none"></div>
 
-                            {/* Unit Portrait */}
-                            <div className="w-24 h-24 bg-black border border-[#3a3a2e] rounded-lg shrink-0 overflow-hidden relative">
-                                <div className="absolute inset-0 bg-gradient-to-br from-amber-900/20 to-black"></div>
-                                {/* Placeholder icon, could be dynamic based on entity type */}
-                                <UserIcon className="w-full h-full text-gray-500 p-4" />
+                {/* Left Panel: Unit Info */}
+                <div className="relative z-10 w-80 h-32 flex items-center justify-start pl-6">
+                    {/* Only show content if selected, but keep container layout */}
+                    <div className={`transition-all duration-300 w-full ${selectedEntity ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-10'}`}>
+                        {selectedEntity && (
+                            <div className="flex items-center gap-4">
+                                {/* Unit Portrait */}
+                                <div className="w-20 h-20 bg-black border-2 border-[#3a3a2e] rounded-lg shadow-lg shrink-0 overflow-hidden relative">
+                                    <div className="absolute inset-0 bg-gradient-to-b from-[#3a3a2e]/30 to-black"></div>
+                                    <UserIcon className="w-full h-full text-amber-500/90 p-3" />
+                                </div>
+                                <div className="flex-1">
+                                    <h3 className="text-[#e2d6b5] font-serif text-xl leading-none drop-shadow-md">
+                                        {selectedEntity.modelPath.split('/').pop()?.replace('.glb', '')}
+                                    </h3>
+                                    <div className="text-amber-600/80 text-[10px] uppercase font-bold tracking-widest mb-1">Unit Lvl. 1</div>
+                                    <div className="h-2 bg-black/60 rounded-full border border-white/10 overflow-hidden">
+                                        <div className="h-full bg-gradient-to-r from-red-600 to-red-500" style={{ width: '80%' }}></div>
+                                    </div>
+                                    <div className="flex gap-3 mt-1.5 text-xs text-gray-400 font-mono">
+                                        <span className="flex items-center gap-1"><SwordIcon className="w-3 h-3 text-red-500" /> 15</span>
+                                        <span className="flex items-center gap-1"><ShieldIcon className="w-3 h-3 text-blue-400" /> 2</span>
+                                    </div>
+                                </div>
                             </div>
-
-                            {/* Stats */}
-                            <div className="flex-1 min-w-0">
-                                <h3 className="text-amber-500 font-serif text-lg leading-tight truncate">
-                                    {selectedEntity.modelPath.split('/').pop()?.replace('.glb', '') || "Unit"} #{selectedEntity.id}
-                                </h3>
-                                {/* Health Bar Mockup (using id as mock health for variety) */}
-                                <div className="h-1 bg-gray-800 rounded-full mt-2 overflow-hidden">
-                                    <div className="h-full bg-green-500" style={{ width: '80%' }}></div>
-                                </div>
-                                <div className="text-xs text-gray-400 mt-1 flex justify-between">
-                                    <span>HP 80/100</span>
-                                </div>
-                                <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-gray-300">
-                                    <span className="flex items-center gap-1"><SwordIcon className="w-3 h-3 text-red-400" /> 15</span>
-                                    <span className="flex items-center gap-1"><ShieldIcon className="w-3 h-3 text-blue-400" /> 2</span>
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
 
                 {/* Center: Minimap */}
-                <div className="relative -mb-4 mx-4">
-                    <div id="minimap-container" className="w-48 h-48 bg-black rounded-full border-4 border-[#3a3a2e] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden relative z-10">
-                        {/* Map Placeholder */}
-                        <div className="absolute inset-0 bg-[#0a100a] opacity-80">
-                            <div className="absolute top-1/2 left-1/2 w-2 h-2 bg-white rounded-full -translate-x-1/2 -translate-y-1/2 shadow-[0_0_10px_white]"></div>
-                            {/* Random dots for units */}
-                            <div className="absolute top-1/3 left-1/3 w-1.5 h-1.5 bg-red-500 rounded-full"></div>
-                            <div className="absolute bottom-1/4 right-1/4 w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                <div className="relative z-20 -mb-8 flex flex-col items-center">
+                    <div className="w-44 h-44 bg-[#080a08] rounded-full border-[6px] border-[#3a3a2e] shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden relative">
+                        <div className="absolute inset-0 bg-[#0a100a] opacity-80 radial-gradient">
+                            <div className="absolute top-1/2 left-1/2 w-1.5 h-1.5 bg-white rounded-full -translate-x-1/2 -translate-y-1/2 shadow-white"></div>
                         </div>
-                        {/* Compass / Decor */}
-                        <div className="absolute top-2 left-1/2 -translate-x-1/2 text-amber-500/50 text-xs font-serif">N</div>
+                        <div className="absolute top-2 left-1/2 -translate-x-1/2 text-amber-500/40 text-xs font-serif font-bold">N</div>
                     </div>
-                    {/* Decorative Ring */}
-                    <div className="absolute -inset-2 border border-amber-500/30 rounded-full animate-pulse-slow"></div>
                 </div>
 
                 {/* Right Panel: Player Stats */}
-                <div className="w-80 h-32 bg-[#0f1610]/95 backdrop-blur-md border border-[#3a3a2e] rounded-tr-3xl rounded-br-lg shadow-lg flex flex-col justify-center p-6 relative">
-                    <h3 className="text-amber-500 font-serif text-lg mb-2 border-b border-[#3a3a2e] pb-1">Royaume</h3>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <div className="flex items-center justify-between text-yellow-500">
-                            <span className="flex items-center gap-2"><CoinsIcon className="w-4 h-4" /> Or</span>
-                            <span className="font-mono">{resources.gold}</span>
+                <div className="relative z-10 w-80 h-32 flex flex-col justify-center pr-6">
+                    <div className="flex items-center justify-between mb-2 pb-2 border-b border-[#3a3a2e]/50">
+                        <h3 className="text-[#e2d6b5] font-serif text-xl pl-2">Royaume</h3>
+                        <span className="text-[10px] text-amber-500 font-bold bg-amber-900/20 px-2 py-0.5 rounded border border-amber-500/20">AGE I</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm pl-2">
+                        <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-amber-400/80 text-xs font-bold uppercase"><CoinsIcon className="w-3.5 h-3.5" /> Or</span>
+                            <span className="font-mono text-[#ffc857] font-bold">{resources.gold}</span>
                         </div>
-                        <div className="flex items-center justify-between text-amber-700">
-                            <span className="flex items-center gap-2"><TreeIcon className="w-4 h-4" /> Bois</span>
-                            <span className="font-mono">{resources.wood}</span>
+                        <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-orange-400/80 text-xs font-bold uppercase"><TreeIcon className="w-3.5 h-3.5" /> Bois</span>
+                            <span className="font-mono text-[#fcbf49] font-bold">{resources.wood}</span>
                         </div>
-                        <div className="flex items-center justify-between text-blue-400">
-                            <span className="flex items-center gap-2"><UsersIcon className="w-4 h-4" /> Pop</span>
-                            <span className="font-mono">{resources.population}/20</span>
+                        <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-blue-300/80 text-xs font-bold uppercase"><UsersIcon className="w-3.5 h-3.5" /> Pop</span>
+                            <span className="font-mono text-[#a8dadc] font-bold">{resources.population}</span>
                         </div>
-                        <div className="flex items-center justify-between text-purple-400">
-                            <span className="flex items-center gap-2"><ZapIcon className="w-4 h-4" /> Puis</span>
-                            <span className="font-mono">{resources.power}</span>
+                        <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-2 text-purple-400/80 text-xs font-bold uppercase"><ZapIcon className="w-3.5 h-3.5" /> Magie</span>
+                            <span className="font-mono text-[#c77dff] font-bold">{resources.power}</span>
                         </div>
                     </div>
                 </div>

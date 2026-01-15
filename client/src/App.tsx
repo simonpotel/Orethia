@@ -81,7 +81,6 @@ function GameApp() {
 
     return (
         <div>
-            <AssetPreloader />
             {renderGameView()}
             {showDebug && <Debug />}
         </div>

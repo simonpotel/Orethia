@@ -202,18 +202,6 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     showClimaticEffects?: boolean;
 }) {
     const handleEntityClick = (entityId: number) => {
-        const entity = entities.get(entityId);
-        if (!entity) return;
-
-        // Filter out props/environment objects
-        const ignoredKeywords = ['tent', 'lamp', 'prop', 'tree', 'rock', 'environment', 'decor'];
-        const path = entity.modelPath.toLowerCase();
-
-        if (ignoredKeywords.some(kw => path.includes(kw))) {
-            console.log('Ignored selection of prop:', path);
-            return;
-        }
-
         game.selectEntity(entityId);
     };
 
@@ -373,10 +361,6 @@ export function LobbyView() {
                         gl={{
                             powerPreference: "high-performance",
                             antialias: true,
-                        }}
-                        onPointerMissed={() => {
-                            console.log('Background clicked - Deselecting');
-                            game.selectEntity(null);
                         }}
                     >
                         <DesktopScene
