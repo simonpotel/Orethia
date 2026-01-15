@@ -8,7 +8,7 @@ import type { LobbyInfo, EntityState, ChatMessageData } from '@/network/client/m
 // WAITING_JOINT: en attente de rejoindre un lobby
 // IN_LOBBY: dans un lobby
 // EDITOR: mode éditeur
-export const AppStatus = { DISCONNECTED: 0x0, CONNECTED: 0x1, WAITING_JOINT: 0x2, IN_LOBBY: 0x3, EDITOR: 0x4 } as const;
+export const AppStatus = { DISCONNECTED: 0x0, CONNECTED: 0x1, WAITING_JOINT: 0x2, IN_LOBBY: 0x3, EDITOR: 0x4, GAME_END: 0x5 } as const;
 export type AppStatus = typeof AppStatus[keyof typeof AppStatus];
 
 // interface pour l'état du multiplayer
@@ -32,6 +32,9 @@ export interface GameState {
     editor: EditorState;
     chat: ChatMessageData[];
     camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
+    gameStarted: boolean;
+    showStartMessage: boolean;
+    winnerId: number | null;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -47,6 +50,9 @@ export const initialGameState: GameState = {
         selectedEntityId: null
     },
     chat: [],
-    camps: new Map()
+    camps: new Map(),
+    gameStarted: false,
+    showStartMessage: false,
+    winnerId: null
 };
 

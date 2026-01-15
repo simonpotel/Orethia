@@ -18,7 +18,9 @@ export const MessageType = {
     C2S_CHAT_SEND: 0xC,
     S2C_CHAT_LIST: 0xD,
     S2C_CHAT_NEW: 0xE,
-    S2C_CAMP_ENTITIES: 0xF
+    S2C_CAMP_ENTITIES: 0xF,
+    S2C_GAME_START: 0x10,
+    S2C_GAME_END: 0x11
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];

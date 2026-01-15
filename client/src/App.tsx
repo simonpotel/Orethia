@@ -9,6 +9,7 @@ import { LobbyBrowserView } from '@/views/LobbyBrowserView';
 import { LoadingView } from '@/views/LoadingView';
 import { LobbyView } from '@/views/LobbyView';
 import { EditorView } from '@/views/EditorView';
+import { GameEndView } from '@/views/GameEndView';
 
 export function App() {
     const gameState = useGameState();
@@ -59,6 +60,9 @@ export function App() {
 
             case AppStatus.EDITOR:
                 return <EditorView />;
+
+            case AppStatus.GAME_END:
+                return <GameEndView />;
 
             default:
                 return <div>Unknown State</div>;

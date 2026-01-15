@@ -293,7 +293,7 @@ void Server::sendLobbyList(int clientSocket) {
         
         packet.lobbies[packet.count].id = lobby->getId();
         packet.lobbies[packet.count].playerCount = lobby->getPlayerCount();
-        packet.lobbies[packet.count].maxPlayers = 10;
+        packet.lobbies[packet.count].maxPlayers = lobby->getMaxPlayers();
         packet.count++;
     }
     

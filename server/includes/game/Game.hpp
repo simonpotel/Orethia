@@ -25,10 +25,12 @@ public:
     Game(Lobby* lobby);
     ~Game();
 
-    int addPlayer(int clientSocket);
+    void addPlayer(int clientSocket);
     void removePlayer(int clientSocket);
     void onTick(float deltaTime);
     void onChatReceive(int clientSocket, const char* message);
+    void onGameStarted();
+    void reset();
     
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
     size_t getCampCount() const { return camps.size(); }
@@ -51,6 +53,10 @@ private:
     int tickCounter = 0;
     static constexpr int BROADCAST_INTERVAL = 15;
     
+    bool gameStarted = false;
+    std::chrono::steady_clock::time_point startTime;
+    static constexpr int GAME_DURATION_SECONDS = 10;
+    
     void runAuthoritativeLoop();
     void broadcast(MessageType type, const void* data, int size);
     void queueMove(Entity* entity);
@@ -58,6 +64,7 @@ private:
     void loadWorld();
     void removeEntity(Entity* entity);
     void sendCampEntities(int clientSocket);
+    void checkGameEnd();
     
     template<typename T, typename... Args>
     T* createEntity(Args&&... args) {

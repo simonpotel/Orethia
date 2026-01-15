@@ -172,6 +172,13 @@ export function LobbyView() {
     if (!arMode) {
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
+                {gameState.showStartMessage && (
+                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
+                        <div className="text-white text-6xl font-bold animate-pulse">
+                            Game Started!
+                        </div>
+                    </div>
+                )}
                 <div className="absolute top-4 right-4 z-50">
                     <Button onClick={handleEnterAR} variant="danger" size="sm">
                         AR

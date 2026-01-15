@@ -18,7 +18,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), camps: new Map() };
+        this.state = { ...initialGameState, entities: new Map(), camps: new Map(), gameStarted: false, showStartMessage: false, winnerId: null };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -115,9 +115,28 @@ export class Game {
                                 otherIds: payload.otherIds
                             });
                             break;
+                        case MessageType.S2C_GAME_START:
+                            s.gameStarted = true;
+                            s.showStartMessage = true;
+                            break;
+                        case MessageType.S2C_GAME_END:
+                            s.status = AppStatus.GAME_END;
+                            s.gameStarted = false;
+                            s.showStartMessage = false;
+                            s.winnerId = payload.winnerId;
+                            s.entities.clear();
+                            s.camps.clear();
+                            break;
                     }
                 }
             });
+
+            const hasGameStart = reactUpdates.some(u => u.type === MessageType.S2C_GAME_START);
+            if (hasGameStart) {
+                setTimeout(() => {
+                    this.updateState(st => { st.showStartMessage = false; });
+                }, 2000);
+            }
         }
     }
 

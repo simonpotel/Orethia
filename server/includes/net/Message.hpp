@@ -24,7 +24,9 @@ enum class MessageType : int {
     C2S_CHAT_SEND = 0xC,
     S2C_CHAT_LIST = 0xD,
     S2C_CHAT_NEW = 0xE,
-    S2C_CAMP_ENTITIES = 0xF
+    S2C_CAMP_ENTITIES = 0xF,
+    S2C_GAME_START = 0x10,
+    S2C_GAME_END = 0x11
 };
 
 struct LobbyInfo {
@@ -106,6 +108,14 @@ struct PacketCampEntities {
     int otherCount;
     int adventurerIds[50];
     int otherIds[50];
+};
+
+struct PacketGameStart {
+    int dummy;
+};
+
+struct PacketGameEnd {
+    int winnerId;
 };
 
 struct MessageHeader {

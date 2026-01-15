@@ -230,6 +230,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseChatNew(data);
             case MessageType.S2C_CAMP_ENTITIES:
                 return parseCampEntities(data);
+            case MessageType.S2C_GAME_START:
+                return {};
+            case MessageType.S2C_GAME_END:
+                return { winnerId: new DataView(data).getInt32(0, true) };
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

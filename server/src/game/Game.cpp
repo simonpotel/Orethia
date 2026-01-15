@@ -34,6 +34,8 @@ void Game::runAuthoritativeLoop() {
                 tickCounter = 0;
                 flushPendingBroadcasts();
             }
+            
+            checkGameEnd();
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(16));
@@ -81,7 +83,7 @@ void Game::flushPendingBroadcasts() {
     }
 }
 
-int Game::addPlayer(int clientSocket) {
+void Game::addPlayer(int clientSocket) {
     std::lock_guard<std::recursive_mutex> lock(mutex);
     clients.push_back(clientSocket);
 
@@ -114,8 +116,7 @@ int Game::addPlayer(int clientSocket) {
         Message::send(clientSocket, MessageType::S2C_CHAT_LIST, &chatPacket, sizeof(chatPacket));
     }
 
-    std::cout << "Player added. Socket: " << clientSocket << " (sent " << createPackets.size() << " entities)" << std::endl;
-    return 0;
+    std::cout << "Player added to game. Socket: " << clientSocket << std::endl;
 }
 
 void Game::removePlayer(int clientSocket) {
@@ -131,7 +132,7 @@ void Game::removePlayer(int clientSocket) {
             deletePacket.id = id;
             broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
         }
-        std::cout << "Player removed. Socket: " << clientSocket << std::endl;
+        std::cout << "Player removed from game. Socket: " << clientSocket << std::endl;
     }
 }
 
@@ -361,4 +362,45 @@ void Game::sendCampEntities(int clientSocket) {
         
         Message::send(clientSocket, MessageType::S2C_CAMP_ENTITIES, &packet, sizeof(packet));
     }
+}
+
+void Game::onGameStarted() {
+    gameStarted = true;
+    startTime = std::chrono::steady_clock::now();
+}
+
+void Game::checkGameEnd() {
+    if (!gameStarted) return;
+    
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - startTime).count();
+    
+    if (elapsed >= GAME_DURATION_SECONDS) {
+        // choose random winner among connected clients
+        int winnerId = 0;
+        if (!clients.empty()) {
+            // Ask lobby for player ID (or deduce it, but here we don't have map)
+            // But we can ask Lobby via pointer
+            int randomSocket = clients[rand() % clients.size()];
+            winnerId = lobby->getPlayerId(randomSocket);
+        }
+        
+        lobby->onGameEnd(winnerId);
+    }
+}
+
+void Game::reset() {
+    std::lock_guard<std::recursive_mutex> lock(mutex);
+    entities.clear();
+    camps.clear();
+    chatHistory.clear();
+    playerEntities.clear();
+    pendingMoves.clear();
+    clients.clear();
+    
+    nextEntityId = 1;
+    nextCampId = 0;
+    gameStarted = false;
+    
+    loadWorld();
 }
