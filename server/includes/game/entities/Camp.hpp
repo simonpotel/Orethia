@@ -21,6 +21,9 @@ public:
     float getY() const { return y; }
     float getZ() const { return z; }
     const std::vector<Entity*>& getEntities() const { return entities; }
+    
+    void setOwnerId(int id) { ownerId = id; }
+    int getOwnerId() const { return ownerId; }
 
     void setEntityRemover(EntityRemover remover) { entityRemover = remover; }
 
@@ -35,6 +38,7 @@ protected:
     float x, y, z;
     std::vector<Entity*> entities;
     EntityRemover entityRemover;
+    int ownerId = 0; // 0 = no owner
 };
 
 #endif

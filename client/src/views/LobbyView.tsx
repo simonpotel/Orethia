@@ -180,8 +180,17 @@ export function LobbyView() {
     };
 
     if (!arMode) {
+        const selfPlayer = gameState.multiplayer.selfPlayerId !== null ? gameState.players?.get(gameState.multiplayer.selfPlayerId) : undefined;
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
+                {selfPlayer && (
+                    <div className="absolute bottom-4 left-4 z-50 p-4 bg-black/50 rounded-lg text-white">
+                        <div className="text-2xl font-bold flex items-center gap-2">
+                            <img src="/Gold.png" alt="Gold" className="w-8 h-8" />
+                            <span>{selfPlayer.gold} Gold</span>
+                        </div>
+                    </div>
+                )}
                 {gameState.showStartMessage && (
                     <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
                         <div className="text-white text-6xl font-bold animate-pulse">
@@ -191,10 +200,11 @@ export function LobbyView() {
                 )}
                 {gameState.winnerId !== null && (
                     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="text-white text-4xl font-bold">
-                            Game Over! Winner: {gameState.winnerId}
-                            <Button onClick={() => window.location.reload()} className="mt-4 pointer-events-auto">
-                                Play Again
+                        <div className="text-white text-4xl font-bold text-center">
+                            <div>Game Over!</div>
+                            <div className="text-2xl mt-2">Winner: Player {gameState.winnerId}</div>
+                            <Button onClick={() => game.returnToLobby()} className="mt-6 pointer-events-auto">
+                                Return to Lobby
                             </Button>
                         </div>
                     </div>

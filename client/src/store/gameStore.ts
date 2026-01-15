@@ -130,6 +130,10 @@ export class Game {
                         case MessageType.S2C_WEATHER_CHANGE:
                             s.weather.current = payload.weatherId;
                             break;
+                        case MessageType.S2C_PLAYER_GOLD_UPDATE:
+                            const current = s.players.get(payload.playerId) || { gold: 0 };
+                            s.players.set(payload.playerId, { ...current, gold: payload.gold });
+                            break;
                     }
                 }
             });
@@ -166,7 +170,8 @@ export class Game {
             ...this.state,
             multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
             entities: new Map(this.state.entities),
-            camps: new Map(this.state.camps)
+            camps: new Map(this.state.camps),
+            players: this.state.players ? new Map(this.state.players) : new Map()
         };
         updater(newState);
         this.state = newState;
@@ -200,6 +205,23 @@ export class Game {
         }
         this.notifyListeners();
     }
+
+    public returnToLobby() {
+        this.updateState(s => {
+            s.status = AppStatus.CONNECTED;
+            s.gameStarted = false;
+            s.showStartMessage = false;
+            s.winnerId = null;
+            s.entities.clear();
+            s.camps.clear();
+            s.players.clear();
+            s.chat = [];
+            s.multiplayer.lobbyId = null;
+            s.multiplayer.selfPlayerId = null;
+            s.weather.current = 0;
+        });
+    }
+
 
     public addEntity(modelPath: string): number {
         const id = Math.max(0, ...Array.from(this.state.entities.keys())) + 1;

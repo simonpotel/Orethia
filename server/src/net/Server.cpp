@@ -227,14 +227,12 @@ void Server::sendMessage(int clientSocket, MessageType type, const void* data, i
 }
 
 void Server::removeClient(int clientSocket) {
-    // retire le client de son lobby s'il en a un
-    Lobby* lobby = lobbyManager.getLobbyForPlayer(clientSocket);
-    if (lobby) {
-        lobby->removePlayer(clientSocket);
-        std::cout << "Player " << clientSocket << " removed from lobby " << lobby->getId() << " (disconnection)" << std::endl;
+    Game* game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->removePlayer(clientSocket);
+        std::cout << "Player " << clientSocket << " removed from game " << game->getId() << " (disconnection)" << std::endl;
     }
 
-    // retire le client de la liste
     clients.erase(
         std::remove(clients.begin(), clients.end(), clientSocket),
         clients.end()
@@ -246,14 +244,13 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
     if (size < sizeof(PacketJoinLobby)) return;
     
     PacketJoinLobby* packet = (PacketJoinLobby*)data;
-    Lobby* lobby = lobbyManager.getLobby(packet->lobbyId);
+    Game* game = lobbyManager.getGame(packet->lobbyId);
     
-    if (lobby) {
-        if (lobby->addPlayer(clientSocket)) {
-            std::cout << "[JOIN] Player " << clientSocket << " joined lobby " << packet->lobbyId << std::endl;
+    if (game) {
+        if (game->addPlayer(clientSocket)) {
+            std::cout << "[JOIN] Player " << clientSocket << " joined game " << packet->lobbyId << std::endl;
         } else {
-            std::cout << "[JOIN] failed to add player to lobby" << std::endl;
-            // échec: envoie une réponse négative
+            std::cout << "[JOIN] failed to add player to game" << std::endl;
             PacketLobbyJoined response;
             response.lobbyId = packet->lobbyId;
             response.success = false;
@@ -261,8 +258,7 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
             sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
         }
     } else {
-        std::cout << "[JOIN] Lobby not found!" << std::endl;
-        // lobby inexistant
+        std::cout << "[JOIN] Game not found!" << std::endl;
         PacketLobbyJoined response;
         response.lobbyId = packet->lobbyId;
         response.success = false;
@@ -276,24 +272,24 @@ void Server::onChatSend(int clientSocket, void* data, int size) {
     
     PacketChatSend* packet = (PacketChatSend*)data;
     
-    Lobby* lobby = lobbyManager.getLobbyForPlayer(clientSocket);
-    if (lobby) {
-        lobby->getGame().onChatReceive(clientSocket, packet->message);
+    Game* game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onChatReceive(clientSocket, packet->message);
     }
 }
 
 void Server::sendLobbyList(int clientSocket) {
-    const auto& lobbies = lobbyManager.getLobbies();
+    const auto& games = lobbyManager.getGames();
     
     PacketLobbyList packet;
     packet.count = 0;
     
-    for (const auto& lobby : lobbies) {
+    for (const auto& game : games) {
         if (packet.count >= 10) break;
         
-        packet.lobbies[packet.count].id = lobby->getId();
-        packet.lobbies[packet.count].playerCount = lobby->getPlayerCount();
-        packet.lobbies[packet.count].maxPlayers = lobby->getMaxPlayers();
+        packet.lobbies[packet.count].id = game->getId();
+        packet.lobbies[packet.count].playerCount = game->getPlayerCount();
+        packet.lobbies[packet.count].maxPlayers = game->getMaxPlayers();
         packet.count++;
     }
     

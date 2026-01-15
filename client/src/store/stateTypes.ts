@@ -40,6 +40,7 @@ export interface GameState {
     weather: {
         current: number;
     }
+    players: Map<number, { gold: number }>;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -63,6 +64,7 @@ export const initialGameState: GameState = {
     isSnowing: false,
     weather: {
         current: 0
-    }
+    },
+    players: new Map()
 };
 
