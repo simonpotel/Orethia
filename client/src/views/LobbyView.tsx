@@ -23,6 +23,8 @@ import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
 import { CampPanel } from '@/components/game/CampPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
+import { GameHUD } from '@/views/GameHUD';
+import { Scoreboard } from '@/views/Scoreboard';
 import { game } from '@/store/gameStore';
 import * as THREE from 'three';
 
@@ -200,6 +202,18 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     showClimaticEffects?: boolean;
 }) {
     const handleEntityClick = (entityId: number) => {
+        const entity = entities.get(entityId);
+        if (!entity) return;
+
+        // Filter out props/environment objects
+        const ignoredKeywords = ['tent', 'lamp', 'prop', 'tree', 'rock', 'environment', 'decor'];
+        const path = entity.modelPath.toLowerCase();
+
+        if (ignoredKeywords.some(kw => path.includes(kw))) {
+            console.log('Ignored selection of prop:', path);
+            return;
+        }
+
         game.selectEntity(entityId);
     };
 
@@ -356,7 +370,14 @@ export function LobbyView() {
                     <Canvas
                         shadows
                         dpr={[1, 2]}
-                        gl={{ powerPreference: "high-performance", antialias: true }}
+                        gl={{
+                            powerPreference: "high-performance",
+                            antialias: true,
+                        }}
+                        onPointerMissed={() => {
+                            console.log('Background clicked - Deselecting');
+                            game.selectEntity(null);
+                        }}
                     >
                         <DesktopScene
                             entities={gameState.entities}
@@ -366,7 +387,6 @@ export function LobbyView() {
                         />
                     </Canvas>
                 </div>
-                <ChatWindow />
 
                 {/* Camp Selection Panel */}
                 {gameState.selectedCampId !== null && gameState.camps.has(gameState.selectedCampId) && (
@@ -377,6 +397,10 @@ export function LobbyView() {
                         onClose={() => game.selectCamp(null)}
                     />
                 )}
+
+                <GameHUD />
+                <ChatWindow />
+                <Scoreboard />
             </div>
         );
     }
