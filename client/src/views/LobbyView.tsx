@@ -17,8 +17,8 @@ import { game } from '@/store/gameStore';
 import * as THREE from 'three';
 
 const LOCOMOTION_CONFIG = {
-    SPEED: 2.0,
-    SPEED_BOOST: 5.0,
+    SPEED: 4.0,
+    SPEED_BOOST: 10.0,
     SNAP_TURN_ANGLE: Math.PI / 4,
     DEADZONE: 0.1,
 };
@@ -50,7 +50,6 @@ function XRKeyboardLocomotion() {
         let moveY = 0;
         let isBoosting = keys.has('control');
 
-        // Inputs Clavier
         if (keys.has('z') || keys.has('w') || keys.has('arrowup')) moveZ -= 1;
         if (keys.has('s') || keys.has('arrowdown')) moveZ += 1;
         if (keys.has('q') || keys.has('a') || keys.has('arrowleft')) moveX -= 1;
@@ -58,7 +57,6 @@ function XRKeyboardLocomotion() {
         if (keys.has(' ')) moveY += 1;
         if (keys.has('shift')) moveY -= 1;
 
-        // Inputs XR Gamepad
         if (session) {
             for (const source of session.inputSources) {
                 const gp = source.gamepad;
@@ -158,8 +156,7 @@ function ARScene({ entities }: { entities: Map<number, EntityState> }) {
 
     return (
         <>
-            <ambientLight intensity={0.5} />
-            <Lightning timeOfDay={0.75} intensity={1} />
+            <ambientLight intensity={1.2} />
             <XRKeyboardLocomotion />
             <group scale={sceneScale} position={scenePosition}>
                 <GameWorld entities={entities} />
@@ -180,7 +177,7 @@ export function LobbyView() {
     if (!arMode) {
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
-                <div className="absolute top-4 right-4 z-50">
+                <div className="absolute top-4 right-4 z-50 flex gap-2">
                     <Button
                         onClick={handleEnterAR}
                         variant="danger"
@@ -210,7 +207,7 @@ export function LobbyView() {
 
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-4 right-4 z-50">
+            <div className="absolute top-4 right-4 z-50 flex gap-2">
                 <Button
                     onClick={() => setArMode(false)}
                     variant="danger"
@@ -222,11 +219,11 @@ export function LobbyView() {
 
             <div className="absolute inset-0">
                 <Canvas
-                    shadows
-                    dpr={[1, 2]}
+                    shadows={false}
+                    dpr={1}
                     gl={{
                         powerPreference: "high-performance",
-                        antialias: true,
+                        antialias: false,
                         alpha: true,
                     }}
                 >
