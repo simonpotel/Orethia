@@ -5,6 +5,8 @@ import { Models } from '@/components/game/entities/Models';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { Wind } from '@/components/game/world/Wind';
+import { Rain } from '@/components/game/world/Rain';
+import { Snow } from '@/components/game/world/Snow';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
@@ -109,6 +111,7 @@ const store = createXRStore({
 });
 
 function GameWorld({ entities, camps: _camps, showWater = true }: { entities: Map<number, EntityState>; camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>; showWater?: boolean }) {
+    const gameState = useGameState();
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
@@ -119,6 +122,8 @@ function GameWorld({ entities, camps: _camps, showWater = true }: { entities: Ma
             {showWater && <Water />}
             <Wind />
             {/*<CampBoundaries camps={camps} entities={entities} />*/}
+            {gameState.isRaining && <Rain />}
+            {gameState.isSnowing && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -179,7 +184,7 @@ export function LobbyView() {
                         </div>
                     </div>
                 )}
-                <div className="absolute top-4 right-4 z-50">
+                <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
                     <Button onClick={handleEnterAR} variant="danger" size="sm">
                         AR
                     </Button>
@@ -200,7 +205,7 @@ export function LobbyView() {
 
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-4 right-4 z-50">
+            <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
                 <Button onClick={() => setArMode(false)} variant="danger" size="sm">
                     Desktop
                 </Button>
