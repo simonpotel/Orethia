@@ -8,3 +8,11 @@ export function useRenderStats(): RenderStats {
         renderDebugStore.getSnapshot
     );
 }
+
+// actions pour modifier la visibilité
+export function useRenderActions() {
+    return {
+        toggleModelVisibility: (path: string) => renderDebugStore.toggleModelVisibility(path),
+        toggleAll: (visible: boolean) => renderDebugStore.toggleAll(visible)
+    };
+}

@@ -5,6 +5,7 @@ export interface RenderStats {
     entityCount: number;       // nombre total d'entités dans le state
     modelDetails: ModelDetail[]; // détails par modèle
     gpuStats: GpuStats;        // stats gpu temps réel
+    hiddenModels: Set<string>; // modèles masqués par l'utilisateur
 }
 
 export interface ModelDetail {
@@ -27,7 +28,8 @@ class RenderDebugStore {
         totalInstances: 0,
         entityCount: 0,
         modelDetails: [],
-        gpuStats: { drawCalls: 0, triangles: 0, textures: 0, geometries: 0 }
+        gpuStats: { drawCalls: 0, triangles: 0, textures: 0, geometries: 0 },
+        hiddenModels: new Set()
     };
     private listeners: Set<() => void> = new Set();
 
@@ -51,6 +53,31 @@ class RenderDebugStore {
     // met à jour les stats gpu
     updateGpuStats(gpuStats: GpuStats) {
         this.stats = { ...this.stats, gpuStats };
+        this.notifyListeners();
+    }
+
+    // bascule la visibilité d'un modèle
+    toggleModelVisibility(modelPath: string) {
+        const newHidden = new Set(this.stats.hiddenModels);
+        if (newHidden.has(modelPath)) {
+            newHidden.delete(modelPath);
+        } else {
+            newHidden.add(modelPath);
+        }
+        this.stats = { ...this.stats, hiddenModels: newHidden };
+        this.notifyListeners();
+    }
+
+    // bascule tout (tout afficher ou tout masquer)
+    toggleAll(visible: boolean) {
+        if (visible) {
+            // tout afficher = set vide
+            this.stats = { ...this.stats, hiddenModels: new Set() };
+        } else {
+            // tout masquer = ajouter tous les chemins connus
+            const allPaths = new Set(this.stats.modelDetails.map(d => d.modelPath));
+            this.stats = { ...this.stats, hiddenModels: allPaths };
+        }
         this.notifyListeners();
     }
 

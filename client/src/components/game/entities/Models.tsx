@@ -3,10 +3,14 @@ import type { EntityState } from '@/network/client/messageTypes';
 import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
+import { useRenderStats } from '@/hooks/useRenderDebug';
 
 function ModelsComponent({ entities, onSelect }: ModelsProps) {
     const meshCountsRef = useRef<Record<string, number>>({});
     const prevGroupsRef = useRef<Record<string, EntityState[]>>({});
+
+    // on s'abonne pour savoir ce qu'il faut cacher
+    const { hiddenModels } = useRenderStats();
 
     const groups = useMemo(() => {
         const byModel: Record<string, EntityState[]> = {};
@@ -56,15 +60,20 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
 
     return (
         <>
-            {groupEntries.map(([path, list]) => (
-                <ModelGroup
-                    key={path}
-                    modelPath={path}
-                    entities={list}
-                    onSelect={onSelect}
-                    onMeshCount={handleMeshCount}
-                />
-            ))}
+            {groupEntries.map(([path, list]) => {
+                // si le modèle est masqué, on ne le rend pas (gain de perf total)
+                if (hiddenModels.has(path)) return null;
+
+                return (
+                    <ModelGroup
+                        key={path}
+                        modelPath={path}
+                        entities={list}
+                        onSelect={onSelect}
+                        onMeshCount={handleMeshCount}
+                    />
+                );
+            })}
         </>
     );
 }
