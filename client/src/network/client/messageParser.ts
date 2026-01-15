@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -188,6 +188,11 @@ export function encodeChatSend(message: string): ArrayBuffer {
     return buffer;
 }
 
+export function parseWeatherChange(buffer: ArrayBuffer): PacketWeatherChange {
+    const view = new DataView(buffer);
+    return { weatherId: view.getInt32(0, true) };
+}
+
 export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     const view = new DataView(buffer);
     const campId = view.getInt32(0, true);
@@ -234,6 +239,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return {};
             case MessageType.S2C_GAME_END:
                 return { winnerId: new DataView(data).getInt32(0, true) };
+            case MessageType.S2C_WEATHER_CHANGE:
+                return parseWeatherChange(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
@@ -242,3 +249,5 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
         return "Error decoding packet";
     }
 }
+
+

@@ -35,6 +35,11 @@ export interface GameState {
     gameStarted: boolean;
     showStartMessage: boolean;
     winnerId: number | null;
+    isRaining?: boolean;
+    isSnowing?: boolean;
+    weather: {
+        current: number;
+    }
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -53,6 +58,11 @@ export const initialGameState: GameState = {
     camps: new Map(),
     gameStarted: false,
     showStartMessage: false,
-    winnerId: null
+    winnerId: null,
+    isRaining: false,
+    isSnowing: false,
+    weather: {
+        current: 0
+    }
 };
 

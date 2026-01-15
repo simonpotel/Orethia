@@ -26,7 +26,8 @@ enum class MessageType : int {
     S2C_CHAT_NEW = 0xE,
     S2C_CAMP_ENTITIES = 0xF,
     S2C_GAME_START = 0x10,
-    S2C_GAME_END = 0x11
+    S2C_GAME_END = 0x11,
+    S2C_WEATHER_CHANGE = 0x12
 };
 
 struct LobbyInfo {
@@ -116,6 +117,10 @@ struct PacketGameStart {
 
 struct PacketGameEnd {
     int winnerId;
+};
+
+struct PacketWeatherChange {
+    int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy,
 };
 
 struct MessageHeader {

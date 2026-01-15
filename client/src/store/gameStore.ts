@@ -127,6 +127,9 @@ export class Game {
                             s.entities.clear();
                             s.camps.clear();
                             break;
+                        case MessageType.S2C_WEATHER_CHANGE:
+                            s.weather.current = payload.weatherId;
+                            break;
                     }
                 }
             });

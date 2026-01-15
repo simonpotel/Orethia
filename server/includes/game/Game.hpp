@@ -52,6 +52,9 @@ private:
     std::set<int> pendingMoves;
     int tickCounter = 0;
     static constexpr int BROADCAST_INTERVAL = 15;
+    int currentWeather = 0;
+    int weatherTimer = 0;
+    static constexpr int WEATHER_CHANGE_INTERVAL = 2000;
     
     bool gameStarted = false;
     std::chrono::steady_clock::time_point startTime;
@@ -65,6 +68,7 @@ private:
     void removeEntity(Entity* entity);
     void sendCampEntities(int clientSocket);
     void checkGameEnd();
+    void cyclicWeatherChange();
     
     template<typename T, typename... Args>
     T* createEntity(Args&&... args) {
