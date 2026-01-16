@@ -117,8 +117,9 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay 
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
-    timeOfDay?: number;
+    timeOfDay?: number
 }) {
+    const gameState = useGameState();
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
@@ -162,7 +163,6 @@ function DesktopScene({ entities, camps, selfPlayerId }: {
     );
 }
 
-
 function ARScene({ entities, camps, selfPlayerId }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
@@ -183,7 +183,7 @@ function ARScene({ entities, camps, selfPlayerId }: {
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={0.75} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} />
             </group>
         </>
     );
