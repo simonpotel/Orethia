@@ -17,6 +17,8 @@ LobbyManager::~LobbyManager() {
 
 void LobbyManager::init() {
     createGame(0);
+    createGame(1);
+    createGame(2);
 }
 
 void LobbyManager::recreationLoop() {
