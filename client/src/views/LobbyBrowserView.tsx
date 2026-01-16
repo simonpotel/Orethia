@@ -23,7 +23,7 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                             No lobbies found
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-3 max-h-64 overflow-y-auto">
+                        <div className="flex flex-col gap-3 max-h-64 overflow-y-auto no-scrollbar">
                             {lobbies.map(lobby => (
                                 <div
                                     key={lobby.id}
