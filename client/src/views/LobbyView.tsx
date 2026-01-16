@@ -120,7 +120,6 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     timeOfDay?: number;
     showClimaticEffects?: boolean;
 }) {
-    const gameState = useGameState();
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
