@@ -183,7 +183,7 @@ function ARScene({ entities, camps, selfPlayerId }: {
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={false} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={true} />
             </group>
         </>
     );
