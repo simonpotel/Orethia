@@ -27,16 +27,13 @@ void Game::runAuthoritativeLoop() {
         float deltaTime = std::chrono::duration<float>(currentTime - lastTime).count();
         lastTime = currentTime;
 
-        if (!gameStarted) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            continue;
-        }
+
 
         int winnerId = -1;
         {
             std::lock_guard<std::mutex> lock(mutex);
             
-            if (gameStarted) {
+
             onTick(deltaTime);
             
             tickCounter++;
@@ -45,8 +42,9 @@ void Game::runAuthoritativeLoop() {
                 flushPendingBroadcasts();
             }
             
-                winnerId = checkGameEnd();
-        }
+                if (gameStarted) {
+                    winnerId = checkGameEnd();
+                }
         }
         
         if (winnerId != -1) {
@@ -521,24 +519,24 @@ void Game::sendCampEntities(int clientSocket) {
 }
 
 int Game::checkGameEnd() {
-    if (!gameStarted) return -1;
-    
-    auto now = std::chrono::steady_clock::now();
-    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - startTime).count();
-    
-    if (elapsed >= GAME_DURATION_SECONDS) {
-        int winnerId = 0;
-        if (!players.empty()) {
-            winnerId = players.begin()->first;
-        }
-        
-        PacketGameEnd packet;
-        packet.winnerId = winnerId;
-        broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
-        
-        gameStarted = false;
-        return winnerId;
-}
+//if (!gameStarted) return -1;
+//
+//auto now = std::chrono::steady_clock::now();
+//auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - startTime).count();
+//
+//if (elapsed >= GAME_DURATION_SECONDS) {
+//    int winnerId = 0;
+//    if (!players.empty()) {
+//        winnerId = players.begin()->first;
+//    }
+//    
+//    PacketGameEnd packet;
+//    packet.winnerId = winnerId;
+//    broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+//    
+//    gameStarted = false;
+//    return winnerId;
+//
     return -1;
 }
 
