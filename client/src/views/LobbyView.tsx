@@ -112,12 +112,15 @@ const store = createXRStore({
     depthSensing: false,
 });
 
-function GameWorld({ entities, camps, selfPlayerId, showWater = true }: {
+function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
-    showWater?: boolean
+    showWater?: boolean;
+    timeOfDay?: number;
+    showClimaticEffects?: boolean;
 }) {
+    const gameState = useGameState();
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
@@ -125,12 +128,12 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true }: {
     return (
         <SceneLoader>
             <Terrain />
-            {showWater && <Water />}
+            {showWater && <Water timeOfDay={timeOfDay} />}
             <Wind />
             <Birds />
             <CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />
-            {game.state.weather.current === 1 && <Rain />}
-            {game.state.weather.current === 2 && <Snow />}
+            {game.state.weather.current === 1 && showClimaticEffects && <Rain />}
+            {game.state.weather.current === 2 && showClimaticEffects && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -143,13 +146,19 @@ function DesktopScene({ entities, camps, selfPlayerId }: {
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
 }) {
+    const [timeOfDay, setTimeOfDay] = useState(0.75);
+
+    useFrame((_, delta) => {
+        setTimeOfDay(prev => (prev + delta * 0.008) % 1);
+    });
+
     return (
         <>
             <StatsMonitor />
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
-            <Lightning timeOfDay={0.75} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} />
+            <Lightning timeOfDay={timeOfDay} intensity={1} />
+            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
@@ -175,7 +184,7 @@ function ARScene({ entities, camps, selfPlayerId }: {
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={false} />
             </group>
         </>
     );
