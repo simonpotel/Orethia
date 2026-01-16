@@ -8,6 +8,7 @@ import { Wind } from '@/components/game/world/Wind';
 import { Rain } from '@/components/game/world/Rain';
 import { Snow } from '@/components/game/world/Snow';
 import { Birds } from '@/components/game/world/Birds';
+import { Sun } from '@/components/game/world/Sun';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
@@ -173,6 +174,7 @@ function ARScene({ entities, camps, selfPlayerId }: {
             <XRLocomotion />
             <group scale={0.35} position={[0, -0.6, -1.2]}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
+                <Sun />
                 <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} />
             </group>
         </>
