@@ -12,7 +12,7 @@ import { Sun } from '@/components/game/world/Sun';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
-import { CampBoundaries } from '@/components/game/render/CampBoundaries';
+//import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
@@ -123,6 +123,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
+    console.log(camps, selfPlayerId) //  temp à retirer plus tard pour pouvoir compiler 
 
     return (
         <SceneLoader>
@@ -130,7 +131,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
             {showWater && <Water timeOfDay={timeOfDay} />}
             <Wind />
             <Birds />
-            <CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />
+            {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
             {game.state.weather.current === 1 && showClimaticEffects && <Rain />}
             {game.state.weather.current === 2 && showClimaticEffects && <Snow />}
             <group position={[0, 0.2, 0]}>
