@@ -52,20 +52,183 @@ function createCamp(cx: number, cy: number, cz: number, entities: EntityState[])
     }
 }
 
+function createStaticEntities(entities: EntityState[]) {
+    entities.push(createEntity(-25.5, 10.0, -11.0, 0.0, 0.0, 0.0, 10.0, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_11.glb"));
+    entities.push(createEntity(-72.5, 5.5, -68.0, 0.0, 0.0, 0.0, 15.0, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_16.glb"));
+    entities.push(createEntity(-61.5, 7.8, 113.0, 0.0, 0.0, 0.0, 4.0, -1, "Assets Nature/Tree/Automn/Stumps/Oak_Stump_01.glb"));
+    entities.push(createEntity(-88.5, 10.0, 94.5, 0.0, 0.6, 0.0, 20.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb"));
+    entities.push(createEntity(-66.5, 10.0, 128.0, 0.0, 0.6, 0.0, 20.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb"));
+    entities.push(createEntity(-72.5, 10.0, 105.5, 0.0, -1.0, 0.0, 20.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb"));
+    entities.push(createEntity(-87.0, 10.0, 123.0, 0.0, -0.2, 0.0, 20.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_01.glb"));
+    entities.push(createEntity(-69.0, 10.0, 87.0, 0.0, 0.0, 0.0, 30.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Fir_Trees/OneSided/Fir_Tree_OneSided_s_06.glb"));
+    entities.push(createEntity(-93.5, 7.0, -118.0, 0.0, 0.0, 0.0, 3.0, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_NoLeaves_crk_l_Snow_03.glb"));
+    entities.push(createEntity(-77.0, 9.0, -127.5, 0.12217303, 0.2, 0.0, 5.0, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Acacia_Trees/Acacia_Tree_l_Snow_04.glb"));
+    entities.push(createEntity(-127.5, 10.0, -114.5, 0.0, 1.2, 0.0, 20.0, -1, "Assets Nature/Tree/Normal/Trees_Snow/No_Bottoms/Apple_Trees/Apple_Tree_s_Snow_03.glb"));
+    entities.push(createEntity(-68.0, 10.0, -152.5, 0.0, -0.4, 0.0, 10.0, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_m_Snow_BT_06.glb"));
+    entities.push(createEntity(-55.0, 10.0, -122.0, 0.0, 0.8, 0.0, 30.0, -1, "Assets Nature/Tree/Normal/Trees_Snow/With_Bottoms/Fir Trees/Fir_Tree_s_Snow_BT_06.glb"));
+    entities.push(createEntity(96.5, -2.6, -178.5, 0.8726645, -2.0, 0.0, 1.0, -1, "Boat.glb"));
+    entities.push(createEntity(22.0, 6.3, -234.0, 0.0, 3.2, 0.0, 50.0, -1, "Shipping Port.glb"));
+    entities.push(createEntity(18.5, 0.0, 273.0, 0.0, 3.6, 0.0, 8.0, -1, "Ship.glb"));
+    entities.push(createEntity(-667.0, -6.0, -163.0, 0.0, 1.4, 0.0, 30.0, -1, "Sail Ship.glb"));
+    entities.push(createEntity(-688.0, -6.0, -112.0, 0.0, 1.4, 0.0, 15.0, -1, "Sail Ship.glb"));
+    entities.push(createEntity(-665.0, -6.0, -217.5, 0.0, 1.4, 0.0, 15.0, -1, "Sail Ship.glb"));
+    entities.push(createEntity(-705.0, -6.0, -252.0, 0.0, 1.4, 0.0, 15.0, -1, "Sail Ship.glb"));
+    entities.push(createEntity(-732.0, -6.0, -86.5, 0.0, 1.4, 0.0, 15.0, -1, "Sail Ship.glb"));
+    entities.push(createEntity(139.5, 9.0, -94.0, 0.0, 0.0, 0.0, 7.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb"));
+    entities.push(createEntity(153.5, 9.0, -57.0, 0.0, -0.2, 0.0, 10.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb"));
+    entities.push(createEntity(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb"));
+}
+
+function createFlowers(entities: EntityState[]) {
+    const flowerModels = [
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_10.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_11.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_b_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_10.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_11.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_12.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_13.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_14.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_15.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_c_OneS_16.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_d_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_01.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_02.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_03.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_04.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_05.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_06.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_07.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_08.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_09.glb",
+        "Assets Nature/Vegetations/Flowers/OneSided/Flower_e_OneS_10.glb"
+    ];
+
+    for (let i = 0; i < 150; i++) {
+        const radius = 150.0;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.random() * radius;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        const rotY = Math.random() * Math.PI * 2;
+        const model = flowerModels[Math.floor(Math.random() * flowerModels.length)];
+        entities.push(createEntity(x, 8.0, z, 0.0, rotY, 0.0, 7.5, -1, model));
+    }
+}
+
+function createGrass(entities: EntityState[]) {
+    const grassModels = [
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_01.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_02.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_03.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_04.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_05.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_06.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_07.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_08.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_01.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_02.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_03.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_04.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_05.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_06.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_07.glb",
+        "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_b_08.glb"
+    ];
+
+    for (let i = 0; i < 600; i++) {
+        const radius = 150.0;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.random() * radius;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+
+        const rotY = Math.random() * Math.PI * 2;
+        const model = grassModels[Math.floor(Math.random() * grassModels.length)];
+        entities.push(createEntity(x, 8.0, z, 0.0, rotY, 0.0, 3.5, -1, model));
+    }
+}
+
+function createLamps(entities: EntityState[]) {
+    entities.push(createEntity(67.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.0, -1, "lamp1.glb"));
+    entities.push(createEntity(-79.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.0, -1, "lamp3.glb"));
+    entities.push(createEntity(0.0, 0.0, 60.0, 0.0, 0.0, 0.0, 6.0, -1, "lamp1.glb"));
+    entities.push(createEntity(0.0, 0.0, -71.0, 0.0, 0.0, 0.0, 6.0, -1, "lamp3.glb"));
+}
+
+function createShips(entities: EntityState[]) {
+    // Patrol ship (static initialization at start pos)
+    entities.push(createEntity(-280.0, -6.0, -250.0, 0.0, 0.0, 0.0, 20.0, 0, "Sail Ship.glb"));
+}
+
+function createAnimals(entities: EntityState[]) {
+    const animalModels = ["Bull.glb", "Cow.glb", "Stag.glb"];
+    const animalPositions = [
+        [60.0, 40.0], [30.0, 80.0], [90.0, 20.0],
+        [-60.0, 40.0], [-30.0, 80.0], [-90.0, 20.0],
+        [60.0, -40.0], [30.0, -80.0], [90.0, -20.0]
+    ];
+
+    for (let type = 0; type < 3; type++) {
+        for (let i = 0; i < 3; i++) {
+            const idx = type * 3 + i;
+            if (idx >= animalPositions.length) continue;
+            const pos = animalPositions[idx];
+            entities.push(createEntity(pos[0], 8.0, pos[1], 0.0, 0.0, 0.0, 2.0, 10, animalModels[type]));
+        }
+    }
+}
+
 export function getDefaultWorldEntities(): EntityState[] {
     nextId = 1;
     const entities: EntityState[] = [];
 
-
     createCamp(0.0, 8.0, 0.0, entities);
-
     createCamp(0.0, 8.0, -140.0, entities);
-
     createCamp(0.0, 8.0, 140.0, entities);
-
     createCamp(-140.0, 8.0, 0.0, entities);
-
     createCamp(140.0, 8.0, 0.0, entities);
+
+    createStaticEntities(entities);
+    createFlowers(entities);
+    createGrass(entities);
+    createLamps(entities);
+    createShips(entities);
+    createAnimals(entities);
 
     return entities;
 }
