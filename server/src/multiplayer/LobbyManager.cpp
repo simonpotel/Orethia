@@ -46,42 +46,43 @@ void LobbyManager::recreationLoop() {
 }
 
 void LobbyManager::createGame(int id) {
-    std::lock_guard<std::mutex> lock(mutex);
+    std::unique_lock<std::shared_mutex> lock(mutex);  // lock exclusif pour écriture
     
     auto it = std::remove_if(games.begin(), games.end(), 
-        [id](const std::unique_ptr<Game>& g) { return g->getId() == id; });
+        [id](const std::shared_ptr<Game>& g) { return g->getId() == id; });
     
     if (it != games.end()) {
         games.erase(it, games.end());
         std::cout << "Game " << id << " destroyed" << std::endl;
     }
     
-    games.push_back(std::make_unique<Game>(this, id));
+    games.push_back(std::make_shared<Game>(this, id));
     std::cout << "Game " << id << " created" << std::endl;
 }
 
-Game* LobbyManager::getGame(int id) {
-    std::lock_guard<std::mutex> lock(mutex);
+std::shared_ptr<Game> LobbyManager::getGame(int id) {
+    std::shared_lock<std::shared_mutex> lock(mutex);  // lock partagé pour lecture
     for (const auto& game : games) {
         if (game->getId() == id) {
-            return game.get();
+            return game;
         }
     }
     return nullptr;
 }
 
-Game* LobbyManager::getGameForPlayer(int clientSocket) {
-    std::lock_guard<std::mutex> lock(mutex);
+std::shared_ptr<Game> LobbyManager::getGameForPlayer(int clientSocket) {
+    std::shared_lock<std::shared_mutex> lock(mutex);  // lock partagé pour lecture
     for (const auto& game : games) {
         if (game->hasPlayer(clientSocket)) {
-            return game.get();
+            return game;
         }
     }
     return nullptr;
 }
 
-const std::vector<std::unique_ptr<Game>>& LobbyManager::getGames() const {
-    return games;
+std::vector<std::shared_ptr<Game>> LobbyManager::getGamesCopy() const {
+    std::shared_lock<std::shared_mutex> lock(mutex);  // lock partagé pour lecture
+    return games;  // retourne une copie du vecteur
 }
 
 void LobbyManager::onGameEnd(int gameId, int winnerId) {
@@ -93,3 +94,4 @@ void LobbyManager::onGameEnd(int gameId, int winnerId) {
     }
     recreationCV.notify_one();
 }
+

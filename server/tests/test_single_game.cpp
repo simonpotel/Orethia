@@ -11,7 +11,7 @@ TEST(SingleGameTest, BasicFunctionality) {
     LobbyManager manager;
     manager.init();
     
-    Game* game = manager.getGame(0);
+    auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
     
     // simule 2 joueurs qui rejoignent la partie (le max par défaut)
@@ -41,7 +41,7 @@ TEST(SingleGameTest, PlayerManagement) {
     LobbyManager manager;
     manager.init();
     
-    Game* game = manager.getGame(0);
+    auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
     
     // ajoute un joueur

@@ -227,7 +227,7 @@ void Server::sendMessage(int clientSocket, MessageType type, const void* data, i
 }
 
 void Server::removeClient(int clientSocket) {
-    Game* game = lobbyManager.getGameForPlayer(clientSocket);
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->removePlayer(clientSocket);
         std::cout << "Player " << clientSocket << " removed from game " << game->getId() << " (disconnection)" << std::endl;
@@ -244,7 +244,7 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
     if (size < sizeof(PacketJoinLobby)) return;
     
     PacketJoinLobby* packet = (PacketJoinLobby*)data;
-    Game* game = lobbyManager.getGame(packet->lobbyId);
+    auto game = lobbyManager.getGame(packet->lobbyId);
     
     if (game) {
         if (game->addPlayer(clientSocket)) {
@@ -272,14 +272,14 @@ void Server::onChatSend(int clientSocket, void* data, int size) {
     
     PacketChatSend* packet = (PacketChatSend*)data;
     
-    Game* game = lobbyManager.getGameForPlayer(clientSocket);
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->onChatReceive(clientSocket, packet->message);
     }
 }
 
 void Server::sendLobbyList(int clientSocket) {
-    const auto& games = lobbyManager.getGames();
+    auto games = lobbyManager.getGamesCopy();  // copie sûre pour itération
     
     PacketLobbyList packet;
     packet.count = 0;

@@ -3,7 +3,7 @@
 
 #include <vector>
 #include <memory>
-#include <mutex>
+#include <shared_mutex>
 #include <thread>
 #include <queue>
 #include <atomic>
@@ -17,15 +17,18 @@ public:
     ~LobbyManager();
 
     void init();
-    Game* getGame(int id);
-    Game* getGameForPlayer(int clientSocket);
-    const std::vector<std::unique_ptr<Game>>& getGames() const;
+    // retourne un shared_ptr pour éviter les use-after-free pendant la recréation
+    std::shared_ptr<Game> getGame(int id);
+    std::shared_ptr<Game> getGameForPlayer(int clientSocket);
+    
+    // retourne une copie pour itération sûre
+    std::vector<std::shared_ptr<Game>> getGamesCopy() const;
     
     void onGameEnd(int gameId, int winnerId);
 
 private:
-    std::vector<std::unique_ptr<Game>> games;
-    mutable std::mutex mutex;
+    std::vector<std::shared_ptr<Game>> games;
+    mutable std::shared_mutex mutex;  // shared_mutex pour lectures concurrentes
     
     std::queue<int> pendingRecreations;
     std::mutex recreationMutex;
