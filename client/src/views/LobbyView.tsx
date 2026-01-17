@@ -200,7 +200,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
         game.selectEntity(entityId);
     };
 
-
+    console.log(camps, selfPlayerId) // just to avoid error compiling, to remove later
     return (
         <SceneLoader>
             <Terrain />
