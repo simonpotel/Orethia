@@ -55,6 +55,22 @@ void WorldLoader::spawnStaticEntities(Game& game) {
     game.createStaticEntity(139.5f, 9.0f, -94.0f, 0.0f, 0.0f, 0.0f, 7.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_m_01.glb");
     game.createStaticEntity(153.5f, 9.0f, -57.0f, 0.0f, -0.2f, 0.0f, 10.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_m_04.glb");
     game.createStaticEntity(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1, "Assets Nature/Tree/Automn/Trees/No_Bottoms/Apple_Trees/Apple_Tree_crk_s_01.glb");
+    
+    game.createStaticEntity(122.5f, 9.0f, 76.5f, 0.0f, 6.8f, 0.0f, 2.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Rock_Arches/Rock_Arch_04.glb");
+    game.createStaticEntity(145.0f, 7.5f, 82.5f, 0.0f, -5.6f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(82.5f, 0.0f, 169.5f, -0.4f, 0.0f, 0.0f, 25.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Sharp_Rocks/Rock_Sharp_m_01.glb");
+    game.createStaticEntity(95.0f, 0.0f, 169.5f, -0.6f, 1.0f, 0.0f, 25.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Sharp_Rocks/Rock_Sharp_m_01.glb");
+    game.createStaticEntity(-136.5f, 0.0f, -58.0f, 0.0f, -5.0f, 0.0f, 7.0f, 0, "House.glb");
+    game.createStaticEntity(-160.5f, 8.0f, -40.0f, 0.0f, -0.8f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(-156.5f, 8.0f, -83.0f, 0.0f, 2.0f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(-35.5f, 8.0f, -67.0f, 0.0f, -0.2f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(57.5f, 8.0f, -97.5f, 0.0f, 0.4f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(-89.5f, 8.0f, 45.5f, 0.0f, -1.2f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(62.5f, 7.5f, 101.0f, 0.0f, -7.0f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(50.5f, 7.5f, 135.0f, 6.2f, -8.6f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(80.0f, 8.0f, -47.0f, 0.0f, 1.0f, 0.0f, 0.1f, 0, "Tree.glb");
+    game.createStaticEntity(500.0f, 0.0f, 0.0f, 0.0f, 4.6f, 0.0f, 75.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_l_03.glb");
+    game.createStaticEntity(600.0f, -10.0f, 175.0f, 0.4f, 3.8f, 0.0f, 45.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_l_03.glb");
 }
 
 void WorldLoader::spawnFlowers(Game& game) {
