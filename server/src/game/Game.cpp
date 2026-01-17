@@ -159,6 +159,15 @@ void Game::removePlayer(int clientSocket) {
                 deletePacket.id = eid;
                 broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
             }
+
+            if (vrPlayers.find(playerId) != vrPlayers.end()) {
+                vrPlayers.erase(playerId);
+                PacketVRPlayerUpdate update;
+                memset(&update, 0, sizeof(update));
+                update.playerId = playerId;
+                update.isActive = false;
+                broadcast(MessageType::S2C_VR_PLAYER_UPDATE, &update, sizeof(update));
+            }
         }
     }
     
@@ -284,11 +293,57 @@ void Game::sendInitialState(int clientSocket) {
         }
         Message::send(clientSocket, MessageType::S2C_CHAT_LIST, &chatPacket, sizeof(chatPacket));
     }
+
+    for (const auto& pair : vrPlayers) {
+        if (pair.second.isActive) {
+            PacketVRPlayerUpdate update;
+            update.playerId = pair.first;
+            update.x = pair.second.x;
+            update.y = pair.second.y;
+            update.z = pair.second.z;
+            update.rotX = pair.second.rotX;
+            update.rotY = pair.second.rotY;
+            update.rotZ = pair.second.rotZ;
+            update.isActive = true;
+            
+            Message::send(clientSocket, MessageType::S2C_VR_PLAYER_UPDATE, &update, sizeof(update));
+        }
+    }
 }
 
 void Game::broadcast(MessageType type, const void* data, int size) {
     for (int socket : clients) {
         Message::send(socket, type, data, size);
+    }
+}
+
+void Game::onVRPositionReceive(int clientSocket, PacketVRPosition* position) {
+    std::lock_guard<std::mutex> lock(mutex);
+    
+    int playerId = -1;
+    auto it = playerIds.find(clientSocket);
+    if (it != playerIds.end()) {
+        playerId = it->second;
+    } else {
+        return; 
+    }
+    
+    vrPlayers[playerId] = *position;
+    
+    PacketVRPlayerUpdate update;
+    update.playerId = playerId;
+    update.x = position->x;
+    update.y = position->y;
+    update.z = position->z;
+    update.rotX = position->rotX;
+    update.rotY = position->rotY;
+    update.rotZ = position->rotZ;
+    update.isActive = position->isActive;
+    
+    for (int socket : clients) {
+        if (socket != clientSocket) {
+            Message::send(socket, MessageType::S2C_VR_PLAYER_UPDATE, &update, sizeof(update));
+        }
     }
 }
 

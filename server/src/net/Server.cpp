@@ -51,6 +51,7 @@ Server::Server(int port) : port(port), running(false) {
     using namespace std::placeholders;
     dispatcher.registerHandler(MessageType::JOIN_LOBBY, std::bind(&Server::onJoinLobby, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CHAT_SEND, std::bind(&Server::onChatSend, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_VR_POSITION, std::bind(&Server::onVRPosition, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -294,4 +295,15 @@ void Server::sendLobbyList(int clientSocket) {
     }
     
     sendMessage(clientSocket, MessageType::S2C_LOBBY_LIST, &packet, sizeof(packet));
+}
+
+void Server::onVRPosition(int clientSocket, void* data, int size) {
+    if (size < (int)sizeof(PacketVRPosition)) return;
+    
+    PacketVRPosition* packet = (PacketVRPosition*)data;
+    
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onVRPositionReceive(clientSocket, packet);
+    }
 }

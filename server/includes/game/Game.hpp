@@ -45,6 +45,9 @@ public:
     // chat
     void onChatReceive(int clientSocket, const char* message);
     
+    // VR
+    void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
+    
     // camps
     Camp* getCamp(size_t index);
     size_t getCampCount() const;
@@ -98,6 +101,7 @@ private:
     std::vector<ChatMessageData> chatHistory;
     std::map<int, int> playerEntities;
     std::map<int, std::unique_ptr<Player>> players;
+    std::map<int, PacketVRPosition> vrPlayers;
     int nextEntityId;
     int nextCampId;
     std::thread gameLoopThread;

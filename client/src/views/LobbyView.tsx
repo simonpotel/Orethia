@@ -16,9 +16,10 @@ import { Lightning } from '@/components/game/render/Lightning';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
+import { Text as DreiText } from '@react-three/drei';
 import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
-import type { EntityState } from '@/network/client/messageTypes';
+import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import * as THREE from 'three';
 
@@ -29,11 +30,15 @@ const LOCOMOTION_CONFIG = {
     DEADZONE: 0.1,
 };
 
+const AR_SCALE = 0.35;
+const AR_OFFSET = new THREE.Vector3(0, -0.6, -1.2);
+
 function XRLocomotion() {
     const originRef = useRef<THREE.Group>(null);
     const keysPressed = useRef<Set<string>>(new Set());
     const snapTurnCooldown = useRef(false);
     const { camera, gl } = useThree();
+    const lastSendTime = useRef(0);
 
     useEffect(() => {
         const hDown = (e: KeyboardEvent) => keysPressed.current.add(e.key.toLowerCase());
@@ -46,7 +51,7 @@ function XRLocomotion() {
         };
     }, []);
 
-    useFrame((_, delta) => {
+    useFrame((state, delta) => {
         if (!originRef.current) return;
 
         const session = gl.xr.getSession();
@@ -101,6 +106,29 @@ function XRLocomotion() {
         const finalMove = new THREE.Vector3(moveDir.x, moveY, moveDir.z);
         const speed = isBoosting ? LOCOMOTION_CONFIG.SPEED_BOOST : LOCOMOTION_CONFIG.SPEED;
         originRef.current.position.add(finalMove.multiplyScalar(speed * delta));
+
+        const now = state.clock.elapsedTime;
+        if (now - lastSendTime.current > 0.05) {
+            lastSendTime.current = now;
+
+            const worldPos = new THREE.Vector3();
+            camera.getWorldPosition(worldPos);
+
+            // Conversion World -> Game Space
+            // P_reel = P_jeu * SCALE + OFFSET
+            // P_jeu = (P_reel - OFFSET) / SCALE
+            worldPos.sub(AR_OFFSET).divideScalar(AR_SCALE);
+
+            const worldRot = new THREE.Quaternion();
+            camera.getWorldQuaternion(worldRot);
+            const euler = new THREE.Euler().setFromQuaternion(worldRot);
+
+            game.sendVRPosition(
+                worldPos.x, worldPos.y, worldPos.z,
+                euler.x, euler.y, euler.z,
+                true
+            );
+        }
     });
 
     return <XROrigin ref={originRef} />;
@@ -111,6 +139,54 @@ const store = createXRStore({
     foveation: 1,
     depthSensing: false,
 });
+
+function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, PacketVRPlayerUpdate>, selfPlayerId: number | null }) {
+    // Debug log throttled
+    useFrame((state) => {
+        if (state.clock.elapsedTime % 2 < 0.1 && vrPlayers) {
+            // console.log("VRPlayers:", vrPlayers.size, Array.from(vrPlayers.values()).map(p => ({id: p.playerId, pos: [p.x, p.y, p.z]})));
+        }
+    });
+
+    if (!vrPlayers) return null;
+
+    return (
+        <group>
+            {Array.from(vrPlayers.values()).map(player => {
+                if (player.playerId === selfPlayerId) return null;
+                return (
+                    <group key={player.playerId} position={[player.x, player.y, player.z]} rotation={[player.rotX, player.rotY, player.rotZ]}>
+                        {/* Main Cube */}
+                        <mesh>
+                            <boxGeometry args={[5, 5, 5]} />
+                            <meshStandardMaterial color="#ffffffff" transparent opacity={0.6} side={THREE.DoubleSide} />
+                        </mesh>
+                        {/* Direction indicator (Nose) */}
+                        <mesh position={[0, 0, -0.3]} scale={[0.1, 0.1, 0.5]}>
+                            <boxGeometry />
+                            <meshStandardMaterial color="yellow" />
+                        </mesh>
+                        {/* Altitude Debug */}
+                        <mesh position={[0, 0.6, 0]}>
+                            <sphereGeometry args={[0.1]} />
+                            <meshBasicMaterial color="white" />
+                        </mesh>
+                        <axesHelper args={[5]} />
+                        <DreiText
+                            position={[0, 10, 0]}
+                            fontSize={15}
+                            color="white"
+                            anchorX="center"
+                            anchorY="middle"
+                        >
+                            VR
+                        </DreiText>
+                    </group>
+                );
+            })}
+        </group>
+    );
+}
 
 function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true }: {
     entities: Map<number, EntityState>;
@@ -123,7 +199,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
     };
-    console.log(camps, selfPlayerId) //  temp à retirer plus tard pour pouvoir compiler 
+
 
     return (
         <SceneLoader>
@@ -141,10 +217,11 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     );
 }
 
-function DesktopScene({ entities, camps, selfPlayerId }: {
+function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
+    vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
     const [timeOfDay, setTimeOfDay] = useState(0.75);
 
@@ -159,15 +236,17 @@ function DesktopScene({ entities, camps, selfPlayerId }: {
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={timeOfDay} intensity={1} />
             <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} />
+            <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities, camps, selfPlayerId }: {
+function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
+    vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
     const isPresenting = useXR((state) => state.session !== null);
     const { scene } = useThree();
@@ -181,10 +260,11 @@ function ARScene({ entities, camps, selfPlayerId }: {
     return (
         <>
             <XRLocomotion />
-            <group scale={0.35} position={[0, -0.6, -1.2]}>
+            <group scale={AR_SCALE} position={AR_OFFSET}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
                 <Sun />
                 <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={true} />
+                <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>
     );
@@ -244,6 +324,7 @@ export function LobbyView() {
                             entities={gameState.entities}
                             camps={gameState.camps}
                             selfPlayerId={gameState.multiplayer.selfPlayerId}
+                            vrPlayers={gameState.vrPlayers}
                         />
                     </Canvas>
                 </div>
@@ -275,6 +356,7 @@ export function LobbyView() {
                             entities={gameState.entities}
                             camps={gameState.camps}
                             selfPlayerId={gameState.multiplayer.selfPlayerId}
+                            vrPlayers={gameState.vrPlayers}
                         />
                     </XR>
                 </Canvas>

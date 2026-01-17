@@ -1,4 +1,4 @@
-import type { LobbyInfo, EntityState, ChatMessageData } from '@/network/client/messageTypes';
+import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 
 
 // énumération des états de l'application
@@ -41,6 +41,7 @@ export interface GameState {
         current: number;
     }
     players: Map<number, { gold: number }>;
+    vrPlayers: Map<number, PacketVRPlayerUpdate>;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -65,6 +66,7 @@ export const initialGameState: GameState = {
     weather: {
         current: 0
     },
-    players: new Map()
+    players: new Map(),
+    vrPlayers: new Map()
 };
 

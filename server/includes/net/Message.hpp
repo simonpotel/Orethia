@@ -28,7 +28,9 @@ enum class MessageType : int {
     S2C_GAME_START = 0x10,
     S2C_GAME_END = 0x11,
     S2C_WEATHER_CHANGE = 0x12,
-    S2C_PLAYER_GOLD_UPDATE = 0x13
+    S2C_PLAYER_GOLD_UPDATE = 0x13,
+    C2S_VR_POSITION = 0x14,       
+    S2C_VR_PLAYER_UPDATE = 0x15   
 };
 
 struct LobbyInfo {
@@ -128,6 +130,19 @@ struct PacketWeatherChange {
 struct PacketPlayerGoldUpdate {
     int playerId;
     int gold;
+};
+
+struct PacketVRPosition {
+    float x, y, z;           // position de la caméra/tête
+    float rotX, rotY, rotZ;  // rotation de la caméra/tête
+    bool isActive;           // true si en mode VR, false si quitte le mode VR
+};
+
+struct PacketVRPlayerUpdate {
+    int playerId;
+    float x, y, z;
+    float rotX, rotY, rotZ;
+    bool isActive;           // si false, le joueur a quitté le mode VR
 };
 
 struct MessageHeader {

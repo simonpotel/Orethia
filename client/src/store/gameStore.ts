@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
 import { BACKEND_CONFIG } from '@/config';
@@ -135,6 +135,13 @@ export class Game {
                             const current = s.players.get(payload.playerId) || { gold: 0 };
                             s.players.set(payload.playerId, { ...current, gold: payload.gold });
                             break;
+                        case MessageType.S2C_VR_PLAYER_UPDATE:
+                            if (payload.isActive) {
+                                s.vrPlayers.set(payload.playerId, payload);
+                            } else {
+                                s.vrPlayers.delete(payload.playerId);
+                            }
+                            break;
                     }
                 }
             });
@@ -161,6 +168,11 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
     }
 
+    public sendVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean) {
+        const buffer = encodeVRPosition(x, y, z, rotX, rotY, rotZ, isActive);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_VR_POSITION, data: buffer }, [buffer]);
+    }
+
     public selectEntity(entityId: number | null) {
         this.updateState(s => { s.editor.selectedEntityId = entityId; });
     }
@@ -172,7 +184,8 @@ export class Game {
             multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
             entities: new Map(this.state.entities),
             camps: new Map(this.state.camps),
-            players: this.state.players ? new Map(this.state.players) : new Map()
+            players: this.state.players ? new Map(this.state.players) : new Map(),
+            vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map()
         };
         updater(newState);
         this.state = newState;
@@ -216,6 +229,7 @@ export class Game {
             s.entities.clear();
             s.camps.clear();
             s.players.clear();
+            if (s.vrPlayers) s.vrPlayers.clear();
             s.chat = [];
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;

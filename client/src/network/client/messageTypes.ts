@@ -22,7 +22,9 @@ export const MessageType = {
     S2C_GAME_START: 0x10,
     S2C_GAME_END: 0x11,
     S2C_WEATHER_CHANGE: 0x12,
-    S2C_PLAYER_GOLD_UPDATE: 0x13
+    S2C_PLAYER_GOLD_UPDATE: 0x13,
+    C2S_VR_POSITION: 0x14,
+    S2C_VR_PLAYER_UPDATE: 0x15
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -109,4 +111,23 @@ export interface PacketPlayerGoldUpdate {
     gold: number;
 }
 
+export interface PacketVRPosition {
+    x: number;
+    y: number;
+    z: number;
+    rotX: number;
+    rotY: number;
+    rotZ: number;
+    isActive: boolean;
+}
 
+export interface PacketVRPlayerUpdate {
+    playerId: number;
+    x: number;
+    y: number;
+    z: number;
+    rotX: number;
+    rotY: number;
+    rotZ: number;
+    isActive: boolean;
+}

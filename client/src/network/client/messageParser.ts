@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -223,6 +223,33 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     return { campId, adventurerCount, otherCount, adventurerIds, otherIds, ownerId };
 }
 
+export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {
+    const buffer = new ArrayBuffer(25);
+    const view = new DataView(buffer);
+    view.setFloat32(0, x, true);
+    view.setFloat32(4, y, true);
+    view.setFloat32(8, z, true);
+    view.setFloat32(12, rotX, true);
+    view.setFloat32(16, rotY, true);
+    view.setFloat32(20, rotZ, true);
+    view.setUint8(24, isActive ? 1 : 0);
+    return buffer;
+}
+
+export function parseVRPlayerUpdate(buffer: ArrayBuffer): PacketVRPlayerUpdate {
+    const view = new DataView(buffer);
+    return {
+        playerId: view.getInt32(0, true),
+        x: view.getFloat32(4, true),
+        y: view.getFloat32(8, true),
+        z: view.getFloat32(12, true),
+        rotX: view.getFloat32(16, true),
+        rotY: view.getFloat32(20, true),
+        rotZ: view.getFloat32(24, true),
+        isActive: view.getUint8(28) !== 0
+    };
+}
+
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) return null;
     try {
@@ -253,6 +280,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseWeatherChange(data);
             case MessageType.S2C_PLAYER_GOLD_UPDATE:
                 return parsePlayerGoldUpdate(data);
+            case MessageType.S2C_VR_PLAYER_UPDATE:
+                return parseVRPlayerUpdate(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
@@ -261,5 +290,3 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
         return "Error decoding packet";
     }
 }
-
-
