@@ -6,6 +6,7 @@
 #include <functional>
 #include "net/Message.hpp"
 
+// entité de base du jeu (arbre, rocher, animal, personnage, etc.)
 class Entity {
 public:
     using Callback = std::function<void(Entity*)>;

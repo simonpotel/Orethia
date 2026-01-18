@@ -1,12 +1,12 @@
-#include "game/WorldLoader.hpp"
-#include "game/Game.hpp"
-#include "game/entities/camps/Seasonic.hpp"
-#include "game/entities/SailShip.hpp"
-#include "game/entities/Animal.hpp"
+#include "game/core/World.hpp"
+#include "game/core/Game.hpp"
+#include "game/camps/types/Basic.hpp"
+#include "game/entities/vehicles/SailShip.hpp"
+#include "game/entities/animals/Animal.hpp"
 #include <cmath>
 #include <cstdlib>
 
-void WorldLoader::loadDefault(Game& game) {
+void World::loadDefault(Game& game) {
     spawnCamps(game);
     spawnStaticEntities(game);
     spawnFlowers(game);
@@ -16,21 +16,21 @@ void WorldLoader::loadDefault(Game& game) {
     spawnAnimals(game);
 }
 
-void WorldLoader::loadFromFile(Game& game, const std::string& path) {
-    // Future implementation: load from JSON/YAML file
-    // For now, fall back to default
+void World::loadFromFile(Game& game, const std::string& path) {
+    // implémentation future: chargement depuis JSON/YAML
     loadDefault(game);
 }
 
-void WorldLoader::spawnCamps(Game& game) {
-    game.addCampTyped<Seasonic>(0.0f, 8.0f, 0.0f);
-    game.addCampTyped<Seasonic>(0.0f, 8.0f, -140.0f);
-    game.addCampTyped<Seasonic>(0.0f, 8.0f, 140.0f);
-    game.addCampTyped<Seasonic>(-140.0f, 8.0f, 0.0f);
-    game.addCampTyped<Seasonic>(140.0f, 8.0f, 0.0f);
+void World::spawnCamps(Game& game) {
+    // crée 5 camps de base aux 4 coins + centre
+    game.addCampTyped<Basic>(0.0f, 8.0f, 0.0f);
+    game.addCampTyped<Basic>(0.0f, 8.0f, -140.0f);
+    game.addCampTyped<Basic>(0.0f, 8.0f, 140.0f);
+    game.addCampTyped<Basic>(-140.0f, 8.0f, 0.0f);
+    game.addCampTyped<Basic>(140.0f, 8.0f, 0.0f);
 }
 
-void WorldLoader::spawnStaticEntities(Game& game) {
+void World::spawnStaticEntities(Game& game) {
     game.createStaticEntity(-25.5f, 10.0f, -11.0f, 0.0f, 0.0f, 0.0f, 10.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_11.glb");
     game.createStaticEntity(-72.5f, 5.5f, -68.0f, 0.0f, 0.0f, 0.0f, 15.0f, -1, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_m_16.glb");
     game.createStaticEntity(-61.5f, 7.8f, 113.0f, 0.0f, 0.0f, 0.0f, 4.0f, -1, "Assets Nature/Tree/Automn/Stumps/Oak_Stump_01.glb");
@@ -73,7 +73,7 @@ void WorldLoader::spawnStaticEntities(Game& game) {
     game.createStaticEntity(600.0f, -10.0f, 175.0f, 0.4f, 3.8f, 0.0f, 45.0f, 0, "Assets Nature/Rocks/Moss/1 Color/Round_Rocks/Rock_Round_l_03.glb");
 }
 
-void WorldLoader::spawnFlowers(Game& game) {
+void World::spawnFlowers(Game& game) {
     const std::vector<std::string> flowerModels = {
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_01.glb",
         "Assets Nature/Vegetations/Flowers/OneSided/Flower_a_OneS_02.glb",
@@ -144,7 +144,7 @@ void WorldLoader::spawnFlowers(Game& game) {
     }
 }
 
-void WorldLoader::spawnGrass(Game& game) {
+void World::spawnGrass(Game& game) {
     const std::vector<std::string> grassModels = {
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_01.glb",
         "Assets Nature/Vegetations/Grass/Grass3D/Grass3D_a_02.glb",
@@ -177,19 +177,19 @@ void WorldLoader::spawnGrass(Game& game) {
     }
 }
 
-void WorldLoader::spawnLamps(Game& game) {
+void World::spawnLamps(Game& game) {
     game.createStaticEntity(67.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp1.glb");
     game.createStaticEntity(-79.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp3.glb");
     game.createStaticEntity(0.0f, 0.0f, 60.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp1.glb");
     game.createStaticEntity(0.0f, 0.0f, -71.0f, 0.0f, 0.0f, 0.0f, 6.0f, -1, "lamp3.glb");
 }
 
-void WorldLoader::spawnShips(Game& game) {
+void World::spawnShips(Game& game) {
     SailShip* patrolShip = game.createMovingEntity<SailShip>(-280.0f, -6.0f, -250.0f, 0.0f, 0.0f, 0.0f, 20.0f, 0, "Sail Ship.glb");
     patrolShip->setSquareRoute(0.0f, 0.0f, 500.0f);
 }
 
-void WorldLoader::spawnAnimals(Game& game) {
+void World::spawnAnimals(Game& game) {
     const char* animalModels[] = { "Bull.glb", "Cow.glb", "Stag.glb" };
     float animalPositions[][2] = {
         {60.0f, 40.0f}, {30.0f, 80.0f}, {90.0f, 20.0f},

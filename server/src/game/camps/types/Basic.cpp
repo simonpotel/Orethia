@@ -1,10 +1,11 @@
-#include "game/entities/camps/Seasonic.hpp"
+#include "game/camps/types/Basic.hpp"
 #include <cstdlib>
 
-Seasonic::Seasonic(float x, float y, float z) : Camp("Seasonic Camp", x, y, z) {
+Basic::Basic(float x, float y, float z) : Camp("Basic Camp", x, y, z) {
 }
 
-void Seasonic::setup(EntityCreator createEntity, CharacterCreator createCharacter, std::function<void(Entity*)> onMove) {
+void Basic::setup(EntityCreator createEntity, std::function<void(Entity*)> onMove) {
+    // éléments statiques du camp
     addEntity(createEntity(x - 13.0f, y + 2.0f, z + 7.0f, 0.0f, 0.0f, 0.0f, 4.0f, 0, "Campfire_1.glb"));
     addEntity(createEntity(x + 17.5f, y + 0.2f, z + 4.5f, 0.0f, -1.0f, 0.0f, 1.3f, 0, "Tent.glb"));
     addEntity(createEntity(x - 2.5f, y + 0.1f, z + 5.0f, 0.0f, 0.0f, 0.0f, 8.0f, 0, "Rocks.glb"));
@@ -17,15 +18,4 @@ void Seasonic::setup(EntityCreator createEntity, CharacterCreator createCharacte
     addEntity(createEntity(x - 6.5f, y + 0.2f, z + 17.0f, 0.0f, 0.0f, 0.0f, 1.3f, 0, "Flower_Group.glb"));
     addEntity(createEntity(x + 21.0f, y + 0.2f, z + 14.5f, 0.0f, 0.2f, 0.0f, 1.4f, 0, "Flower_Group.glb"));
     addEntity(createEntity(x - 1.5f, y + 0.3f, z - 4.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0, "Mushroom_1.glb"));
-
-    for (int i = 0; i < 5; ++i) {
-        float ox = (float)(rand() % 30) - 15.0f;
-        float oz = (float)(rand() % 30) - 15.0f;
-        
-        auto* character = createCharacter(x + ox, y, z + oz, 0.0f, (float)(rand() % 360), 0.0f, 6.0f, 4, "Adventurer_1.glb");
-        
-        character->startRandomPatrol(x, z, 25.0f);
-        character->setOnMove(onMove);
-        addEntity(character);
-    }
 }

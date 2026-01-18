@@ -1,6 +1,5 @@
 #include "multiplayer/LobbyManager.hpp"
-#include "game/Game.hpp"
-#include <iostream>
+#include "game/core/Game.hpp"
 #include <algorithm>
 
 LobbyManager::LobbyManager() {
@@ -53,11 +52,9 @@ void LobbyManager::createGame(int id) {
     
     if (it != games.end()) {
         games.erase(it, games.end());
-        std::cout << "Game " << id << " destroyed" << std::endl;
     }
     
     games.push_back(std::make_shared<Game>(this, id));
-    std::cout << "Game " << id << " created" << std::endl;
 }
 
 std::shared_ptr<Game> LobbyManager::getGame(int id) {
@@ -86,8 +83,6 @@ std::vector<std::shared_ptr<Game>> LobbyManager::getGamesCopy() const {
 }
 
 void LobbyManager::onGameEnd(int gameId, int winnerId) {
-    std::cout << "Game " << gameId << " ended, winner: Player " << winnerId << std::endl;
-    
     {
         std::lock_guard<std::mutex> lock(recreationMutex);
         pendingRecreations.push(gameId);

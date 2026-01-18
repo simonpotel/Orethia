@@ -1,5 +1,5 @@
 #include "net/Server.hpp"
-#include "game/Game.hpp"
+#include "game/core/Game.hpp"
 #include <thread>
 #include <iostream>
 #include <algorithm>
@@ -91,8 +91,6 @@ void Server::acceptConnections() {
         if (clientSocket < 0) {
             continue;
         }
-        
-        std::cout << "Client connected [socket: " << clientSocket << "]" << std::endl;
         clients.push_back(clientSocket);
         wsHandshake[clientSocket] = false;
         
@@ -110,41 +108,30 @@ void Server::handleClient(int clientSocket) {
         int received = recv(clientSocket, buffer, sizeof(buffer), 0);
         
         if (received <= 0) {
-            std::cout << "[WS] recv returned " << received << " for socket " << clientSocket << std::endl;
             break;
         }
         
         // si le handshake websocket n'est pas fait
         if (!wsHandshake[clientSocket]) {
             std::string request(buffer, received);
-            std::cout << "[WS] Received handshake request (" << received << " bytes) from socket " << clientSocket << std::endl;
-            std::cout << "[WS] Full request:\n" << request << std::endl;
-            std::cout << "[WS] --- End of request ---" << std::endl;
             
             std::string key = WebSocket::extractWebSocketKey(request);
-            std::cout << "[WS] Extracted WebSocket key: '" << key << "'" << std::endl;
             
             if (!key.empty()) {
                 // envoie la réponse de handshake
                 std::string response = WebSocket::createHandshakeResponse(key);
-                std::cout << "[WS] Sending handshake response (" << response.length() << " bytes):" << std::endl;
-                std::cout << response << std::endl;
                 
                 ssize_t sent = ::send(clientSocket, response.c_str(), response.length(), 0);
-                std::cout << "[WS] send() returned: " << sent << std::endl;
                 
                 if (sent == (ssize_t)response.length()) {
                     wsHandshake[clientSocket] = true;
-                    std::cout << "[WS] WebSocket handshake completed [socket: " << clientSocket << "]" << std::endl;
                     
                     // envoie la liste des lobbies au client
                     sendLobbyList(clientSocket);
-                    std::cout << "[WS] Lobby list sent to socket " << clientSocket << std::endl;
                 } else {
                     std::cerr << "[WS] ERROR: Failed to send full handshake response!" << std::endl;
                 }
             } else {
-                std::cout << "[WS] No WebSocket key found in request - not a WebSocket upgrade request?" << std::endl;
             }
             continue;
         }
@@ -154,13 +141,11 @@ void Server::handleClient(int clientSocket) {
         std::vector<uint8_t> payload;
         
         if (!WebSocket::decodeFrame(frame, payload)) {
-            std::cout << "[WS] Failed to decode frame from socket " << clientSocket << std::endl;
             continue;
         }
         
         // traite le payload comme un message
         if (payload.size() < 8) {
-            std::cout << "[WS] Payload too small: " << payload.size() << " bytes" << std::endl;
             continue;
         }
         
@@ -168,7 +153,6 @@ void Server::handleClient(int clientSocket) {
         MessageHeader header;
         memcpy(&header, payload.data(), sizeof(MessageHeader));
         
-        std::cout << "[WS] Message type: " << static_cast<int>(header.type) << " size: " << header.size << std::endl;
         
         // extrait les données
         void* data = nullptr;
@@ -190,7 +174,6 @@ void Server::handleClient(int clientSocket) {
                 sendMessage(clientSocket, MessageType::PONG, nullptr, 0);
             }
         } else {
-            std::cout << "[WS] No handler for message type: " << static_cast<int>(header.type) << std::endl;
         }
         
         // libère la mémoire des données du message
@@ -202,7 +185,6 @@ void Server::handleClient(int clientSocket) {
     // client déconnecté
     removeClient(clientSocket);
     close(clientSocket);
-    std::cout << "Client disconnected [socket: " << clientSocket << "]" << std::endl;
 }
 
 void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
@@ -231,7 +213,6 @@ void Server::removeClient(int clientSocket) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->removePlayer(clientSocket);
-        std::cout << "Player " << clientSocket << " removed from game " << game->getId() << " (disconnection)" << std::endl;
     }
 
     clients.erase(
@@ -249,9 +230,7 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
     
     if (game) {
         if (game->addPlayer(clientSocket)) {
-            std::cout << "[JOIN] Player " << clientSocket << " joined game " << packet->lobbyId << std::endl;
         } else {
-            std::cout << "[JOIN] failed to add player to game" << std::endl;
             PacketLobbyJoined response;
             response.lobbyId = packet->lobbyId;
             response.success = false;
@@ -259,7 +238,6 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
             sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
         }
     } else {
-        std::cout << "[JOIN] Game not found!" << std::endl;
         PacketLobbyJoined response;
         response.lobbyId = packet->lobbyId;
         response.success = false;

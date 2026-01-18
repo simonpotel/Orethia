@@ -124,7 +124,7 @@ struct PacketGameEnd {
 };
 
 struct PacketWeatherChange {
-    int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy,
+    int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy
 };
 
 struct PacketPlayerGoldUpdate {

@@ -1,8 +1,9 @@
 #ifndef ANIMAL_HPP
 #define ANIMAL_HPP
 
-#include "game/Entity.hpp"
+#include "game/entities/Entity.hpp"
 
+// animal qui se déplace aléatoirement (vache, cerf, taureau)
 class Animal : public Entity {
 public:
     Animal(int id, float x, float y, float z,

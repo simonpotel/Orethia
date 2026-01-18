@@ -1,4 +1,4 @@
-#include "game/entities/SailShip.hpp"
+#include "game/entities/vehicles/SailShip.hpp"
 #include <cmath>
 
 SailShip::SailShip(int id, float x, float y, float z,

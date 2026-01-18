@@ -6,10 +6,10 @@ public:
     Player(int id, int initialGold = 0);
     ~Player();
 
-    int getId() const;
-    int getGold() const;
-    void setGold(int gold);
-    void addGold(int amount);
+    // infos du joueur
+    int getId() const { return id; }
+    int getGold() const { return gold; }
+    void setGold(int amount) { gold = amount; }
 
 private:
     int id;

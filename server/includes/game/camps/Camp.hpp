@@ -5,8 +5,10 @@
 #include <string>
 #include <functional>
 #include <algorithm>
-#include "game/Entity.hpp"
+#include "game/entities/Entity.hpp"
 
+// camp = point stratégique avec des entités (feu, tentes, etc.)
+// entitées statiques et entitées dynamiques (animaux, personnages, etc.)
 class Camp {
 public:
     using EntityRemover = std::function<void(Entity*)>;
@@ -14,20 +16,21 @@ public:
     Camp(const std::string& name, float x, float y, float z);
     virtual ~Camp() = default;
 
-    const std::string& getName() const { return name; }
+    // propriétés du camp
     int getCampId() const { return campId; }
     void setCampId(int id) { campId = id; }
-    float getX() const { return x; }
-    float getY() const { return y; }
-    float getZ() const { return z; }
     const std::vector<Entity*>& getEntities() const { return entities; }
     
+    // propriétaire du camp (joueur)
     void setOwnerId(int id) { ownerId = id; }
     int getOwnerId() const { return ownerId; }
 
     void setEntityRemover(EntityRemover remover) { entityRemover = remover; }
-
-    void addEntity(Entity* entity);
+    
+    // ajoute une entité au camp
+    void addEntity(Entity* entity) { entities.push_back(entity); }
+    
+    // retire des entités du camp
     bool removeEntity(Entity* entity);
     bool removeEntityById(int id);
     Entity* findEntityById(int id);

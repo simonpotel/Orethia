@@ -1,11 +1,7 @@
-#include "game/entities/Camp.hpp"
+#include "game/camps/Camp.hpp"
 
 Camp::Camp(const std::string& name, float x, float y, float z) 
     : name(name), campId(0), x(x), y(y), z(z) {
-}
-
-void Camp::addEntity(Entity* entity) {
-    entities.push_back(entity);
 }
 
 bool Camp::removeEntity(Entity* entity) {

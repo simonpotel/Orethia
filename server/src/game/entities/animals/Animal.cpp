@@ -1,4 +1,4 @@
-#include "game/entities/Animal.hpp"
+#include "game/entities/animals/Animal.hpp"
 #include <cmath>
 #include <cstdlib>
 

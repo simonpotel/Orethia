@@ -1,8 +1,9 @@
 #ifndef SAILSHIP_HPP
 #define SAILSHIP_HPP
 
-#include "game/Entity.hpp"
+#include "game/entities/Entity.hpp"
 
+// bateau à voile qui patrouille sur une route carrée
 class SailShip : public Entity {
 public:
     SailShip(int id, float x, float y, float z,

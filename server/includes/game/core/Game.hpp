@@ -10,53 +10,57 @@
 #include <atomic>
 #include <chrono>
 #include "net/Message.hpp"
-#include "game/Entity.hpp"
-#include "game/entities/Character.hpp"
-#include "game/entities/SailShip.hpp"
-#include "game/entities/Animal.hpp"
-#include "game/entities/camps/Seasonic.hpp"
-#include "game/Player.hpp"
+#include "game/entities/Entity.hpp"
+#include "game/entities/vehicles/SailShip.hpp"
+#include "game/entities/animals/Animal.hpp"
+#include "game/camps/types/Basic.hpp"
+#include "game/core/Player.hpp"
+#include "game/core/Players.hpp"
+#include "game/core/Network.hpp"
+#include "game/core/Chat.hpp"
+#include "game/core/VR.hpp"
+#include "game/core/Weather.hpp"
 
 class LobbyManager;
-class WorldLoader;
+class World;
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 
+// classe principale qui gère une partie (entités, joueurs, camps, boucle de jeu)
 class Game {
-    friend class WorldLoader;  // permet à WorldLoader d'accéder aux membres privés
+    friend class World;  // permet à World de créer les entités directement
     
 public:
     Game(LobbyManager* manager, int id, int maxPlayers = 2);
     ~Game();
 
-    // gestion des joueurs
+    // connexion/déconnexion des joueurs
     bool addPlayer(int clientSocket);
     void removePlayer(int clientSocket);
     bool hasPlayer(int clientSocket) const;
     int getPlayerId(int clientSocket) const;
     std::vector<int> getPlayersCopy() const;
     
-    // état du jeu
-    int getId() const;
-    int getPlayerCount() const;
-    int getMaxPlayers() const;
-    bool isGameStarted() const;
+    // infos de la partie
+    int getId() const { return id; }
+    int getPlayerCount() const { return players.getPlayerCount(); }
+    int getMaxPlayers() const { return maxPlayers; }
+    bool isGameStarted() const { return gameStarted; }
     
-    // chat
+    // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
-    
-    // VR
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
     
-    // camps
-    Camp* getCamp(size_t index);
-    size_t getCampCount() const;
+    // accès aux camps
+    Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
+    size_t getCampCount() const { return camps.size(); }
     
-    // méthodes publiques de création d'entités pour WorldLoader
+    // création d'entités (utilisé par WorldLoader)
     Entity* createStaticEntity(float x, float y, float z, 
                                 float rotX, float rotY, float rotZ, 
                                 float scale, int animId, const std::string& model);
     
+    // crée une entité qui peut bouger (animal, véhicule, personnage)
     template<typename T, typename... Args>
     T* createMovingEntity(Args&&... args) {
         T* entity = createEntityInternal<T>(std::forward<Args>(args)...);
@@ -64,6 +68,7 @@ public:
         return entity;
     }
     
+    // ajoute un camp avec ses entités
     template<typename CampT>
     CampT* addCampTyped(float x, float y, float z) {
         auto camp = std::make_unique<CampT>(x, y, z);
@@ -72,9 +77,6 @@ public:
         camp->setup(
             [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {
                 return createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
-            },
-            [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {
-                return createEntityInternal<Character>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
             },
             [this](Entity* e) { queueMove(e); }
         );
@@ -90,49 +92,43 @@ private:
     LobbyManager* manager;
     int id;
     int maxPlayers;
-    int nextPlayerId;
     std::atomic<bool> gameStarted{false};
     
+    // liste des sockets clients connectés
     std::vector<int> clients;
-    std::map<int, int> playerIds;
     mutable std::mutex mutex;
     
+    // toutes les entités du jeu (arbres, rochers, personnages, etc.)
     EntityMap entities;
-    std::vector<ChatMessageData> chatHistory;
-    std::map<int, int> playerEntities;
-    std::map<int, std::unique_ptr<Player>> players;
-    std::map<int, PacketVRPosition> vrPlayers;
     int nextEntityId;
     int nextCampId;
+    
+    // thread qui fait tourner la boucle de jeu
     std::thread gameLoopThread;
     std::atomic<bool> isRunning;
     
+    // liste des camps (points stratégiques)
     std::vector<std::unique_ptr<Camp>> camps;
     
-    std::set<int> pendingMoves;
-    int tickCounter = 0;
-    static constexpr int BROADCAST_INTERVAL = 15;
-    int currentWeather = 0;
-    int weatherTimer = 0;
-    static constexpr int WEATHER_CHANGE_INTERVAL = 2000;
+    // systèmes qui gèrent différents aspects du jeu
+    Network network;   // envoie les messages réseau
+    Players players;   // gère les joueurs connectés
+    Chat chat;         // gère le chat
+    VR vr;             // gère les positions VR
+    Weather weather;   // gère la météo
     
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;
     
-    // boucle de jeu
+    // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);
     
-    // réseau
-    void broadcast(MessageType type, const void* data, int size);
-    void flushPendingBroadcasts();
-    void sendCampEntities(int clientSocket);
-    void sendInitialState(int clientSocket);
-    
-    // gestion des entités
+    // met en file d'attente un mouvement d'entité pour broadcast
     void queueMove(Entity* entity);
     void removeEntity(Entity* entity);
     
+    // crée une entité et l'ajoute à la map
     template<typename T, typename... Args>
     T* createEntityInternal(Args&&... args) {
         int eid = nextEntityId++;
@@ -142,12 +138,11 @@ private:
         return ptr;
     }
     
-    // chargement du monde
+    // charge tous les éléments du monde (arbres, camps, animaux, etc.)
     void loadWorld();
     
-    // logique de jeu
+    // vérifie si la partie est terminée
     int checkGameEnd();
-    void cyclicWeatherChange();
     void checkAutoStart();
     void startGame();
     void onGameStarted();

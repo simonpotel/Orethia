@@ -1,4 +1,4 @@
-#include "game/Entity.hpp"
+#include "game/entities/Entity.hpp"
 #include <cstring>
 #include <cmath>
 

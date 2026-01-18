@@ -4,7 +4,7 @@
 #include <vector>
 #include <memory>
 #include "../includes/multiplayer/LobbyManager.hpp"
-#include "../includes/game/Game.hpp"
+#include "../includes/game/core/Game.hpp"
 
 // test de base: vérifie qu'une seule game fonctionne correctement
 TEST(SingleGameTest, BasicFunctionality) {
