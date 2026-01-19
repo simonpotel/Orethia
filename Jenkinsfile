@@ -43,6 +43,13 @@ pipeline {
                 echo 'Stopping and removing existing containers...'
                 sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
             }
+            discordSend(
+                webhookURL: 'https://discord.com/api/webhooks/1462755707995557969/USwje2Dm0vLPWPqnx6f4HJxIFLhR_F-3DDu0qO1lesb7kZmPXIS7bGaKeFMs7AvcuHPr',
+                title: "${env.JOB_NAME}",
+                description: "Stopping and removing existing containers... (prod is not running)",
+                result: 'SUCCESS',
+                link: env.BUILD_URL
+            )
         }
 
         stage('Build and Deploy') {
@@ -70,19 +77,33 @@ pipeline {
     }
 
     post {
-        success {
-            echo 'Deployment completed successfully!'
-            sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} ps'
-        }
-        failure {
-            echo 'Deployment failed!'
-            sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} logs --tail=100 || true'
-        }
-        always {
-            cleanWs(cleanWhenNotBuilt: false,
-                    deleteDirs: true,
-                    disableDeferredWipeout: true,
-                    notFailBuild: true)
-        }
+    success {
+        echo 'Deployment completed successfully!'
+        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} ps'
+        discordSend(
+            webhookURL: 'https://discord.com/api/webhooks/1462755707995557969/USwje2Dm0vLPWPqnx6f4HJxIFLhR_F-3DDu0qO1lesb7kZmPXIS7bGaKeFMs7AvcuHPr',
+            title: "${env.JOB_NAME}",
+            description: "Deployment completed successfully!\n\n**Logs Docker :**\n${DOCKER_COMPOSE_FILE}",
+            result: 'SUCCESS',
+            link: env.BUILD_URL
+        )
     }
+    failure {
+        echo 'Deployment failed!'
+        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} logs --tail=100 || true'
+        discordSend(
+            webhookURL: 'https://discord.com/api/webhooks/1462755707995557969/USwje2Dm0vLPWPqnx6f4HJxIFLhR_F-3DDu0qO1lesb7kZmPXIS7bGaKeFMs7AvcuHPr',
+            title: "❌ Deployment failed : ${env.JOB_NAME}",
+            description: "Build #${env.BUILD_NUMBER} failed.",
+            result: 'FAILURE',
+            link: env.BUILD_URL
+        )
+    }
+    always {
+        cleanWs(cleanWhenNotBuilt: false,
+                deleteDirs: true,
+                disableDeferredWipeout: true,
+                notFailBuild: true)
+    }
+}
 }
