@@ -42,14 +42,14 @@ pipeline {
             steps {
                 echo 'Stopping and removing existing containers...'
                 sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
+                discordSend(
+                    webhookURL: 'https://discord.com/api/webhooks/1462755707995557969/USwje2Dm0vLPWPqnx6f4HJxIFLhR_F-3DDu0qO1lesb7kZmPXIS7bGaKeFMs7AvcuHPr',
+                    title: "${env.JOB_NAME}",
+                    description: "Stopping and removing existing containers... (prod is not running)",
+                    result: 'SUCCESS',
+                    link: env.BUILD_URL
+                )
             }
-            discordSend(
-                webhookURL: 'https://discord.com/api/webhooks/1462755707995557969/USwje2Dm0vLPWPqnx6f4HJxIFLhR_F-3DDu0qO1lesb7kZmPXIS7bGaKeFMs7AvcuHPr',
-                title: "${env.JOB_NAME}",
-                description: "Stopping and removing existing containers... (prod is not running)",
-                result: 'SUCCESS',
-                link: env.BUILD_URL
-            )
         }
 
         stage('Build and Deploy') {
