@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 interface LoginScreenProps {
     onAuthenticate: (password: string) => Promise<boolean>;
@@ -22,19 +24,41 @@ export function LoginScreen({ onAuthenticate, attemptsLeft, isLocked, lockTimeRe
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#fff' }}>
-            <form onSubmit={handleSubmit}>
-                <label style={{ color: '#000', display: 'block', marginBottom: 8 }}>Password</label>
-                <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => { setPassword(e.target.value); setError(false); }}
-                    disabled={isLocked}
-                    style={{ padding: 8, border: '1px solid #ccc', borderRadius: 4 }}
-                />
-            </form>
-            {error && !isLocked && <p style={{ color: 'red', marginTop: 8 }}>Incorrect ({attemptsLeft} left)</p>}
-            {isLocked && <p style={{ color: 'red', marginTop: 8 }}>Locked. Retry in {Math.ceil(lockTimeRemaining / 1000)}s</p>}
+        <div className="flex flex-col items-center justify-center min-h-screen bg-[#111] text-white">
+            <div className="w-80 p-8 bg-[#1a1c21] border border-[#353942] rounded-lg shadow-2xl">
+                <h1 className="text-xl font-bold mb-6 text-center uppercase tracking-widest text-slate-200">System Access</h1>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Password</label>
+                        <Input
+                            type="password"
+                            value={password}
+                            onChange={(e) => { setPassword(e.target.value); setError(false); }}
+                            disabled={isLocked}
+                            placeholder="ENTER PASSWORD"
+                            className="bg-[#0f1115] border-[#2d3a4b] text-center tracking-widest"
+                            autoFocus
+                        />
+                    </div>
+                    <Button
+                        variant="primary"
+                        className="w-full justify-center"
+                        disabled={isLocked || !password}
+                    >
+                        Authenticate
+                    </Button>
+                </form>
+                {error && !isLocked && (
+                    <div className="mt-4 text-xs text-red-500 text-center font-bold uppercase animate-pulse">
+                        Access Denied ({attemptsLeft} attempts left)
+                    </div>
+                )}
+                {isLocked && (
+                    <div className="mt-4 text-xs text-red-500 text-center font-bold uppercase">
+                        Terminal Locked. Retry in {Math.ceil(lockTimeRemaining / 1000)}s
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

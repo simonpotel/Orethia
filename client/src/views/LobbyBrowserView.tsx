@@ -50,7 +50,7 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                 <div className="flex gap-4 w-full justify-center">
                     <Button
                         onClick={onEnterEditor}
-                        variant="variant"
+                        variant="secondary"
                     >
                         Open Editor
                     </Button>

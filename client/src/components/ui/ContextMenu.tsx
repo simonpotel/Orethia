@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { Button } from '@/components/ui/Button';
+import { ui } from './theme';
 
 interface ContextMenuProps {
     x: number;
@@ -18,20 +20,18 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 
     return (
         <div
-            className="fixed bg-[#1a1a1a] border border-white/10 rounded shadow-xl z-50 py-1 text-[10px]"
+            className={`fixed ${ui.window} z-50 py-1 text-xs`}
             style={{ left: x, top: y }}
         >
             {items.map((item, i) => (
-                <button
+                <Button
                     key={i}
                     onClick={item.onClick}
-                    className={`w-full px-4 py-1.5 text-left hover:bg-white/10 ${item.danger
-                            ? 'text-red-400 hover:text-red-300 hover:bg-red-500/20'
-                            : 'text-gray-400 hover:text-white'
-                        }`}
+                    variant={item.danger ? 'danger' : 'secondary'}
+                    className="w-full justify-start border-0 border-b-0 px-3 py-1.5 h-auto text-xs normal-case font-normal"
                 >
                     {item.label}
-                </button>
+                </Button>
             ))}
         </div>
     );

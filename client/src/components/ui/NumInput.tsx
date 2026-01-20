@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ui } from './theme';
 
 interface NumInputProps {
     value: number;
@@ -23,12 +24,12 @@ export function NumInput({ value, onChange, className = '' }: NumInputProps) {
     return (
         <input
             type="number"
-            step="any" // allows any decimal precision typing
+            step="any"
             value={local}
             onChange={e => setLocal(e.target.value)}
             onBlur={submit}
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            className={`w-full bg-black/40 border border-white/10 px-2 py-1 rounded text-center text-[10px] focus:border-blue-500 outline-none ${className}`}
+            className={`w-full text-center ${ui.input} ${className}`}
         />
     );
 }

@@ -2,6 +2,8 @@
 import { game } from '@/store/gameStore';
 import type { EntityState } from '@/network/client/messageTypes';
 import { NumInput } from '@/components/ui/NumInput';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 // conversion radians <-> degrés
 const RAD_TO_DEG = 57.29577951;
@@ -47,10 +49,10 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
                         <div className="text-[9px] text-gray-400 font-mono">#{entity.id}</div>
                     </Field>
                     <Field label="Model">
-                        <input
+                        <Input
                             value={entity.modelPath}
                             onChange={(e) => update({ modelPath: e.target.value })}
-                            className="w-full bg-black/40 border border-white/10 px-2 py-1 rounded text-[9px] text-gray-300 outline-none focus:border-blue-500"
+                            className="bg-black/40 border-white/10 text-[9px]"
                         />
                     </Field>
 
@@ -124,12 +126,13 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
                 </div>
 
                 <div className="pt-4">
-                    <button
+                    <Button
                         onClick={() => game.deleteEntity(entity.id)}
-                        className="w-full py-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded text-[8px] uppercase font-bold border border-red-500/20 transition-colors"
+                        variant="danger"
+                        className="w-full"
                     >
                         Delete Entity
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

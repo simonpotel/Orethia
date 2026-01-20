@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
+import { Input } from '@/components/ui/Input';
 
 export const ChatWindow = () => {
     const [chat, setChat] = useState(game.state.chat);
@@ -32,17 +33,19 @@ export const ChatWindow = () => {
     if (!isConnected) return null;
 
     return (
-        <div className="absolute bottom-6 right-6 w-80 h-64 bg-black/60 rounded-lg border border-white/20 flex flex-col text-white shadow-lg z-[1000] pointer-events-auto overflow-hidden">
+        <div className="absolute bottom-6 right-6 w-80 h-64 bg-[#1a1c21] border border-[#353942] flex flex-col text-white shadow-lg z-[1000] pointer-events-auto">
+
+
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-1 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2">
                 {chat.map((msg, i) => {
                     const isSelf = msg.sender === `Player ${selfId}`;
                     return (
-                        <div key={i} className="text-[13px]">
-                            <span className={`font-bold mr-1 ${isSelf ? 'text-red-500' : 'text-white'}`}>
+                        <div key={i} className="text-sm">
+                            <span className={`font-bold mr-2 uppercase text-xs ${isSelf ? 'text-[#e11d48]' : 'text-[#4a5d75]'}`}>
                                 {msg.sender}:
                             </span>
-                            <span className="text-white break-words">{msg.message}</span>
+                            <span className="text-slate-300 break-words">{msg.message}</span>
                         </div>
                     );
                 })}
@@ -50,14 +53,14 @@ export const ChatWindow = () => {
             </div>
 
             {/* Input Form */}
-            <form onSubmit={handleSend} className="p-2 border-t border-white/10">
-                <input
+            <form onSubmit={handleSend} className="p-2 bg-[#252830] border-t border-[#353942]">
+                <Input
                     type="text"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Type to chat..."
+                    placeholder="TYPE TO CHAT..."
                     onKeyDown={(e) => e.stopPropagation()}
-                    className="w-full bg-transparent border-none px-2 py-1 text-xs text-white placeholder:text-white/30 focus:outline-none"
+                    className="w-full"
                 />
             </form>
         </div>

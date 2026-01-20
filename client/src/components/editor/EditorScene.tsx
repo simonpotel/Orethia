@@ -9,6 +9,7 @@ import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
 import { SelectionIndicator } from '@/components/editor/SelectionIndicator';
+import { Slider } from '@/components/ui/Slider';
 
 interface EditorSceneProps {
     entities: Map<number, EntityState>;
@@ -41,14 +42,13 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
             <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20">
                 <div className="bg-black/60 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/10 flex items-center gap-3">
                     <span className="text-[9px] text-white/40 uppercase">cycle</span>
-                    <input
-                        type="range"
+                    <Slider
                         min="0"
                         max="1"
                         step="0.01"
                         value={timeOfDay}
                         onChange={e => setTimeOfDay(parseFloat(e.target.value))}
-                        className="w-40 h-1 rounded-full appearance-none cursor-pointer bg-white/20"
+                        className="w-40"
                     />
                     <span className="text-[10px] text-white/50 w-20">{getTimeLabel(timeOfDay)}</span>
                 </div>

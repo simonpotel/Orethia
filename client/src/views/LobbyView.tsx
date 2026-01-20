@@ -310,7 +310,7 @@ export function LobbyView() {
                     </div>
                 )}
                 <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
-                    <Button onClick={handleEnterAR} variant="danger" size="sm">
+                    <Button onClick={handleEnterAR} variant="danger">
                         AR
                     </Button>
                 </div>
@@ -336,7 +336,7 @@ export function LobbyView() {
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
-                <Button onClick={() => setArMode(false)} variant="danger" size="sm">
+                <Button onClick={() => setArMode(false)} variant="danger">
                     Desktop
                 </Button>
             </div>

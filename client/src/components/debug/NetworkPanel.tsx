@@ -1,14 +1,11 @@
 import { useState, useMemo, useRef, useCallback } from 'react';
 import { game } from '@/store/gameStore';
-import { DebugWindow } from '@/components/ui/DebugWindow';
-import {
-    DebugInput,
-    DebugButton,
-    DebugList,
-    DebugListItem,
-    DebugSection,
-    DebugInfoBox
-} from '@/components/ui/DebugComponents';
+import { Panel } from '@/components/ui/Panel';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { List, ListItem } from '@/components/ui/List';
+import { Section } from '@/components/ui/Section';
+import { InfoBox } from '@/components/ui/InfoBox';
 import { parseMessageData } from '@/network/client/messageParser';
 import { MessageTypeNames } from '@/network/client/messageTypes';
 import { useNetworkMessages } from '@/hooks/useNetworkDebug';
@@ -91,7 +88,7 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
 
     return (
         <>
-            <DebugWindow
+            <Panel
                 title="Network Messages"
                 onClose={onClose}
                 width="w-96"
@@ -99,25 +96,25 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
             >
                 <div className="space-y-3">
                     {/* contrôles replay */}
-                    <div className="flex items-center gap-2 p-2 bg-zinc-800 rounded">
-                        <DebugInput
+                    <div className="flex items-center gap-2 p-2 bg-[#252830] border border-[#353942]">
+                        <Input
                             type="number"
                             value={replaySpeed}
                             onChange={(e) => setReplaySpeed(Number(e.target.value))}
                             className="w-16"
                             placeholder="ms"
                         />
-                        <DebugButton
+                        <Button
                             onClick={startReplay}
                             variant={isReplaying ? 'danger' : 'primary'}
                             className="flex-1"
                         >
                             {isReplaying ? 'STOP REPLAY' : 'START REPLAY'}
-                        </DebugButton>
+                        </Button>
                     </div>
 
                     {/* filtre */}
-                    <DebugInput
+                    <Input
                         type="text"
                         placeholder="Filter messages..."
                         value={filterText}
@@ -126,12 +123,12 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                     />
 
                     {/* compteur */}
-                    <div className="text-[9px] text-zinc-500">
+                    <div className="text-xs text-slate-500 font-bold">
                         {messages.length} messages captured
                     </div>
 
                     {/* liste des messages */}
-                    <DebugList
+                    <List
                         isEmpty={filteredMessages.length === 0}
                         emptyMessage="No messages"
                         maxHeight="max-h-[300px]"
@@ -141,55 +138,55 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                             const typeName = MessageTypeNames[msg.message.type] || 'UNK';
                             const isSelected = selectedMessageId === msg.id;
                             return (
-                                <DebugListItem
+                                <ListItem
                                     key={msg.id}
                                     onClick={() => setSelectedMessageId(isSelected ? null : msg.id)}
                                     isSelected={isSelected}
                                 >
                                     <div className="flex justify-between items-center">
                                         <div className="flex gap-2 items-center">
-                                            <span className="text-zinc-600">#{msg.id}</span>
-                                            <span className="text-zinc-300">{typeHex}</span>
-                                            <span className="text-zinc-500">{typeName}</span>
+                                            <span className="text-slate-600">#{msg.id}</span>
+                                            <span className="text-[#e2e8f0]">{typeHex}</span>
+                                            <span className="text-slate-500">{typeName}</span>
                                         </div>
-                                        <span className="text-zinc-600 text-[9px]">
+                                        <span className="text-slate-600 text-[10px]">
                                             {new Date(msg.timestamp).toLocaleTimeString()}
                                         </span>
                                     </div>
-                                </DebugListItem>
+                                </ListItem>
                             );
                         })}
-                    </DebugList>
+                    </List>
                 </div>
-            </DebugWindow>
+            </Panel>
 
             {/* détails du message sélectionné */}
             {selectedMessage && (
-                <DebugWindow
+                <Panel
                     title={`Message #${selectedMessage.id}`}
                     onClose={() => setSelectedMessageId(null)}
                     initialPosition={{ top: 50, left: 420 }}
                     width="w-80"
                 >
                     <div className="space-y-3">
-                        <DebugInfoBox className="grid grid-cols-2 gap-2 text-[10px]">
+                        <InfoBox className="grid grid-cols-2 gap-2 text-xs">
                             <div>
-                                <div className="text-zinc-500 uppercase text-[9px]">Type</div>
-                                <div className="font-bold text-emerald-400">
+                                <div className="text-slate-500 uppercase text-xs font-bold mb-1">Type</div>
+                                <div className="font-bold text-[#22c55e]">
                                     0x{selectedMessage.message.type.toString(16).toUpperCase()}
                                 </div>
-                                <div className="text-zinc-400">
+                                <div className="text-slate-400">
                                     {MessageTypeNames[selectedMessage.message.type]}
                                 </div>
                             </div>
                             <div>
-                                <div className="text-zinc-500 uppercase text-[9px]">Size</div>
-                                <div className="text-zinc-300">{selectedMessage.message.size} bytes</div>
+                                <div className="text-slate-500 uppercase text-xs font-bold mb-1">Size</div>
+                                <div className="text-[#e2e8f0]">{selectedMessage.message.size} bytes</div>
                             </div>
-                        </DebugInfoBox>
+                        </InfoBox>
 
-                        <DebugSection title="Payload">
-                            <div className="bg-zinc-800 p-2 font-mono text-[10px] text-white break-all whitespace-pre-wrap rounded max-h-[200px] overflow-y-auto">
+                        <Section title="Payload">
+                            <div className="bg-[#252830] border border-[#353942] p-2 font-mono text-xs text-[#e2e8f0] break-all whitespace-pre-wrap max-h-[200px] overflow-y-auto">
                                 {JSON.stringify(parseMessageData(selectedMessage.message.type, selectedMessage.message.data), (_key, value) => {
                                     if (typeof value === 'number' && !Number.isInteger(value)) {
                                         return Number(value.toFixed(3));
@@ -197,9 +194,9 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                                     return value;
                                 }, 2)}
                             </div>
-                        </DebugSection>
+                        </Section>
                     </div>
-                </DebugWindow>
+                </Panel>
             )}
         </>
     );

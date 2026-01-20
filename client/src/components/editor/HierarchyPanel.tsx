@@ -1,6 +1,8 @@
 // panneau hiérarchie à gauche - liste des entités dans la scène
 import { game } from '@/store/gameStore';
 import type { EntityState } from '@/network/client/messageTypes';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 import { getDefaultWorldEntities } from './defaultWorld';
 
@@ -52,31 +54,31 @@ export function HierarchyPanel({
             <div className="px-2 py-1.5 text-[8px] text-gray-600 uppercase border-b border-white/5 flex justify-between items-center shrink-0">
                 <span>hierarchy ({entities.length})</span>
                 <div className="flex gap-2">
-                    <button
+                    <Button
                         onClick={() => {
                             if (window.confirm('Replace current entries with default world?')) {
                                 onImport(getDefaultWorldEntities());
                             }
                         }}
-                        className="text-yellow-400 bg-yellow-500/10 hover:bg-yellow-500/20 hover:text-yellow-300 px-2 rounded cursor-pointer transition-colors"
-                        title="Load Default World"
+                        variant="secondary"
+                        className="text-[9px] px-2 py-0.5 h-auto text-yellow-400 bg-yellow-500/10 border-yellow-500/20 hover:bg-yellow-500/20"
                     >
                         DEFAULT
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         onClick={handleImportClick}
-                        className="text-green-400 bg-green-500/10 hover:bg-green-500/20 hover:text-green-300 px-2 rounded cursor-pointer transition-colors"
-                        title="Import from JSON"
+                        variant="secondary"
+                        className="text-[9px] px-2 py-0.5 h-auto text-green-400 bg-green-500/10 border-green-500/20 hover:bg-green-500/20"
                     >
                         IMPORT
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         onClick={onExport}
-                        className="text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 hover:text-blue-300 px-2 rounded cursor-pointer transition-colors"
-                        title="Export to JSON"
+                        variant="secondary"
+                        className="text-[9px] px-2 py-0.5 h-auto text-blue-400 bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20"
                     >
                         EXPORT
-                    </button>
+                    </Button>
                 </div>
             </div>
 
@@ -96,7 +98,7 @@ export function HierarchyPanel({
                             }`}
                     >
                         {renaming === e.id ? (
-                            <input
+                            <Input
                                 autoFocus
                                 defaultValue={e.modelPath.replace(/\.glb$/, '')}
                                 onBlur={ev => {
@@ -107,7 +109,7 @@ export function HierarchyPanel({
                                     if (ev.key === 'Enter') ev.currentTarget.blur();
                                     if (ev.key === 'Escape') onCancelRename();
                                 }}
-                                className="bg-black/40 border border-white/20 px-1 w-full rounded text-[9px] outline-none"
+                                className="px-1 py-0 h-auto text-[9px]"
                             />
                         ) : (
                             e.modelPath.replace(/\.glb$/, '')

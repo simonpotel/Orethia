@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { AssetPreview } from '@/components/editor/AssetPreview';
+import { Button } from '@/components/ui/Button';
 
 interface AssetThumbnailProps {
     model: string;
@@ -21,7 +22,10 @@ export function AssetThumbnail({ model, onAdd, isLoaded, onSelect }: AssetThumbn
             {/* zone de rendu 3d pour l'aperçu */}
             <div className="w-full h-14 bg-[#0a0a0a]">
                 {isLoaded ? (
-                    <Canvas camera={{ position: [3, 2, 3], fov: 40 }} flat>
+                    <Canvas
+                        camera={{ position: [3, 2, 3], fov: 40 }}
+                        flat
+                    >
                         <ambientLight intensity={2} />
                         <pointLight position={[5, 5, 5]} intensity={1} />
                         <Suspense fallback={null}>
@@ -40,13 +44,14 @@ export function AssetThumbnail({ model, onAdd, isLoaded, onSelect }: AssetThumbn
                     {model.replace('.glb', '')}
                 </span>
                 {isLoaded && (
-                    <button
+                    <Button
                         onClick={(e) => { e.stopPropagation(); onAdd(); }}
-                        className="text-[8px] text-blue-500 hover:text-blue-400 font-bold"
+                        variant="secondary"
+                        className="w-4 h-4 p-0 flex items-center justify-center border-0 border-b-0 min-w-0"
                         title="Add to scene"
                     >
                         +
-                    </button>
+                    </Button>
                 )}
             </div>
         </div>

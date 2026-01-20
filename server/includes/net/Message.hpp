@@ -169,7 +169,7 @@ public:
     static bool sendBatches(int socket, MessageType packetType, const std::vector<const void*>& packets, int packetSize);
 
 private:
-    static const int MAX_BATCH_SIZE = 64 * 1024; // 64KB max par batch
+    static const int MAX_BATCH_SIZE = 128 * 1024; // 128KB max par batch
     // envoie un seul paquet batch (fonction interne)
     static bool sendRawBatch(int socket, MessageType packetType, const std::vector<const void*>& packets, int startIdx, int count, int packetSize);
 };

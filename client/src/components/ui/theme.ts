@@ -1,0 +1,30 @@
+export const ui = {
+    panel: 'bg-[#1a1c21] border border-[#353942]',
+    panelHeader: 'bg-[#252830] border-b border-[#353942]',
+    input: 'bg-[#252830] border border-[#353942] text-[#e2e8f0] text-xs px-2 py-1.5 placeholder-slate-500 focus:outline-none focus:border-[#4a5d75]',
+    buttonBase: 'px-4 py-2 font-bold uppercase tracking-wider text-xs transition-all active:translate-y-0.5 border-b-2',
+    buttonPrimary: 'bg-[#4a5d75] border-[#2d3a4b] text-white hover:bg-[#5b6f8a]',
+    buttonSecondary: 'bg-[#3e3832] border-[#26211d] text-[#a8a095] hover:bg-[#4d4640]',
+    buttonDanger: 'bg-[#e11d48] border-[#881337] text-white hover:bg-[#fb2f60]',
+    card: 'bg-[#252830] border border-[#353942]',
+    window: 'bg-[#1a1c21] border border-[#353942] shadow-lg',
+    label: 'text-xs font-bold uppercase text-slate-500',
+    title: 'text-[#e2e8f0] font-bold uppercase tracking-wider',
+    textWhite: 'text-[#e2e8f0]',
+    textEmerald: 'text-[#22c55e]',
+    textCyan: 'text-[#3b82f6]',
+    textAmber: 'text-[#eab308]',
+    textRed: 'text-[#e11d48]',
+    progressBase: 'h-4 w-full border border-[#1a1c21]',
+    progressFill: 'h-full transition-all duration-300',
+    listItem: 'px-2 py-1.5 text-xs transition-colors cursor-pointer border',
+    listItemSelected: 'bg-[#22c55e]/20 text-white border-[#22c55e]',
+    listItemDefault: 'text-slate-400 hover:text-white hover:bg-[#252830] border-[#353942]',
+} as const;
+
+export const progressColors = {
+    red: { bg: 'bg-[#881337]', fill: 'bg-[#e11d48]' },
+    blue: { bg: 'bg-[#1e3a8a]', fill: 'bg-[#3b82f6]' },
+    yellow: { bg: 'bg-[#713f12]', fill: 'bg-[#eab308]' },
+    green: { bg: 'bg-[#14532d]', fill: 'bg-[#22c55e]' },
+} as const;
