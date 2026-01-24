@@ -14,6 +14,7 @@
 #include "game/entities/vehicles/SailShip.hpp"
 #include "game/entities/animals/Animal.hpp"
 #include "game/camps/types/Basic.hpp"
+#include "game/entities/characters/Adventurer.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
@@ -50,6 +51,7 @@ public:
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
+    void onCampInteract(int clientSocket, PacketCampInteract* packet);
     
     // accès aux camps
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
@@ -80,6 +82,10 @@ public:
             },
             [this](Entity* e) { queueMove(e); }
         );
+        
+        camp->setAdventurerSpawner([this](float x, float y, float z) {
+            return createMovingEntity<Adventurer>(x, y, z);
+        });
         
         camp->setEntityRemover([this](Entity* e) { removeEntity(e); });
         

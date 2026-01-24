@@ -16,9 +16,11 @@ import { Lightning } from '@/components/game/render/Lightning';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
+import { CampMarkers } from '@/components/game/render/CampMarkers';
 import { Text as DreiText } from '@react-three/drei';
 import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
+import { CampPanel } from '@/components/game/CampPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import * as THREE from 'three';
@@ -190,7 +192,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
 
 function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
     timeOfDay?: number;
@@ -200,7 +202,10 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
         game.selectEntity(entityId);
     };
 
-    console.log(camps, selfPlayerId) // just to avoid error compiling, to remove later
+    const handleCampClick = (campId: number) => {
+        game.selectCamp(campId);
+    };
+
     return (
         <SceneLoader>
             <Terrain />
@@ -213,13 +218,18 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
+            <CampMarkers
+                camps={camps}
+                selfPlayerId={selfPlayerId}
+                onCampClick={handleCampClick}
+            />
         </SceneLoader>
     );
 }
 
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
@@ -244,7 +254,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
 
 function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
@@ -329,6 +339,16 @@ export function LobbyView() {
                     </Canvas>
                 </div>
                 <ChatWindow />
+
+                {/* Camp Selection Panel */}
+                {gameState.selectedCampId !== null && gameState.camps.has(gameState.selectedCampId) && (
+                    <CampPanel
+                        campId={gameState.selectedCampId}
+                        campData={gameState.camps.get(gameState.selectedCampId)!}
+                        selfPlayerId={gameState.multiplayer.selfPlayerId}
+                        onClose={() => game.selectCamp(null)}
+                    />
+                )}
             </div>
         );
     }

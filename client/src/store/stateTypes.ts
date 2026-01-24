@@ -31,7 +31,7 @@ export interface GameState {
     entities: Map<number, EntityState>;
     editor: EditorState;
     chat: ChatMessageData[];
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
     gameStarted: boolean;
     showStartMessage: boolean;
     winnerId: number | null;
@@ -42,6 +42,7 @@ export interface GameState {
     }
     players: Map<number, { gold: number }>;
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
+    selectedCampId: number | null;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -67,6 +68,7 @@ export const initialGameState: GameState = {
         current: 0
     },
     players: new Map(),
-    vrPlayers: new Map()
+    vrPlayers: new Map(),
+    selectedCampId: null
 };
 

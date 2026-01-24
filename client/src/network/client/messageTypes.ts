@@ -24,7 +24,8 @@ export const MessageType = {
     S2C_WEATHER_CHANGE: 0x12,
     S2C_PLAYER_GOLD_UPDATE: 0x13,
     C2S_VR_POSITION: 0x14,
-    S2C_VR_PLAYER_UPDATE: 0x15
+    S2C_VR_PLAYER_UPDATE: 0x15,
+    C2S_CAMP_INTERACT: 0x16
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -95,6 +96,9 @@ export interface PacketChatNew {
 
 export interface PacketCampEntities {
     campId: number;
+    x: number;
+    y: number;
+    z: number;
     adventurerCount: number;
     otherCount: number;
     adventurerIds: number[];
@@ -130,4 +134,9 @@ export interface PacketVRPlayerUpdate {
     rotY: number;
     rotZ: number;
     isActive: boolean;
+}
+
+export interface PacketCampInteract {
+    campId: number;
+    actionType: number;
 }

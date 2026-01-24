@@ -24,6 +24,10 @@ public:
     // propriétaire du camp (joueur)
     void setOwnerId(int id) { ownerId = id; }
     int getOwnerId() const { return ownerId; }
+    
+    float getX() const { return x; }
+    float getY() const { return y; }
+    float getZ() const { return z; }
 
     void setEntityRemover(EntityRemover remover) { entityRemover = remover; }
     
@@ -35,6 +39,11 @@ public:
     bool removeEntityById(int id);
     Entity* findEntityById(int id);
 
+    virtual void onInteract(int actionType) {}
+    
+    using AdventurerSpawner = std::function<Entity*(float x, float y, float z)>;
+    void setAdventurerSpawner(AdventurerSpawner spawner) { adventurerSpawner = spawner; }
+
 protected:
     std::string name;
     int campId;
@@ -42,6 +51,7 @@ protected:
     std::vector<Entity*> entities;
     EntityRemover entityRemover;
     int ownerId = 0; // 0 = no owner
+    AdventurerSpawner adventurerSpawner;
 };
 
 #endif

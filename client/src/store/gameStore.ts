@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
 import { BACKEND_CONFIG } from '@/config';
@@ -111,6 +111,9 @@ export class Game {
                             break;
                         case MessageType.S2C_CAMP_ENTITIES:
                             s.camps.set(payload.campId, {
+                                x: payload.x,
+                                y: payload.y,
+                                z: payload.z,
                                 adventurerIds: payload.adventurerIds,
                                 otherIds: payload.otherIds,
                                 ownerId: payload.ownerId
@@ -175,6 +178,15 @@ export class Game {
 
     public selectEntity(entityId: number | null) {
         this.updateState(s => { s.editor.selectedEntityId = entityId; });
+    }
+
+    public selectCamp(campId: number | null) {
+        this.updateState(s => { s.selectedCampId = campId; });
+    }
+
+    public sendCampInteract(campId: number, actionType: number) {
+        const buffer = encodeCampInteract(campId, actionType);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
     }
 
     // met à jour l'état immutable et notifie les listeners

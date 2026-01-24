@@ -13,6 +13,8 @@ public:
     
     // crée tous les éléments statiques du camp
     void setup(EntityCreator createEntity, std::function<void(Entity*)> onMove);
+    
+    void onInteract(int actionType) override;
 };
 
 #endif

@@ -19,3 +19,12 @@ void Basic::setup(EntityCreator createEntity, std::function<void(Entity*)> onMov
     addEntity(createEntity(x + 21.0f, y + 0.2f, z + 14.5f, 0.0f, 0.2f, 0.0f, 1.4f, 0, "Flower_Group.glb"));
     addEntity(createEntity(x - 1.5f, y + 0.3f, z - 4.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0, "Mushroom_1.glb"));
 }
+
+void Basic::onInteract(int actionType) {
+    if (actionType == 1 && adventurerSpawner) {
+        Entity* adv = adventurerSpawner(x + 10.0f, y, z + 5.0f);
+        if (adv) {
+            addEntity(adv);
+        }
+    }
+}

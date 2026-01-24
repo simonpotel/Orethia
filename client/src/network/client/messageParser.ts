@@ -204,23 +204,26 @@ export function parsePlayerGoldUpdate(buffer: ArrayBuffer): { playerId: number; 
 export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     const view = new DataView(buffer);
     const campId = view.getInt32(0, true);
-    const adventurerCount = view.getInt32(4, true);
-    const otherCount = view.getInt32(8, true);
+    const x = view.getFloat32(4, true);
+    const y = view.getFloat32(8, true);
+    const z = view.getFloat32(12, true);
+    const adventurerCount = view.getInt32(16, true);
+    const otherCount = view.getInt32(20, true);
 
     const adventurerIds: number[] = [];
     const otherIds: number[] = [];
 
     for (let i = 0; i < adventurerCount; i++) {
-        adventurerIds.push(view.getInt32(12 + (i * 4), true));
+        adventurerIds.push(view.getInt32(24 + (i * 4), true));
     }
 
     for (let i = 0; i < otherCount; i++) {
-        otherIds.push(view.getInt32(12 + (50 * 4) + (i * 4), true));
+        otherIds.push(view.getInt32(24 + (50 * 4) + (i * 4), true));
     }
 
-    const ownerId = view.getInt32(12 + (50 * 4) + (50 * 4), true);
+    const ownerId = view.getInt32(24 + (50 * 4) + (50 * 4), true);
 
-    return { campId, adventurerCount, otherCount, adventurerIds, otherIds, ownerId };
+    return { campId, x, y, z, adventurerCount, otherCount, adventurerIds, otherIds, ownerId };
 }
 
 export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {
@@ -233,6 +236,14 @@ export function encodeVRPosition(x: number, y: number, z: number, rotX: number, 
     view.setFloat32(16, rotY, true);
     view.setFloat32(20, rotZ, true);
     view.setUint8(24, isActive ? 1 : 0);
+    return buffer;
+}
+
+export function encodeCampInteract(campId: number, actionType: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(8);
+    const view = new DataView(buffer);
+    view.setInt32(0, campId, true);
+    view.setInt32(4, actionType, true);
     return buffer;
 }
 

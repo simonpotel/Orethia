@@ -2,6 +2,7 @@
 #include "game/entities/Entity.hpp"
 #include "game/camps/Camp.hpp"
 #include <cstring>
+#include <iostream>
 
 void Network::queueMove(Entity* entity) {
     pendingMoves.insert(entity->getId());
@@ -99,6 +100,9 @@ void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_p
         memset(&packet, 0, sizeof(packet));
         
         packet.campId = camp->getCampId();
+        packet.x = camp->getX();
+        packet.y = camp->getY();
+        packet.z = camp->getZ();
         packet.ownerId = camp->getOwnerId();
         packet.adventurerCount = 0;
         packet.otherCount = 0;

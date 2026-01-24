@@ -30,7 +30,8 @@ enum class MessageType : int {
     S2C_WEATHER_CHANGE = 0x12,
     S2C_PLAYER_GOLD_UPDATE = 0x13,
     C2S_VR_POSITION = 0x14,       
-    S2C_VR_PLAYER_UPDATE = 0x15   
+    S2C_VR_PLAYER_UPDATE = 0x15,
+    C2S_CAMP_INTERACT = 0x16
 };
 
 struct LobbyInfo {
@@ -108,6 +109,7 @@ struct PacketChatNew {
 
 struct PacketCampEntities {
     int campId;
+    float x, y, z;
     int adventurerCount;
     int otherCount;
     int adventurerIds[50];
@@ -143,6 +145,11 @@ struct PacketVRPlayerUpdate {
     float x, y, z;
     float rotX, rotY, rotZ;
     bool isActive;           // si false, le joueur a quitté le mode VR
+};
+
+struct PacketCampInteract {
+    int campId;
+    int actionType; // 1 = Form Troop/Spawn Adventurer
 };
 
 struct MessageHeader {

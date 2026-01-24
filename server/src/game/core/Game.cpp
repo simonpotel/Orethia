@@ -226,6 +226,42 @@ void Game::onChatReceive(int clientSocket, const char* message) {
     chat.onChatReceive(clientSocket, message);
 }
 
+void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
+    std::lock_guard<std::mutex> lock(mutex);
+    
+    if (!players.hasPlayer(clientSocket)) return;
+    int playerId = players.getPlayerId(clientSocket);
+    
+    auto it = std::find_if(camps.begin(), camps.end(), [packet](const std::unique_ptr<Camp>& camp) {
+        return camp->getCampId() == packet->campId;
+    });
+    
+    if (it != camps.end()) {
+        Camp* camp = it->get();
+        
+        int campOwner = camp->getOwnerId();
+        if (campOwner != playerId && campOwner != 0) {
+            return;
+        }
+        
+        int entityIdBefore = nextEntityId;
+        
+        camp->onInteract(packet->actionType);
+        
+        for (auto& entityPair : entities) {
+            if (entityPair.first >= entityIdBefore) {
+                PacketEntityCreate createPacket;
+                createPacket.state = entityPair.second->getState();
+                network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+            }
+        }
+        
+        for (int socket : clients) {
+            network.sendCampEntities(socket, camps);
+        }
+    }
+}
+
 void Game::removeEntity(Entity* entity) {
     if (!entity) return;
     
