@@ -76,7 +76,7 @@ export function Thunder() {
         nextFlashDelay: Math.random() * 3
     });
 
-    useFrame((state, delta) => {
+    useFrame((_state, delta) => {
         if (material) material.uniforms.uTime.value += delta;
 
         const flash = flashData.current;
