@@ -304,6 +304,12 @@ export class Game {
             }
         });
     }
+
+    public setWeather(weatherId: number) {
+        this.updateState(s => {
+            s.weather.current = weatherId;
+        });
+    }
 }
 
 export const game = new Game();
