@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { ui } from './theme';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'success';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     children: ReactNode;
@@ -12,7 +12,8 @@ export function Button({ children, className = '', variant = 'primary', ...props
     const variants = {
         primary: ui.buttonPrimary,
         secondary: ui.buttonSecondary,
-        danger: ui.buttonDanger
+        danger: ui.buttonDanger,
+        success: ui.buttonSuccess
     };
 
     return (

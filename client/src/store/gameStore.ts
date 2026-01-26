@@ -310,6 +310,12 @@ export class Game {
             s.weather.current = weatherId;
         });
     }
+
+    public setOption<K extends keyof import('@/store/stateTypes').ClientOptions>(key: K, value: import('@/store/stateTypes').ClientOptions[K]) {
+        this.updateState(s => {
+            s.options[key] = value;
+        });
+    }
 }
 
 export const game = new Game();

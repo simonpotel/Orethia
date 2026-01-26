@@ -282,9 +282,22 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
     );
 }
 
+import { GameMenu } from '@/components/game/menu/GameMenu';
+
 export function LobbyView() {
     const gameState = useGameState();
     const [arMode, setArMode] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setIsMenuOpen(prev => !prev);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     const handleEnterAR = () => {
         setArMode(true);
@@ -326,6 +339,12 @@ export function LobbyView() {
                         AR
                     </Button>
                 </div>
+                {isMenuOpen && (
+                    <GameMenu
+                        onClose={() => setIsMenuOpen(false)}
+                        onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                    />
+                )}
                 <div className="absolute inset-0">
                     <Canvas
                         shadows
