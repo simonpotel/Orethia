@@ -6,6 +6,7 @@ export const ui = {
     buttonPrimary: 'bg-[#4a5d75] border-[#2d3a4b] text-white hover:bg-[#5b6f8a]',
     buttonSecondary: 'bg-[#3e3832] border-[#26211d] text-[#a8a095] hover:bg-[#4d4640]',
     buttonDanger: 'bg-[#e11d48] border-[#881337] text-white hover:bg-[#fb2f60]',
+    buttonSuccess: 'bg-[#14532d] border-[#0a2f1a] text-white hover:bg-[#22c55e]',
     card: 'bg-[#252830] border border-[#353942]',
     window: 'bg-[#1a1c21] border border-[#353942] shadow-lg',
     label: 'text-xs font-bold uppercase text-slate-500',

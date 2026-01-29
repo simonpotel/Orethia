@@ -282,9 +282,22 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
     );
 }
 
+import { GameMenu } from '@/components/game/menu/GameMenu';
+
 export function LobbyView() {
     const gameState = useGameState();
     const [arMode, setArMode] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setIsMenuOpen(prev => !prev);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     const handleEnterAR = () => {
         setArMode(true);
@@ -321,11 +334,24 @@ export function LobbyView() {
                         </div>
                     </div>
                 )}
-                <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
+                <div className="absolute top-10 right-4 z-50 flex flex-col items-end gap-2">
                     <Button onClick={handleEnterAR} variant="danger">
                         AR
                     </Button>
+                    {gameState.weather.current === 3 && gameState.options.epilepticMode && (
+                        <div className="p-2 bg-black/50 rounded-lg text-yellow-400 border border-yellow-400/30 animate-pulse" title="Storm Active (Flashes Disabled)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                            </svg>
+                        </div>
+                    )}
                 </div>
+                {isMenuOpen && (
+                    <GameMenu
+                        onClose={() => setIsMenuOpen(false)}
+                        onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                    />
+                )}
                 <div className="absolute inset-0">
                     <Canvas
                         shadows
@@ -357,7 +383,7 @@ export function LobbyView() {
 
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
+            <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
                 <Button onClick={() => setArMode(false)} variant="danger">
                     Desktop
                 </Button>

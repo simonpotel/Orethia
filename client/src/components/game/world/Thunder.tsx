@@ -37,12 +37,15 @@ const thunderFragmentShader = `
   }
 `;
 
+import { useGameState } from '@/hooks/useGameState';
+
 export function Thunder() {
     const meshRef = useRef<THREE.InstancedMesh>(null);
     const lightRef = useRef<THREE.DirectionalLight>(null);
     const pointLightRef = useRef<THREE.PointLight>(null);
     const ambientRef = useRef<THREE.AmbientLight>(null);
     const count = 3000;
+    const { options } = useGameState();
 
     const { positions, speeds, lengths } = useMemo(() => {
         const positions = new Float32Array(count * 3);
@@ -78,6 +81,12 @@ export function Thunder() {
 
     useFrame((_state, delta) => {
         if (material) material.uniforms.uTime.value += delta;
+        if (options.epilepticMode) {
+            if (lightRef.current) lightRef.current.intensity = 0;
+            if (pointLightRef.current) pointLightRef.current.intensity = 0;
+            if (ambientRef.current) ambientRef.current.intensity = 0;
+            return;
+        }
 
         const flash = flashData.current;
 

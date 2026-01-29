@@ -43,6 +43,13 @@ export interface GameState {
     players: Map<number, { gold: number }>;
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
     selectedCampId: number | null;
+    options: ClientOptions;
+}
+
+export interface ClientOptions {
+    epilepticMode: boolean;
+    musicVolume: number;
+    sfxVolume: number;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -69,6 +76,11 @@ export const initialGameState: GameState = {
     },
     players: new Map(),
     vrPlayers: new Map(),
-    selectedCampId: null
+    selectedCampId: null,
+    options: {
+        epilepticMode: false,
+        musicVolume: 50,
+        sfxVolume: 50
+    }
 };
 

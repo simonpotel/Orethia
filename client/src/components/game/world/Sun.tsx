@@ -14,7 +14,6 @@ export function Sun() {
 
     return (
         <group position={[-500, 800, -500]}>
-            {/* Stylized Sun Core */}
             <mesh ref={meshRef}>
                 <icosahedronGeometry args={[60, 1]} />
                 <meshStandardMaterial
