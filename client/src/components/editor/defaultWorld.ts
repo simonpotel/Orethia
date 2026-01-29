@@ -191,7 +191,6 @@ function createLamps(entities: EntityState[]) {
 }
 
 function createShips(entities: EntityState[]) {
-    // Patrol ship (static initialization at start pos)
     entities.push(createEntity(-280.0, -6.0, -250.0, 0.0, 0.0, 0.0, 20.0, 0, "Sail Ship.glb"));
 }
 
