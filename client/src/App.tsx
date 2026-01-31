@@ -13,8 +13,14 @@ import { GameEndView } from '@/views/GameEndView';
 
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
 
+import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
+import { GameMenu } from '@/components/game/menu/GameMenu';
+import { useState, useEffect } from 'react';
+
 export function App() {
     const gameState = useGameState();
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
     const {
         isAuthenticated,
         attemptsLeft,
@@ -22,6 +28,16 @@ export function App() {
         lockTimeRemaining,
         authenticate
     } = useAuth();
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setIsMenuOpen(prev => !prev);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     if (!isAuthenticated) {
         return (
@@ -34,6 +50,8 @@ export function App() {
         );
     }
 
+    // ... existing renderGameView code ...
+
     const renderGameView = () => {
         switch (gameState.status) {
             case AppStatus.DISCONNECTED:
@@ -42,6 +60,7 @@ export function App() {
                         onConnect={(host, port, secure) => game.worker.postMessage({ type: 'CONNECT', host, port, secure })}
                     />
                 );
+            // ... existing switch cases ...
 
             case AppStatus.CONNECTED:
                 return (
@@ -80,7 +99,14 @@ export function App() {
     return (
         <div style={filterStyle} className="min-h-screen w-full">
             <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
+            <BackgroundMusic />
             {renderGameView()}
+            {isMenuOpen && (
+                <GameMenu
+                    onClose={() => setIsMenuOpen(false)}
+                    onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                />
+            )}
             {showDebug && <Debug />}
         </div>
     );
