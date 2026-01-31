@@ -46,10 +46,14 @@ export interface GameState {
     options: ClientOptions;
 }
 
+export type ColorBlindMode = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia' | 'achromatopsia';
+
 export interface ClientOptions {
     epilepticMode: boolean;
     musicVolume: number;
     sfxVolume: number;
+    colorBlindMode: ColorBlindMode;
+    colorBlindIntensity: number;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -80,7 +84,9 @@ export const initialGameState: GameState = {
     options: {
         epilepticMode: false,
         musicVolume: 50,
-        sfxVolume: 50
+        sfxVolume: 50,
+        colorBlindMode: 'none',
+        colorBlindIntensity: 100
     }
 };
 

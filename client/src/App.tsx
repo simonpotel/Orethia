@@ -11,6 +11,8 @@ import { LobbyView } from '@/views/LobbyView';
 import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
 
+import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
+
 export function App() {
     const gameState = useGameState();
     const {
@@ -71,8 +73,13 @@ export function App() {
 
     const showDebug = gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR;
 
+    const filterStyle = gameState.options?.colorBlindMode && gameState.options.colorBlindMode !== 'none'
+        ? { filter: `url(#${gameState.options.colorBlindMode})` }
+        : undefined;
+
     return (
-        <div>
+        <div style={filterStyle} className="min-h-screen w-full">
+            <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
             {renderGameView()}
             {showDebug && <Debug />}
         </div>
