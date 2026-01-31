@@ -1,5 +1,6 @@
-import { useRef, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useRef, useMemo, useEffect } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useGameState } from '@/hooks/useGameState';
 import * as THREE from 'three';
 
 const rainVertexShader = `
@@ -65,8 +66,56 @@ export function Rain() {
     blending: THREE.AdditiveBlending
   }), []);
 
+  // Sound Logic
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { camera } = useThree();
+  const { options } = useGameState();
+
+  useEffect(() => {
+    const audio = new Audio('/audio/sfx/rain.mp3');
+    audio.loop = true;
+    audio.volume = 0;
+
+    const playAudio = async () => {
+      try {
+        await audio.play();
+      } catch (error) {
+        console.warn("Rain audio playback failed:", error);
+      }
+    };
+    playAudio();
+
+    audioRef.current = audio;
+
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
   useFrame((_, delta) => {
     if (material) material.uniforms.uTime.value += delta;
+
+    if (audioRef.current) {
+      // Zoom logic: Higher zoom = Loud, Lower zoom = Quiet
+      // Range from IsometricControls: min 5, max 60
+      // We assume zoom is accessible on OrthographicCamera
+      const currentZoom = (camera as THREE.OrthographicCamera).zoom || 20;
+
+      const minZoom = 5;
+      const maxZoom = 60;
+
+      // Normalize zoom (0 to 1)
+      const t = Math.max(0, Math.min(1, (currentZoom - minZoom) / (maxZoom - minZoom)));
+
+      // Apply global volume
+      const globalVolume = options.sfxVolume / 100;
+
+      // Simple linear volume curve (reduced by 20% at max)
+      audioRef.current.volume = (t * 0.8) * globalVolume;
+    }
   });
 
   return (

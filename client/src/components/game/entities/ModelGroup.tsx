@@ -7,6 +7,8 @@ import type { EntityState } from '@/network/client/messageTypes';
 import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
 import { FireLight } from '@/components/game/entities/FireLight';
 import { Smoke } from '@/components/game/entities/Smoke';
+import { useFrame, useThree } from '@react-three/fiber';
+import { game } from '@/store/gameStore';
 import type { ThreeEvent } from '@react-three/fiber';
 
 // objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
@@ -18,10 +20,76 @@ const tempRotation = new THREE.Euler();
 const tempQuaternion = new THREE.Quaternion();
 const tempScale = new THREE.Vector3();
 
+//audio
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const targetPoint = new THREE.Vector3();
+
 function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
     const { scene, animations } = useGLTF(`/models/${modelPath}`);
+    const { camera } = useThree();
+    const pathLower = modelPath.toLowerCase();
+    const isCamp = pathLower.includes('camp');
+
+    // audio fire
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+
+    useEffect(() => {
+        if (!isCamp) return;
+
+        const audio = new Audio('/audio/sfx/fire.mp3');
+        audio.loop = true;
+        audio.volume = 0;
+
+        audio.play().catch(() => { });
+        audioRef.current = audio;
+
+        return () => {
+            if (audioRef.current) {
+                audioRef.current.pause();
+                audioRef.current = null;
+            }
+        };
+    }, [isCamp]);
+
+    useFrame(() => {
+        if (!isCamp || !audioRef.current) return;
+
+        // zoom
+        const currentZoom = (camera as THREE.OrthographicCamera).zoom || 20;
+        const minZoom = 5;
+        const maxZoom = 60;
+        // commence que si le zoom est > 30%
+        const zoomT = Math.max(0, Math.min(1, (currentZoom - minZoom) / (maxZoom - minZoom)));
+
+        // trouve le feu le plus proche
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        raycaster.ray.intersectPlane(groundPlane, targetPoint);
+
+        let minDistSq = Infinity;
+        // trouve le feu le plus proche
+        // Ne pas tout vérifier s'il y en a trop ? Généralement acceptable pour les camps (<100)
+        for (const e of entities) {
+            const dx = e.x - targetPoint.x;
+            const dz = e.z - targetPoint.z;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < minDistSq) minDistSq = dSq;
+        }
+
+        // diminution de volume avec la distance
+        const maxHearDist = 25;
+        const dist = Math.sqrt(minDistSq);
+        const distFactor = Math.max(0, 1 - (dist / maxHearDist));
+
+        const volumeZoom = Math.pow(zoomT, 2);
+
+        const globalSfx = game.state.options.sfxVolume / 100;
+
+        audioRef.current.volume = Math.min(1, volumeZoom * distFactor * globalSfx * 1.2);
+    });
 
     // sépare les entités statiques (instanced) des animées/mouvantes (clonées individuellement)
+
     // une entité est dynamique si elle a une animation OU une vélocité (mouvement en cours)
     const { staticEntities, animatedEntities } = useMemo(() => {
         const staticList: EntityState[] = [];
@@ -106,7 +174,6 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     // maxInstances: capacité max du buffer d'instances (au moins 1)
     const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
-    const pathLower = modelPath.toLowerCase();
     const hasFireLight = pathLower.includes('camp') || pathLower.includes('lamp');
 
     // handler de clic mémorisé pour éviter de recréer la fonction à chaque render

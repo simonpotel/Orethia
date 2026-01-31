@@ -127,7 +127,7 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                     />
                                 </div>
 
-                                <div className="flex flex-col gap-2 opacity-50 cursor-not-allowed">
+                                <div className="flex flex-col gap-2">
                                     <div className="flex justify-between items-center">
                                         <span className="text-gray-300">SFX Volume</span>
                                         <span className="text-blue-400 font-mono">{options.sfxVolume}%</span>
@@ -136,8 +136,8 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                         type="range"
                                         min="0"
                                         max="100"
-                                        disabled
                                         value={options.sfxVolume}
+                                        onChange={(e) => game.setOption('sfxVolume', parseInt(e.target.value))}
                                         className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
                                     />
                                 </div>
