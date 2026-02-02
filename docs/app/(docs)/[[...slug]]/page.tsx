@@ -30,7 +30,7 @@ export default async function DocsPage({ params }: PageProps) {
         redirect("/intro");
     }
 
-    const components = useMDXComponents();
+    const components = useMDXComponents({});
 
     return (
         <article id="docs-article" className="w-full max-w-3xl pt-0 pb-8">
