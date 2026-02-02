@@ -21,7 +21,9 @@ services:
     restart: unless-stopped
 
   docs:
-    build: ./docs
+    build:
+      context: ./docs
+      dockerfile: Dockerfile
     container_name: orethia-docs
     ports:
       - "3042:3000"
