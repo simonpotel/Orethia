@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@source "../components/docs/MdxComponents.tsx";
+
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('./fonts/Satoshi-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+
+@theme {
+  --font-sans: 'Satoshi', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #09090b;
+  --text-primary: #09090b;
+  --text-secondary: #71717a;
+  --text-muted: #a1a1aa;
+  --border-primary: #18181b;
+  --border-secondary: #e4e4e7;
+  --border-muted: #f4f4f5;
+  --bg-primary: #ffffff;
+  --bg-secondary: #fafafa;
+  --bg-hover: #f4f4f5;
+  --bg-accent: #18181b;
+  --bg-muted: #fafafa;
+  --accent: #18181b;
+  --accent-foreground: #fafafa;
+  --error: #ef4444;
+  --error-bg: #fef2f2;
+  --success: #22c55e;
+  --success-bg: #f0fdf4;
+  --ring: #18181b;
+  --hover-opacity: 0.6;
+  --disabled-opacity: 0.5;
+  --radius: 0.5rem;
+  --font-geist-sans: 'Satoshi', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-geist-mono: 'Geist Mono', monospace;
+}
+
+[data-theme="dark"] {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --border-primary: #fafafa;
+  --border-secondary: #27272a;
+  --border-muted: #1f1f23;
+  --bg-primary: #09090b;
+  --bg-secondary: #18181b;
+  --bg-hover: #27272a;
+  --bg-accent: #fafafa;
+  --bg-muted: #18181b;
+  --accent: #fafafa;
+  --accent-foreground: #18181b;
+  --error: #f87171;
+  --error-bg: #450a0a;
+  --success: #4ade80;
+  --success-bg: #14532d;
+  --ring: #fafafa;
+}
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Satoshi', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
