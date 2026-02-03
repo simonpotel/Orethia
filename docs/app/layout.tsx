@@ -8,6 +8,14 @@ export const metadata: Metadata = {
   icons: {
     icon: "/Logo_O_orethia.svg",
   },
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
 };
 
 const themeScript = `
