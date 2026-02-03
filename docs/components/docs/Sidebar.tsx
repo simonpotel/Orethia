@@ -53,7 +53,10 @@ export default function Sidebar({ chapters, onNavigate }: SidebarProps) {
     const pathname = usePathname();
 
     return (
-        <nav className="p-4 space-y-6" aria-label="Documentation">
+        <nav
+            className="p-4 space-y-6 h-full overflow-y-auto"
+            aria-label="Documentation"
+        >
             {chapters.map((chapter) => {
                 const useCollapse = chapter.children.length > COLLAPSE_WHEN_MORE_THAN;
                 const hasActive = chapter.children.some(
