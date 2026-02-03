@@ -3,6 +3,7 @@ import type { MDXComponents } from "mdx/types";
 import { Table } from "./Table";
 import { CodeBlock } from "./CodeBlock";
 import { Reference, References } from "./Reference";
+import { ImagePreview } from "./ImagePreview";
 
 function slugify(text: string): string {
     return text
@@ -90,6 +91,7 @@ export function useMDXComponents(components: MDXComponents = {}): MDXComponents 
         CodeBlock,
         Reference,
         References,
+        ImagePreview,
         a: (props) => {
             const { href, ...rest } = props;
             const safeHref =

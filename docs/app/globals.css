@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@source "../components/docs/MdxComponents.tsx";
+@source "../components/**/*.tsx";
+@source "../content/**/*.mdx";
 
 
 @font-face {
