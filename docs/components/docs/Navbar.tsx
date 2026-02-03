@@ -74,23 +74,23 @@ export default function Navbar({ searchIndex, menuButton }: NavbarProps) {
 
     return (
         <header className="sticky top-0 z-50 h-14 border-b border-[var(--border-muted)] bg-[var(--bg-primary)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--bg-primary)]/60">
-            <div className="flex h-full items-center justify-between gap-4 px-4 max-w-screen-2xl mx-auto">
-                <div className="flex items-center gap-3 shrink-0">
+            <div className="flex h-full items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 max-w-screen-2xl mx-auto min-w-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
                     {menuButton}
-                    <Link href="/" className="flex items-center gap-2 hover:opacity-70 transition-opacity">
+                    <Link href="/" className="flex items-center gap-1.5 sm:gap-2 hover:opacity-70 transition-opacity shrink-0">
                         <img
                             src="/Logo_title_orethia.svg"
                             alt="Orethia"
-                            className="h-6 w-auto"
+                            className="h-5 sm:h-6 w-auto"
                         />
-                        <span className="px-1.5 py-0.5 text-xs font-medium text-[var(--text-muted)] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] rounded">
+                        <span className="hidden sm:inline-flex px-1.5 py-0.5 text-xs font-medium text-[var(--text-muted)] bg-[var(--bg-secondary)] border border-[var(--border-secondary)] rounded shrink-0">
                             dev
                         </span>
                     </Link>
                 </div>
 
-                <div ref={containerRef} className="flex-1 max-w-xs mx-auto relative">
-                    <div className="flex items-center gap-2 w-full h-8 rounded-md border border-[var(--border-secondary)] bg-[var(--bg-primary)] px-3 hover:border-[var(--border-primary)] focus-within:ring-1 focus-within:ring-[var(--ring)] transition-all">
+                <div ref={containerRef} className="flex-1 min-w-0 max-w-[180px] sm:max-w-xs mx-auto relative">
+                    <div className="flex items-center gap-1.5 sm:gap-2 w-full h-8 rounded-md border border-[var(--border-secondary)] bg-[var(--bg-primary)] px-2 sm:px-3 hover:border-[var(--border-primary)] focus-within:ring-1 focus-within:ring-[var(--ring)] transition-all">
                         <Search className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
                         <input
                             ref={inputRef}
@@ -134,7 +134,7 @@ export default function Navbar({ searchIndex, menuButton }: NavbarProps) {
                 <button
                     type="button"
                     onClick={toggle}
-                    className="flex items-center justify-center w-9 h-9 rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
+                    className="flex shrink-0 items-center justify-center w-9 h-9 rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-primary)]"
                     aria-label="Toggle theme"
                 >
                     {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}

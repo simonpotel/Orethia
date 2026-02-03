@@ -66,7 +66,7 @@ export default function LayoutClient({
                 </aside>
 
                 <main className="pt-14 lg:ml-60 min-h-[calc(100vh-3.5rem)] xl:mr-52">
-                    <div key={pathname} className="max-w-3xl mx-auto px-8 py-16">
+                    <div key={pathname} className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-16">
                         {children}
                     </div>
                 </main>
