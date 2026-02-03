@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { LenisProvider } from "@/contexts/LenisContext";
 import Navbar from "@/components/docs/Navbar";
 import Sidebar from "@/components/docs/Sidebar";
@@ -19,6 +20,7 @@ export default function LayoutClient({
     searchIndex,
     children,
 }: LayoutClientProps) {
+    const pathname = usePathname();
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     return (
@@ -64,7 +66,7 @@ export default function LayoutClient({
                 </aside>
 
                 <main className="pt-14 lg:ml-60 min-h-[calc(100vh-3.5rem)] xl:mr-52">
-                    <div className="max-w-3xl mx-auto px-8 py-16">
+                    <div key={pathname} className="max-w-3xl mx-auto px-8 py-16">
                         {children}
                     </div>
                 </main>
