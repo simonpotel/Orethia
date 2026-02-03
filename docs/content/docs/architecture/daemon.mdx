@@ -1,0 +1,49 @@
+---
+title: 'Daemon'
+---
+
+<References>
+  <Reference path="daemon/main.cpp" type="cpp" />
+  <Reference path="daemon/stresser.cpp" type="cpp" />
+  <Reference path="daemon/includes/net/Config.hpp" type="cpp" />
+  <Reference path="daemon/src/stress/Stresser.cpp" type="cpp" />
+</References>
+
+# Daemon
+
+Modular headless client designed to interact with the server via network messages. It enables massive load testing and automates behaviors (AI) without a graphical interface. Daemon can be deployed independently of the game host.
+
+## Modules & Uses
+
+| Module | Executable | Description | Commands |
+|--------|------------|-------------|----------|
+| **Core** | `./daemon` | Base client to validate connectivity and debug the protocol. | `cd build && ./daemon` |
+| **Stresser** | `./stresser` | Load testing tool simulating over 1500 simultaneous clients on a lobby. | `./stresser [nb_clients]` |
+
+## AI & Extensions
+
+Daemon allows integration of artificial intelligence modules to control game entities or any machine learning model / predefined action algorithms.
+
+Daemon will enable defining dedicated C++ functions for sending network messages to control entities. Through headless message capture, Daemon maintains an accurate representation of the game state (*Game State*).
+
+This abstraction can be injected into an LLM with a specific *system prompt*. The model can then choose to trigger "tools" (exposed C++ functions) to pilot an entity based on in-game events:
+
+- **Navigation control**: Management of ships or trajectories.
+- **Unit command**: Deployment and micro-management of troops.
+- **NPC behaviors**: Micro-interactions and contextual reactions.
+- **Dynamic dialogues**: Textual interactions based on world state.
+
+## Installation
+
+Network configuration is modifiable in `includes/net/Config.hpp`.
+
+```bash
+cd daemon
+mkdir -p build && cd build
+cmake ..
+make
+
+./daemon
+
+./stresser
+```

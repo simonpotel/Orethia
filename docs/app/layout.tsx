@@ -5,6 +5,9 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 export const metadata: Metadata = {
   title: "Orethia Docs",
   description: "The official documentation for Orethia.",
+  icons: {
+    icon: "/Logo_O_orethia.svg",
+  },
 };
 
 const themeScript = `

@@ -20,6 +20,15 @@ services:
       - "3040:3040"
     restart: unless-stopped
 
+  docs:
+    build:
+      context: ./docs
+      dockerfile: Dockerfile
+    container_name: orethia-docs
+    ports:
+      - "3042:3000"
+    restart: unless-stopped
+
   # serveur de développement avec hot-reload
   server-dev:
     build: ./server

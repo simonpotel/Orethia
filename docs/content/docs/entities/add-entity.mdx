@@ -1,0 +1,113 @@
+---
+title: 'Add Entity'
+---
+
+<References>
+  <Reference path="client/public/models" type="file" />
+  <Reference path="server/includes/game/entities/Entity.hpp" type="cpp" />
+  <Reference path="server/src/game/entities/Entity.cpp" type="cpp" />
+  <Reference path="server/src/game/camps/types/Basic.cpp" type="cpp" />
+  <Reference path="server/includes/game/entities/characters/Adventurer.hpp" type="cpp" />
+</References>
+
+# Add Entity & Behavior
+
+This guide explains how to add a new 3D model, create its class and give it autonomous behavior. Since the removal of `EntityType`, entities are identified solely by their `modelPath`.
+
+## 1. Add the Model (Client)
+
+Place the `.glb` file in `client/public/models/MyModel.glb`. 
+The server uses the filename to tell the client which model to load.
+
+## 2. Create the Class & Behavior (Server)
+
+Create `MyClass.hpp` in `server/includes/entities/`. We use `onTick` for business logic.
+
+```cpp
+class MyEntity : public Entity {
+private:
+    float cooldown = 0.0f;
+
+public:
+    MyEntity(int id, float x, float y, float z) 
+        : Entity(id, x, y, z, 0, 0, 0, 1.0f, 0, "MyModel.glb") {}
+
+    void onTick(float dt) override {
+        if (state.velX == 0 && state.velZ == 0) {
+            cooldown -= dt;
+            if (cooldown <= 0) {
+                jumpToRandomPosition();
+                cooldown = 2.0f + (rand() % 3);
+            }
+        }
+        Entity::onTick(dt); 
+    }
+
+    void jumpToRandomPosition() {
+        float dx = state.x + (rand() % 10 - 5);
+        float dz = state.z + (rand() % 10 - 5);
+        setRotation(0.0f, atan2(dx - state.x, dz - state.z), 0.0f);
+        setMove(dx, 0.0f, dz, 4.0f, 0, 4.0f, 9, 0); 
+    }
+};
+```
+
+## 3. Implementation Concepts
+
+### Movement & Animations
+
+The `setMove` method is the most important. It allows sending everything the client needs to animate the entity in a single packet:
+- The final destination (`destX/Y/Z`).
+- Movement speed (`velX/Y/Z`).
+- Movement animation (`moveAnimId`, e.g., running).
+- Arrival animation (`finalAnimId`, e.g., stopping).
+
+### Stop Management
+
+In `onTick`, you can detect if the entity has arrived to change its internal state:
+
+```cpp
+void onTick(float dt) {
+    float dx = state.destX - state.x;
+    float dz = state.destZ - state.z;
+
+    if (dx*dx + dz*dz < 0.1f) {
+        state.velX = state.velZ = 0;
+        state.animId = 0;
+    }
+}
+```
+
+## 4. Instantiate the Entity
+
+Depending on the entity type, you need to add it to the right container:
+
+### Static Entity (Decoration)
+
+If the entity never moves (house, island, flower), add it in `server/src/game/Terrain.cpp`:
+
+```cpp
+void Terrain::initialize() {
+    addEntity<MyEntity>(x, y, z);
+}
+```
+
+### Animated Entity (NPC)
+
+If the entity needs to move (monster, animal), add it in `server/src/game/NPCs.cpp`:
+
+```cpp
+void NPCs::initialize() {
+    addEntity<MyEntity>(x, y, z);
+}
+```
+
+*Note: entities in NPCs automatically have network broadcast enabled for their movements.*
+
+## 5. Final Include
+
+Don't forget to add your include in `server/includes/entities/Entities.hpp` so the server knows your class.
+
+```cpp
+#include "MyClass.hpp"
+```

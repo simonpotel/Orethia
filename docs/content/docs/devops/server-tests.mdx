@@ -1,0 +1,42 @@
+---
+title: 'Server Tests'
+---
+
+<References>
+  <Reference path="server/tests/test_single_game.cpp" type="cpp" />
+  <Reference path="server/tests/CMakeLists.txt" type="file" />
+  <Reference path="server/CMakeLists.txt" type="file" />
+</References>
+
+# Server Tests
+
+## Overview
+
+Automated test suite to validate C++ server performance and stability under load. Tests verify authoritative server behavior with multiple simultaneous games, hundreds of entities and multiple player connections.
+
+## Running Tests
+
+### Compilation
+
+```bash
+cd server/build
+cmake ..
+make
+```
+
+### Execute All Tests
+
+```bash
+ctest --test-dir tests
+```
+
+## Test Descriptions
+
+| Test | Duration | Load | What is Tested |
+|------|----------|------|----------------|
+| **test_single_game** | ~2s | 1 game, 3 players, ~157 entities | Basic game functionality: lobby creation, player addition/removal, game loop execution, verification that the thread runs correctly at 60 FPS |
+
+## References
+
+- [Google Test Documentation](https://google.github.io/googletest/)
+- [CMake CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html)

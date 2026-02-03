@@ -1,0 +1,179 @@
+---
+title: 'Authoritative Server'
+---
+
+<References>
+  <Reference path="server/src/game/core/Game.cpp" type="cpp" />
+  <Reference path="server/includes/game/core/Game.hpp" type="cpp" />
+  <Reference path="server/includes/game/entities/Entity.hpp" type="cpp" />
+  <Reference path="server/src/net/Message.cpp" type="cpp" />
+  <Reference path="client/src/hooks/useEntityInterpolation.ts" type="typescript" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+</References>
+
+# Authoritative Server / Client Prediction/Interpolation
+
+## Authoritative Server
+
+The server is the only source of truth. All entities have their state managed server-side. The client only predicts and displays according to received instructions.
+
+### Game Loop Thread
+
+A dedicated thread manages world logic synchronously, independent of client connections.
+
+```cpp
+void Game::runAuthoritativeLoop() {
+    while (isRunning) {
+        float deltaTime = calculateDeltaTime();
+        updateAuthoritativeSystems(deltaTime);
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    }
+}
+```
+
+### State Synchronization
+
+To prevent client and server from diverging too much over time, forced synchronization is sent regularly.
+
+```cpp
+static float syncTimer = 0.0f;
+syncTimer += deltaTime;
+
+if (syncTimer >= 0.5f) {
+    syncTimer = 0.0f;
+    for (auto& pair : entities) {
+        broadcastEntityPosition(pair.second.get());
+    }
+}
+```
+
+---
+
+## Callback System
+
+The callback system allows broadcasting only what's necessary (Granular Updates), thus drastically reducing bandwidth.
+
+### Setup in Game::addEntity
+
+```cpp
+entity->setPositionCallback([this](Entity* e) { broadcastEntityPosition(e); });
+entity->setRotationCallback([this](Entity* e) { broadcastEntityRotation(e); });
+entity->setMoveCallback([this](Entity* e) { broadcastEntityMove(e); });
+```
+
+---
+
+## Packet S2C_ENTITY_MOVE
+
+This is the centerpiece of optimized server authority. A single packet defines an entire segment of entity life.
+
+```cpp
+struct PacketEntityMove {
+    int id;
+    float destX, destY, destZ;
+    float velX, velY, velZ;
+    int moveAnimId;
+    int finalAnimId;
+};
+```
+
+### Operating Principle
+
+1. **Single Instruction**: The server calculates a path and sends a single `S2C_ENTITY_MOVE` packet.
+2. **Client Autonomy**: The client receives the destination and velocity. It moves the entity smoothly.
+3. **Predictive Animation**: The client plays `moveAnimId` immediately and switches to `finalAnimId` as soon as it locally detects reaching the destination.
+
+---
+
+## AI & Movement (Essential Logic)
+
+Each entity manages its own behavior. Here's the simplified AI of a patrolling horse.
+
+```cpp
+void onTick(float dt) {
+    if (distSq(dest, pos) < 0.2f) {
+        stopMovement();
+    } else {
+        state.x += state.velX * dt;
+        state.z += state.velZ * dt;
+    }
+}
+
+void stopMovement() {
+    state.velX = state.velZ = 0;
+    state.animId = 12;
+}
+
+void moveTo(float dx, float dz) {
+    setRotation(0.0f, atan2(dx, dz), 0.0f);
+    setMove(dx, 0, dz, vx, 0, vz, 9, 12);
+}
+```
+
+---
+
+## Client-Side Prediction
+
+The client doesn't just display positions, it "plays" the physics dictated by the server.
+
+### Dead Reckoning
+
+The client advances entities locally using velocity.
+
+```typescript
+if (e.velX !== 0 || e.velZ !== 0) {
+    localPos.x += e.velX * delta;
+    localPos.z += e.velZ * delta;
+}
+```
+
+### Server Reconciliation
+
+If the client diverges from server reality (latency, collision), it recalibrates smoothly.
+
+```typescript
+const drift = localPos.distanceTo(serverPos);
+if (drift > 0.5) {
+    const strength = Math.min(drift * 0.02, 0.15);
+    localPos.lerp(serverPos, strength);
+}
+```
+
+### Animation Handling (Local)
+
+The client handles animation transitions without waiting for "arrival confirmation" packet.
+
+```typescript
+useEffect(() => {
+    setLocalAnimId(e.animId);
+}, [e.animId, e.destX, e.destZ]);
+
+const onArrival = (finalId) => {
+    setLocalAnimId(finalId);
+};
+```
+
+---
+
+## Interpolation Techniques
+
+To guarantee smooth rendering, we use two types of interpolations:
+
+- **Lerp (Linear)**: For position and scale (`localPos.lerp(target, 0.1)`).
+- **Slerp (Spherical Linear)**: For rotation via Quaternions (`quaternion.slerp(target, 0.15)`), avoiding jerkiness during turns.
+
+---
+
+## Bandwidth Optimization
+
+The current architecture minimizes traffic:
+- **Zero packets on stop**: The client stops by itself.
+- **Massive sync** only if significant drift.
+- **Granular packet**: We don't resend the entire entity state on every change.
+
+---
+
+## References
+
+- [Valve - Source Multiplayer Networking](https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking)
+- [Gabriel Gambetta - Client-Side Prediction](https://www.gabrielgambetta.com/client-side-prediction-server-reconciliation.html)
