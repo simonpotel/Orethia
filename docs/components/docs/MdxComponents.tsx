@@ -63,7 +63,7 @@ export function useMDXComponents(components: MDXComponents = {}): MDXComponents 
         ),
         code: (props) => (
             <code
-                className="px-1.5 py-0.5 rounded bg-[var(--bg-hover)] text-sm font-[var(--font-geist-mono)] text-[var(--text-primary)]"
+                className="notranslate px-1.5 py-0.5 rounded bg-[var(--bg-hover)] text-sm font-[var(--font-geist-mono)] text-[var(--text-primary)]"
                 {...props}
             />
         ),
@@ -74,7 +74,7 @@ export function useMDXComponents(components: MDXComponents = {}): MDXComponents 
             }
             return (
                 <pre
-                    className="p-4 rounded-lg bg-[var(--bg-hover)] border border-[var(--border-muted)] overflow-x-auto mb-5 text-sm font-[var(--font-mono)] text-[var(--text-primary)]"
+                    className="notranslate p-4 rounded-lg bg-[var(--bg-hover)] border border-[var(--border-muted)] overflow-x-auto mb-5 text-sm font-[var(--font-mono)] text-[var(--text-primary)]"
                     {...props}
                 />
             );

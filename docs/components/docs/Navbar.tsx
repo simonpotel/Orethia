@@ -7,6 +7,7 @@ import MenuItem from "@/components/ui/MenuItem";
 import type { DocLink } from "@/lib/docs";
 import { useOutsideClick } from "@/hooks/useOutsideClick";
 import { useTheme } from "@/contexts/ThemeContext";
+import { LanguagePicker } from "./LanguagePicker";
 import Link from "next/link";
 
 const isMac =
@@ -130,6 +131,8 @@ export default function Navbar({ searchIndex, menuButton }: NavbarProps) {
                         </div>
                     )}
                 </div>
+
+                <LanguagePicker />
 
                 <button
                     type="button"
