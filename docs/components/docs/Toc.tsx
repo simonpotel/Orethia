@@ -64,7 +64,20 @@ export default function Toc() {
             if (h) observer.observe(h);
         });
 
-        return () => observer.disconnect();
+        const handleScroll = () => {
+            const scrollPosition = window.innerHeight + window.scrollY;
+            const threshold = document.documentElement.scrollHeight - 50;
+            if (scrollPosition >= threshold) {
+                setActiveId(items[items.length - 1].id);
+            }
+        };
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("scroll", handleScroll);
+        };
     }, [items]);
 
     // GSAP Animation for the indicator
