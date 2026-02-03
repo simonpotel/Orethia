@@ -1,0 +1,181 @@
+---
+title: 'Client'
+---
+
+<References>
+  <Reference path="client/src/App.tsx" type="typescript" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
+  <Reference path="client/src/components/game" type="file" />
+</References>
+
+# Client Architecture
+
+The client is a React + Three.js application that renders the game world and handles user interaction.
+
+---
+
+## Tech Stack
+
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| UI Framework | React 18 | Component-based UI |
+| Language | TypeScript | Type safety |
+| 3D Engine | Three.js | WebGL rendering |
+| 3D React | React Three Fiber | Declarative 3D |
+| Styling | TailwindCSS | Utility CSS |
+| Build | Vite | Fast HMR |
+| State | Custom store | Reactive game state |
+
+---
+
+## Project Structure
+
+| Path | Description |
+|------|-------------|
+| `src/App.tsx` | Root component, routing |
+| `src/main.tsx` | Entry point |
+| `src/config.ts` | Server connection config |
+| `src/components/game/` | 3D game components |
+| `src/components/game/entities/` | Entity renderers |
+| `src/components/game/render/` | Scene, camera, lighting |
+| `src/components/game/world/` | Terrain, environment |
+| `src/components/ui/` | 2D interface (HUD, menus) |
+| `src/hooks/` | React hooks |
+| `src/network/` | WebSocket client |
+| `src/store/` | State management |
+| `src/workers/` | Web Workers |
+
+---
+
+## State Management
+
+### GameStore
+
+Central state container using a publish-subscribe pattern. Located in `store/gameStore.ts`.
+
+```typescript
+export class Game {
+    public state: GameState;
+    private listeners: ((state: GameState) => void)[] = [];
+    
+    subscribe(listener: (state: GameState) => void) {
+        this.listeners.push(listener);
+        listener(this.state);
+        return () => {};
+    }
+    
+    updateState(updater: (state: GameState) => void) {
+        const newState = { ...this.state };
+        updater(newState);
+        this.state = newState;
+        this.notifyListeners();
+    }
+}
+```
+
+### State Structure
+
+```typescript
+interface GameState {
+    status: AppStatus;
+    entities: Map<number, EntityState>;
+    camps: Map<number, CampState>;
+    players: Map<number, PlayerState>;
+    multiplayer: {
+        lobbyId: number | null;
+        selfPlayerId: number | null;
+        lobbies: LobbyInfo[];
+    };
+    chat: ChatMessage[];
+    weather: { current: number };
+    gameStarted: boolean;
+    winnerId: number | null;
+}
+```
+
+---
+
+## Network Layer
+
+### Web Worker Architecture
+
+Network processing runs in a dedicated Web Worker to avoid blocking the main thread.
+
+| Direction | Message | Description |
+|-----------|---------|-------------|
+| Main → Worker | `CONNECT` | Initiate WebSocket connection |
+| Worker → Main | `CONNECTED` | Connection established |
+| Main → Worker | `SEND(msgType, data)` | Send message to server |
+| Worker → Main | `BATCH([updates])` | Received updates from server |
+
+### Message Flow
+
+```typescript
+game.worker.postMessage({
+    type: 'SEND',
+    msgType: MessageType.JOIN_LOBBY,
+    data: buffer
+}, [buffer]);
+
+worker.onmessage = (e) => {
+    if (e.data.type === 'BATCH') {
+        game.handleWorkerBatch(e.data.payload);
+    }
+};
+```
+
+---
+
+## Rendering Pipeline
+
+### Entity Rendering Strategy
+
+| Entity Type | Rendering Method | Performance |
+|-------------|------------------|-------------|
+| Static (trees, rocks) | `InstancedMesh` | 1 draw call for many |
+| Animated (NPCs) | Individual `SkinnedMesh` | 1 draw call each |
+
+### Interpolation
+
+```typescript
+if (entity.velX !== 0 || entity.velZ !== 0) {
+    localPos.x += entity.velX * deltaTime;
+    localPos.z += entity.velZ * deltaTime;
+}
+
+const drift = localPos.distanceTo(serverPos);
+if (drift > 0.5) {
+    localPos.lerp(serverPos, 0.1);
+}
+```
+
+---
+
+## Key Components
+
+| Component | Location | Purpose |
+|-----------|----------|---------|
+| `ModelGroup` | `entities/ModelGroup.tsx` | Dynamic GLB loader |
+| `Models` | `entities/Models.tsx` | Entity orchestrator |
+| `ChatWindow` | `game/ChatWindow.tsx` | In-game chat |
+| `CampPanel` | `game/CampPanel.tsx` | Camp interaction UI |
+
+### Hooks
+
+| Hook | Purpose |
+|------|---------|
+| `useGameState` | Subscribe to game state changes |
+| `useEntityInterpolation` | Smooth entity movement |
+| `useAnimations` | Animation state machine |
+
+---
+
+## Development Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm install` | Install dependencies |
+| `npm run dev` | Start dev server |
+| `npm run build` | Production build |
+| `npm run preview` | Preview production build |

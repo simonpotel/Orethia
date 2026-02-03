@@ -78,14 +78,18 @@ export function getDocsManifest(): DocChapter[] {
     if (rootFiles.length > 0) {
         chapters.push({
             title: "Introduction",
-            children: rootFiles.map((slug) => ({ title: readTitle(slug), slug })),
+            children: rootFiles
+                .map((slug) => ({ title: readTitle(slug), slug }))
+                .sort((a, b) => a.title.localeCompare(b.title)),
         });
     }
 
     for (const dirName of rootDirs.sort()) {
         const dirPath = path.join(rootPath, dirName);
         const slugsInDir = collectMdx(dirPath, dirName);
-        const children = slugsInDir.map((slug) => ({ title: readTitle(slug), slug }));
+        const children = slugsInDir
+            .map((slug) => ({ title: readTitle(slug), slug }))
+            .sort((a, b) => a.title.localeCompare(b.title));
         if (children.length > 0) {
             chapters.push({
                 title: slugToTitle(dirName),
