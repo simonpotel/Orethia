@@ -13,9 +13,32 @@ const languages = [
     { code: "it", name: "Italiano", flag: "🇮🇹" },
     { code: "pt", name: "Português", flag: "🇵🇹" },
     { code: "ru", name: "Русский", flag: "🇷🇺" },
-    { code: "zh-CN", name: "中文", flag: "🇨🇳" },
+    { code: "zh-CN", name: "中文 (简体)", flag: "🇨🇳" },
+    { code: "zh-TW", name: "中文 (繁體)", flag: "🇹🇼" },
     { code: "ja", name: "日本語", flag: "🇯🇵" },
     { code: "ko", name: "한국어", flag: "🇰🇷" },
+    { code: "ar", name: "العربية", flag: "🇸🇦" },
+    { code: "hi", name: "हिन्दी", flag: "🇮🇳" },
+    { code: "tr", name: "Türkçe", flag: "🇹🇷" },
+    { code: "nl", name: "Nederlands", flag: "🇳🇱" },
+    { code: "pl", name: "Polski", flag: "🇵🇱" },
+    { code: "vi", name: "Tiếng Việt", flag: "🇻🇳" },
+    { code: "th", name: "ไทย", flag: "🇹🇭" },
+    { code: "id", name: "Bahasa Indonesia", flag: "🇮🇩" },
+    { code: "sv", name: "Svenska", flag: "🇸🇪" },
+    { code: "no", name: "Norsk", flag: "🇳🇴" },
+    { code: "da", name: "Dansk", flag: "🇩🇰" },
+    { code: "fi", name: "Suomi", flag: "🇫🇮" },
+    { code: "cs", name: "Čeština", flag: "🇨🇿" },
+    { code: "el", name: "Ελληνικά", flag: "🇬🇷" },
+    { code: "hu", name: "Magyar", flag: "🇭🇺" },
+    { code: "ro", name: "Română", flag: "🇷🇴" },
+    { code: "uk", name: "Українська", flag: "🇺🇦" },
+    { code: "he", name: "עברית", flag: "🇮🇱" },
+    { code: "fa", name: "فارسی", flag: "🇮🇷" },
+    { code: "bn", name: "বাংলা", flag: "🇧🇩" },
+    { code: "ta", name: "தமிழ்", flag: "🇮🇳" },
+    { code: "te", name: "తెలుగు", flag: "🇮🇳" },
 ];
 
 export function LanguagePicker() {
@@ -95,8 +118,8 @@ export function LanguagePicker() {
                                     key={lang.code}
                                     onClick={() => handleLanguageChange(lang.code)}
                                     className={`w-full flex items-center justify-between px-3 py-2 text-sm transition-colors ${currentLang === lang.code
-                                            ? "text-[var(--text-primary)] bg-[var(--bg-muted)] font-medium"
-                                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                                        ? "text-[var(--text-primary)] bg-[var(--bg-muted)] font-medium"
+                                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                                         }`}
                                 >
                                     <div className="flex items-center gap-3">

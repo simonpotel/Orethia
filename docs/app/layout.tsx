@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   },
 };
 
+import { GoogleTranslate } from "@/components/docs/GoogleTranslate";
+
 const themeScript = `
   (function() {
     try {
@@ -29,16 +31,6 @@ const themeScript = `
   })();
 `;
 
-const googleTranslateScript = `
-  function googleTranslateElementInit() {
-    new google.translate.TranslateElement({
-      pageLanguage: 'en',
-      layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
-      autoDisplay: false
-    }, 'google_translate_element');
-  }
-`;
-
 export default function RootLayout({
   children,
 }: {
@@ -48,8 +40,6 @@ export default function RootLayout({
     <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <script dangerouslySetInnerHTML={{ __html: googleTranslateScript }} />
-        <script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async />
         <style dangerouslySetInnerHTML={{
           __html: `
           .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon { display: none !important; }
@@ -63,7 +53,7 @@ export default function RootLayout({
           `}} />
       </head>
       <body className="antialiased">
-        <div id="google_translate_element" style={{ display: 'none' }} />
+        <GoogleTranslate />
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
