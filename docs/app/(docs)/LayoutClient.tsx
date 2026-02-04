@@ -60,7 +60,7 @@ export default function LayoutClient({
                 />
             </aside>
 
-            <aside className="fixed top-14 right-0 bottom-0 z-30 hidden w-52 xl:flex xl:items-start xl:pt-8 xl:pr-6">
+            <aside className="fixed top-14 right-0 bottom-0 z-30 hidden w-52 xl:flex xl:items-center xl:justify-end xl:pr-6">
                 <Toc />
             </aside>
 
