@@ -9,6 +9,7 @@ import {
     SiJenkins,
     SiDotenv,
     SiReact,
+    SiNestjs,
 } from "react-icons/si";
 import { FiFile, FiFolder } from "react-icons/fi";
 
@@ -47,6 +48,7 @@ const iconMap = {
     env: SiDotenv,
     file: FiFile,
     directory: FiFolder,
+    nest: SiNestjs,
 } as const;
 
 export type ReferenceType = keyof typeof iconMap;
@@ -61,6 +63,7 @@ const iconColors: Record<ReferenceType, string> = {
     env: "#ECD53F",
     file: "var(--text-secondary)",
     directory: "#F5BA0F",
+    nest: "#E0234E",
 };
 
 export interface ReferenceProps {

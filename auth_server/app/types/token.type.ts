@@ -1,0 +1,18 @@
+// token entity type
+export interface Token {
+    id: number;
+    user_id: number;
+    token: string;
+    type: TokenType;
+    expires_at: Date;
+    created_at: Date;
+}
+
+export type TokenType = 'access' | 'refresh';
+
+// token creation input
+export interface CreateTokenInput {
+    user_id: number;
+    type: TokenType;
+    expires_at: Date;
+}

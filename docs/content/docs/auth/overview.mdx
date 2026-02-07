@@ -1,0 +1,117 @@
+---
+title: 'Authentication'
+---
+
+<References>
+  <Reference path="auth_server/app/auth/auth.controller.ts" type="nest" />
+  <Reference path="auth_server/app/utils/hashing.ts" type="nest" />
+  <Reference path="db/users.sql" type="file" />
+</References>
+
+# Authentication
+
+Secure authentication server using NestJS with multi-layer password hashing and token management.
+
+---
+
+## Tech Stack
+
+| Technology | Purpose |
+|------------|---------|
+| **NestJS** | API framework |
+| **MySQL** | User and token storage |
+| **TypeScript** | Type-safe implementation |
+| **Node.js crypto** | Cryptographic primitives |
+
+---
+
+## Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/auth/register` | Create new user |
+| `POST` | `/auth/login` | Authenticate user |
+| `POST` | `/auth/refresh` | Refresh access token |
+
+---
+
+## Hashing Algorithm
+
+Multi-layer password hashing designed to be computationally expensive and uncrackable:
+
+| Layer | Algorithm | Purpose |
+|-------|-----------|---------|
+| 1 | SHA-512 + Pepper | Initial hash with secret pepper |
+| 2 | Prime Modular | Arithmetic transformation using 30 primes |
+| 3 | Fibonacci + Lucas XOR | Sequence-based diffusion |
+| 4 | Trigonometric | Sine/cosine with golden ratio rotation |
+| 5 | Logarithmic Diffusion | Neighbor byte mixing |
+| 6 | Modular Exponentiation | Power-based transformation |
+| 7 | SHA3-512 | Intermediate hash |
+| 8 | Scrypt | Memory-hard key derivation |
+| 9 | PBKDF2 | Final 150k iteration stretch |
+
+---
+
+## Security Features
+
+### Timing-Safe Comparison
+
+Password verification uses `crypto.timingSafeEqual` to prevent timing attacks:
+
+```typescript
+return timingSafeEqual(storedBuffer, computedBuffer);
+```
+
+### Salt Generation
+
+32-byte cryptographic random salt per user:
+
+```typescript
+export function generateSalt(length: number = 32): string {
+  return randomBytes(length).toString('hex');
+}
+```
+
+### Token Rotation
+
+Access tokens expire after 15 minutes, refresh tokens after 7 days. On refresh, all previous tokens are invalidated.
+
+---
+
+## Docker Services
+
+| Service | Port | Access |
+|---------|------|--------|
+| `mysql` | 3306 | Internal network only |
+| `auth` | 3043 | Internal network only |
+| `auth-dev` | 3043 | Exposed (dev profile) |
+
+---
+
+## Quick Start
+
+### Development
+
+```bash
+cd auth_server
+npm install
+npm run start:dev
+```
+
+### Docker
+
+```bash
+# production - internal only
+docker compose up auth mysql
+
+# development - exposed port
+docker compose --profile dev up auth-dev mysql
+```
+
+---
+
+## References
+
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [NIST SP 800-63B Digital Identity Guidelines](https://pages.nist.gov/800-63-3/sp800-63b.html)
