@@ -4,6 +4,13 @@ import { User, CreateUserInput } from '../types/user.type';
 import { Token, CreateTokenInput } from '../types/token.type';
 import { generateSalt, hashPassword, generateToken, hashToken } from '../utils/hashing';
 
+const required_env = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'];
+for (const key of required_env) {
+    if (!process.env[key]) {
+        throw new Error(`${key} environment variable is required`);
+    }
+}
+
 @Injectable()
 export class DatabaseService implements OnModuleInit {
     private pool: Pool;

@@ -7,9 +7,12 @@ const SCRYPT_BLOCK_SIZE = 8;
 const SCRYPT_PARALLELIZATION = 1;
 const KEY_LENGTH = 64;
 const SALT_LENGTH = 32;
-const PEPPER = 'orethia_auth_v1_2026';
 
-// prime numbers for modular operations
+const PEPPER = process.env.AUTH_PEPPER;
+if (!PEPPER) {
+    throw new Error('AUTH_PEPPER environment variable is required');
+}
+
 const PRIMES = [
     2, 3, 5, 7, 11, 13, 17, 19, 23, 29,
     31, 37, 41, 43, 47, 53, 59, 61, 67, 71,

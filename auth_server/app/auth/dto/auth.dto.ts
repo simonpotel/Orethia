@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, Matches } from 'class-validator';
 
 export class RegisterDto {
     @IsEmail()
@@ -10,6 +10,10 @@ export class RegisterDto {
 
     @IsString()
     @MinLength(8)
+    @MaxLength(128)
+    @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, {
+        message: 'password must contain at least 1 uppercase, 1 lowercase and 1 number',
+    })
     password: string;
 }
 
@@ -18,5 +22,6 @@ export class LoginDto {
     email: string;
 
     @IsString()
+    @MaxLength(128)
     password: string;
 }

@@ -69,7 +69,7 @@ export class AuthService {
   // validate token (for other services)
   async validate(accessToken: string): Promise<ValidateResult> {
     const token = await this.db.findToken(accessToken);
-    if (!token) {
+    if (!token || token.type !== 'access') {
       return { valid: false, user_id: 0, type: '', expires_at: new Date(0) };
     }
     return {
@@ -99,8 +99,8 @@ export class AuthService {
 
   // create access and refresh token pair
   private async createTokenPair(userId: number): Promise<{ access: Token & { rawToken: string }; refresh: Token & { rawToken: string } }> {
-    const accessExpiry = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
-    const refreshExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+    const accessExpiry = new Date(Date.now() + 15 * 60 * 1000);
+    const refreshExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     const access = await this.db.createToken({
       user_id: userId,
