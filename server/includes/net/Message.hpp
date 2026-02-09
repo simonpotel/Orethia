@@ -31,7 +31,11 @@ enum class MessageType : int {
     S2C_PLAYER_GOLD_UPDATE = 0x13,
     C2S_VR_POSITION = 0x14,       
     S2C_VR_PLAYER_UPDATE = 0x15,
-    C2S_CAMP_INTERACT = 0x16
+    C2S_CAMP_INTERACT = 0x16,
+    S2C_TROOP_CREATE = 0x17,
+    S2C_TROOP_UPDATE = 0x18,
+    S2C_TROOP_DELETE = 0x19,
+    S2C_TROOP_STAT_UPDATE = 0x1B
 };
 
 struct LobbyInfo {
@@ -110,9 +114,9 @@ struct PacketChatNew {
 struct PacketCampEntities {
     int campId;
     float x, y, z;
-    int adventurerCount;
+    int troopCount;
     int otherCount;
-    int adventurerIds[50];
+    int troopIds[50];
     int otherIds[50];
     int ownerId;
 };
@@ -149,7 +153,42 @@ struct PacketVRPlayerUpdate {
 
 struct PacketCampInteract {
     int campId;
-    int actionType; // 1 = Form Troop/Spawn Adventurer
+    int actionType; // 1 = spawn troop
+    int troopType;  // type de troupe à spawn (TroopType enum)
+};
+
+// état d'une troupe (stats de combat)
+struct TroopState {
+    int id;          // entity id
+    int troopType;   // TroopType enum
+    int price;
+    int hp;
+    int maxHp;
+    int damage;
+    float hitSpeed;
+    float buildTime;
+    float walkSpeed;
+    float range;
+};
+
+struct PacketTroopCreate {
+    EntityState entityState;
+    TroopState troopState;
+};
+
+struct PacketTroopUpdate {
+    TroopState troopState;
+};
+
+struct PacketTroopDelete {
+    int id;
+};
+
+// mise à jour d'une stat individuelle d'une troupe
+struct PacketTroopStatUpdate {
+    int id;
+    int statType;   // 0=hp, 1=damage, 2=hitSpeed, 3=walkSpeed, 4=range
+    float value;
 };
 
 struct MessageHeader {
