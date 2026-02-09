@@ -64,6 +64,7 @@ void Network::sendInitialState(int clientSocket, const std::map<int, std::unique
             tp.entityState = troop->getState();
             tp.troopState.id = troop->getId();
             tp.troopState.troopType = static_cast<int>(troop->getTroopType());
+            tp.troopState.campId = troop->getCampId();
             tp.troopState.price = troop->getPrice();
             tp.troopState.hp = troop->getHp();
             tp.troopState.maxHp = troop->getMaxHp();

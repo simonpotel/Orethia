@@ -18,7 +18,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), camps: new Map(), gameStarted: false, showStartMessage: false, winnerId: null };
+        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), gameStarted: false, showStartMessage: false, winnerId: null };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -30,6 +30,7 @@ export class Game {
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
                         s.entities.clear();
+                        s.troops.clear();
                         s.camps.clear();
                         s.multiplayer.lobbies = [];
                     });
@@ -114,11 +115,40 @@ export class Game {
                                 x: payload.x,
                                 y: payload.y,
                                 z: payload.z,
-                                adventurerIds: payload.adventurerIds,
+                                troopIds: payload.troopIds,
                                 otherIds: payload.otherIds,
                                 ownerId: payload.ownerId
                             });
                             break;
+                        case MessageType.S2C_TROOP_CREATE:
+                            // ajoute l'entité et les stats de la troupe
+                            s.entities.set(payload.entityState.id, payload.entityState);
+                            s.troops.set(payload.troopState.id, payload.troopState);
+                            break;
+                        case MessageType.S2C_TROOP_UPDATE:
+                            // met à jour les stats de la troupe
+                            s.troops.set(payload.id, payload);
+                            break;
+                        case MessageType.S2C_TROOP_DELETE:
+                            // supprime de entities et troops
+                            s.entities.delete(payload.id);
+                            s.troops.delete(payload.id);
+                            break;
+                        case MessageType.S2C_TROOP_STAT_UPDATE: {
+                            // met à jour une stat individuelle
+                            const troop = s.troops.get(payload.id);
+                            if (troop) {
+                                const statMap: Record<number, keyof import('@/network/client/messageTypes').TroopState> = {
+                                    0: 'price', 1: 'hp', 2: 'maxHp', 3: 'damage',
+                                    4: 'hitSpeed', 5: 'buildTime', 6: 'walkSpeed', 7: 'range'
+                                };
+                                const key = statMap[payload.statType];
+                                if (key) {
+                                    s.troops.set(payload.id, { ...troop, [key]: payload.value });
+                                }
+                            }
+                            break;
+                        }
                         case MessageType.S2C_GAME_START:
                             s.gameStarted = true;
                             s.showStartMessage = true;
@@ -129,6 +159,7 @@ export class Game {
                             s.showStartMessage = false;
                             s.winnerId = payload.winnerId;
                             s.entities.clear();
+                            s.troops.clear();
                             s.camps.clear();
                             break;
                         case MessageType.S2C_WEATHER_CHANGE:
@@ -184,8 +215,8 @@ export class Game {
         this.updateState(s => { s.selectedCampId = campId; });
     }
 
-    public sendCampInteract(campId: number, actionType: number) {
-        const buffer = encodeCampInteract(campId, actionType);
+    public sendCampInteract(campId: number, actionType: number, troopType: number = 0) {
+        const buffer = encodeCampInteract(campId, actionType, troopType);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
     }
 
@@ -195,6 +226,7 @@ export class Game {
             ...this.state,
             multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
             entities: new Map(this.state.entities),
+            troops: new Map(this.state.troops),
             camps: new Map(this.state.camps),
             players: this.state.players ? new Map(this.state.players) : new Map(),
             vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map()
@@ -220,12 +252,13 @@ export class Game {
 
     public resetState(keepLobby = false) {
         if (keepLobby) {
-            this.state = { ...this.state, entities: new Map() };
+            this.state = { ...this.state, entities: new Map(), troops: new Map() };
         } else {
             this.state = {
                 ...initialGameState,
                 multiplayer: { ...initialGameState.multiplayer, lobbies: [] },
                 entities: new Map(),
+                troops: new Map(),
                 camps: new Map()
             };
         }
@@ -239,6 +272,7 @@ export class Game {
             s.showStartMessage = false;
             s.winnerId = null;
             s.entities.clear();
+            s.troops.clear();
             s.camps.clear();
             s.players.clear();
             if (s.vrPlayers) s.vrPlayers.clear();

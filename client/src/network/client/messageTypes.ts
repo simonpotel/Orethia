@@ -25,7 +25,11 @@ export const MessageType = {
     S2C_PLAYER_GOLD_UPDATE: 0x13,
     C2S_VR_POSITION: 0x14,
     S2C_VR_PLAYER_UPDATE: 0x15,
-    C2S_CAMP_INTERACT: 0x16
+    C2S_CAMP_INTERACT: 0x16,
+    S2C_TROOP_CREATE: 0x17,
+    S2C_TROOP_UPDATE: 0x18,
+    S2C_TROOP_DELETE: 0x19,
+    S2C_TROOP_STAT_UPDATE: 0x1B
 } as const;
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
@@ -99,9 +103,9 @@ export interface PacketCampEntities {
     x: number;
     y: number;
     z: number;
-    adventurerCount: number;
+    troopCount: number;
     otherCount: number;
-    adventurerIds: number[];
+    troopIds: number[];
     otherIds: number[];
     ownerId: number;
 }
@@ -139,4 +143,55 @@ export interface PacketVRPlayerUpdate {
 export interface PacketCampInteract {
     campId: number;
     actionType: number;
+    troopType: number;
+}
+
+// types de troupes (synchro avec server TroopType enum)
+export const TroopType = {
+    INFANTRY: 0,
+    SUPPORT: 1,
+    HEAL: 2,
+    RANGE: 3,
+    HEAVY: 4,
+    ANTI_ARMOR: 5,
+    MORTAR: 6
+} as const;
+
+export type TroopType = typeof TroopType[keyof typeof TroopType];
+
+// liste ordonnée de tous les types de troupes
+export const TROOP_TYPES = [
+    TroopType.INFANTRY,
+    TroopType.SUPPORT,
+    TroopType.HEAL,
+    TroopType.RANGE,
+    TroopType.HEAVY,
+    TroopType.ANTI_ARMOR,
+    TroopType.MORTAR,
+] as const;
+
+// noms et couleurs des types de troupes
+export const TROOP_INFO: Record<number, { name: string; color: string }> = {
+    [TroopType.INFANTRY]: { name: 'Infantry', color: '#3b82f6' },
+    [TroopType.SUPPORT]: { name: 'Support', color: '#a855f7' },
+    [TroopType.HEAL]: { name: 'Heal', color: '#22c55e' },
+    [TroopType.RANGE]: { name: 'Range', color: '#f59e0b' },
+    [TroopType.HEAVY]: { name: 'Heavy', color: '#6b7280' },
+    [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#ef4444' },
+    [TroopType.MORTAR]: { name: 'Mortar', color: '#f97316' },
+};
+
+// état d'une troupe (stats de combat + rattachement camp)
+export interface TroopState {
+    id: number;
+    troopType: number;
+    campId: number;
+    price: number;
+    hp: number;
+    maxHp: number;
+    damage: number;
+    hitSpeed: number;
+    buildTime: number;
+    walkSpeed: number;
+    range: number;
 }

@@ -1,4 +1,4 @@
-import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
+import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState } from '@/network/client/messageTypes';
 
 
 // énumération des états de l'application
@@ -29,9 +29,10 @@ export interface GameState {
     status: AppStatus;
     multiplayer: MultiplayerState;
     entities: Map<number, EntityState>;
+    troops: Map<number, TroopState>;
     editor: EditorState;
     chat: ChatMessageData[];
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     gameStarted: boolean;
     showStartMessage: boolean;
     winnerId: number | null;
@@ -61,6 +62,7 @@ export const initialGameState: GameState = {
         selfPlayerId: null
     },
     entities: new Map(),
+    troops: new Map(),
     editor: {
         selectedEntityId: null
     },

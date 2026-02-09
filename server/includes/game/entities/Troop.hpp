@@ -27,6 +27,7 @@ public:
 
     // getters
     TroopType getTroopType() const { return troopType; }
+    int getCampId() const { return campId; }
     int getPrice() const { return price; }
     int getHp() const { return hp; }
     int getMaxHp() const { return maxHp; }
@@ -35,6 +36,9 @@ public:
     float getBuildTime() const { return buildTime; }
     float getWalkSpeed() const { return walkSpeed; }
     float getRange() const { return range; }
+
+    // setter pour rattacher la troupe à un camp
+    void setCampId(int id) { campId = id; }
 
     // setters avec notification possible
     void setHp(int value);
@@ -50,6 +54,7 @@ public:
 
 protected:
     TroopType troopType;
+    int campId = -1; // -1 = pas de camp
     int price;
     int hp;
     int maxHp;

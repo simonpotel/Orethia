@@ -12,7 +12,7 @@ export interface CampBounds {
 }
 
 interface CampData {
-    adventurerIds: number[];
+    troopIds: number[];
     otherIds: number[];
 }
 
@@ -32,7 +32,7 @@ class CampBoundsStore {
         camps.forEach((data, campId) => {
             processedIds.add(campId);
 
-            const memberIds = data.adventurerIds.concat(data.otherIds);
+            const memberIds = data.troopIds.concat(data.otherIds);
             if (memberIds.length === 0) {
                 if (this.bounds.has(campId)) {
                     this.bounds.delete(campId);

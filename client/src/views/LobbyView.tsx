@@ -193,7 +193,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
 
 function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
     timeOfDay?: number;
@@ -231,7 +231,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
 
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
@@ -256,7 +256,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
 
 function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {

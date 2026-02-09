@@ -161,6 +161,7 @@ struct PacketCampInteract {
 struct TroopState {
     int id;          // entity id
     int troopType;   // TroopType enum
+    int campId;      // camp d'appartenance
     int price;
     int hp;
     int maxHp;

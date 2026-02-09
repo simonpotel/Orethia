@@ -261,10 +261,14 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
             if (entityPair.first >= entityIdBefore) {
                 Troop* troop = dynamic_cast<Troop*>(entityPair.second.get());
                 if (troop) {
+                    // rattache la troupe au camp
+                    troop->setCampId(camp->getCampId());
+                    
                     PacketTroopCreate troopPacket;
                     troopPacket.entityState = troop->getState();
                     troopPacket.troopState.id = troop->getId();
                     troopPacket.troopState.troopType = static_cast<int>(troop->getTroopType());
+                    troopPacket.troopState.campId = troop->getCampId();
                     troopPacket.troopState.price = troop->getPrice();
                     troopPacket.troopState.hp = troop->getHp();
                     troopPacket.troopState.maxHp = troop->getMaxHp();
