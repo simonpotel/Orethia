@@ -13,7 +13,7 @@ void World::loadDefault(Game& game) {
     spawnGrass(game);
     spawnLamps(game);
     spawnShips(game);
-    spawnAnimals(game);
+    //spawnAnimals(game);
 }
 
 void World::loadFromFile(Game& game, const std::string& path) {
