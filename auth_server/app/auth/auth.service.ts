@@ -1,26 +1,13 @@
 import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { verifyPassword } from '../utils/hashing';
-import { SafeUser } from '../types/user.type';
-import { Token } from '../types/token.type';
-import { RegisterDto, LoginDto } from './dto/auth.dto';
-
-export interface AuthResult {
-  user: SafeUser;
-  access_token: string;
-  refresh_token: string;
-}
-
-export interface ValidateResult {
-  valid: boolean;
-  user_id: number;
-  type: string;
-  expires_at: Date;
-}
+import { SafeUser, AuthResult } from '../types/user.type';
+import { Token, ValidateResult } from '../types/token.type';
+import { RegisterDto, LoginDto } from '../dto/auth.dto';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(private readonly db: DatabaseService) { }
 
   // register new user
   async register(dto: RegisterDto): Promise<AuthResult> {

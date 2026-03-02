@@ -16,3 +16,11 @@ export interface CreateTokenInput {
     type: TokenType;
     expires_at: Date;
 }
+
+// result of token validation
+export interface ValidateResult {
+    valid: boolean;
+    user_id: number;
+    type: string;
+    expires_at: Date;
+}

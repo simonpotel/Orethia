@@ -1,5 +1,6 @@
 import { IsEmail, IsString, MinLength, MaxLength, Matches } from 'class-validator';
 
+// register data transfer object
 export class RegisterDto {
     @IsEmail()
     email: string;
@@ -17,6 +18,7 @@ export class RegisterDto {
     password: string;
 }
 
+// login data transfer object
 export class LoginDto {
     @IsEmail()
     email: string;

@@ -1,10 +1,12 @@
 import { Controller, Post, Body, Headers, UnauthorizedException, Get } from '@nestjs/common';
-import { AuthService, AuthResult, ValidateResult } from './auth.service';
-import { RegisterDto, LoginDto } from './dto/auth.dto';
+import { AuthService } from './auth.service';
+import { AuthResult } from '../types/user.type';
+import { ValidateResult } from '../types/token.type';
+import { RegisterDto, LoginDto } from '../dto/auth.dto';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   @Post('register')
   async register(@Body() dto: RegisterDto): Promise<AuthResult> {
