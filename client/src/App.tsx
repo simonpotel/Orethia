@@ -1,3 +1,4 @@
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useGameState } from '@/hooks/useGameState';
 import { Debug } from '@/components/debug/Debug';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,8 +11,14 @@ import { LoadingView } from '@/views/LoadingView';
 import { LobbyView } from '@/views/LobbyView';
 import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
+import { LandingView } from '@/views/LandingView';
 
-export function App() {
+function LandingPage() {
+    const navigate = useNavigate();
+    return <LandingView onEnterGame={() => navigate('/game')} />;
+}
+
+function GameApp() {
     const gameState = useGameState();
     const {
         isAuthenticated,
@@ -76,5 +83,17 @@ export function App() {
             {renderGameView()}
             {showDebug && <Debug />}
         </div>
+    );
+}
+
+export function App() {
+    return (
+        <BrowserRouter>
+            <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/game" element={<GameApp />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </BrowserRouter>
     );
 }
