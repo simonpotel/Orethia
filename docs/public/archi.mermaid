@@ -1,0 +1,34 @@
+graph TD
+    subgraph "External Access"
+        Internet["Internet (User)"]
+    end
+
+    subgraph "Docker Network: 'orethia'"
+        subgraph "Frontend Layer"
+            client["**Orethia Client**<br/>(orethia-client)<br/>Port 3040"]
+            docs["**Documentation**<br/>(orethia-docs)<br/>Port 3042 -> 3000"]
+        end
+
+        subgraph "Backend Layer"
+            server["**Orethia Server**<br/>(orethia-server)<br/>Port 3041"]
+            auth["**Auth Service**<br/>(orethia-auth)<br/>Port 3043 (internal)"]
+        end
+
+        subgraph "Data Layer"
+            mysql["**MySQL Database**<br/>(orethia-mysql)<br/>Port 3306 (internal)"]
+        end
+    end
+
+    Internet --> client
+    Internet --> docs
+    Internet --> server
+    
+    client -.-> server
+    server --> auth
+    auth --> mysql
+    
+    style client fill:#c0e6ff,stroke:#333
+    style server fill:#ffd0a0,stroke:#333
+    style auth fill:#d0f0c0,stroke:#333
+    style mysql fill:#f9e076,stroke:#333
+    style docs fill:#e0d0f0,stroke:#333
