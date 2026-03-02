@@ -8,7 +8,8 @@ interface LandingViewProps {
 export function LandingView({ onEnterGame }: LandingViewProps) {
     return (
         <div className="min-h-screen bg-[#141311] text-[#e0dcd0] font-sans selection:bg-[#cba85d] selection:text-black overflow-x-hidden">
-            <style dangerouslySetInnerHTML={{__html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Lato:wght@300;400;700&display=swap');
                 .font-cinzel { font-family: 'Cinzel', serif; }
                 .font-lato { font-family: 'Lato', sans-serif; }
@@ -41,8 +42,8 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                         style={{ filter: 'drop-shadow(0 0 15px rgba(203,168,93,0.3))' }}
                     />
 
-                    <div className="flex items-center justify-center mb-12">
-                        <h2 className="text-2xl md:text-3xl font-cinzel text-white tracking-[0.4em] font-semibold">
+                    <div className="flex items-center justify-center w-full mb-12">
+                        <h2 className="text-2xl md:text-3xl font-cinzel text-white tracking-[0.4em] font-semibold text-center">
                             SEASONS OF WAR
                         </h2>
                     </div>
