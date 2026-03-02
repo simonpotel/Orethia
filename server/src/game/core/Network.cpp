@@ -1,5 +1,6 @@
 #include "game/core/Network.hpp"
 #include "game/entities/Entity.hpp"
+#include "game/entities/Troop.hpp"
 #include "game/camps/Camp.hpp"
 #include <cstring>
 #include <iostream>
@@ -50,20 +51,48 @@ void Network::flushPendingMoves(const std::map<int, std::unique_ptr<Entity>>& en
 void Network::sendInitialState(int clientSocket, const std::map<int, std::unique_ptr<Entity>>& entities,
                                      const std::vector<ChatMessageData>& chatHistory,
                                      const std::map<int, PacketVRPosition>& vrPlayers) {
-    std::vector<PacketEntityCreate> createPackets;
-    std::vector<const void*> packetPtrs;
+    // sépare les entités normales et les troupes
+    std::vector<PacketEntityCreate> entityPackets;
+    std::vector<const void*> entityPtrs;
+    std::vector<PacketTroopCreate> troopPackets;
+    std::vector<const void*> troopPtrs;
     
-    createPackets.resize(entities.size());
-    packetPtrs.reserve(entities.size());
-    
-    int i = 0;
     for (const auto& pair : entities) {
-        createPackets[i].state = pair.second->getState();
-        packetPtrs.push_back(&createPackets[i]);
-        i++;
+        Troop* troop = dynamic_cast<Troop*>(pair.second.get());
+        if (troop) {
+            PacketTroopCreate tp;
+            tp.entityState = troop->getState();
+            tp.troopState.id = troop->getId();
+            tp.troopState.troopType = static_cast<int>(troop->getTroopType());
+            tp.troopState.campId = troop->getCampId();
+            tp.troopState.price = troop->getPrice();
+            tp.troopState.hp = troop->getHp();
+            tp.troopState.maxHp = troop->getMaxHp();
+            tp.troopState.damage = troop->getDamage();
+            tp.troopState.hitSpeed = troop->getHitSpeed();
+            tp.troopState.buildTime = troop->getBuildTime();
+            tp.troopState.walkSpeed = troop->getWalkSpeed();
+            tp.troopState.range = troop->getRange();
+            troopPackets.push_back(tp);
+        } else {
+            PacketEntityCreate ep;
+            ep.state = pair.second->getState();
+            entityPackets.push_back(ep);
+        }
     }
     
-    Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, packetPtrs, sizeof(PacketEntityCreate));
+    for (auto& p : entityPackets) entityPtrs.push_back(&p);
+    for (auto& p : troopPackets) troopPtrs.push_back(&p);
+    
+    // envoie les entités normales
+    if (!entityPtrs.empty()) {
+        Message::sendBatches(clientSocket, MessageType::S2C_ENTITY_CREATE, entityPtrs, sizeof(PacketEntityCreate));
+    }
+    
+    // envoie les troupes
+    if (!troopPtrs.empty()) {
+        Message::sendBatches(clientSocket, MessageType::S2C_TROOP_CREATE, troopPtrs, sizeof(PacketTroopCreate));
+    }
 
     if (!chatHistory.empty()) {
         PacketChatList chatPacket;
@@ -104,17 +133,16 @@ void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_p
         packet.y = camp->getY();
         packet.z = camp->getZ();
         packet.ownerId = camp->getOwnerId();
-        packet.adventurerCount = 0;
+        packet.troopCount = 0;
         packet.otherCount = 0;
         
         const auto& campEntities = camp->getEntities();
         for (Entity* entity : campEntities) {
-            const EntityState state = entity->getState();
-            std::string modelPath(state.modelPath);
-            
-            if (modelPath.find("Adventurer_1.glb") != std::string::npos) {
-                if (packet.adventurerCount < 50) {
-                    packet.adventurerIds[packet.adventurerCount++] = entity->getId();
+            // détecte si c'est une troupe via dynamic_cast
+            Troop* troop = dynamic_cast<Troop*>(entity);
+            if (troop) {
+                if (packet.troopCount < 50) {
+                    packet.troopIds[packet.troopCount++] = entity->getId();
                 }
             } else {
                 if (packet.otherCount < 50) {

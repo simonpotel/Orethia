@@ -1,6 +1,14 @@
 #include <cmath>
 #include "game/core/Game.hpp"
 #include "game/core/World.hpp"
+#include "game/entities/Troop.hpp"
+#include "game/entities/troops/Infantry.hpp"
+#include "game/entities/troops/Support.hpp"
+#include "game/entities/troops/Heal.hpp"
+#include "game/entities/troops/Range.hpp"
+#include "game/entities/troops/Heavy.hpp"
+#include "game/entities/troops/AntiArmor.hpp"
+#include "game/entities/troops/Mortar.hpp"
 #include "multiplayer/LobbyManager.hpp"
 #include <algorithm>
 #include <cstring>
@@ -246,19 +254,62 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         
         int entityIdBefore = nextEntityId;
         
-        camp->onInteract(packet->actionType);
+        camp->onInteract(packet->actionType, packet->troopType);
         
+        // envoie les nouvelles entités créées à tous les clients
         for (auto& entityPair : entities) {
             if (entityPair.first >= entityIdBefore) {
-                PacketEntityCreate createPacket;
-                createPacket.state = entityPair.second->getState();
-                network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+                Troop* troop = dynamic_cast<Troop*>(entityPair.second.get());
+                if (troop) {
+                    // rattache la troupe au camp
+                    troop->setCampId(camp->getCampId());
+                    
+                    PacketTroopCreate troopPacket;
+                    troopPacket.entityState = troop->getState();
+                    troopPacket.troopState.id = troop->getId();
+                    troopPacket.troopState.troopType = static_cast<int>(troop->getTroopType());
+                    troopPacket.troopState.campId = troop->getCampId();
+                    troopPacket.troopState.price = troop->getPrice();
+                    troopPacket.troopState.hp = troop->getHp();
+                    troopPacket.troopState.maxHp = troop->getMaxHp();
+                    troopPacket.troopState.damage = troop->getDamage();
+                    troopPacket.troopState.hitSpeed = troop->getHitSpeed();
+                    troopPacket.troopState.buildTime = troop->getBuildTime();
+                    troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
+                    troopPacket.troopState.range = troop->getRange();
+                    network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
+                } else {
+                    PacketEntityCreate createPacket;
+                    createPacket.state = entityPair.second->getState();
+                    network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+                }
             }
         }
         
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
         }
+    }
+}
+
+Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
+    switch (static_cast<TroopType>(troopType)) {
+        case TroopType::INFANTRY:
+            return createMovingEntity<Infantry>(x, y, z);
+        case TroopType::SUPPORT:
+            return createMovingEntity<Support>(x, y, z);
+        case TroopType::HEAL:
+            return createMovingEntity<Heal>(x, y, z);
+        case TroopType::RANGE:
+            return createMovingEntity<Range>(x, y, z);
+        case TroopType::HEAVY:
+            return createMovingEntity<Heavy>(x, y, z);
+        case TroopType::ANTI_ARMOR:
+            return createMovingEntity<AntiArmor>(x, y, z);
+        case TroopType::MORTAR:
+            return createMovingEntity<Mortar>(x, y, z);
+        default:
+            return createMovingEntity<Infantry>(x, y, z);
     }
 }
 

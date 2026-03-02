@@ -39,10 +39,10 @@ public:
     bool removeEntityById(int id);
     Entity* findEntityById(int id);
 
-    virtual void onInteract(int actionType) {}
+    virtual void onInteract(int actionType, int troopType = 0) {}
     
-    using AdventurerSpawner = std::function<Entity*(float x, float y, float z)>;
-    void setAdventurerSpawner(AdventurerSpawner spawner) { adventurerSpawner = spawner; }
+    using TroopSpawner = std::function<Entity*(float x, float y, float z, int troopType)>;
+    void setTroopSpawner(TroopSpawner spawner) { troopSpawner = spawner; }
 
 protected:
     std::string name;
@@ -51,7 +51,7 @@ protected:
     std::vector<Entity*> entities;
     EntityRemover entityRemover;
     int ownerId = 0; // 0 = no owner
-    AdventurerSpawner adventurerSpawner;
+    TroopSpawner troopSpawner;
 };
 
 #endif

@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate, TroopState } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -207,14 +207,14 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     const x = view.getFloat32(4, true);
     const y = view.getFloat32(8, true);
     const z = view.getFloat32(12, true);
-    const adventurerCount = view.getInt32(16, true);
+    const troopCount = view.getInt32(16, true);
     const otherCount = view.getInt32(20, true);
 
-    const adventurerIds: number[] = [];
+    const troopIds: number[] = [];
     const otherIds: number[] = [];
 
-    for (let i = 0; i < adventurerCount; i++) {
-        adventurerIds.push(view.getInt32(24 + (i * 4), true));
+    for (let i = 0; i < troopCount; i++) {
+        troopIds.push(view.getInt32(24 + (i * 4), true));
     }
 
     for (let i = 0; i < otherCount; i++) {
@@ -223,7 +223,7 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
 
     const ownerId = view.getInt32(24 + (50 * 4) + (50 * 4), true);
 
-    return { campId, x, y, z, adventurerCount, otherCount, adventurerIds, otherIds, ownerId };
+    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId };
 }
 
 export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {
@@ -239,12 +239,61 @@ export function encodeVRPosition(x: number, y: number, z: number, rotX: number, 
     return buffer;
 }
 
-export function encodeCampInteract(campId: number, actionType: number): ArrayBuffer {
-    const buffer = new ArrayBuffer(8);
+export function encodeCampInteract(campId: number, actionType: number, troopType: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(12);
     const view = new DataView(buffer);
     view.setInt32(0, campId, true);
     view.setInt32(4, actionType, true);
+    view.setInt32(8, troopType, true);
     return buffer;
+}
+
+// parse un troop state (44 bytes: 7 ints + 4 floats)
+export function parseTroopState(view: DataView, offset: number): TroopState {
+    return {
+        id: view.getInt32(offset, true),
+        troopType: view.getInt32(offset + 4, true),
+        campId: view.getInt32(offset + 8, true),
+        price: view.getInt32(offset + 12, true),
+        hp: view.getInt32(offset + 16, true),
+        maxHp: view.getInt32(offset + 20, true),
+        damage: view.getInt32(offset + 24, true),
+        hitSpeed: view.getFloat32(offset + 28, true),
+        buildTime: view.getFloat32(offset + 32, true),
+        walkSpeed: view.getFloat32(offset + 36, true),
+        range: view.getFloat32(offset + 40, true),
+    };
+}
+
+// parse un troop create (entitystate 320 bytes + troopstate 40 bytes)
+export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityState; troopState: TroopState } {
+    const view = new DataView(buffer);
+    return {
+        entityState: parseEntityState(view, 0),
+        troopState: parseTroopState(view, 320),
+    };
+}
+
+// parse un troop update (troopstate seulement)
+export function parseTroopUpdate(buffer: ArrayBuffer): TroopState {
+    const view = new DataView(buffer);
+    return parseTroopState(view, 0);
+}
+
+// parse un troop delete (id seulement)
+export function parseTroopDelete(buffer: ArrayBuffer): number {
+    const view = new DataView(buffer);
+    return view.getInt32(0, true);
+}
+
+// parse une mise à jour de stat individuelle
+export function parseTroopStatUpdate(buffer: ArrayBuffer): { id: number; statType: number; value: number } {
+    const view = new DataView(buffer);
+    return {
+        id: view.getInt32(0, true),
+        statType: view.getInt32(4, true),
+        value: view.getFloat32(8, true),
+    };
 }
 
 export function parseVRPlayerUpdate(buffer: ArrayBuffer): PacketVRPlayerUpdate {
@@ -293,6 +342,14 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parsePlayerGoldUpdate(data);
             case MessageType.S2C_VR_PLAYER_UPDATE:
                 return parseVRPlayerUpdate(data);
+            case MessageType.S2C_TROOP_CREATE:
+                return parseTroopCreate(data);
+            case MessageType.S2C_TROOP_UPDATE:
+                return parseTroopUpdate(data);
+            case MessageType.S2C_TROOP_DELETE:
+                return { id: parseTroopDelete(data) };
+            case MessageType.S2C_TROOP_STAT_UPDATE:
+                return parseTroopStatUpdate(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

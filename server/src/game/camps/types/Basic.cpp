@@ -20,11 +20,12 @@ void Basic::setup(EntityCreator createEntity, std::function<void(Entity*)> onMov
     addEntity(createEntity(x - 1.5f, y + 0.3f, z - 4.0f, 0.0f, 0.0f, 0.0f, 10.0f, 0, "Mushroom_1.glb"));
 }
 
-void Basic::onInteract(int actionType) {
-    if (actionType == 1 && adventurerSpawner) {
-        Entity* adv = adventurerSpawner(x + 10.0f, y, z + 5.0f);
-        if (adv) {
-            addEntity(adv);
+void Basic::onInteract(int actionType, int troopType) {
+    // actionType 1 = spawn une troupe du type demandé
+    if (actionType == 1 && troopSpawner) {
+        Entity* troop = troopSpawner(x + 10.0f, y, z + 5.0f, troopType);
+        if (troop) {
+            addEntity(troop);
         }
     }
 }

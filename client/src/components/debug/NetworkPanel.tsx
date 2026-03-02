@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button';
 import { List, ListItem } from '@/components/ui/List';
 import { Section } from '@/components/ui/Section';
 import { InfoBox } from '@/components/ui/InfoBox';
-import { parseMessageData } from '@/network/client/messageParser';
 import { MessageTypeNames } from '@/network/client/messageTypes';
 import { useNetworkMessages } from '@/hooks/useNetworkDebug';
 
@@ -76,7 +75,7 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
             result = messages.filter(msg => {
                 const typeHex = `0x${msg.message.type.toString(16)}`;
                 const typeName = MessageTypeNames[msg.message.type] || '';
-                const payload = JSON.stringify(parseMessageData(msg.message.type, msg.message.data));
+                const payload = JSON.stringify(msg.message.data);
                 return typeHex.includes(lowerFilter) ||
                     typeName.toLowerCase().includes(lowerFilter) ||
                     (payload && payload.toLowerCase().includes(lowerFilter));
@@ -187,7 +186,7 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
 
                         <Section title="Payload">
                             <div className="bg-[#252830] border border-[#353942] p-2 font-mono text-xs text-[#e2e8f0] break-all whitespace-pre-wrap max-h-[200px] overflow-y-auto">
-                                {JSON.stringify(parseMessageData(selectedMessage.message.type, selectedMessage.message.data), (_key, value) => {
+                                {JSON.stringify(selectedMessage.message.data, (_key, value) => {
                                     if (typeof value === 'number' && !Number.isInteger(value)) {
                                         return Number(value.toFixed(3));
                                     }
