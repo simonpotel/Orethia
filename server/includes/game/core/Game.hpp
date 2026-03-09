@@ -14,7 +14,14 @@
 #include "game/entities/vehicles/SailShip.hpp"
 #include "game/entities/animals/Animal.hpp"
 #include "game/camps/types/Basic.hpp"
-#include "game/entities/characters/Adventurer.hpp"
+#include "game/entities/Troop.hpp"
+#include "game/entities/troops/Infantry.hpp"
+#include "game/entities/troops/Support.hpp"
+#include "game/entities/troops/Heal.hpp"
+#include "game/entities/troops/Range.hpp"
+#include "game/entities/troops/Heavy.hpp"
+#include "game/entities/troops/AntiArmor.hpp"
+#include "game/entities/troops/Mortar.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
@@ -83,8 +90,8 @@ public:
             [this](Entity* e) { queueMove(e); }
         );
         
-        camp->setAdventurerSpawner([this](float x, float y, float z) {
-            return createMovingEntity<Adventurer>(x, y, z);
+        camp->setTroopSpawner([this](float x, float y, float z, int troopType) -> Entity* {
+            return spawnTroop(x, y, z, troopType);
         });
         
         camp->setEntityRemover([this](Entity* e) { removeEntity(e); });
@@ -133,6 +140,9 @@ private:
     // met en file d'attente un mouvement d'entité pour broadcast
     void queueMove(Entity* entity);
     void removeEntity(Entity* entity);
+    
+    // crée une troupe du type demandé
+    Entity* spawnTroop(float x, float y, float z, int troopType);
     
     // crée une entité et l'ajoute à la map
     template<typename T, typename... Args>

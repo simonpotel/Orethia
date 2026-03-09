@@ -14,7 +14,7 @@ public:
     // crée tous les éléments statiques du camp
     void setup(EntityCreator createEntity, std::function<void(Entity*)> onMove);
     
-    void onInteract(int actionType) override;
+    void onInteract(int actionType, int troopType = 0) override;
 };
 
 #endif

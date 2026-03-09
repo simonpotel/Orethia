@@ -1,0 +1,117 @@
+---
+title: 'AR / VR Support'
+---
+
+<References>
+  <Reference path="server/includes/net/Message.hpp" type="cpp" />
+  <Reference path="server/includes/game/core/VR.hpp" type="cpp" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+</References>
+
+# AR / VR Support
+
+Orethia includes experimental support for VR headsets and AR devices.
+
+---
+
+## Current Implementation
+
+### VR Player Tracking
+
+Players can share their VR headset position with other players.
+
+| Direction | Message | Content |
+|-----------|---------|---------|
+| Client → Server | `C2S_VR_POSITION` | Camera position + rotation |
+| Server → Clients | `S2C_VR_PLAYER_UPDATE` | Broadcast to other players |
+
+### Message Structures
+
+```cpp
+// Client to Server
+struct PacketVRPosition {
+    float x, y, z;           // Camera/head position
+    float rotX, rotY, rotZ;  // Camera/head rotation
+    bool isActive;           // true if in VR mode
+};
+
+// Server to Client (broadcast)
+struct PacketVRPlayerUpdate {
+    int playerId;
+    float x, y, z;
+    float rotX, rotY, rotZ;
+    bool isActive;           // false = player left VR mode
+};
+```
+
+---
+
+## Client Integration
+
+### Sending VR Position
+
+```typescript
+game.sendVRPosition(
+    position.x, position.y, position.z,
+    rotation.x, rotation.y, rotation.z,
+    isActive
+);
+```
+
+### Receiving Other VR Players
+
+```typescript
+case MessageType.S2C_VR_PLAYER_UPDATE:
+    if (payload.isActive) {
+        state.vrPlayers.set(payload.playerId, payload);
+    } else {
+        state.vrPlayers.delete(payload.playerId);
+    }
+    break;
+```
+
+### Rendering VR Avatars
+
+```typescript
+{Array.from(vrPlayers.values()).map(player => (
+    <VRAvatar
+        key={player.playerId}
+        position={[player.x, player.y, player.z]}
+        rotation={[player.rotX, player.rotY, player.rotZ]}
+    />
+))}
+```
+
+---
+
+## Server Side
+
+```cpp
+class VR {
+public:
+    void onPositionReceive(int playerId, PacketVRPosition* pos);
+    
+private:
+    std::map<int, VRPlayerState> vrPlayers;
+    void broadcastToOthers(int excludePlayer);
+};
+```
+
+---
+
+## Development Notes
+
+### Testing VR Features
+
+Without a VR headset, you can simulate VR input:
+
+```typescript
+game.sendVRPosition(
+    Math.sin(Date.now() * 0.001) * 10,
+    2,
+    Math.cos(Date.now() * 0.001) * 10,
+    0, Date.now() * 0.001, 0,
+    true
+);
+```
+

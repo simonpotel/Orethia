@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { game } from '@/store/gameStore';
 import { useGameState } from '@/hooks/useGameState';
 
 interface GameMenuProps {
@@ -34,6 +33,7 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                             Audio
                         </button>
                     </div>
+                <div className="flex flex-col gap-6 w-[30rem] bg-slate-900/50 p-8 rounded-lg border border-slate-700">
 
                     <div className="flex gap-8 h-full">
                         {activeTab === 'graphics' && (

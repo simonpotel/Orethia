@@ -64,7 +64,7 @@ function CampBoundaryMesh({ bounds, ownerId, selfPlayerId }: CampBoundaryMeshPro
 }
 
 interface CampBoundariesProps {
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { troopIds: number[]; otherIds: number[]; ownerId: number }>;
     entities: Map<number, EntityState>;
     selfPlayerId: number | null;
 }

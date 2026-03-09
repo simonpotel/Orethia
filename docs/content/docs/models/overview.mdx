@@ -1,0 +1,227 @@
+---
+title: 'Models & Entities'
+---
+
+<References>
+  <Reference path="client/public/models" type="file" />
+  <Reference path="server/includes/game/entities/Entity.hpp" type="cpp" />
+  <Reference path="server/src/game/entities/Entity.cpp" type="cpp" />
+  <Reference path="client/src/components/game/entities/ModelGroup.tsx" type="typescript" />
+</References>
+
+# Models & Entities
+
+This section covers the 3D asset pipeline and entity system.
+
+---
+
+<ImagePreview src="/Images/ModelsSample.png" caption="3D Models visual samples in-game" alt="Models Sample" />
+
+## Asset Pipeline
+
+| Step | Action |
+|------|--------|
+| 1 | Export from Blender as GLB |
+| 2 | Place in `client/public/models/` |
+| 3 | Reference by filename in server code |
+
+### Why GLB Format?
+
+| Feature | Benefit |
+|---------|---------|
+| **Binary** | Faster parsing, smaller file size |
+| **Self-contained** | Geometry + textures + animations in one file |
+| **Web standard** | Native support in Three.js |
+| **PBR materials** | Modern realistic rendering |
+| **Simplify animations** | Simple animations working with index on a single file. |
+
+---
+
+## Adding a New Model
+
+### 1. Export from Blender
+
+1. Select all objects to export
+2. `File → Export → glTF 2.0 (.glb/.gltf)`
+3. Settings:
+   - Format: `glTF Binary (.glb)`
+   - Include: `Selected Objects`
+   - Transform: Apply all transforms
+
+### 2. Place in Client
+
+```bash
+cp MyModel.glb client/public/models/
+```
+
+### 3. Reference in Server
+
+```cpp
+createEntity<Entity>(x, y, z, 0, 0, 0, 1.0f, 0, "MyModel.glb");
+```
+
+---
+
+## Entity System
+
+### Base Entity Class
+
+```cpp
+class Entity {
+public:
+    EntityState getState() const;
+    int getId() const;
+    
+    virtual void onTick(float dt);
+    
+    void setPosition(float x, float y, float z);
+    void setRotation(float rotX, float rotY, float rotZ);
+    void setScale(float scale);
+    void setAnimId(int animId);
+    void setMove(float destX, float destY, float destZ,
+                 float velX, float velY, float velZ,
+                 int moveAnimId, int finalAnimId);
+
+protected:
+    EntityState state;
+    Callback onMove;
+};
+```
+
+### EntityState Structure
+
+```cpp
+struct EntityState {
+    int id;
+    float x, y, z;
+    float rotX, rotY, rotZ;
+    float scale;
+    int animId;
+    float destX, destY, destZ;
+    float velX, velY, velZ;
+    int finalAnimId;
+    char modelPath[256];
+};
+```
+
+---
+
+## Creating Custom Entities
+
+### Static Entity (Decoration)
+
+```cpp
+createStaticEntity(x, y, z, 0, 0, 0, 1.0f, 0, "Tree.glb");
+```
+
+### Moving Entity (NPC/Vehicle)
+
+```cpp
+class Horse : public Entity {
+private:
+    float patrolCooldown = 0.0f;
+
+public:
+    Horse(int id, float x, float y, float z)
+        : Entity(id, x, y, z, 0, 0, 0, 1.0f, 0, "Horse.glb") {}
+
+    void onTick(float dt) override {
+        Entity::onTick(dt);
+        
+        if (hasArrived()) {
+            patrolCooldown -= dt;
+            if (patrolCooldown <= 0) {
+                patrol();
+                patrolCooldown = 3.0f + (rand() % 5);
+            }
+        }
+    }
+
+private:
+    void patrol() {
+        float dx = state.x + (rand() % 20 - 10);
+        float dz = state.z + (rand() % 20 - 10);
+        moveTo(dx, dz, 4.0f, 9, 12);
+    }
+};
+```
+
+### Spawning Moving Entities
+
+```cpp
+auto* horse = createMovingEntity<Horse>(x, y, z);
+```
+
+---
+
+## Animation System
+
+You can use the wrapper moveTo function based on the native entity class to make an action and change animations id.
+
+```cpp
+void Entity::moveTo(float destX, float destZ, float speed, 
+                    int moveAnimId, int finalAnimId) {
+    float dx = destX - state.x;
+    float dz = destZ - state.z;
+    float dist = sqrt(dx*dx + dz*dz);
+    
+    if (dist > 0.1f) {
+        float vx = (dx / dist) * speed;
+        float vz = (dz / dist) * speed;
+        setRotation(0, atan2(dx, dz), 0);
+        setMove(destX, 0, destZ, vx, 0, vz, moveAnimId, finalAnimId);
+    }
+}
+```
+
+<ImagePreview src="/Images/ModelsAnims.png" caption="Model animation states and transitions" alt="Models Animations" />
+
+---
+
+## Client-Side Rendering
+
+### Dynamic Model Loading
+
+```typescript
+const { scene, animations } = useGLTF(`/models/${modelPath}`);
+```
+
+### Rendering Optimization
+
+| Type | Technique | Use Case |
+|------|-----------|----------|
+| Static | `InstancedMesh` | Trees, rocks, buildings |
+| Animated | `SkinnedMesh` clone | Characters, animals |
+
+### Animation Transitions
+
+```typescript
+const playAnimation = (name: string) => {
+    const action = actions[name];
+    if (currentAction !== action) {
+        currentAction?.fadeOut(0.2);
+        action?.reset().fadeIn(0.2).play();
+        currentAction = action;
+    }
+};
+```
+
+---
+
+## Entity Categories
+
+### Server Structure
+
+| Path | Content |
+|------|---------|
+| `entities/Entity.hpp` | Base class |
+| `entities/animals/` | Animal behaviors |
+| `entities/characters/` | Player-spawned units |
+| `entities/vehicles/` | Vehicle logic |
+
+### Client Structure
+
+| Path | Content |
+|------|---------|
+| `entities/ModelGroup.tsx` | Dynamic model loader |
+| `entities/Models.tsx` | Entity renderer orchestrator |

@@ -9,7 +9,6 @@ import { Rain } from '@/components/game/world/Rain';
 import { Snow } from '@/components/game/world/Snow';
 import { Birds } from '@/components/game/world/Birds';
 import { Sun } from '@/components/game/world/Sun';
-import { Thunder } from '@/components/game/world/Thunder';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
@@ -193,7 +192,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
 
 function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
     timeOfDay?: number;
@@ -216,7 +215,6 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
             {game.state.weather.current === 1 && showClimaticEffects && <Rain />}
             {game.state.weather.current === 2 && showClimaticEffects && <Snow />}
-            {game.state.weather.current === 3 && showClimaticEffects && <Thunder />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -231,7 +229,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
 
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
@@ -256,7 +254,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
 
 function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
 }) {
@@ -328,13 +326,6 @@ export function LobbyView() {
                     <Button onClick={handleEnterAR} variant="danger">
                         AR
                     </Button>
-                    {gameState.weather.current === 3 && gameState.options.epilepticMode && (
-                        <div className="p-2 bg-black/50 rounded-lg text-yellow-400 border border-yellow-400/30 animate-pulse" title="Storm Active (Flashes Disabled)">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
-                            </svg>
-                        </div>
-                    )}
                 </div>
                 <div className="absolute inset-0">
                     <Canvas

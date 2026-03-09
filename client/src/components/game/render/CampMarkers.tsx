@@ -3,7 +3,7 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface CampMarkersProps {
-    camps: Map<number, { x: number; y: number; z: number; adventurerIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     onCampClick: (campId: number) => void;
 }

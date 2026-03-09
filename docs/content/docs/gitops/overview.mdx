@@ -1,0 +1,137 @@
+---
+title: 'GitOps Overview'
+---
+
+<References>
+  <Reference path=".github/workflows" type="file" />
+  <Reference path="Jenkinsfile" type="jenkins" />
+  <Reference path="docker-compose.yml" type="docker" />
+</References>
+
+# GitOps & CI/CD
+
+This section covers the automation infrastructure for continuous integration and deployment.
+
+---
+
+## Pipeline Overview
+
+| Stage | Tool | Trigger |
+|-------|------|---------|
+| **CI** | GitHub Actions | Push to `main` |
+| **CD** | Jenkins | After CI success |
+
+---
+
+## Continuous Integration (GitHub Actions)
+
+Located in `.github/workflows/ci.yml`.
+
+### Jobs
+
+| Job | Environment | Steps |
+|-----|-------------|-------|
+| **Client** | Node.js 22 | Install deps → Build React |
+| **Server** | Ubuntu + CMake | Install deps → Compile C++ |
+
+### Client Job
+
+```yaml
+client:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: 'npm'
+        cache-dependency-path: client/package-lock.json
+    - run: npm ci
+      working-directory: client
+    - run: npm run build
+      working-directory: client
+```
+
+### Server Job
+
+```yaml
+server:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sudo apt-get update
+        sudo apt-get install -y cmake g++ libssl-dev
+    - run: |
+        cd server
+        mkdir -p build && cd build
+        cmake ..
+        make
+```
+
+### Optimizations
+
+| Technique | Benefit |
+|-----------|---------|
+| `npm cache` | Skip dependency download if unchanged |
+| `ccache` | Speed up C++ recompilation |
+| Parallel jobs | Client & Server build simultaneously |
+
+---
+
+## Continuous Deployment (Jenkins)
+
+Defined in `Jenkinsfile` at repository root.
+
+### Pipeline Stages
+
+| Stage | Action |
+|-------|--------|
+| **Checkout** | Clone repository |
+| **Validate** | `docker compose config` |
+| **Stop Existing** | Clean shutdown of old containers |
+| **Build & Deploy** | `docker compose up --build` |
+| **Health Check** | Verify services are running |
+
+### Notifications
+
+Discord webhooks notify on:
+- ⏸️ Deployment started
+- ✅ Deployment successful
+- ❌ Deployment failed
+
+---
+
+## Docker Compose
+
+| Service | Container | Port | Profile |
+|---------|-----------|------|---------|
+| `server` | `orethia-server` | 3041 | default |
+| `client` | `orethia-client` | 3040 | default |
+| `docs` | `orethia-docs` | 3042 | default |
+| `server-dev` | `orethia-server-dev` | 3041 | `dev` |
+
+### Production
+
+```bash
+docker compose up -d --build
+```
+
+### Development
+
+```bash
+docker compose --profile dev up server-dev -d --build
+```
+
+---
+
+## Testing
+
+### Server Tests (GoogleTest)
+
+```bash
+cd server/build
+cmake ..
+make
+ctest --test-dir tests
+```

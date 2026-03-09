@@ -6,14 +6,12 @@ void Weather::tick() {
     if (weatherTimer >= WEATHER_CHANGE_INTERVAL) {
         weatherTimer = 0;
         // change la météo et broadcast aux clients
-        if (currentWeather == 1) { // Rain -> Thunder
-            currentWeather = 3;
-        } else if (currentWeather == 3) { // Thunder -> Snow
-            currentWeather = 2;
-        } else if (currentWeather == 2) { // Snow -> Clear (loop)
-            currentWeather = 0;
-        } else { // Clear -> Rain
+        if (currentWeather == 0) { // Clear -> Rain
             currentWeather = 1;
+        } else if (currentWeather == 1) { // Rain -> Snow
+            currentWeather = 2;
+        } else { // Snow -> Clear (loop)
+            currentWeather = 0;
         }
 
         PacketWeatherChange packet;
