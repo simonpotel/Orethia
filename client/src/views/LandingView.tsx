@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { MarketHeader } from '@/components/market/MarketHeader';
 import { MarketFooter } from '@/components/market/MarketFooter';
 
@@ -6,9 +7,33 @@ interface LandingViewProps {
 }
 
 export function LandingView({ onEnterGame }: LandingViewProps) {
+    const embers = useMemo(() => {
+        return Array.from({ length: 40 }).map((_, i) => {
+            const size = Math.random() * 4 + 2;
+            const left = Math.random() * 100;
+            const duration = Math.random() * 5 + 4;
+            const delay = Math.random() * 5;
+
+            return (
+                <div
+                    key={i}
+                    className="ember"
+                    style={{
+                        left: `${left}%`,
+                        width: `${size}px`,
+                        height: `${size}px`,
+                        animationDuration: `${duration}s`,
+                        animationDelay: `${delay}s`
+                    }}
+                />
+            );
+        });
+    }, []);
+
     return (
         <div className="min-h-screen bg-[#141311] text-[#e0dcd0] font-sans selection:bg-[#cba85d] selection:text-black overflow-x-hidden">
-            <style dangerouslySetInnerHTML={{__html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Lato:wght@300;400;700&display=swap');
                 .font-cinzel { font-family: 'Cinzel', serif; }
                 .font-lato { font-family: 'Lato', sans-serif; }
@@ -16,12 +41,40 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                     background-color: #eaddca;
                     background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
                 }
+                @keyframes fadeInUp {
+                    from { opacity: 0; transform: translateY(30px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .animate-fade-in-up {
+                    animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                    opacity: 0;
+                }
+                .delay-100 { animation-delay: 100ms; }
+                .delay-300 { animation-delay: 300ms; }
+                .delay-500 { animation-delay: 500ms; }
+                .delay-700 { animation-delay: 700ms; }
+
+                @keyframes floatUp {
+                    0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+                    10% { opacity: 1; }
+                    90% { opacity: 1; }
+                    100% { transform: translateY(-100vh) translateX(20px) scale(0.5); opacity: 0; }
+                }
+                .ember {
+                    position: absolute;
+                    bottom: -20px;
+                    background: radial-gradient(circle, #ffaa00 0%, #ff5500 50%, rgba(255,85,0,0) 100%);
+                    border-radius: 50%;
+                    pointer-events: none;
+                    animation: floatUp linear infinite;
+                    opacity: 0;
+                }
             `}} />
 
             <MarketHeader onEnterGame={onEnterGame} />
 
             <section className="relative min-h-screen flex flex-col items-center justify-center pt-20">
-                <div className="absolute inset-0 z-0">
+                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                     <img
                         src="/Background.png"
                         alt=""
@@ -29,6 +82,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#141311] via-[#141311]/60 to-transparent" />
                     <div className="absolute inset-0 bg-gradient-to-b from-[#141311]/80 via-transparent to-transparent" />
+                    {embers}
                 </div>
 
                 <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl px-4">
@@ -37,19 +91,19 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                     <img
                         src="/Logo_title_orethia.svg"
                         alt="Orethia"
-                        className="w-full max-w-2xl mb-8 transform hover:scale-105 transition-transform duration-700"
+                        className="w-full max-w-2xl mb-8 transform hover:scale-105 transition-transform duration-700 animate-fade-in-up delay-100"
                         style={{ filter: 'drop-shadow(0 0 15px rgba(203,168,93,0.3))' }}
                     />
 
-                    <div className="flex items-center justify-center mb-12">
-                        <h2 className="text-2xl md:text-3xl font-cinzel text-white tracking-[0.4em] font-semibold">
+                    <div className="flex items-center justify-center w-full mb-12 animate-fade-in-up delay-300">
+                        <h2 className="text-2xl md:text-3xl font-cinzel text-white tracking-[0.4em] font-semibold text-center">
                             SEASONS OF WAR
                         </h2>
                     </div>
 
                     <button
                         onClick={onEnterGame}
-                        className="relative group overflow-hidden px-10 py-4 bg-gradient-to-b from-[#dfbe73] to-[#b38e40] text-black font-cinzel font-bold tracking-widest uppercase hover:brightness-110 transition-all duration-300 border border-[#f0d494]"
+                        className="relative group overflow-hidden px-10 py-4 bg-gradient-to-b from-[#dfbe73] to-[#b38e40] text-black font-cinzel font-bold tracking-widest uppercase hover:brightness-110 transition-all duration-300 border border-[#f0d494] animate-fade-in-up delay-500"
                     >
                         <span className="relative z-10 flex items-center justify-center">
                             Try Experience
@@ -58,7 +112,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                     </button>
                 </div>
 
-                <div className="relative z-10 mt-24 flex flex-col items-center gap-2">
+                <div className="relative z-10 mt-24 flex flex-col items-center gap-2 animate-fade-in-up delay-700">
                     <span className="text-[#6a6557] text-xs font-lato tracking-widest uppercase">Scroll to explore</span>
                     <svg className="w-4 h-4 text-[#6a6557] animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
