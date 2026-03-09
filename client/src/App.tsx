@@ -19,7 +19,6 @@ import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
 import { useState, useEffect } from 'react';
 
-export function App() {
 function LandingPage() {
     const navigate = useNavigate();
     return <LandingView onEnterGame={() => navigate('/game')} />;
