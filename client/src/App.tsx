@@ -50,7 +50,6 @@ export function App() {
         );
     }
 
-    // ... existing renderGameView code ...
 
     const renderGameView = () => {
         switch (gameState.status) {
@@ -60,7 +59,6 @@ export function App() {
                         onConnect={(host, port, secure) => game.worker.postMessage({ type: 'CONNECT', host, port, secure })}
                     />
                 );
-            // ... existing switch cases ...
 
             case AppStatus.CONNECTED:
                 return (

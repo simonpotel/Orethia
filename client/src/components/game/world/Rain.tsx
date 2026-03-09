@@ -99,21 +99,15 @@ export function Rain() {
     if (material) material.uniforms.uTime.value += delta;
 
     if (audioRef.current) {
-      // Zoom logic: Higher zoom = Loud, Lower zoom = Quiet
-      // Range from IsometricControls: min 5, max 60
-      // We assume zoom is accessible on OrthographicCamera
       const currentZoom = (camera as THREE.OrthographicCamera).zoom || 20;
 
       const minZoom = 5;
       const maxZoom = 60;
 
-      // Normalize zoom (0 to 1)
       const t = Math.max(0, Math.min(1, (currentZoom - minZoom) / (maxZoom - minZoom)));
 
-      // Apply global volume
       const globalVolume = options.sfxVolume / 100;
 
-      // Simple linear volume curve (reduced by 20% at max)
       audioRef.current.volume = (t * 0.8) * globalVolume;
     }
   });
