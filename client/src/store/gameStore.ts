@@ -249,7 +249,9 @@ export class Game {
             troops: new Map(this.state.troops),
             camps: new Map(this.state.camps),
             players: this.state.players ? new Map(this.state.players) : new Map(),
-            vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map()
+            vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map(),
+            resources: { ...this.state.resources, rates: { ...this.state.resources.rates } },
+            options: { ...this.state.options }
         };
         updater(newState);
         this.state = newState;

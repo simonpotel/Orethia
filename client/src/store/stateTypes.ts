@@ -60,14 +60,13 @@ export interface GameState {
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
     selectedCampId: number | null;
     options: ClientOptions;
+    resources: ResourceState;
 }
 
 export interface ClientOptions {
     epilepticMode: boolean;
     musicVolume: number;
     sfxVolume: number;
-    camps: Map<number, { adventurerIds: number[]; otherIds: number[] }>;
-    resources: ResourceState;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)

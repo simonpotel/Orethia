@@ -12,7 +12,7 @@ import { LobbyView } from '@/views/LobbyView';
 import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
 import { LandingView } from '@/views/LandingView';
-import { AssetPreloader } from '@/components/game/utils/AssetPreloader';
+
 
 function LandingPage() {
     const navigate = useNavigate();
