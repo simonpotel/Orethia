@@ -48,7 +48,6 @@ export interface GameState {
 }
 
 export interface ClientOptions {
-    epilepticMode: boolean;
     musicVolume: number;
     sfxVolume: number;
 }
@@ -80,7 +79,6 @@ export const initialGameState: GameState = {
     vrPlayers: new Map(),
     selectedCampId: null,
     options: {
-        epilepticMode: false,
         musicVolume: 50,
         sfxVolume: 50
     }

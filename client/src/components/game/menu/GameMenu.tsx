@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { game } from '@/store/gameStore';
 import { useGameState } from '@/hooks/useGameState';
 
 interface GameMenuProps {
@@ -18,16 +17,6 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                 <h2 className="text-3xl font-bold mb-8">Options</h2>
 
                 <div className="flex flex-col gap-6 w-[30rem] bg-slate-900/50 p-8 rounded-lg border border-slate-700">
-                    <div className="flex justify-between items-center">
-                        <span className="text-lg">Epileptic Mode (No Flashes)</span>
-                        <Button
-                            variant={options.epilepticMode ? "success" : "secondary"}
-                            onClick={() => game.setOption('epilepticMode', !options.epilepticMode)}
-                            className="w-24"
-                        >
-                            {options.epilepticMode ? "ON" : "OFF"}
-                        </Button>
-                    </div>
 
                     <div className="flex justify-between items-center opacity-50 cursor-not-allowed tool-tip" title="Not available yet">
                         <span>Music Volume</span>
