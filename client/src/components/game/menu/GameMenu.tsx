@@ -40,21 +40,6 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                             <>
                                 {/* Settings Column */}
                                 <div className="flex flex-col gap-6 w-1/2">
-                                    <h3 className="text-xl font-semibold text-slate-300">Accessibility</h3>
-
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-gray-300">Epileptic Mode (No Flashes)</span>
-                                        <Button
-                                            variant={options.epilepticMode ? "success" : "secondary"}
-                                            onClick={() => game.setOption('epilepticMode', !options.epilepticMode)}
-                                            className="w-24"
-                                        >
-                                            {options.epilepticMode ? "ON" : "OFF"}
-                                        </Button>
-                                    </div>
-
-                                    <div className="h-px bg-slate-700 my-2" />
-
                                     <h3 className="text-xl font-semibold text-slate-300">Color Correction</h3>
 
                                     <div className="flex justify-between items-center">
