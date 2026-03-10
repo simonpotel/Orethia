@@ -13,6 +13,12 @@ import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
 import { LandingView } from '@/views/LandingView';
 
+import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
+
+import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
+import { GameMenu } from '@/components/game/menu/GameMenu';
+import { useState, useEffect } from 'react';
+
 function LandingPage() {
     const navigate = useNavigate();
     return <LandingView onEnterGame={() => navigate('/game')} />;
@@ -20,6 +26,8 @@ function LandingPage() {
 
 function GameApp() {
     const gameState = useGameState();
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
     const {
         isAuthenticated,
         attemptsLeft,
@@ -27,6 +35,16 @@ function GameApp() {
         lockTimeRemaining,
         authenticate
     } = useAuth();
+
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setIsMenuOpen(prev => !prev);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
 
     if (!isAuthenticated) {
         return (
@@ -38,6 +56,7 @@ function GameApp() {
             />
         );
     }
+
 
     const renderGameView = () => {
         switch (gameState.status) {
@@ -78,9 +97,21 @@ function GameApp() {
 
     const showDebug = gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR;
 
+    const filterStyle = gameState.options?.colorBlindMode && gameState.options.colorBlindMode !== 'none'
+        ? { filter: `url(#${gameState.options.colorBlindMode})` }
+        : undefined;
+
     return (
-        <div>
+        <div style={filterStyle} className="min-h-screen w-full">
+            <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
+            <BackgroundMusic />
             {renderGameView()}
+            {isMenuOpen && (
+                <GameMenu
+                    onClose={() => setIsMenuOpen(false)}
+                    onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                />
+            )}
             {showDebug && <Debug />}
         </div>
     );
