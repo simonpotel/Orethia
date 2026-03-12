@@ -9,14 +9,13 @@ class Mortar : public Troop {
 public:
     Mortar(int id, float x, float y, float z);
 
-private:
-    static constexpr int DEFAULT_PRICE = 120;
-    static constexpr int DEFAULT_HP = 40;
-    static constexpr int DEFAULT_DAMAGE = 35;
-    static constexpr float DEFAULT_HIT_SPEED = 0.4f;
-    static constexpr float DEFAULT_BUILD_TIME = 7.0f;
-    static constexpr float DEFAULT_WALK_SPEED = 2.0f;
-    static constexpr float DEFAULT_RANGE = 25.0f;
+    static constexpr int PRICE = 120;
+    static constexpr int HP = 40;
+    static constexpr int DAMAGE = 35;
+    static constexpr float HIT_SPEED = 0.4f;
+    static constexpr float BUILD_TIME = 7.0f;
+    static constexpr float WALK_SPEED = 0.125f;
+    static constexpr float RANGE = 25.0f;
 };
 
 #endif

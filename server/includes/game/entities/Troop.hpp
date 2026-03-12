@@ -6,13 +6,13 @@
 
 // types de troupes disponibles
 enum class TroopType : int {
-    INFANTRY = 0,    // unité de mêlée basique
-    SUPPORT = 1,     // boost vitesse d'attaque, vitesse, ou dégâts (spell activable)
-    HEAL = 2,        // soin (spell activable avec cooldown)
-    RANGE = 3,       // unité à distance basique
-    HEAVY = 4,       // gros dégâts, gros hp, lent, portée moyenne
-    ANTI_ARMOR = 5,  // faible sauf contre heavy
-    MORTAR = 6       // attaque de zone à distance, dégâts décroissants avec la distance
+    INFANTRY = 0,
+    SUPPORT = 1,
+    HEALER = 2,
+    RANGE = 3,
+    HEAVY = 4,
+    ANTI_ARMOR = 5,
+    MORTAR = 6
 };
 
 // troupe = entité avec des stats de combat (prix, hp, dégâts, etc.)
@@ -21,8 +21,9 @@ public:
     Troop(int id, float x, float y, float z,
           const std::string& modelPath, TroopType type,
           int price, int hp, int damage, float hitSpeed,
-          float buildTime, float walkSpeed, float range);
-    
+          float buildTime, float walkSpeed, float range,
+          float scale = DEFAULT_SCALE);
+
     virtual ~Troop() = default;
 
     // getters
@@ -40,7 +41,7 @@ public:
     // setter pour rattacher la troupe à un camp
     void setCampId(int id) { campId = id; }
 
-    // setters avec notification possible
+    // setters avec validation
     void setHp(int value);
     void setDamage(int value);
     void setHitSpeed(float value);
@@ -49,6 +50,10 @@ public:
 
     // vérifie si la troupe est en vie
     bool isAlive() const { return hp > 0; }
+
+    // index d'animation par défaut, surchargé par chaque type de troupe
+    virtual int getAnimIdle() const { return 0; }
+    virtual int getAnimRun() const { return 1; }
 
     void onTick(float dt) override;
 
@@ -70,8 +75,7 @@ protected:
     float waitTime = 0.0f;
 
     static constexpr float WAIT_DURATION = 3.0f;
-    static constexpr int ANIM_IDLE = 0;
-    static constexpr int ANIM_RUN = 1;
+    static constexpr float DEFAULT_SCALE = 6.4f;
 };
 
 #endif

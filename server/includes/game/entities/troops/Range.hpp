@@ -8,14 +8,13 @@ class Range : public Troop {
 public:
     Range(int id, float x, float y, float z);
 
-private:
-    static constexpr int DEFAULT_PRICE = 70;
-    static constexpr int DEFAULT_HP = 60;
-    static constexpr int DEFAULT_DAMAGE = 20;
-    static constexpr float DEFAULT_HIT_SPEED = 1.2f;
-    static constexpr float DEFAULT_BUILD_TIME = 4.0f;
-    static constexpr float DEFAULT_WALK_SPEED = 4.0f;
-    static constexpr float DEFAULT_RANGE = 15.0f;
+    static constexpr int PRICE = 70;
+    static constexpr int HP = 60;
+    static constexpr int DAMAGE = 20;
+    static constexpr float HIT_SPEED = 1.2f;
+    static constexpr float BUILD_TIME = 4.0f;
+    static constexpr float WALK_SPEED = 0.25f;
+    static constexpr float RANGE = 15.0f;
 };
 
 #endif

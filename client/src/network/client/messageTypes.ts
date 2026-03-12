@@ -150,7 +150,7 @@ export interface PacketCampInteract {
 export const TroopType = {
     INFANTRY: 0,
     SUPPORT: 1,
-    HEAL: 2,
+    HEALER: 2,
     RANGE: 3,
     HEAVY: 4,
     ANTI_ARMOR: 5,
@@ -163,7 +163,7 @@ export type TroopType = typeof TroopType[keyof typeof TroopType];
 export const TROOP_TYPES = [
     TroopType.INFANTRY,
     TroopType.SUPPORT,
-    TroopType.HEAL,
+    TroopType.HEALER,
     TroopType.RANGE,
     TroopType.HEAVY,
     TroopType.ANTI_ARMOR,
@@ -174,7 +174,7 @@ export const TROOP_TYPES = [
 export const TROOP_INFO: Record<number, { name: string; color: string }> = {
     [TroopType.INFANTRY]: { name: 'Infantry', color: '#3b82f6' },
     [TroopType.SUPPORT]: { name: 'Support', color: '#a855f7' },
-    [TroopType.HEAL]: { name: 'Heal', color: '#22c55e' },
+    [TroopType.HEALER]: { name: 'Healer', color: '#22c55e' },
     [TroopType.RANGE]: { name: 'Range', color: '#f59e0b' },
     [TroopType.HEAVY]: { name: 'Heavy', color: '#6b7280' },
     [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#ef4444' },

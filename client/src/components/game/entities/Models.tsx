@@ -1,7 +1,6 @@
 import { useMemo, memo, useEffect, useCallback, useRef } from 'react';
 import type { EntityState, TroopState } from '@/network/client/messageTypes';
 import { ModelGroup } from '@/components/game/entities/ModelGroup';
-import { TroopMeshes } from '@/components/game/entities/TroopMeshes';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
 import { useRenderStats } from '@/hooks/useRenderDebug';
@@ -14,24 +13,10 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
     // on s'abonne pour savoir ce qu'il faut cacher
     const { hiddenModels } = useRenderStats();
 
-    // sépare les troupes des entités normales
-    const troopData: Map<number, TroopState> = game.state.troops;
-    const { troopEntities, normalEntities } = useMemo(() => {
-        const troopList: EntityState[] = [];
-        const normalMap = new Map<number, EntityState>();
-        entities.forEach((entity, id) => {
-            if (troopData.has(id)) {
-                troopList.push(entity);
-            } else {
-                normalMap.set(id, entity);
-            }
-        });
-        return { troopEntities: troopList, normalEntities: normalMap };
-    }, [entities, troopData]);
-
+    // regroupe toutes les entités (troupes incluses) par modelPath
     const groups = useMemo(() => {
         const byModel: Record<string, EntityState[]> = {};
-        normalEntities.forEach((entity) => {
+        entities.forEach((entity) => {
             const arr = byModel[entity.modelPath];
             if (arr) arr.push(entity);
             else byModel[entity.modelPath] = [entity];
@@ -57,7 +42,7 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
 
         prevGroupsRef.current = result;
         return result;
-    }, [normalEntities]);
+    }, [entities]);
 
     const handleMeshCount = useCallback((modelPath: string, count: number) => {
         meshCountsRef.current[modelPath] = count;
@@ -77,9 +62,6 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
 
     return (
         <>
-            {troopEntities.length > 0 && (
-                <TroopMeshes troops={troopEntities} troopData={troopData} onSelect={onSelect} />
-            )}
             {groupEntries.map(([path, list]) => {
                 // si le modèle est masqué, on ne le rend pas (gain de perf total)
                 if (hiddenModels.has(path)) return null;

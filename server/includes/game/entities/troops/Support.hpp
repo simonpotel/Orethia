@@ -9,14 +9,23 @@ class Support : public Troop {
 public:
     Support(int id, float x, float y, float z);
 
-private:
-    static constexpr int DEFAULT_PRICE = 80;
-    static constexpr int DEFAULT_HP = 60;
-    static constexpr int DEFAULT_DAMAGE = 5;
-    static constexpr float DEFAULT_HIT_SPEED = 0.5f;
-    static constexpr float DEFAULT_BUILD_TIME = 5.0f;
-    static constexpr float DEFAULT_WALK_SPEED = 4.5f;
-    static constexpr float DEFAULT_RANGE = 8.0f;
+    int getAnimIdle() const override { return ANIM_IDLE; }
+    int getAnimRun() const override { return ANIM_RUN; }
+
+    // index d'animations du modèle support
+    static constexpr int ANIM_HEAL = 0;
+    static constexpr int ANIM_HEAL_PLACE = 1;
+    static constexpr int ANIM_IDLE = 2;
+    static constexpr int ANIM_RUN = 3;
+    static constexpr int ANIM_WALK = 4;
+
+    static constexpr int PRICE = 80;
+    static constexpr int HP = 60;
+    static constexpr int DAMAGE = 5;
+    static constexpr float HIT_SPEED = 0.5f;
+    static constexpr float BUILD_TIME = 5.0f;
+    static constexpr float WALK_SPEED = 0.28125f;
+    static constexpr float RANGE = 8.0f;
 };
 
 #endif

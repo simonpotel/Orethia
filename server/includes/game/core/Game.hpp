@@ -17,7 +17,7 @@
 #include "game/entities/Troop.hpp"
 #include "game/entities/troops/Infantry.hpp"
 #include "game/entities/troops/Support.hpp"
-#include "game/entities/troops/Heal.hpp"
+#include "game/entities/troops/Healer.hpp"
 #include "game/entities/troops/Range.hpp"
 #include "game/entities/troops/Heavy.hpp"
 #include "game/entities/troops/AntiArmor.hpp"

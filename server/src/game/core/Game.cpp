@@ -4,7 +4,7 @@
 #include "game/entities/Troop.hpp"
 #include "game/entities/troops/Infantry.hpp"
 #include "game/entities/troops/Support.hpp"
-#include "game/entities/troops/Heal.hpp"
+#include "game/entities/troops/Healer.hpp"
 #include "game/entities/troops/Range.hpp"
 #include "game/entities/troops/Heavy.hpp"
 #include "game/entities/troops/AntiArmor.hpp"
@@ -298,8 +298,8 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
             return createMovingEntity<Infantry>(x, y, z);
         case TroopType::SUPPORT:
             return createMovingEntity<Support>(x, y, z);
-        case TroopType::HEAL:
-            return createMovingEntity<Heal>(x, y, z);
+        case TroopType::HEALER:
+            return createMovingEntity<Healer>(x, y, z);
         case TroopType::RANGE:
             return createMovingEntity<Range>(x, y, z);
         case TroopType::HEAVY:

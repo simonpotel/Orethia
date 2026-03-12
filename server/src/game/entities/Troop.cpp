@@ -5,8 +5,9 @@
 Troop::Troop(int id, float x, float y, float z,
              const std::string& modelPath, TroopType type,
              int price, int hp, int damage, float hitSpeed,
-             float buildTime, float walkSpeed, float range)
-    : Entity(id, x, y, z, 0.0f, 0.0f, 0.0f, 1.0f, 0, modelPath),
+             float buildTime, float walkSpeed, float range,
+             float scale)
+    : Entity(id, x, y, z, 0.0f, 0.0f, 0.0f, scale, 0, modelPath),
       troopType(type), price(price), hp(hp), maxHp(hp),
       damage(damage), hitSpeed(hitSpeed), buildTime(buildTime),
       walkSpeed(walkSpeed), range(range) {
@@ -41,12 +42,12 @@ void Troop::setRange(float value) {
     if (range < 0.0f) range = 0.0f;
 }
 
+// patrouille autour du point de spawn
 void Troop::onTick(float dt) {
     bool wasMoving = (state.velX != 0.0f || state.velZ != 0.0f);
     Entity::onTick(dt);
     bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
 
-    // patrouille autour du point de spawn
     if (waitTime > 0.0f) {
         waitTime -= dt;
         if (waitTime <= 0.0f) {
@@ -54,12 +55,12 @@ void Troop::onTick(float dt) {
             float dist = (float)(rand() % 100) / 100.0f * patrolRadius;
             float tx = spawnX + cos(angle) * dist;
             float tz = spawnZ + sin(angle) * dist;
-            moveTo(tx, tz, walkSpeed, ANIM_RUN, ANIM_IDLE);
+            moveTo(tx, tz, walkSpeed, getAnimRun(), getAnimIdle());
         }
     } else if (!isMovingNow) {
         if (wasMoving) {
             waitTime = WAIT_DURATION + ((rand() % 300) / 100.0f);
-            setAnimId(ANIM_IDLE);
+            setAnimId(getAnimIdle());
         } else {
             waitTime = 0.5f;
         }

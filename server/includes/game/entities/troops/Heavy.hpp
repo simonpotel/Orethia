@@ -8,14 +8,13 @@ class Heavy : public Troop {
 public:
     Heavy(int id, float x, float y, float z);
 
-private:
-    static constexpr int DEFAULT_PRICE = 150;
-    static constexpr int DEFAULT_HP = 250;
-    static constexpr int DEFAULT_DAMAGE = 40;
-    static constexpr float DEFAULT_HIT_SPEED = 0.6f;
-    static constexpr float DEFAULT_BUILD_TIME = 8.0f;
-    static constexpr float DEFAULT_WALK_SPEED = 2.5f;
-    static constexpr float DEFAULT_RANGE = 5.0f;
+    static constexpr int PRICE = 150;
+    static constexpr int HP = 250;
+    static constexpr int DAMAGE = 40;
+    static constexpr float HIT_SPEED = 0.6f;
+    static constexpr float BUILD_TIME = 8.0f;
+    static constexpr float WALK_SPEED = 0.15625f;
+    static constexpr float RANGE = 5.0f;
 };
 
 #endif
