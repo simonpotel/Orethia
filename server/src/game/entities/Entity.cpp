@@ -108,3 +108,9 @@ void Entity::stopMovement() {
     state.animId = state.finalAnimId;
     if (onMove) onMove(this);
 }
+
+void Entity::triggerEffect(int effectId, float duration) {
+    if (effectCallback) {
+        effectCallback(state.id, effectId, state.x, state.y, state.z, duration);
+    }
+}

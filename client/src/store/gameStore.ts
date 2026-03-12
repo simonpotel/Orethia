@@ -56,6 +56,27 @@ export class Game {
             port: BACKEND_CONFIG.port,
             secure: BACKEND_CONFIG.secure
         });
+
+        // boucle de nettoyage des effets expirés
+        setInterval(() => {
+            const now = Date.now() / 1000;
+            let hasExpired = false;
+            this.state.effects.forEach(effect => {
+                if (now - effect.startTime > effect.duration) {
+                    hasExpired = true;
+                }
+            });
+
+            if (hasExpired) {
+                this.updateState(s => {
+                    s.effects.forEach((effect, id) => {
+                        if (now - effect.startTime > effect.duration) {
+                            s.effects.delete(id);
+                        }
+                    });
+                });
+            }
+        }, 100);
     }
 
     // traitement du batch reçu du worker
@@ -176,6 +197,15 @@ export class Game {
                                 s.vrPlayers.delete(payload.playerId);
                             }
                             break;
+                        case MessageType.S2C_EFFECT_CREATE: {
+                            const id = Math.max(0, ...Array.from(s.effects.keys())) + 1;
+                            s.effects.set(id, {
+                                ...payload,
+                                id,
+                                startTime: Date.now() / 1000
+                            });
+                            break;
+                        }
                     }
                 }
             });
@@ -220,6 +250,20 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
     }
 
+    public triggerEffect(effectId: number, entityId: number = -1, x: number = 0, y: number = 0, z: number = 0, duration: number = 1.0) {
+        this.updateState(s => {
+            const id = Math.max(0, ...Array.from(s.effects.keys())) + 1;
+            s.effects.set(id, {
+                effectId,
+                entityId,
+                x, y, z,
+                duration,
+                id,
+                startTime: Date.now() / 1000
+            });
+        });
+    }
+
     // met à jour l'état immutable et notifie les listeners
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
@@ -229,7 +273,8 @@ export class Game {
             troops: new Map(this.state.troops),
             camps: new Map(this.state.camps),
             players: this.state.players ? new Map(this.state.players) : new Map(),
-            vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map()
+            vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map(),
+            effects: new Map(this.state.effects)
         };
         updater(newState);
         this.state = newState;
@@ -259,7 +304,8 @@ export class Game {
                 multiplayer: { ...initialGameState.multiplayer, lobbies: [] },
                 entities: new Map(),
                 troops: new Map(),
-                camps: new Map()
+                camps: new Map(),
+                effects: new Map()
             };
         }
         this.notifyListeners();
@@ -276,6 +322,7 @@ export class Game {
             s.camps.clear();
             s.players.clear();
             if (s.vrPlayers) s.vrPlayers.clear();
+            if (s.effects) s.effects.clear();
             s.chat = [];
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;

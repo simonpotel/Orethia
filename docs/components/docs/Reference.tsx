@@ -8,8 +8,9 @@ import {
     SiDocker,
     SiJenkins,
     SiDotenv,
+    SiReact,
 } from "react-icons/si";
-import { FiFile } from "react-icons/fi";
+import { FiFile, FiFolder } from "react-icons/fi";
 
 function JsonIcon({
     className,
@@ -39,11 +40,13 @@ function JsonIcon({
 const iconMap = {
     cpp: SiCplusplus,
     typescript: SiTypescript,
+    tsx: SiReact,
     docker: SiDocker,
     jenkins: SiJenkins,
     json: JsonIcon,
     env: SiDotenv,
     file: FiFile,
+    directory: FiFolder,
 } as const;
 
 export type ReferenceType = keyof typeof iconMap;
@@ -51,11 +54,13 @@ export type ReferenceType = keyof typeof iconMap;
 const iconColors: Record<ReferenceType, string> = {
     cpp: "#00599C",
     typescript: "#3178C6",
+    tsx: "#61DAFB",
     docker: "#2496ED",
     jenkins: "#D24939",
     json: "var(--text-primary)",
     env: "#ECD53F",
     file: "var(--text-secondary)",
+    directory: "#F5BA0F",
 };
 
 export interface ReferenceProps {
@@ -72,8 +77,8 @@ export function Reference({
     className = "",
 }: ReferenceProps) {
     const [copied, setCopied] = useState(false);
-    const Icon = iconMap[type];
-    const color = iconColors[type];
+    const Icon = iconMap[type] || iconMap.file;
+    const color = iconColors[type] || iconColors.file;
 
     const copyPath = useCallback(() => {
         void navigator.clipboard.writeText(path).then(() => {
@@ -175,8 +180,8 @@ export function References({ children, className = "" }: ReferencesProps) {
             >
                 <span className="flex items-center gap-2 flex-wrap">
                     {grouped.map(({ type, count }, i) => {
-                        const Icon = iconMap[type];
-                        const color = iconColors[type];
+                        const Icon = iconMap[type] || iconMap.file;
+                        const color = iconColors[type] || iconColors.file;
                         return (
                             <span
                                 key={i}
@@ -243,8 +248,8 @@ export function References({ children, className = "" }: ReferencesProps) {
                     >
                         <ul className="flex flex-col gap-0.5 p-2 w-max">
                             {items.map((item, i) => {
-                                const Icon = iconMap[item.type];
-                                const color = iconColors[item.type];
+                                const Icon = iconMap[item.type] || iconMap.file;
+                                const color = iconColors[item.type] || iconColors.file;
                                 return (
                                     <motion.li
                                         key={i}

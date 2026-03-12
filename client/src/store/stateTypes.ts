@@ -1,4 +1,4 @@
-import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState } from '@/network/client/messageTypes';
+import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
 
 
 // énumération des états de l'application
@@ -23,6 +23,11 @@ export interface EditorState {
     selectedEntityId: number | null;
 }
 
+export interface EffectState extends PacketEffectCreate {
+    id: number;
+    startTime: number;
+}
+
 // interface pour l'état du jeu (mis à jour par le serveur via les messages réseau)
 // centrale et doit gérer tous les états du jeu
 export interface GameState {
@@ -43,6 +48,7 @@ export interface GameState {
     }
     players: Map<number, { gold: number }>;
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
+    effects: Map<number, EffectState>;
     selectedCampId: number | null;
     options: ClientOptions;
 }
@@ -81,6 +87,7 @@ export const initialGameState: GameState = {
     },
     players: new Map(),
     vrPlayers: new Map(),
+    effects: new Map(),
     selectedCampId: null,
     options: {
         musicVolume: 50,

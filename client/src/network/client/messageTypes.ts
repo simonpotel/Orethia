@@ -29,8 +29,18 @@ export const MessageType = {
     S2C_TROOP_CREATE: 0x17,
     S2C_TROOP_UPDATE: 0x18,
     S2C_TROOP_DELETE: 0x19,
-    S2C_TROOP_STAT_UPDATE: 0x1B
+    S2C_TROOP_STAT_UPDATE: 0x1B,
+    S2C_EFFECT_CREATE: 0x1C
 } as const;
+
+export const EffectType = {
+    HEAL: 0x1,
+    MAGIC: 0x2,
+    POISON: 0x3,
+    SHIELD: 0x4
+} as const;
+
+export type EffectType = typeof EffectType[keyof typeof EffectType];
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
 
@@ -194,4 +204,13 @@ export interface TroopState {
     buildTime: number;
     walkSpeed: number;
     range: number;
+}
+
+export interface PacketEffectCreate {
+    effectId: number;   // 0x1 = heal
+    entityId: number;   // entité cible
+    x: number;
+    y: number;
+    z: number;
+    duration: number;
 }

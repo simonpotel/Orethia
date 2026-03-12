@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { CampPanel } from '@/components/game/CampPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
+import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import * as THREE from 'three';
 
 const LOCOMOTION_CONFIG = {
@@ -190,13 +191,14 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true }: {
+function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
     timeOfDay?: number;
     showClimaticEffects?: boolean;
+    weatherCurrent: number;
 }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
@@ -213,8 +215,8 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
             <Wind />
             <Birds />
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
-            {game.state.weather.current === 1 && showClimaticEffects && <Rain />}
-            {game.state.weather.current === 2 && showClimaticEffects && <Snow />}
+            {weatherCurrent === 1 && showClimaticEffects && <Rain />}
+            {weatherCurrent === 2 && showClimaticEffects && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -223,15 +225,17 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
                 selfPlayerId={selfPlayerId}
                 onCampClick={handleCampClick}
             />
+            <EffectOverlay />
         </SceneLoader>
     );
 }
 
-function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
+function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
+    weatherCurrent: number;
 }) {
     const [timeOfDay, setTimeOfDay] = useState(0.75);
 
@@ -245,18 +249,19 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers }: {
             <GpuStatsCapture />
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={timeOfDay} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} />
+            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
+function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
+    weatherCurrent: number;
 }) {
     const isPresenting = useXR((state) => state.session !== null);
     const { scene } = useThree();
@@ -273,7 +278,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
             <group scale={AR_SCALE} position={AR_OFFSET}>
                 <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={true} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>
@@ -283,7 +288,17 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers }: {
 
 
 export function LobbyView() {
-    const gameState = useGameState();
+    // On n'utilise plus gameState entier pour éviter de tout re-rendre quand un effet pop
+    const entities = useGameState(s => s.entities);
+    const camps = useGameState(s => s.camps);
+    const vrPlayers = useGameState(s => s.vrPlayers);
+    const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
+    const showStartMessage = useGameState(s => s.showStartMessage);
+    const winnerId = useGameState(s => s.winnerId);
+    const selectedCampId = useGameState(s => s.selectedCampId);
+    const players = useGameState(s => s.players);
+    const weatherCurrent = useGameState(s => s.weather.current);
+    
     const [arMode, setArMode] = useState(false);
     /* GameMenu is now handled globally in App.tsx */
 
@@ -293,7 +308,7 @@ export function LobbyView() {
     };
 
     if (!arMode) {
-        const selfPlayer = gameState.multiplayer.selfPlayerId !== null ? gameState.players?.get(gameState.multiplayer.selfPlayerId) : undefined;
+        const selfPlayer = selfPlayerId !== null ? players?.get(selfPlayerId) : undefined;
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
                 {selfPlayer && (
@@ -304,18 +319,18 @@ export function LobbyView() {
                         </div>
                     </div>
                 )}
-                {gameState.showStartMessage && (
+                {showStartMessage && (
                     <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
                         <div className="text-white text-6xl font-bold animate-pulse">
                             Game Started!
                         </div>
                     </div>
                 )}
-                {gameState.winnerId !== null && (
+                {winnerId !== null && (
                     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
                         <div className="text-white text-4xl font-bold text-center">
                             <div>Game Over!</div>
-                            <div className="text-2xl mt-2">Winner: Player {gameState.winnerId}</div>
+                            <div className="text-2xl mt-2">Winner: Player {winnerId}</div>
                             <Button onClick={() => game.returnToLobby()} className="mt-6 pointer-events-auto">
                                 Return to Lobby
                             </Button>
@@ -334,21 +349,22 @@ export function LobbyView() {
                         gl={{ powerPreference: "high-performance", antialias: true }}
                     >
                         <DesktopScene
-                            entities={gameState.entities}
-                            camps={gameState.camps}
-                            selfPlayerId={gameState.multiplayer.selfPlayerId}
-                            vrPlayers={gameState.vrPlayers}
+                            entities={entities}
+                            camps={camps}
+                            selfPlayerId={selfPlayerId}
+                            vrPlayers={vrPlayers}
+                            weatherCurrent={weatherCurrent}
                         />
                     </Canvas>
                 </div>
                 <ChatWindow />
 
                 {/* Camp Selection Panel */}
-                {gameState.selectedCampId !== null && gameState.camps.has(gameState.selectedCampId) && (
+                {selectedCampId !== null && camps.has(selectedCampId) && (
                     <CampPanel
-                        campId={gameState.selectedCampId}
-                        campData={gameState.camps.get(gameState.selectedCampId)!}
-                        selfPlayerId={gameState.multiplayer.selfPlayerId}
+                        campId={selectedCampId}
+                        campData={camps.get(selectedCampId)!}
+                        selfPlayerId={selfPlayerId}
                         onClose={() => game.selectCamp(null)}
                     />
                 )}
@@ -376,10 +392,11 @@ export function LobbyView() {
                 >
                     <XR store={store}>
                         <ARScene
-                            entities={gameState.entities}
-                            camps={gameState.camps}
-                            selfPlayerId={gameState.multiplayer.selfPlayerId}
-                            vrPlayers={gameState.vrPlayers}
+                            entities={entities}
+                            camps={camps}
+                            selfPlayerId={selfPlayerId}
+                            vrPlayers={vrPlayers}
+                            weatherCurrent={weatherCurrent}
                         />
                     </XR>
                 </Canvas>

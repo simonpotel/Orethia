@@ -35,7 +35,15 @@ enum class MessageType : int {
     S2C_TROOP_CREATE = 0x17,
     S2C_TROOP_UPDATE = 0x18,
     S2C_TROOP_DELETE = 0x19,
-    S2C_TROOP_STAT_UPDATE = 0x1B
+    S2C_TROOP_STAT_UPDATE = 0x1B,
+    S2C_EFFECT_CREATE = 0x1C
+};
+
+enum class EffectType : int {
+    HEAL = 0x1,
+    MAGIC = 0x2,
+    POISON = 0x3,
+    SHIELD = 0x4
 };
 
 struct LobbyInfo {
@@ -190,6 +198,13 @@ struct PacketTroopStatUpdate {
     int id;
     int statType;   // 0=hp, 1=damage, 2=hitSpeed, 3=walkSpeed, 4=range
     float value;
+};
+
+struct PacketEffectCreate {
+    int effectId;   // index de l'effet (0x1 pour heal)
+    int entityId;   // l'id de l'entité sur laquelle l'effet est centré
+    float x, y, z;  // position de l'effet (si pas d'entité)
+    float duration; // durée de l'effet en secondes
 };
 
 struct MessageHeader {

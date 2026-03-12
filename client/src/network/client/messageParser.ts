@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate, TroopState } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -310,6 +310,18 @@ export function parseVRPlayerUpdate(buffer: ArrayBuffer): PacketVRPlayerUpdate {
     };
 }
 
+export function parseEffectCreate(buffer: ArrayBuffer): PacketEffectCreate {
+    const view = new DataView(buffer);
+    return {
+        effectId: view.getInt32(0, true),
+        entityId: view.getInt32(4, true),
+        x: view.getFloat32(8, true),
+        y: view.getFloat32(12, true),
+        z: view.getFloat32(16, true),
+        duration: view.getFloat32(20, true)
+    };
+}
+
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) return null;
     try {
@@ -350,6 +362,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { id: parseTroopDelete(data) };
             case MessageType.S2C_TROOP_STAT_UPDATE:
                 return parseTroopStatUpdate(data);
+            case MessageType.S2C_EFFECT_CREATE:
+                return parseEffectCreate(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

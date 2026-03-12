@@ -26,6 +26,12 @@ public:
     static constexpr float BUILD_TIME = 6.0f;
     static constexpr float WALK_SPEED = 0.25f;
     static constexpr float RANGE = 10.0f;
-};
+    static constexpr float EFFECT_COOLDOWN = 5.0f;
+
+    void onTick(float dt) override;
+ 
+ protected:
+     float lastEffectTime = 0.0f;
+ };
 
 #endif

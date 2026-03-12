@@ -22,6 +22,12 @@ public:
     // setters de callbacks
     void setOnMove(Callback cb) { onMove = cb; }
     
+    using EffectCallback = std::function<void(int entityId, int effectId, float x, float y, float z, float duration)>;
+    void setEffectCallback(EffectCallback cb) { effectCallback = cb; }
+
+    // déclenche un effet visuel sur ou autour de l'entité
+    void triggerEffect(int effectId, float duration = 1.0f);
+    
     // tick de la boucle de jeu
     virtual void onTick(float dt);
     
@@ -39,6 +45,7 @@ public:
 protected:
     EntityState state;
     Callback onMove;
+    EffectCallback effectCallback;
 
     bool hasArrived() const;
     void stopMovement();

@@ -14,21 +14,23 @@ import { HierarchyPanel } from '@/components/editor/HierarchyPanel';
 import { InspectorPanel } from '@/components/editor/InspectorPanel';
 import { AssetCatalog } from '@/components/editor/AssetCatalog';
 import { EditorScene } from '@/components/editor/EditorScene';
+import { EffectTester } from '@/components/editor/EffectTester';
 
 export function EditorView() {
-    // état global du jeu
-    const state = useGameState();
+    // état global du jeu (sélectionné pour éviter les re-renders inutiles)
+    const entities = useGameState(s => s.entities);
+    const selectedId = useGameState(s => s.editor.selectedEntityId);
+    
     const { models, loading } = useAvailableModels();
-
+    
     // états locaux pour l'interface
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entityId: number } | null>(null);
     const [renaming, setRenaming] = useState<number | null>(null);
     const [loadedAsset, setLoadedAsset] = useState<string | null>(null);
-
+    
     // données dérivées
-    const selectedId = state.editor.selectedEntityId;
-    const entitiesList = Array.from(state.entities.values());
-    const selectedEntity = selectedId !== null ? state.entities.get(selectedId) ?? null : null;
+    const entitiesList = Array.from(entities.values());
+    const selectedEntity = selectedId !== null ? entities.get(selectedId) ?? null : null;
 
     // raccourcis clavier
     useEditorKeyboard(selectedEntity);
@@ -55,10 +57,11 @@ export function EditorView() {
 
     return (
         <div className="w-screen h-screen bg-[#0a0a0a] text-white flex flex-col font-mono overflow-hidden relative">
+            <EffectTester selectedEntityId={selectedId} />
             {/* zone principale : hiérarchie + scène + inspecteur */}
             <div className="flex-1 flex overflow-hidden relative">
-                <EditorScene
-                    entities={state.entities}
+                 <EditorScene
+                    entities={entities}
                     selectedEntity={selectedEntity}
                     onDrop={model => game.addEntity(model)}
                 />

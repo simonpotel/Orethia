@@ -10,6 +10,7 @@ import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
 import { SelectionIndicator } from '@/components/editor/SelectionIndicator';
 import { Slider } from '@/components/ui/Slider';
+import { EffectOverlay } from '@/components/editor/EffectOverlay';
 
 interface EditorSceneProps {
     entities: Map<number, EntityState>;
@@ -69,6 +70,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                         <Models entities={entities} onSelect={id => game.updateState(s => { s.editor.selectedEntityId = id; })} />
                     </group>
                     {selectedEntity && <SelectionIndicator entity={selectedEntity} />}
+                    <EffectOverlay />
                 </SceneLoader>
                 <OrbitControls makeDefault />
             </Canvas>
