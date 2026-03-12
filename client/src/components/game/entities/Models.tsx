@@ -1,10 +1,10 @@
 import { useMemo, memo, useEffect, useCallback, useRef } from 'react';
-import type { EntityState, TroopState } from '@/network/client/messageTypes';
+import type { EntityState } from '@/network/client/messageTypes';
 import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
 import { useRenderStats } from '@/hooks/useRenderDebug';
-import { game } from '@/store/gameStore';
+
 
 function ModelsComponent({ entities, onSelect }: ModelsProps) {
     const meshCountsRef = useRef<Record<string, number>>({});
