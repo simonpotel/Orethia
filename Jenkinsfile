@@ -54,10 +54,33 @@ pipeline {
             }
         }
 
-        stage('Build and Deploy') {
+        stage('Build Services') {
+            parallel {
+                stage('Build Server') {
+                    steps {
+                        echo 'Building Server...'
+                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build server'
+                    }
+                }
+                stage('Build Client') {
+                    steps {
+                        echo 'Building Client...'
+                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build client'
+                    }
+                }
+                stage('Build Docs') {
+                    steps {
+                        echo 'Building Docs...'
+                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build docs'
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
             steps {
-                echo 'Building and starting production containers...'
-                sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} up --build -d'
+                echo 'Starting production containers...'
+                sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} up -d'
             }
         }
 
