@@ -70,14 +70,13 @@ void Game::runAuthoritativeLoop() {
                     network.flushPendingMoves(entities);
                 }
                 
-                // vérifie si la partie est terminée
-                if (gameStarted) {
-                    winnerId = checkGameEnd();
-                }
+                // vérifie si la partie doit s'arrêter (victoire ou abandon de tous les joueurs)
+                winnerId = checkGameEnd();
             }
             
-            // si quelqu'un a gagné, termine la partie
+            // si la partie est finie (victoire ou plus aucun joueur), on demande au manager de la recréer
             if (winnerId != -1) {
+                isRunning = false; // arrête la boucle de mise à jour
                 manager->onGameEnd(id, winnerId);
                 return; 
             }
@@ -336,24 +335,30 @@ Entity* Game::createStaticEntity(float x, float y, float z,
 
 
 int Game::checkGameEnd() {
-//if (!gameStarted) return -1;
-//
-//auto now = std::chrono::steady_clock::now();
-//auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - startTime).count();
-//
-//if (elapsed >= GAME_DURATION_SECONDS) {
-//    int winnerId = 0;
-//    if (!players.empty()) {
-//        winnerId = players.begin()->first;
-//    }
-//    
-//    PacketGameEnd packet;
-//    packet.winnerId = winnerId;
-//    broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
-//    
-//    gameStarted = false;
-//    return winnerId;
-//
+    // si la partie a commencé et qu'au moins un joueur a quitté, on finit la partie pour tout le monde
+    // on compare le nombre actuel de clients avec le nombre de joueurs requis au départ
+    if (gameStarted && (int)clients.size() < maxPlayers) {
+        int winnerid = 0;
+        if (!clients.empty()) {
+            // le dernier joueur en lice gagne la partie par forfait
+            winnerid = players.getPlayerId(clients[0]);
+        }
+        
+        // on envoie à tout le monde que la partie est terminée avec l'id du gagnant
+        PacketGameEnd packet;
+        packet.winnerId = winnerid;
+        network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+        
+        // on retourne 0 si personne n'a gagné (tout le monde est parti) ou l'id du vainqueur
+        // le retour de cette fonction différent de -1 déclenche la destruction du lobby
+        return winnerid == 0 ? 0 : winnerid;
+    }
+
+    // on ne vérifie pas la fin tant que la partie n'a pas commencé
+    if (!gameStarted) return -1;
+    
+    // todo: ajouter ici les futures conditions de victoire (ex: destruction de la base adverse)
+
     return -1;
 }
 

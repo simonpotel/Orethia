@@ -84,6 +84,8 @@ std::vector<std::shared_ptr<Game>> LobbyManager::getGamesCopy() const {
 
 void LobbyManager::onGameEnd(int gameId, int winnerId) {
     {
+        // on ajoute l'id de la partie à la file de recréation
+        // le thread recreationLoop s'occupera de la détruire et d'en créer une nouvelle
         std::lock_guard<std::mutex> lock(recreationMutex);
         pendingRecreations.push(gameId);
     }
