@@ -10,7 +10,7 @@ COPY . .
 ARG VITE_ACCESS_HASH
 ENV VITE_ACCESS_HASH=${VITE_ACCESS_HASH}
 
-RUN npm run build && mkdir -p dist/models
+RUN npm run build
 
 EXPOSE 3040
 
