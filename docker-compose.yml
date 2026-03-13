@@ -20,7 +20,7 @@ services:
       - "3040:3040"
     restart: unless-stopped
     volumes:
-      - ./client/public/models:/app/dist/models:ro
+      - ./client/public/models:/app/dist/models
 
   docs:
     build:

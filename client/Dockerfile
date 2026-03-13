@@ -7,13 +7,10 @@ RUN npm ci
 
 COPY . .
 
-# Ensure public/models exists so Vite creates dist/models during build
-RUN mkdir -p public/models
-
 ARG VITE_ACCESS_HASH
 ENV VITE_ACCESS_HASH=${VITE_ACCESS_HASH}
 
-RUN npm run build
+RUN npm run build && mkdir -p dist/models
 
 EXPOSE 3040
 
