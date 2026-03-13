@@ -12,6 +12,7 @@ import { LobbyView } from '@/views/LobbyView';
 import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
 import { LandingView } from '@/views/LandingView';
+import { MainMenuView } from '@/views/MainMenuView';
 
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
 
@@ -21,7 +22,7 @@ import { useState, useEffect } from 'react';
 
 function LandingPage() {
     const navigate = useNavigate();
-    return <LandingView onEnterGame={() => navigate('/game')} />;
+    return <LandingView onEnterGame={() => navigate('/menu')} />;
 }
 
 function GameApp() {
@@ -122,6 +123,7 @@ export function App() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<LandingPage />} />
+                <Route path="/menu" element={<MainMenuView />} />
                 <Route path="/game" element={<GameApp />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
