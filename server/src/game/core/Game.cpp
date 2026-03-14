@@ -2,10 +2,10 @@
 #include "game/core/Game.hpp"
 #include "game/core/World.hpp"
 #include "game/entities/Troop.hpp"
-#include "game/entities/troops/Infantry.hpp"
+#include "game/entities/troops/Viking.hpp"
 #include "game/entities/troops/Support.hpp"
 #include "game/entities/troops/Healer.hpp"
-#include "game/entities/troops/Range.hpp"
+#include "game/entities/troops/Archer.hpp"
 #include "game/entities/troops/Heavy.hpp"
 #include "game/entities/troops/AntiArmor.hpp"
 #include "game/entities/troops/Mortar.hpp"
@@ -293,14 +293,14 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
 
 Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
     switch (static_cast<TroopType>(troopType)) {
-        case TroopType::INFANTRY:
-            return createMovingEntity<Infantry>(x, y, z);
+        case TroopType::VIKING:
+            return createMovingEntity<Viking>(x, y, z);
         case TroopType::SUPPORT:
             return createMovingEntity<Support>(x, y, z);
         case TroopType::HEALER:
             return createMovingEntity<Healer>(x, y, z);
         case TroopType::RANGE:
-            return createMovingEntity<Range>(x, y, z);
+            return createMovingEntity<Archer>(x, y, z);
         case TroopType::HEAVY:
             return createMovingEntity<Heavy>(x, y, z);
         case TroopType::ANTI_ARMOR:
@@ -308,7 +308,7 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
         case TroopType::MORTAR:
             return createMovingEntity<Mortar>(x, y, z);
         default:
-            return createMovingEntity<Infantry>(x, y, z);
+            return createMovingEntity<Viking>(x, y, z);
     }
 }
 

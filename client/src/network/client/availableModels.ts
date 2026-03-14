@@ -1,7 +1,8 @@
 export const AVAILABLE_MODELS = [
     "Characters/Healer.glb",
-    "Characters/Infantry.glb",
+    "Characters/Viking.glb",
     "Characters/Support.glb",
+    "Characters/Archer.glb",
     "Adventurer_1.glb",
     "Adventurer.glb",
     "Anchor.glb",

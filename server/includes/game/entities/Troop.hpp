@@ -6,7 +6,7 @@
 
 // types de troupes disponibles
 enum class TroopType : int {
-    INFANTRY = 0,
+    VIKING = 0,
     SUPPORT = 1,
     HEALER = 2,
     RANGE = 3,
@@ -53,7 +53,8 @@ public:
 
     // index d'animation par défaut, surchargé par chaque type de troupe
     virtual int getAnimIdle() const { return 0; }
-    virtual int getAnimRun() const { return 1; }
+    virtual int getAnimWalk() const { return 1; }
+    virtual int getAnimRun() const { return 2; }
 
     void onTick(float dt) override;
 

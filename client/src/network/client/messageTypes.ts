@@ -158,7 +158,7 @@ export interface PacketCampInteract {
 
 // types de troupes (synchro avec server TroopType enum)
 export const TroopType = {
-    INFANTRY: 0,
+    VIKING: 0,
     SUPPORT: 1,
     HEALER: 2,
     RANGE: 3,
@@ -171,7 +171,7 @@ export type TroopType = typeof TroopType[keyof typeof TroopType];
 
 // liste ordonnée de tous les types de troupes
 export const TROOP_TYPES = [
-    TroopType.INFANTRY,
+    TroopType.VIKING,
     TroopType.SUPPORT,
     TroopType.HEALER,
     TroopType.RANGE,
@@ -182,10 +182,10 @@ export const TROOP_TYPES = [
 
 // noms et couleurs des types de troupes
 export const TROOP_INFO: Record<number, { name: string; color: string }> = {
-    [TroopType.INFANTRY]: { name: 'Infantry', color: '#3b82f6' },
+    [TroopType.VIKING]: { name: 'Viking', color: '#3b82f6' },
     [TroopType.SUPPORT]: { name: 'Support', color: '#a855f7' },
     [TroopType.HEALER]: { name: 'Healer', color: '#22c55e' },
-    [TroopType.RANGE]: { name: 'Range', color: '#f59e0b' },
+    [TroopType.RANGE]: { name: 'Archer', color: '#f59e0b' },
     [TroopType.HEAVY]: { name: 'Heavy', color: '#6b7280' },
     [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#ef4444' },
     [TroopType.MORTAR]: { name: 'Mortar', color: '#f97316' },
