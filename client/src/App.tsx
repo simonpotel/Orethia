@@ -95,7 +95,10 @@ function GameApp() {
         }
     };
 
-    const showDebug = gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR;
+    const isDev = import.meta.env.DEV;
+    const showDebug = isDev 
+        ? (gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR)
+        : (gameState.status === AppStatus.EDITOR);
 
     const filterStyle = gameState.options?.colorBlindMode && gameState.options.colorBlindMode !== 'none'
         ? { filter: `url(#${gameState.options.colorBlindMode})` }

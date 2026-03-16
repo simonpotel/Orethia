@@ -243,10 +243,15 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
         setTimeOfDay(prev => (prev + delta * 0.008) % 1);
     });
 
+    const isDev = import.meta.env.DEV;
     return (
         <>
-            <StatsMonitor />
-            <GpuStatsCapture />
+            {isDev && (
+                <>
+                    <StatsMonitor />
+                    <GpuStatsCapture />
+                </>
+            )}
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={timeOfDay} intensity={1} />
             <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} weatherCurrent={weatherCurrent} />

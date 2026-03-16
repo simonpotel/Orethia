@@ -11,6 +11,7 @@ import { Models } from '@/components/game/entities/Models';
 import { SelectionIndicator } from '@/components/editor/SelectionIndicator';
 import { Slider } from '@/components/ui/Slider';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
+import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 
 interface EditorSceneProps {
     entities: Map<number, EntityState>;
@@ -61,6 +62,8 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                 performance={{ min: 0.5 }}
                 gl={{ powerPreference: "high-performance", antialias: true }}
             >
+                <StatsMonitor />
+                <GpuStatsCapture />
                 <PerspectiveCamera makeDefault position={[30, 30, 30]} far={8000} />
                 <Lightning timeOfDay={timeOfDay} intensity={1} />
                 <SceneLoader>
