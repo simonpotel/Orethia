@@ -9,6 +9,7 @@
 #include "game/entities/troops/Heavy.hpp"
 #include "game/entities/troops/AntiArmor.hpp"
 #include "game/entities/troops/Mortar.hpp"
+#include "game/assets/ModelBounds.hpp"
 #include "multiplayer/LobbyManager.hpp"
 #include <algorithm>
 #include <cstring>
@@ -35,6 +36,7 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
       }) {
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
+    
     // démarre la boucle de jeu dans un thread séparé
     gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
 }
@@ -330,7 +332,15 @@ void Game::loadWorld() {
 Entity* Game::createStaticEntity(float x, float y, float z, 
                                   float rotX, float rotY, float rotZ, 
                                   float scale, int animId, const std::string& model) {
-    return createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+    Entity* entity = createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+    
+    const ModelBounds* bounds = ModelBoundsDB::getBounds(model);
+    if (bounds) {
+        entity->setCollision(bounds->collision);
+        entity->setBoundingBox(bounds->bbHalfX, bounds->bbHalfZ);
+    }
+    
+    return entity;
 }
 
 

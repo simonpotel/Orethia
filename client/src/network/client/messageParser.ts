@@ -113,7 +113,10 @@ export function parseEntityState(view: DataView, offset: number): EntityState {
         velY: view.getFloat32(offset + 52, true),
         velZ: view.getFloat32(offset + 56, true),
         finalAnimId: view.getInt32(offset + 60, true),
-        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 256)).replace(/\0/g, '')
+        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 256)).replace(/\0/g, ''),
+        collision: view.getUint8(offset + 320) !== 0,
+        bbHalfX: view.getFloat32(offset + 321, true),
+        bbHalfZ: view.getFloat32(offset + 325, true)
     };
 }
 
@@ -265,12 +268,12 @@ export function parseTroopState(view: DataView, offset: number): TroopState {
     };
 }
 
-// parse un troop create (entitystate 320 bytes + troopstate 40 bytes)
+// parse un troop create (entitystate 329 bytes + troopstate 44 bytes)
 export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityState; troopState: TroopState } {
     const view = new DataView(buffer);
     return {
         entityState: parseEntityState(view, 0),
-        troopState: parseTroopState(view, 320),
+        troopState: parseTroopState(view, 329),
     };
 }
 

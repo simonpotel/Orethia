@@ -92,6 +92,9 @@ export interface EntityState {
     velZ: number;
     finalAnimId: number;
     modelPath: string;
+    collision: boolean;
+    bbHalfX: number;
+    bbHalfZ: number;
 }
 
 export interface ChatMessageData {

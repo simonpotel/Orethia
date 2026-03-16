@@ -5,6 +5,8 @@ interface DebugToolbarProps {
     networkActive: boolean;
     onToggleRender: () => void;
     renderActive: boolean;
+    onToggleHitboxes: () => void;
+    hitboxesActive: boolean;
 }
 
 // toolbar de debug en haut de l'écran
@@ -12,7 +14,9 @@ export function DebugToolbar({
     onToggleNetwork,
     networkActive,
     onToggleRender,
-    renderActive
+    renderActive,
+    onToggleHitboxes,
+    hitboxesActive
 }: DebugToolbarProps) {
     return (
         <div className="fixed top-0 left-0 w-full h-8 bg-[#1a1c21] backdrop-blur-sm flex items-center px-3 z-[100] border-b border-[#353942]">
@@ -34,6 +38,12 @@ export function DebugToolbar({
                     variant={renderActive ? 'primary' : 'secondary'}
                 >
                     Render
+                </Button>
+                <Button
+                    onClick={onToggleHitboxes}
+                    variant={hitboxesActive ? 'primary' : 'secondary'}
+                >
+                    Hitboxes
                 </Button>
             </div>
         </div>

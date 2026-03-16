@@ -23,6 +23,9 @@ Entity::Entity(int id, float x, float y, float z,
     state.finalAnimId = animId;
     std::memset(state.modelPath, 0, sizeof(state.modelPath));
     std::strncpy(state.modelPath, modelPath.c_str(), sizeof(state.modelPath) - 1);
+    state.collision = false;
+    state.bbHalfX = 0.0f;
+    state.bbHalfZ = 0.0f;
 }
 
 void Entity::setPosition(float x, float y, float z) {

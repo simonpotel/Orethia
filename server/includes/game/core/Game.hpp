@@ -66,16 +66,16 @@ public:
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
     size_t getCampCount() const { return camps.size(); }
     
-    // création d'entités (utilisé par WorldLoader)
     Entity* createStaticEntity(float x, float y, float z, 
                                 float rotX, float rotY, float rotZ, 
                                 float scale, int animId, const std::string& model);
     
-    // crée une entité qui peut bouger (animal, véhicule, personnage)
+    // les entités mouvantes sont automatiquement marquées collision=true
     template<typename T, typename... Args>
     T* createMovingEntity(Args&&... args) {
         T* entity = createEntityInternal<T>(std::forward<Args>(args)...);
         entity->setOnMove([this](Entity* e) { queueMove(e); });
+        entity->setCollision(true);
         return entity;
     }
     

@@ -1,4 +1,5 @@
 #include "game/entities/animals/Animal.hpp"
+#include "game/assets/ModelBounds.hpp"
 #include <cmath>
 #include <cstdlib>
 
@@ -8,6 +9,12 @@ Animal::Animal(int id, float x, float y, float z,
     : Entity(id, x, y, z, rotX, rotY, rotZ, scale, animId, modelPath) {
     homeX = x;
     homeZ = z;
+    
+    const ModelBounds* bounds = ModelBoundsDB::getBounds(modelPath);
+    state.collision = bounds->collision;
+    state.bbHalfX = bounds->bbHalfX * scale;
+    state.bbHalfZ = bounds->bbHalfZ;
+
 }
 
 void Animal::startRandomPatrol(float centerX, float centerZ, float radius) {

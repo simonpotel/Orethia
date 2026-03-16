@@ -24,6 +24,7 @@ import { CampPanel } from '@/components/game/CampPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
+import { CollisionDebug } from '@/components/debug/CollisionDebug';
 import * as THREE from 'three';
 
 const LOCOMOTION_CONFIG = {
@@ -250,6 +251,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 <>
                     <StatsMonitor />
                     <GpuStatsCapture />
+                    <CollisionDebug entities={entities} />
                 </>
             )}
             <IsometricCamera zoom={10} />

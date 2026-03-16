@@ -73,10 +73,13 @@ struct EntityState {
     float rotX, rotY, rotZ;
     float scale;
     int animId;
-    float destX, destY, destZ; 
+    float destX, destY, destZ;
     float velX, velY, velZ;
     int finalAnimId;
     char modelPath[256];
+    bool collision;
+    float bbHalfX;
+    float bbHalfZ;
 };
 
 struct PacketEntityCreate {

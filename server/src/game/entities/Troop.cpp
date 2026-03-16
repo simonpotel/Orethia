@@ -1,4 +1,5 @@
 #include "game/entities/Troop.hpp"
+#include "game/assets/ModelBounds.hpp"
 #include <cmath>
 #include <cstdlib>
 
@@ -14,6 +15,11 @@ Troop::Troop(int id, float x, float y, float z,
     spawnX = x;
     spawnZ = z;
     waitTime = 0.5f + ((rand() % 200) / 100.0f);
+    
+    const ModelBounds* bounds = ModelBoundsDB::getBounds(modelPath);
+    state.collision = bounds->collision;
+    state.bbHalfX = bounds->bbHalfX * scale;
+    state.bbHalfZ = bounds->bbHalfZ;
 }
 
 void Troop::setHp(int value) {
