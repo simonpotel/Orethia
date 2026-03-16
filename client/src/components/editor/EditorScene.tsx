@@ -12,11 +12,13 @@ import { SelectionIndicator } from '@/components/editor/SelectionIndicator';
 import { Slider } from '@/components/ui/Slider';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
+import { HitboxVisualizer } from '@/components/editor/HitboxVisualizer';
 
 interface EditorSceneProps {
     entities: Map<number, EntityState>;
     selectedEntity: EntityState | null;
     onDrop: (model: string) => void;
+    showHitboxes?: boolean;
 }
 
 function getTimeLabel(t: number): string {
@@ -29,7 +31,7 @@ function getTimeLabel(t: number): string {
     return 'crepuscule';
 }
 
-export function EditorScene({ entities, selectedEntity, onDrop }: EditorSceneProps) {
+export function EditorScene({ entities, selectedEntity, onDrop, showHitboxes = false }: EditorSceneProps) {
     const [timeOfDay, setTimeOfDay] = useState(0.75);
 
     return (
@@ -71,6 +73,7 @@ export function EditorScene({ entities, selectedEntity, onDrop }: EditorScenePro
                     <Water />
                     <group position={[0, 0.2, 0]}>
                         <Models entities={entities} onSelect={id => game.updateState(s => { s.editor.selectedEntityId = id; })} />
+                        <HitboxVisualizer entities={entities} enabled={showHitboxes} />
                     </group>
                     {selectedEntity && <SelectionIndicator entity={selectedEntity} />}
                     <EffectOverlay />
