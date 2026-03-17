@@ -1,4 +1,5 @@
 import { Panel } from '@/components/ui/Panel';
+import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 import { game } from '@/store/gameStore';
 import { TROOP_TYPES, TROOP_INFO } from '@/network/client/messageTypes';
@@ -12,14 +13,19 @@ interface CampPanelProps {
         troopIds: number[];
         otherIds: number[];
         ownerId: number;
+        captureProgress: number;
+        capturingPlayerId: number;
     };
+    allCamps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     onClose: () => void;
 }
 
-export function CampPanel({ campId, campData, selfPlayerId, onClose }: CampPanelProps) {
+export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }: CampPanelProps) {
     const isOwner = campData.ownerId === selfPlayerId;
     const isNeutral = campData.ownerId === 0;
+    const otherCampIds = Array.from(allCamps.keys()).filter(id => id !== campId).sort((a, b) => a - b);
+    const isBeingCaptured = campData.captureProgress > 0;
 
     return (
         <Panel
@@ -34,6 +40,20 @@ export function CampPanel({ campId, campData, selfPlayerId, onClose }: CampPanel
                     <div className={`${ui.textWhite} mt-1`}>
                         {isOwner ? 'Owned by you' : isNeutral ? 'Neutral' : `Player ${campData.ownerId}`}
                     </div>
+                    {isBeingCaptured && (
+                        <div className="mt-2">
+                            <div className="flex justify-between text-xs mb-1">
+                                <span className={ui.textWhite}>Capturing</span>
+                                <span className={ui.textOrange}>Player {campData.capturingPlayerId}</span>
+                            </div>
+                            <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                                <div
+                                    className="bg-orange-500 h-full transition-all duration-300"
+                                    style={{ width: `${Math.min(100, campData.captureProgress * 100)}%` }}
+                                />
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className={`${ui.card} p-2 rounded`}>
@@ -55,17 +75,38 @@ export function CampPanel({ campId, campData, selfPlayerId, onClose }: CampPanel
                             {TROOP_TYPES.map(type => {
                                 const info = TROOP_INFO[type];
                                 return (
-                                    <button
+                                    <Button
                                         key={type}
                                         onClick={() => game.sendCampInteract(campId, 1, type)}
+                                        variant="secondary"
                                         className="flex items-center gap-1.5 px-2 py-1.5 rounded text-xs font-medium text-white transition-all hover:brightness-125 hover:scale-105 active:scale-95"
                                         style={{ backgroundColor: info.color + '33', borderLeft: `3px solid ${info.color}` }}
                                     >
 
                                         {info.name}
-                                    </button>
+                                    </Button>
                                 );
                             })}
+                        </div>
+                    </div>
+                )}
+
+                {isOwner && otherCampIds.length > 0 && (
+                    <div className={`${ui.card} p-2 rounded`}>
+                        <div className={ui.label}>Send Troops</div>
+                        <div className="grid grid-cols-2 gap-1.5 mt-2">
+                            {otherCampIds.map(targetCampId => (
+                                <Button
+                                    key={targetCampId}
+                                    onClick={() => game.sendCampSendTroops(campId, targetCampId, 0, 0)}
+                                    variant="secondary"
+                                    className="flex items-center justify-between gap-2 px-2 py-1.5 rounded text-xs font-medium text-white transition-all hover:brightness-125 hover:scale-105 active:scale-95"
+                                    style={{ backgroundColor: '#ffffff11', borderLeft: `3px solid #38bdf8` }}
+                                >
+                                    <span>To Camp {targetCampId}</span>
+                                    <span className={ui.textEmerald}>All</span>
+                                </Button>
+                            ))}
                         </div>
                     </div>
                 )}

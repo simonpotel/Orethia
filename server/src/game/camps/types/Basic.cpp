@@ -23,9 +23,6 @@ void Basic::setup(EntityCreator createEntity, std::function<void(Entity*)> onMov
 void Basic::onInteract(int actionType, int troopType) {
     // actionType 1 = spawn une troupe du type demandé
     if (actionType == 1 && troopSpawner) {
-        Entity* troop = troopSpawner(x + 10.0f, y, z + 5.0f, troopType);
-        if (troop) {
-            addEntity(troop);
-        }
+        troopSpawner(x + 10.0f, y, z + 5.0f, troopType);
     }
 }

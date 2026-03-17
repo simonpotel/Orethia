@@ -37,7 +37,7 @@ export interface GameState {
     troops: Map<number, TroopState>;
     editor: EditorState;
     chat: ChatMessageData[];
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     gameStarted: boolean;
     showStartMessage: boolean;
     winnerId: number | null;

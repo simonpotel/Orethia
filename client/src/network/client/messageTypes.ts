@@ -30,7 +30,8 @@ export const MessageType = {
     S2C_TROOP_UPDATE: 0x18,
     S2C_TROOP_DELETE: 0x19,
     S2C_TROOP_STAT_UPDATE: 0x1B,
-    S2C_EFFECT_CREATE: 0x1C
+    S2C_EFFECT_CREATE: 0x1C,
+    C2S_CAMP_SEND_TROOPS: 0x1D
 } as const;
 
 export const EffectType = {
@@ -139,6 +140,8 @@ export interface PacketCampEntities {
     troopIds: number[];
     otherIds: number[];
     ownerId: number;
+    captureProgress: number;
+    capturingPlayerId: number;
 }
 
 export interface PacketWeatherChange {
@@ -177,15 +180,19 @@ export interface PacketCampInteract {
     troopType: number;
 }
 
+export interface PacketCampSendTroops {
+    fromCampId: number;
+    toCampId: number;
+    mode: number; // 0 = all troops
+    count: number;
+}
+
 // types de troupes (synchro avec server TroopType enum)
 export const TroopType = {
     VIKING: 0,
     SUPPORT: 1,
     HEALER: 2,
-    RANGE: 3,
-    HEAVY: 4,
-    ANTI_ARMOR: 5,
-    MORTAR: 6
+    ARCHER: 3
 } as const;
 
 export type TroopType = typeof TroopType[keyof typeof TroopType];
@@ -195,10 +202,7 @@ export const TROOP_TYPES = [
     TroopType.VIKING,
     TroopType.SUPPORT,
     TroopType.HEALER,
-    TroopType.RANGE,
-    TroopType.HEAVY,
-    TroopType.ANTI_ARMOR,
-    TroopType.MORTAR,
+    TroopType.ARCHER
 ] as const;
 
 // noms et couleurs des types de troupes
@@ -206,10 +210,7 @@ export const TROOP_INFO: Record<number, { name: string; color: string }> = {
     [TroopType.VIKING]: { name: 'Viking', color: '#3b82f6' },
     [TroopType.SUPPORT]: { name: 'Support', color: '#a855f7' },
     [TroopType.HEALER]: { name: 'Healer', color: '#22c55e' },
-    [TroopType.RANGE]: { name: 'Archer', color: '#f59e0b' },
-    [TroopType.HEAVY]: { name: 'Heavy', color: '#6b7280' },
-    [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#ef4444' },
-    [TroopType.MORTAR]: { name: 'Mortar', color: '#f97316' },
+    [TroopType.ARCHER]: { name: 'Archer', color: '#f59e0b' }
 };
 
 // état d'une troupe (stats de combat + rattachement camp)

@@ -225,8 +225,10 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     }
 
     const ownerId = view.getInt32(24 + (50 * 4) + (50 * 4), true);
+    const captureProgress = view.getFloat32(24 + (50 * 4) + (50 * 4) + 4, true);
+    const capturingPlayerId = view.getInt32(24 + (50 * 4) + (50 * 4) + 8, true);
 
-    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId };
+    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId, captureProgress, capturingPlayerId };
 }
 
 export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {
@@ -248,6 +250,16 @@ export function encodeCampInteract(campId: number, actionType: number, troopType
     view.setInt32(0, campId, true);
     view.setInt32(4, actionType, true);
     view.setInt32(8, troopType, true);
+    return buffer;
+}
+
+export function encodeCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(16);
+    const view = new DataView(buffer);
+    view.setInt32(0, fromCampId, true);
+    view.setInt32(4, toCampId, true);
+    view.setInt32(8, mode, true);
+    view.setInt32(12, count, true);
     return buffer;
 }
 

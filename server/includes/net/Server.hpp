@@ -42,6 +42,7 @@ private:
     void onChatSend(int clientSocket, void* data, int size);
     void onVRPosition(int clientSocket, void* data, int size);
     void onCampInteract(int clientSocket, void* data, int size);
+    void onCampSendTroops(int clientSocket, void* data, int size);
     void sendLobbyList(int clientSocket);
 
 public:
