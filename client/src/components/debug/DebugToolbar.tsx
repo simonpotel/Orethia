@@ -7,6 +7,8 @@ interface DebugToolbarProps {
     renderActive: boolean;
     onToggleHitboxes: () => void;
     hitboxesActive: boolean;
+    onToggleInterpolation: () => void;
+    interpolationActive: boolean;
 }
 
 // toolbar de debug en haut de l'écran
@@ -16,7 +18,9 @@ export function DebugToolbar({
     onToggleRender,
     renderActive,
     onToggleHitboxes,
-    hitboxesActive
+    hitboxesActive,
+    onToggleInterpolation,
+    interpolationActive
 }: DebugToolbarProps) {
     return (
         <div className="fixed top-0 left-0 w-full h-8 bg-[#1a1c21] backdrop-blur-sm flex items-center px-3 z-[100] border-b border-[#353942]">
@@ -45,8 +49,13 @@ export function DebugToolbar({
                 >
                     Hitboxes
                 </Button>
+                <Button
+                    onClick={onToggleInterpolation}
+                    variant={interpolationActive ? 'primary' : 'secondary'}
+                >
+                    Interpolation
+                </Button>
             </div>
         </div>
     );
 }
-

@@ -25,6 +25,7 @@ import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/message
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
+import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
 import * as THREE from 'three';
 
 const LOCOMOTION_CONFIG = {
@@ -252,6 +253,9 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                     <StatsMonitor />
                     <GpuStatsCapture />
                     <CollisionDebug entities={entities} />
+                    {Array.from(entities.keys()).map(id => (
+                        <InterpolationVisualizer key={id} entityId={id} />
+                    ))}
                 </>
             )}
             <IsometricCamera zoom={10} />

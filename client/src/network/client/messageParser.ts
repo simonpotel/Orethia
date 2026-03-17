@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -136,7 +136,7 @@ export function parseEntityDelete(buffer: ArrayBuffer): number {
 }
 
 
-export function parseEntityMove(buffer: ArrayBuffer): { id: number; x: number; y: number; z: number; rotX: number; rotY: number; rotZ: number; destX: number; destY: number; destZ: number; velX: number; velY: number; velZ: number; moveAnimId: number; finalAnimId: number } {
+export function parseEntityMove(buffer: ArrayBuffer): PacketEntityMove {
     const view = new DataView(buffer);
     return {
         id: view.getInt32(0, true),

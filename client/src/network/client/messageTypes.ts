@@ -97,6 +97,24 @@ export interface EntityState {
     bbHalfZ: number;
 }
 
+export interface PacketEntityMove {
+    id: number;
+    x: number;
+    y: number;
+    z: number;
+    destX: number;
+    destY: number;
+    destZ: number;
+    velX: number;
+    velY: number;
+    velZ: number;
+    rotX: number;
+    rotY: number;
+    rotZ: number;
+    moveAnimId: number;
+    finalAnimId: number;
+}
+
 export interface ChatMessageData {
     sender: string;
     message: string;
