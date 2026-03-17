@@ -4,8 +4,8 @@ import type { EntityState } from '@/network/client/messageTypes';
 import type { EffectState } from '@/store/stateTypes';
 import * as THREE from 'three';
 
-const GEOMETRY = new THREE.SphereGeometry(12, 32, 32);
-const MATERIAL = new THREE.MeshStandardMaterial({
+const GEOMETRY = new THREE.SphereGeometry(12, 8, 6);
+const MATERIAL = new THREE.MeshBasicMaterial({
     color: "#ffffff",
     transparent: true,
     opacity: 0.3,
@@ -25,6 +25,7 @@ export function ShieldEffect({ effect, entities }: { effect: EffectState, entiti
         } else {
             meshRef.current.position.set(effect.x, effect.y + 5, effect.z);
         }
+        
         if (meshRef.current.material instanceof THREE.Material) {
             meshRef.current.material.opacity = Math.sin(progress * Math.PI) * 0.3;
         }
