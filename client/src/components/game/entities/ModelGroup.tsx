@@ -289,7 +289,12 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
     }, [onSelect, entity.id]);
 
     return (
-        <group ref={groupRef} onClick={onSelect ? handleClick : undefined}>
+        <group 
+            ref={groupRef} 
+            name={`entity-${entity.id}`}
+            userData={{ entityId: entity.id, type: 'animated-entity' }}
+            onClick={onSelect ? handleClick : undefined}
+        >
             <primitive object={clonedScene} />
         </group>
     );

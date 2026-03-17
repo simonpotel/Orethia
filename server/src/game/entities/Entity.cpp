@@ -1,6 +1,7 @@
 #include "game/entities/Entity.hpp"
 #include <cstring>
 #include <cmath>
+#include "game/core/HitboxDataManager.hpp"
 
 Entity::Entity(int id, float x, float y, float z,
                float rotX, float rotY, float rotZ, float scale,
@@ -26,6 +27,8 @@ Entity::Entity(int id, float x, float y, float z,
     state.collision = false;
     state.bbHalfX = 0.0f;
     state.bbHalfZ = 0.0f;
+
+    HitboxDataManager::initializeEntity(modelPath, hurtboxes);
 }
 
 void Entity::setPosition(float x, float y, float z) {
@@ -67,6 +70,9 @@ void Entity::setMove(float destX, float destY, float destZ,
 }
 
 void Entity::onTick(float dt) {
+    // Mise à jour des hitboxes actives selon l'animation actuelle
+    HitboxDataManager::updateHitboxes(state.modelPath, state.animId, hitboxes);
+
     if (state.velX == 0.0f && state.velY == 0.0f && state.velZ == 0.0f) return;
 
     state.x += state.velX * dt;

@@ -146,6 +146,9 @@ void Game::onTick(float deltaTime) {
         t->onTick(*this, deltaTime, cb);
     }
 
+    // Mise à jour des collisions
+    collisionEngine.update(entities);
+
     // tick capture des camps (si des troupes ennemies sont présentes)
     bool campChanged = false;
     for (auto& camp : camps) {

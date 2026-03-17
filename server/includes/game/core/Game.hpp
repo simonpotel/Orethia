@@ -28,6 +28,7 @@
 #include "game/core/Chat.hpp"
 #include "game/core/VR.hpp"
 #include "game/core/Weather.hpp"
+#include "game/core/CollisionEngine.hpp"
 
 class LobbyManager;
 class World;
@@ -137,6 +138,7 @@ private:
     Chat chat;         // gère le chat
     VR vr;             // gère les positions VR
     Weather weather;   // gère la météo
+    CollisionEngine collisionEngine; // gère les hitboxes
     
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;

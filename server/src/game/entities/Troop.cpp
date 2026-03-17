@@ -21,13 +21,17 @@ Troop::Troop(int id, float x, float y, float z,
     const ModelBounds* bounds = ModelBoundsDB::getBounds(modelPath);
     state.collision = bounds->collision;
     state.bbHalfX = bounds->bbHalfX * scale;
-    state.bbHalfZ = bounds->bbHalfZ;
+    state.bbHalfZ = bounds->bbHalfZ * scale;
 }
 
 void Troop::setHp(int value) {
     hp = value;
     if (hp < 0) hp = 0;
     if (hp > maxHp) hp = maxHp;
+}
+
+void Troop::takeDamage(int damage) {
+    setHp(hp - damage);
 }
 
 void Troop::setDamage(int value) {

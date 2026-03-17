@@ -12,6 +12,8 @@ import { Sun } from '@/components/game/world/Sun';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
+import { useRenderStats } from '@/hooks/useRenderDebug';
+import { SelectionIndicator } from '@/components/editor/SelectionIndicator';
 //import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
@@ -246,21 +248,28 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
     });
 
     const isDev = import.meta.env.DEV;
+    const selectedEntityId = useGameState(s => s.editor?.selectedEntityId);
+    const selectedEntity = (selectedEntityId !== undefined && selectedEntityId !== null) ? entities.get(selectedEntityId) : null;
+
     return (
         <>
-            {isDev && (
-                <>
-                    <StatsMonitor />
-                    <GpuStatsCapture />
-                    <CollisionDebug entities={entities} />
-                    {Array.from(entities.keys()).map(id => (
-                        <InterpolationVisualizer key={id} entityId={id} />
-                    ))}
-                </>
-            )}
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={timeOfDay} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+            <GameWorld 
+                entities={entities} 
+                camps={camps} 
+                selfPlayerId={selfPlayerId} 
+                showWater={true} 
+                timeOfDay={timeOfDay} 
+                showClimaticEffects={true} 
+                weatherCurrent={weatherCurrent} 
+            />
+            {isDev && (
+                <group position={[0, 0.2, 0]}>
+                    <CollisionDebug entities={entities} />
+                    {selectedEntity && <SelectionIndicator entity={selectedEntity} />}
+                </group>
+            )}
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
@@ -307,8 +316,11 @@ export function LobbyView() {
     const showStartMessage = useGameState(s => s.showStartMessage);
     const winnerId = useGameState(s => s.winnerId);
     const selectedCampId = useGameState(s => s.selectedCampId);
+    const selectedEntityId = useGameState(s => s.editor?.selectedEntityId);
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
+    
+    // selectedEntity is used inside DesktopScene via useGameState or props
     
     const [arMode, setArMode] = useState(false);
     /* GameMenu is now handled globally in App.tsx */

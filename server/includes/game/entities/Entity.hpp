@@ -5,6 +5,8 @@
 #include <string>
 #include <functional>
 #include "net/Message.hpp"
+#include "game/core/Hitbox.hpp"
+#include <vector>
 
 // entité de base du jeu (arbre, rocher, animal, personnage, etc.)
 class Entity {
@@ -15,6 +17,8 @@ public:
            float rotX, float rotY, float rotZ, float scale, 
            int animId, const std::string& modelPath);
     virtual ~Entity() = default;
+
+    virtual void takeDamage(int damage) { (void)damage; }
 
     EntityState getState() const { return state; }
     int getId() const { return state.id; }
@@ -44,10 +48,24 @@ public:
 
     void moveTo(float destX, float destZ, float speed, int moveAnimId, int finalAnimId);
 
+    // Hitbox / Hurtbox management
+    void addHurtbox(const Collision::Hurtbox& hurtbox) { hurtboxes.push_back(hurtbox); }
+    void addHitbox(const Collision::Hitbox& hitbox) { hitboxes.push_back(hitbox); }
+    void clearHitboxes() { hitboxes.clear(); }
+    void clearHurtboxes() { hurtboxes.clear(); }
+    
+    std::vector<Collision::Hurtbox>& getHurtboxes() { return hurtboxes; }
+    std::vector<Collision::Hitbox>& getHitboxes() { return hitboxes; }
+    
+    Vector3 getPosition() const { return {state.x, state.y, state.z}; }
+
 protected:
     EntityState state;
     Callback onMove;
     EffectCallback effectCallback;
+
+    std::vector<Collision::Hurtbox> hurtboxes;
+    std::vector<Collision::Hitbox> hitboxes;
 
     bool hasArrived() const;
     void stopMovement();

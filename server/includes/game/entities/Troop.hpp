@@ -53,6 +53,9 @@ public:
     void setWalkSpeed(float value);
     void setRange(float value);
 
+    // application de dégâts
+    void takeDamage(int damage) override;
+
     // vérifie si la troupe est en vie
     bool isAlive() const { return hp > 0; }
 
