@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
 import { BACKEND_CONFIG } from '@/config';
@@ -138,7 +138,9 @@ export class Game {
                                 z: payload.z,
                                 troopIds: payload.troopIds,
                                 otherIds: payload.otherIds,
-                                ownerId: payload.ownerId
+                                ownerId: payload.ownerId,
+                                captureProgress: payload.captureProgress,
+                                capturingPlayerId: payload.capturingPlayerId
                             });
                             break;
                         case MessageType.S2C_TROOP_CREATE:
@@ -250,6 +252,11 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
     }
 
+    public sendCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0) {
+        const buffer = encodeCampSendTroops(fromCampId, toCampId, mode, count);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_SEND_TROOPS, data: buffer }, [buffer]);
+    }
+
     public triggerEffect(effectId: number, entityId: number = -1, x: number = 0, y: number = 0, z: number = 0, duration: number = 1.0) {
         this.updateState(s => {
             const id = Math.max(0, ...Array.from(s.effects.keys())) + 1;
@@ -337,7 +344,10 @@ export class Game {
             s.entities.set(id, {
                 id, x: 0, y: 0, z: 0,
                 rotX: 0, rotY: 0, rotZ: 0, scale: 1, animId: 0, modelPath,
-                destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1
+                destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1,
+                collision: false,
+                bbHalfX: 0,
+                bbHalfZ: 0
             });
             s.editor.selectedEntityId = id;
         });

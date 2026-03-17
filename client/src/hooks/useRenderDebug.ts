@@ -13,6 +13,7 @@ export function useRenderStats(): RenderStats {
 export function useRenderActions() {
     return {
         toggleModelVisibility: (path: string) => renderDebugStore.toggleModelVisibility(path),
-        toggleAll: (visible: boolean) => renderDebugStore.toggleAll(visible)
+        toggleAll: (visible: boolean) => renderDebugStore.toggleAll(visible),
+        toggleHitboxes: () => renderDebugStore.toggleHitboxes()
     };
 }

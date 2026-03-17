@@ -17,13 +17,11 @@
 #include "game/entities/animals/Animal.hpp"
 #include "game/camps/types/Basic.hpp"
 #include "game/entities/Troop.hpp"
+#include "game/entities/TroopGroup.hpp"
 #include "game/entities/troops/Viking.hpp"
 #include "game/entities/troops/Support.hpp"
 #include "game/entities/troops/Healer.hpp"
 #include "game/entities/troops/Archer.hpp"
-#include "game/entities/troops/Heavy.hpp"
-#include "game/entities/troops/AntiArmor.hpp"
-#include "game/entities/troops/Mortar.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
@@ -61,21 +59,25 @@ public:
     void onChatReceive(int clientSocket, const char* message);
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
     void onCampInteract(int clientSocket, PacketCampInteract* packet);
+    void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
+
+    // helper pour l'IA des troupes: gather nearby troops, split allies/enemies.
+    void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
     
     // accès aux camps
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
     size_t getCampCount() const { return camps.size(); }
     
-    // création d'entités (utilisé par WorldLoader)
     Entity* createStaticEntity(float x, float y, float z, 
                                 float rotX, float rotY, float rotZ, 
                                 float scale, int animId, const std::string& model);
     
-    // crée une entité qui peut bouger (animal, véhicule, personnage)
+    // les entités mouvantes sont automatiquement marquées collision=true
     template<typename T, typename... Args>
     T* createMovingEntity(Args&&... args) {
         T* entity = createEntityInternal<T>(std::forward<Args>(args)...);
         entity->setOnMove([this](Entity* e) { queueMove(e); });
+        entity->setCollision(true);
         return entity;
     }
     
@@ -124,6 +126,10 @@ private:
     
     // liste des camps (points stratégiques)
     std::vector<std::unique_ptr<Camp>> camps;
+
+    // groupes de troupes (squads) attachés aux camps ou en transit
+    std::vector<std::unique_ptr<TroopGroup>> troopGroups;
+    int nextTroopGroupId = 1;
     
     // systèmes qui gèrent différents aspects du jeu
     Network network;   // envoie les messages réseau
@@ -145,6 +151,11 @@ private:
     
     // crée une troupe du type demandé
     Entity* spawnTroop(float x, float y, float z, int troopType);
+
+    TroopGroup* createTroopGroup(int ownerId, int attachedCampId);
+    void destroyTroopGroupIfEmpty(TroopGroup* group);
+    TroopGroup* findTroopGroupById(int groupId);
+    void removeTroopFromGroup(Troop* troop);
     
     // crée une entité et l'ajoute à la map
     template<typename T, typename... Args>

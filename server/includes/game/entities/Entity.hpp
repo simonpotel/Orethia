@@ -36,7 +36,9 @@ public:
     void setRotation(float rotX, float rotY, float rotZ);
     void setScale(float scale);
     void setAnimId(int animId);
-    void setMove(float destX, float destY, float destZ, 
+    void setCollision(bool enabled) { state.collision = enabled; }
+    void setBoundingBox(float halfX, float halfZ) { state.bbHalfX = halfX; state.bbHalfZ = halfZ; }
+    void setMove(float destX, float destY, float destZ,
                  float velX, float velY, float velZ, 
                  int moveAnimId, int finalAnimId);
 

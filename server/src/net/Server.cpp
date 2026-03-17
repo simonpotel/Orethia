@@ -53,6 +53,7 @@ Server::Server(int port) : port(port), running(false) {
     dispatcher.registerHandler(MessageType::C2S_CHAT_SEND, std::bind(&Server::onChatSend, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_VR_POSITION, std::bind(&Server::onVRPosition, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CAMP_INTERACT, std::bind(&Server::onCampInteract, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_CAMP_SEND_TROOPS, std::bind(&Server::onCampSendTroops, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -295,5 +296,16 @@ void Server::onCampInteract(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->onCampInteract(clientSocket, packet);
+    }
+}
+
+void Server::onCampSendTroops(int clientSocket, void* data, int size) {
+    if (size < (int)sizeof(PacketCampSendTroops)) return;
+
+    PacketCampSendTroops* packet = (PacketCampSendTroops*)data;
+
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onCampSendTroops(clientSocket, packet);
     }
 }

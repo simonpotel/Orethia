@@ -3,16 +3,17 @@
 
 #include "game/entities/Entity.hpp"
 #include <string>
+#include <functional>
+#include <vector>
+
+class Game;
 
 // types de troupes disponibles
 enum class TroopType : int {
     VIKING = 0,
     SUPPORT = 1,
     HEALER = 2,
-    RANGE = 3,
-    HEAVY = 4,
-    ANTI_ARMOR = 5,
-    MORTAR = 6
+    ARCHER = 3
 };
 
 // troupe = entité avec des stats de combat (prix, hp, dégâts, etc.)
@@ -29,6 +30,8 @@ public:
     // getters
     TroopType getTroopType() const { return troopType; }
     int getCampId() const { return campId; }
+    int getOwnerId() const { return ownerId; }
+    int getGroupId() const { return groupId; }
     int getPrice() const { return price; }
     int getHp() const { return hp; }
     int getMaxHp() const { return maxHp; }
@@ -40,6 +43,8 @@ public:
 
     // setter pour rattacher la troupe à un camp
     void setCampId(int id) { campId = id; }
+    void setOwnerId(int id) { ownerId = id; }
+    void setGroupId(int id) { groupId = id; }
 
     // setters avec validation
     void setHp(int value);
@@ -58,9 +63,27 @@ public:
 
     void onTick(float dt) override;
 
+    struct CombatCallbacks {
+        std::function<void(Troop* troop)> onHpChanged;      // diffusion du changement de hp
+        std::function<void(Troop* troop)> onKilled;         // suppression + diffusion des suppressions
+        std::function<void(Troop* troop)> onAnimChanged;    // diffusion de la mise à jour de l'entité (animId)
+    };
+
+    // tick combat/comportement de la troupe (attaque/soin/buff, etc.)
+    // appelé par Game après le tick de mouvement.
+    void onTick(Game& game, float dt, const CombatCallbacks& cb);
+
+    using ArriveCallback = std::function<void(Troop* troop, int campId)>;
+    void setArriveCallback(ArriveCallback cb) { arriveCallback = cb; }
+
+    void setPendingDestinationCamp(int campId) { pendingDestinationCampId = campId; }
+    int getPendingDestinationCamp() const { return pendingDestinationCampId; }
+
 protected:
     TroopType troopType;
     int campId = -1; // -1 = pas de camp
+    int ownerId = 0; // 0 = neutre / non assigné
+    int groupId = -1; // -1 = pas de groupe / non assigné
     int price;
     int hp;
     int maxHp;
@@ -77,6 +100,48 @@ protected:
 
     static constexpr float WAIT_DURATION = 3.0f;
     static constexpr float DEFAULT_SCALE = 6.4f;
+
+    int pendingDestinationCampId = -1;
+    ArriveCallback arriveCallback;
+
+    float attackCooldown = 0.0f;
+
+public:
+    float getAttackCooldown() const { return attackCooldown; }
+    void setAttackCooldown(float value) { attackCooldown = value; }
+
+    float getDamageMultiplier() const { return damageMultiplier; }
+    float getHitSpeedMultiplier() const { return hitSpeedMultiplier; }
+    void applyBuff(float dmgMult, float hsMult, float duration) {
+        damageMultiplier = dmgMult;
+        hitSpeedMultiplier = hsMult;
+        buffTimeRemaining = duration;
+    }
+    void tickBuff(float dt) {
+        if (buffTimeRemaining <= 0.0f) return;
+        buffTimeRemaining -= dt;
+        if (buffTimeRemaining <= 0.0f) {
+            buffTimeRemaining = 0.0f;
+            damageMultiplier = 1.0f;
+            hitSpeedMultiplier = 1.0f;
+        }
+    }
+
+private:
+    float damageMultiplier = 1.0f;
+    float hitSpeedMultiplier = 1.0f;
+    float buffTimeRemaining = 0.0f;
+
+protected:
+    // actions spécifiques à la troupe (attaque/soin/buff, etc.).
+    // poussez toutes les animations d'action dans outAnimIds (peut être multiple).
+    // retourne true si au moins une action a été effectuée (démarre le cooldown).
+    virtual bool performCombatActions(
+        Game& game,
+        float dt,
+        const CombatCallbacks& cb,
+        std::vector<int>& outAnimIds
+    ) = 0;
 };
 
 #endif

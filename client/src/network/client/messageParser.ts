@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketWeatherChange, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -113,7 +113,10 @@ export function parseEntityState(view: DataView, offset: number): EntityState {
         velY: view.getFloat32(offset + 52, true),
         velZ: view.getFloat32(offset + 56, true),
         finalAnimId: view.getInt32(offset + 60, true),
-        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 256)).replace(/\0/g, '')
+        modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 256)).replace(/\0/g, ''),
+        collision: view.getUint8(offset + 320) !== 0,
+        bbHalfX: view.getFloat32(offset + 321, true),
+        bbHalfZ: view.getFloat32(offset + 325, true)
     };
 }
 
@@ -133,7 +136,7 @@ export function parseEntityDelete(buffer: ArrayBuffer): number {
 }
 
 
-export function parseEntityMove(buffer: ArrayBuffer): { id: number; x: number; y: number; z: number; rotX: number; rotY: number; rotZ: number; destX: number; destY: number; destZ: number; velX: number; velY: number; velZ: number; moveAnimId: number; finalAnimId: number } {
+export function parseEntityMove(buffer: ArrayBuffer): PacketEntityMove {
     const view = new DataView(buffer);
     return {
         id: view.getInt32(0, true),
@@ -222,8 +225,10 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     }
 
     const ownerId = view.getInt32(24 + (50 * 4) + (50 * 4), true);
+    const captureProgress = view.getFloat32(24 + (50 * 4) + (50 * 4) + 4, true);
+    const capturingPlayerId = view.getInt32(24 + (50 * 4) + (50 * 4) + 8, true);
 
-    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId };
+    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId, captureProgress, capturingPlayerId };
 }
 
 export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {
@@ -248,6 +253,16 @@ export function encodeCampInteract(campId: number, actionType: number, troopType
     return buffer;
 }
 
+export function encodeCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(16);
+    const view = new DataView(buffer);
+    view.setInt32(0, fromCampId, true);
+    view.setInt32(4, toCampId, true);
+    view.setInt32(8, mode, true);
+    view.setInt32(12, count, true);
+    return buffer;
+}
+
 // parse un troop state (44 bytes: 7 ints + 4 floats)
 export function parseTroopState(view: DataView, offset: number): TroopState {
     return {
@@ -265,12 +280,12 @@ export function parseTroopState(view: DataView, offset: number): TroopState {
     };
 }
 
-// parse un troop create (entitystate 320 bytes + troopstate 40 bytes)
+// parse un troop create (entitystate 329 bytes + troopstate 44 bytes)
 export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityState; troopState: TroopState } {
     const view = new DataView(buffer);
     return {
         entityState: parseEntityState(view, 0),
-        troopState: parseTroopState(view, 320),
+        troopState: parseTroopState(view, 329),
     };
 }
 

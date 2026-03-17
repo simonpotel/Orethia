@@ -24,6 +24,8 @@ import { CampPanel } from '@/components/game/CampPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
+import { CollisionDebug } from '@/components/debug/CollisionDebug';
+import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
 import * as THREE from 'three';
 
 const LOCOMOTION_CONFIG = {
@@ -193,7 +195,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
 
 function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
     timeOfDay?: number;
@@ -232,7 +234,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
 
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
@@ -250,6 +252,10 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 <>
                     <StatsMonitor />
                     <GpuStatsCapture />
+                    <CollisionDebug entities={entities} />
+                    {Array.from(entities.keys()).map(id => (
+                        <InterpolationVisualizer key={id} entityId={id} />
+                    ))}
                 </>
             )}
             <IsometricCamera zoom={10} />
@@ -263,7 +269,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
 
 function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
@@ -369,6 +375,7 @@ export function LobbyView() {
                     <CampPanel
                         campId={selectedCampId}
                         campData={camps.get(selectedCampId)!}
+                        allCamps={camps}
                         selfPlayerId={selfPlayerId}
                         onClose={() => game.selectCamp(null)}
                     />

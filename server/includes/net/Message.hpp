@@ -36,7 +36,8 @@ enum class MessageType : int {
     S2C_TROOP_UPDATE = 0x18,
     S2C_TROOP_DELETE = 0x19,
     S2C_TROOP_STAT_UPDATE = 0x1B,
-    S2C_EFFECT_CREATE = 0x1C
+    S2C_EFFECT_CREATE = 0x1C,
+    C2S_CAMP_SEND_TROOPS = 0x1D
 };
 
 enum class EffectType : int {
@@ -73,10 +74,13 @@ struct EntityState {
     float rotX, rotY, rotZ;
     float scale;
     int animId;
-    float destX, destY, destZ; 
+    float destX, destY, destZ;
     float velX, velY, velZ;
     int finalAnimId;
     char modelPath[256];
+    bool collision;
+    float bbHalfX;
+    float bbHalfZ;
 };
 
 struct PacketEntityCreate {
@@ -127,6 +131,8 @@ struct PacketCampEntities {
     int troopIds[50];
     int otherIds[50];
     int ownerId;
+    float captureProgress;      // 0.0 à 1.0
+    int capturingPlayerId;      // joueur en train de capturer (0 = personne)
 };
 
 struct PacketGameStart {
@@ -165,6 +171,14 @@ struct PacketCampInteract {
     int troopType;  // type de troupe à spawn (TroopType enum)
 };
 
+// ordre de déplacement camp->camp (envoi de troupes)
+struct PacketCampSendTroops {
+    int fromCampId;
+    int toCampId;
+    int mode;   // 0 = all troops
+    int count;  // utilisé si mode != 0
+};
+
 // état d'une troupe (stats de combat)
 struct TroopState {
     int id;          // entity id
@@ -196,7 +210,7 @@ struct PacketTroopDelete {
 // mise à jour d'une stat individuelle d'une troupe
 struct PacketTroopStatUpdate {
     int id;
-    int statType;   // 0=hp, 1=damage, 2=hitSpeed, 3=walkSpeed, 4=range
+    int statType;   // 0=price, 1=hp, 2=maxHp, 3=damage, 4=hitSpeed, 5=buildTime, 6=walkSpeed, 7=range
     float value;
 };
 

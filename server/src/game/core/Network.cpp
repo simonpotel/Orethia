@@ -2,6 +2,7 @@
 #include "game/entities/Entity.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/camps/Camp.hpp"
+#include "game/entities/TroopGroup.hpp"
 #include <cstring>
 #include <iostream>
 
@@ -135,18 +136,24 @@ void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_p
         packet.ownerId = camp->getOwnerId();
         packet.troopCount = 0;
         packet.otherCount = 0;
+        packet.captureProgress = camp->getCaptureProgress();
+        packet.capturingPlayerId = camp->getCapturingPlayerId();
         
-        const auto& campEntities = camp->getEntities();
-        for (Entity* entity : campEntities) {
-            // détecte si c'est une troupe via dynamic_cast
-            Troop* troop = dynamic_cast<Troop*>(entity);
-            if (troop) {
+        // entités statiques du camp
+        for (Entity* entity : camp->getStaticEntities()) {
+            if (!entity) continue;
+            if (packet.otherCount < 50) {
+                packet.otherIds[packet.otherCount++] = entity->getId();
+            }
+        }
+
+        // troupes via les groupes
+        for (TroopGroup* group : camp->getGroups()) {
+            if (!group) continue;
+            for (Troop* troop : group->troops) {
+                if (!troop) continue;
                 if (packet.troopCount < 50) {
-                    packet.troopIds[packet.troopCount++] = entity->getId();
-                }
-            } else {
-                if (packet.otherCount < 50) {
-                    packet.otherIds[packet.otherCount++] = entity->getId();
+                    packet.troopIds[packet.troopCount++] = troop->getId();
                 }
             }
         }

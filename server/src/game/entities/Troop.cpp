@@ -1,6 +1,9 @@
 #include "game/entities/Troop.hpp"
+#include "game/core/Game.hpp"
+#include "game/assets/ModelBounds.hpp"
 #include <cmath>
 #include <cstdlib>
+#include <algorithm>
 
 Troop::Troop(int id, float x, float y, float z,
              const std::string& modelPath, TroopType type,
@@ -14,6 +17,11 @@ Troop::Troop(int id, float x, float y, float z,
     spawnX = x;
     spawnZ = z;
     waitTime = 0.5f + ((rand() % 200) / 100.0f);
+    
+    const ModelBounds* bounds = ModelBoundsDB::getBounds(modelPath);
+    state.collision = bounds->collision;
+    state.bbHalfX = bounds->bbHalfX * scale;
+    state.bbHalfZ = bounds->bbHalfZ;
 }
 
 void Troop::setHp(int value) {
@@ -42,27 +50,46 @@ void Troop::setRange(float value) {
     if (range < 0.0f) range = 0.0f;
 }
 
-// patrouille autour du point de spawn
 void Troop::onTick(float dt) {
     bool wasMoving = (state.velX != 0.0f || state.velZ != 0.0f);
     Entity::onTick(dt);
     bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
 
-    if (waitTime > 0.0f) {
-        waitTime -= dt;
-        if (waitTime <= 0.0f) {
-            float angle = (float)(rand() % 360) * 3.14159f / 180.0f;
-            float dist = (float)(rand() % 100) / 100.0f * patrolRadius;
-            float tx = spawnX + cos(angle) * dist;
-            float tz = spawnZ + sin(angle) * dist;
-            moveTo(tx, tz, walkSpeed, getAnimRun(), getAnimIdle());
+    // arrivée à une destination de camp (ordre camp->camp)
+    if (pendingDestinationCampId != -1 && wasMoving && !isMovingNow) {
+        int destCamp = pendingDestinationCampId;
+        pendingDestinationCampId = -1;
+        if (arriveCallback) {
+            arriveCallback(this, destCamp);
         }
-    } else if (!isMovingNow) {
-        if (wasMoving) {
-            waitTime = WAIT_DURATION + ((rand() % 300) / 100.0f);
-            setAnimId(getAnimIdle());
-        } else {
-            waitTime = 0.5f;
+    }
+}
+
+void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
+    if (!isAlive()) return;
+    if (ownerId == 0) return;
+
+    // tick des buffs
+    tickBuff(dt);
+
+    // cooldown: hitSpeed = attaques par seconde
+    attackCooldown -= dt;
+    if (attackCooldown < 0.0f) attackCooldown = 0.0f;
+    if (attackCooldown > 0.0f) return;
+
+    std::vector<int> anims;
+    anims.reserve(2);
+    bool acted = performCombatActions(game, dt, cb, anims);
+    
+    if (acted) {
+        if (!anims.empty()) {
+            // pour l'instant on applique la dernière anim; le chain sera fait plus tard
+            setAnimId(anims.back());
+            if (cb.onAnimChanged) cb.onAnimChanged(this);
         }
+
+        const float hs = hitSpeed * getHitSpeedMultiplier();
+        const float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
+        attackCooldown = interval;
     }
 }

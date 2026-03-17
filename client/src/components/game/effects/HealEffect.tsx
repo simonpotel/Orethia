@@ -1,11 +1,15 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { MeshDistortMaterial } from '@react-three/drei';
 import type { EntityState } from '@/network/client/messageTypes';
 import type { EffectState } from '@/store/stateTypes';
 import * as THREE from 'three';
 
-const GEOMETRY = new THREE.SphereGeometry(1, 32, 32);
+const GEOMETRY = new THREE.SphereGeometry(1, 8, 8);
+const MATERIAL = new THREE.MeshBasicMaterial({
+    color: "#3b82f6",
+    transparent: true,
+    opacity: 0.4
+});
 
 export function HealEffect({ effect, entities }: { effect: EffectState, entities: Map<number, EntityState> }) {
     const meshRef = useRef<THREE.Mesh>(null);
@@ -32,15 +36,6 @@ export function HealEffect({ effect, entities }: { effect: EffectState, entities
     });
 
     return (
-        <mesh ref={meshRef} geometry={GEOMETRY}>
-            <MeshDistortMaterial
-                color="#3b82f6"
-                transparent
-                distort={0.4}
-                speed={4}
-                roughness={0}
-                metalness={0.5}
-            />
-        </mesh>
+        <mesh ref={meshRef} geometry={GEOMETRY} material={MATERIAL} />
     );
 }

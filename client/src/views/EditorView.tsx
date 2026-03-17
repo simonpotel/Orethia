@@ -27,6 +27,7 @@ export function EditorView() {
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entityId: number } | null>(null);
     const [renaming, setRenaming] = useState<number | null>(null);
     const [loadedAsset, setLoadedAsset] = useState<string | null>(null);
+    const [showHitboxes, setShowHitboxes] = useState(false);
     
     // données dérivées
     const entitiesList = Array.from(entities.values());
@@ -64,6 +65,7 @@ export function EditorView() {
                     entities={entities}
                     selectedEntity={selectedEntity}
                     onDrop={model => game.addEntity(model)}
+                    showHitboxes={showHitboxes}
                 />
 
                 {/* overlay for keybinds */}
@@ -76,6 +78,20 @@ export function EditorView() {
                         <span>+/- scale</span>
                         <span>Esc deselect</span>
                     </div>
+                </div>
+
+                {/* hitbox toggle button */}
+                <div className="absolute top-4 right-4 z-10">
+                    <button
+                        onClick={() => setShowHitboxes(!showHitboxes)}
+                        className={`px-3 py-2 text-[9px] uppercase tracking-wider rounded border transition-colors ${
+                            showHitboxes 
+                                ? 'bg-green-500/20 border-green-500/50 text-green-400' 
+                                : 'bg-black/60 border-white/10 text-white/40 hover:text-white/60'
+                        }`}
+                    >
+                        Hitboxes {showHitboxes ? 'ON' : 'OFF'}
+                    </button>
                 </div>
 
                 <InspectorPanel

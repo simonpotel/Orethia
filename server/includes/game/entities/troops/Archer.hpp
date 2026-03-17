@@ -26,7 +26,15 @@ public:
     static constexpr float HIT_SPEED = 1.2f;
     static constexpr float BUILD_TIME = 4.0f;
     static constexpr float WALK_SPEED = 12.5f;
-    static constexpr float RANGE = 15.0f;
+    static constexpr float RANGE = 0.0f;
+
+protected:
+    bool performCombatActions(
+        Game& game,
+        float dt,
+        const CombatCallbacks& cb,
+        std::vector<int>& outAnimIds
+    ) override;
 };
 
 #endif
