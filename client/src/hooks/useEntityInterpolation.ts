@@ -12,11 +12,12 @@ interface InterpolationOptions {
     groupRef: React.RefObject<THREE.Group | null>;
     onArrival?: (animId: number) => void;
     onAnimChange?: (animId: number) => void;
+    applyScale?: boolean;
 }
 
 // hook d'interpolation pour les entités animées
 // gère le dead reckoning, l'interpolation de position/rotation/scale
-export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChange }: InterpolationOptions) {
+export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChange, applyScale = true }: InterpolationOptions) {
     const pos = useRef(new THREE.Vector3(entity.x, entity.y, entity.z));
     const quat = useRef(new THREE.Quaternion());
     const euler = useRef(new THREE.Euler());
@@ -84,10 +85,12 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
         }
 
         // interpolation de scale
-        const currentScale = group.scale.x;
-        if (Math.abs(currentScale - entity.scale) > 0.001) {
-            const s = THREE.MathUtils.lerp(currentScale, entity.scale, 0.1);
-            group.scale.setScalar(s);
+        if (applyScale) {
+            const currentScale = group.scale.x;
+            if (Math.abs(currentScale - entity.scale) > 0.001) {
+                const s = THREE.MathUtils.lerp(currentScale, entity.scale, 0.1);
+                group.scale.setScalar(s);
+            }
         }
 
         // application de la position calculée

@@ -1,7 +1,9 @@
-import { useMemo, memo } from 'react';
+import { useMemo, memo, useRef } from 'react';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
 import { useRenderStats } from '@/hooks/useRenderDebug';
+import { resolveEntityHitboxHalfExtents, resolveEntityHitboxHalfExtents3D } from '@/network/client/animationHitboxes';
+import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 
 const material = new THREE.LineBasicMaterial({
     color: 0xff6600,
@@ -11,21 +13,27 @@ const material = new THREE.LineBasicMaterial({
 });
 
 const HitboxRect = memo(function HitboxRect({ entity }: { entity: EntityState }) {
-    const geometry = useMemo(() => {
-        const hx = entity.bbHalfX * entity.scale;
-        const hz = entity.bbHalfZ * entity.scale;
-        const pts = [
-            new THREE.Vector3(-hx, 0, -hz),
-            new THREE.Vector3( hx, 0, -hz),
-            new THREE.Vector3( hx, 0,  hz),
-            new THREE.Vector3(-hx, 0,  hz),
-        ];
-        return new THREE.BufferGeometry().setFromPoints(pts);
-    }, [entity.bbHalfX, entity.bbHalfZ, entity.scale]);
+    const groupRef = useRef<THREE.Group>(null);
+    const { halfX: hx, halfY: halfHeight, halfZ: hz } = useMemo(() => resolveEntityHitboxHalfExtents3D(entity), [entity]);
+    if (hx <= 0 || hz <= 0 || halfHeight <= 0) return null;
+
+    useEntityInterpolation({ entity, groupRef, applyScale: false });
+
+    const boxGeometry = useMemo(
+        () => new THREE.BoxGeometry(hx * 2, halfHeight * 2, hz * 2),
+        [hx, hz, halfHeight],
+    );
+
+    const edgesGeometry = useMemo(
+        () => new THREE.EdgesGeometry(boxGeometry),
+        [boxGeometry],
+    );
 
     return (
-        <group position={[entity.x, entity.y + 0.15, entity.z]} rotation={[0, entity.rotY, 0]}>
-            <lineLoop args={[geometry, material]} renderOrder={1000} />
+        <group ref={groupRef} position={[entity.x, entity.y, entity.z]}>
+            <group position={[0, halfHeight + 0.05, 0]}>
+                <lineSegments args={[edgesGeometry, material]} renderOrder={1000} />
+            </group>
         </group>
     );
 });
@@ -40,7 +48,10 @@ export function CollisionDebug({ entities }: CollisionDebugProps) {
 
     const collidable: EntityState[] = [];
     for (const e of entities.values()) {
-        if (e.collision && e.bbHalfX > 0 && e.bbHalfZ > 0) collidable.push(e);
+        const ext = resolveEntityHitboxHalfExtents(e);
+        if (ext.halfX > 0 && ext.halfZ > 0) {
+            collidable.push(e);
+        }
     }
 
     return (
