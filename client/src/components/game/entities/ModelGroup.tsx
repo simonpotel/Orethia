@@ -10,7 +10,7 @@ import { Smoke } from '@/components/game/entities/Smoke';
 import { useFrame, useThree } from '@react-three/fiber';
 import { game } from '@/store/gameStore';
 import type { ThreeEvent } from '@react-three/fiber';
-import { setModelRuntimeHalfExtents } from '@/network/client/runtimeHitboxMetrics';
+import { setModelHalfExtents } from '@/components/game/entities/hitbox';
 
 // objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
 // (garbage collector = lag spikes)
@@ -197,7 +197,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         if (meshes.length > 3) {
             console.warn(`[Perf] ${modelPath}: ${meshes.length} meshes × ${staticEntities.length} instances = ${meshes.length * Math.max(staticEntities.length, 1)} draw calls`);
         }
-        setModelRuntimeHalfExtents(modelPath, {
+        setModelHalfExtents(modelPath, {
             ...modelHalfExtents,
             animations: modelAnimationHalfExtents,
         });
