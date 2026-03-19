@@ -6,6 +6,10 @@ title: 'Editor'
   <Reference path="client/src/components/editor" type="file" />
   <Reference path="client/src/components/debug" type="file" />
   <Reference path="client/src/store/gameStore.ts" type="typescript" />
+  <Reference path="client/src/components/editor/EditorScene.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/HierarchyPanel.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/InspectorPanel.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/EffectTester.tsx" type="tsx" />
 </References>
 
 # Editor
@@ -18,10 +22,11 @@ The client includes a built-in editor for world design and debugging.
 
 The Editor is a development tool integrated into the client:
 
-- Entity placement and manipulation
-- Property inspection
-- Network debugging
-- Performance monitoring
+- Entity placement via drag-and-drop
+- Entity selection + property inspection (transform, animation, physics fields)
+- Effects testing (debug VFX triggers)
+- Performance monitoring (CPU/GPU stats overlays)
+- Optional hitbox visualization (debug)
 
 ---
 
@@ -42,11 +47,21 @@ Click on any entity in the 3D view to select it.
 
 ### Entity Properties Panel
 
-All entity state values and can be edited.
+Most `EntityState` fields can be edited from the Inspector (right panel). Updates are applied through the `gameStore` editor actions (e.g. `game.updateEntity(...)`).
+
+### Hierarchy Panel
+
+The left panel lists all entities currently in the scene. It also supports:
+
+- Import / export JSON snapshots (editor-only)
+- Reset to a default world entity list
+- Renaming an entity label (updates `modelPath` via `game.renameEntity(...)`)
 
 ---
 
 ## Keyboard Shortcuts
+
+Global editor controls (camera + selection + transform) are driven by keyboard and mouse:
 
 | Category | Key | Action |
 |----------|-----|--------|
@@ -61,9 +76,16 @@ All entity state values and can be edited.
 | | `W` / `X` | Rotate around X axis |
 | **Scale** | `+` / `-` | Increase / Decrease scale |
 
+Inline rename uses standard text-field shortcuts in the hierarchy panel:
+
+| Context | Key | Action |
+|---------|-----|--------|
+| Rename field | `Enter` | Commit rename |
+| Rename field | `Escape` | Cancel rename |
+
 
 ---
 
 ## World Save (Planned)
 
-Store a current map editor config into a database and capacity later with auth to load a world.
+Persist the editor world snapshot (currently JSON import/export) into a backend store, with auth + versioning for loading/switching maps.

@@ -253,4 +253,49 @@ private:
 ---
 
 ## Win Condition
-*To write later*
+
+The current implementation focuses on **connection-based** win conditions; gameplay-based victory (e.g. destroying the enemy base) will be added on top of this.
+
+### Disconnection Rule
+
+The game keeps track of:
+
+- `maxPlayers`: number of players required to start a game.
+- `clients`: active client sockets attached to the game.
+- `players`: mapping from socket → `playerId`.
+
+On each tick, the server calls `checkGameEnd()`:
+
+```cpp
+int Game::checkGameEnd() {
+    // if game has started and at least one player left, end for everyone
+    if (gameStarted && (int)clients.size() < maxPlayers) {
+        int winnerId = 0;
+        if (!clients.empty()) {
+            // last remaining player wins by forfeit
+            winnerId = players.getPlayerId(clients[0]);
+        }
+
+        PacketGameEnd packet;
+        packet.winnerId = winnerId;
+        network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+
+        return winnerId == 0 ? 0 : winnerId;
+    }
+
+    if (!gameStarted) return -1;
+
+    // TODO: add gameplay-based victory conditions (e.g. base destruction)
+    return -1;
+}
+```
+
+### Values Returned
+
+| Return | Meaning |
+|--------|---------|
+| `-1` | Game continues (no winner yet) |
+| `0` | Game ended, no winner (all players disconnected) |
+| `> 0` | Player with this `playerId` wins by forfeit |
+
+When `checkGameEnd()` returns anything other than `-1`, the main game loop stops and `LobbyManager::onGameEnd()` is invoked to recycle the lobby.
