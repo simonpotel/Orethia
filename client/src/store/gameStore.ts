@@ -14,6 +14,7 @@ export class Game {
 
     // callback pour le debug
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
+    public onToggleMenu: (() => void) | null = null;
 
     constructor() {
         // worker network optimisé
@@ -32,7 +33,17 @@ export class Game {
                         s.entities.clear();
                         s.troops.clear();
                         s.camps.clear();
+                        s.players.clear();
+                        if (s.vrPlayers) s.vrPlayers.clear();
+                        if (s.effects) s.effects.clear();
+                        s.chat = [];
                         s.multiplayer.lobbies = [];
+                        s.multiplayer.lobbyId = null;
+                        s.multiplayer.selfPlayerId = null;
+                        s.gameStarted = false;
+                        s.showStartMessage = false;
+                        s.winnerId = null;
+                        s.weather.current = 0;
                     });
                     break;
                 case 'BATCH':
@@ -328,6 +339,41 @@ export class Game {
             s.multiplayer.selfPlayerId = null;
             s.weather.current = 0;
         });
+    }
+
+    public fullDisconnectAndReset() {
+        // Envoi au worker pour fermer la socket
+        this.worker.postMessage({ type: 'DISCONNECT' });
+        
+        // Reset immédiat de l'état local (optimiste)
+        this.updateState(s => {
+            s.status = AppStatus.DISCONNECTED;
+            s.entities.clear();
+            s.troops.clear();
+            s.camps.clear();
+            s.players.clear();
+            if (s.vrPlayers) s.vrPlayers.clear();
+            if (s.effects) s.effects.clear();
+            s.chat = [];
+            s.multiplayer.lobbies = [];
+            s.multiplayer.lobbyId = null;
+            s.multiplayer.selfPlayerId = null;
+            s.gameStarted = false;
+            s.showStartMessage = false;
+            s.winnerId = null;
+            s.weather.current = 0;
+        });
+
+        // Auto-reconnect pour revenir à l'état CONNECTED (liste des lobbies)
+        // un petit délai pour être sur que le worker a bien tout coupé
+        setTimeout(() => {
+            this.worker.postMessage({
+                type: 'CONNECT',
+                host: BACKEND_CONFIG.host,
+                port: BACKEND_CONFIG.port,
+                secure: BACKEND_CONFIG.secure
+            });
+        }, 100);
     }
 
 

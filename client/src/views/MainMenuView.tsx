@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { LobbyScene } from '@/components/lobby/LobbyScene';
+import { useGameState } from '@/hooks/useGameState';
+import { game } from '@/store/gameStore';
+import { AppStatus } from '@/store/stateTypes';
 
 type Tab = 'play' | 'profile' | 'settings';
 type PlaySubState = 'main' | 'multiplayer';
@@ -10,6 +13,9 @@ export function MainMenuView() {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<Tab>('play');
     const [playState, setPlayState] = useState<PlaySubState>('main');
+
+    // On récupère le status ici pour l'utiliser dans les cartes de jeu
+    const status = useGameState(s => s.status);
 
     return (
         <LobbyScene>
@@ -75,7 +81,10 @@ export function MainMenuView() {
                     <div className="flex-1" />
 
                     <Button
-                        onClick={() => navigate('/')}
+                        onClick={() => {
+                            game.fullDisconnectAndReset();
+                            navigate('/');
+                        }}
                         variant="danger"
                         className="w-full flex items-center justify-center gap-3 py-4 text-lg bg-red-900/40 hover:bg-red-800/60 border border-red-500/30 font-cinzel tracking-widest"
                     >
@@ -88,6 +97,8 @@ export function MainMenuView() {
 
                 {/* --- MAIN CONTENT AREA --- */}
                 <div className="flex-1 p-10 md:p-14 overflow-y-auto no-scrollbar relative bg-gradient-to-br from-transparent to-black/40">
+                    {/* Active Session Recovery Banner */}
+                    <ActiveSessionBanner />
 
                     {/* decorative background element */}
                     <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#cba85d]/5 rounded-full blur-[120px] pointer-events-none" />
@@ -191,7 +202,14 @@ export function MainMenuView() {
 
                                         {/* Unranked Card */}
                                         <div
-                                            onClick={() => navigate('/game')}
+                                            onClick={() => {
+                                                if (status !== AppStatus.CONNECTED && status !== AppStatus.DISCONNECTED) {
+                                                    game.fullDisconnectAndReset();
+                                                    setTimeout(() => navigate('/game'), 150);
+                                                } else {
+                                                    navigate('/game');
+                                                }
+                                            }}
                                             className="group cursor-pointer relative overflow-hidden rounded-2xl border border-[#dfbe73]/40 bg-black/60 hover:border-[#dfbe73] hover:shadow-[0_0_30px_rgba(223,190,115,0.2)] transition-all duration-300 flex flex-col h-[350px]"
                                         >
                                             <div className="absolute inset-0 bg-gradient-to-t from-black/95 to-transparent z-10" />
@@ -411,5 +429,49 @@ export function MainMenuView() {
                 }
             `}} />
         </LobbyScene>
+    );
+}
+
+function ActiveSessionBanner() {
+    const navigate = useNavigate();
+    const status = useGameState(s => s.status);
+    const lobbyId = useGameState(s => s.multiplayer.lobbyId);
+    const gameStarted = useGameState(s => s.gameStarted);
+    
+    // Si on est déjà dans un lobby ou une game
+    const isActive = status === AppStatus.IN_LOBBY || gameStarted || status === AppStatus.GAME_END;
+
+    if (!isActive) return null;
+
+    return (
+        <div className="mb-10 animate-fade-in relative z-50">
+            <div className="bg-[#dfbe73]/10 border border-[#dfbe73]/30 rounded-2xl p-6 flex items-center justify-between backdrop-blur-md">
+                <div className="flex items-center gap-5">
+                    <div className="w-12 h-12 bg-[#dfbe73]/20 rounded-xl flex items-center justify-center border border-[#dfbe73]/40">
+                        <span className="text-2xl animate-pulse">⚔️</span>
+                    </div>
+                    <div>
+                        <h4 className="text-[#dfbe73] font-cinzel font-bold tracking-widest uppercase">Bataille en cours</h4>
+                        <p className="text-[#a8a192] text-xs font-lato">Une session est active dans le Royaume #{lobbyId}</p>
+                    </div>
+                </div>
+                <div className="flex gap-4">
+                    <button 
+                        onClick={() => {
+                            game.fullDisconnectAndReset();
+                        }}
+                        className="px-4 py-2 border border-red-500/30 text-red-400 hover:bg-red-500/10 rounded-lg text-xs font-cinzel uppercase tracking-widest transition-all"
+                    >
+                        Tout Quitter
+                    </button>
+                    <button 
+                        onClick={() => navigate('/game')}
+                        className="px-6 py-2 bg-[#dfbe73] text-black hover:bg-[#cba85d] rounded-lg text-xs font-bold font-cinzel uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(223,190,115,0.3)]"
+                    >
+                        Rejoindre
+                    </button>
+                </div>
+            </div>
+        </div>
     );
 }

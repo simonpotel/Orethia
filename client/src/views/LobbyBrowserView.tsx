@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/Button';
 import type { LobbyInfo } from '@/network/client/messageTypes';
 import { LobbyScene } from '@/components/lobby/LobbyScene';
+import { useNavigate } from 'react-router-dom';
 
 interface LobbyBrowserViewProps {
     lobbies: LobbyInfo[];
@@ -10,55 +11,88 @@ interface LobbyBrowserViewProps {
 }
 
 export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor }: LobbyBrowserViewProps) {
+    const navigate = useNavigate();
+
+    const handleBackToMenu = () => {
+        onDisconnect();
+        navigate('/menu');
+    };
+
     return (
         <LobbyScene>
-            <div className="flex flex-col gap-6 w-full max-w-lg">
-                <div className="backdrop-blur-md bg-black/40 rounded-2xl p-6 border border-white/10 shadow-2xl">
-                    <h2 className="text-2xl font-bold mb-4 text-center text-white/90 tracking-wide">
-                        Lobby Browser
-                    </h2>
+            <div className="flex flex-col gap-6 w-full max-w-2xl px-4">
+                <div className="backdrop-blur-xl bg-black/60 rounded-3xl p-10 border border-[#dfbe73]/30 shadow-[0_0_80px_rgba(0,0,0,0.9)] relative overflow-hidden">
+                    {/* Decorative pattern */}
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#dfbe73]/5 rounded-bl-full pointer-events-none" />
+                    
+                    <div className="flex items-center justify-between mb-10 relative z-10">
+                        <div className="flex flex-col">
+                            <h2 className="text-3xl font-cinzel font-bold text-white tracking-[0.2em] uppercase">Battlefronts</h2>
+                            <p className="text-[#dfbe73]/60 text-xs font-bold uppercase tracking-[0.3em] mt-1">Lobbies Disponibles</p>
+                        </div>
+                        <button 
+                            onClick={onDisconnect}
+                            className="bg-black/40 border border-[#dfbe73]/20 text-[#dfbe73]/80 hover:text-[#dfbe73] hover:border-[#dfbe73] px-4 py-2 rounded-lg transition-all text-[10px] font-bold uppercase tracking-widest"
+                        >
+                            Déconnexion
+                        </button>
+                    </div>
 
-                    {lobbies.length === 0 ? (
-                        <div className="bg-white/5 backdrop-blur p-4 rounded-xl text-center text-gray-400 border border-white/5">
-                            No lobbies found
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-3 max-h-64 overflow-y-auto no-scrollbar">
-                            {lobbies.map(lobby => (
-                                <div
-                                    key={lobby.id}
-                                    className="bg-white/5 backdrop-blur p-4 rounded-xl flex justify-between items-center hover:bg-white/10 transition-all duration-300 border border-white/5 hover:border-white/20"
-                                >
-                                    <div>
-                                        <div className="font-bold text-white/90">Lobby #{lobby.id}</div>
-                                        <div className="text-sm text-gray-400">
-                                            {lobby.playerCount} / {lobby.maxPlayers} players
-                                        </div>
-                                    </div>
-                                    <Button
-                                        onClick={() => onJoin(lobby.id)}
-                                        variant="primary"
+                    <div className="relative z-10 max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
+                        {lobbies.length === 0 ? (
+                            <div className="bg-[#dfbe73]/5 border border-[#dfbe73]/10 p-10 rounded-2xl text-center">
+                                <span className="text-4xl mb-4 block">⚔️</span>
+                                <p className="text-[#a8a192] font-cinzel uppercase tracking-[0.2em]">Aucune bataille en cours</p>
+                                <p className="text-[#a8a192]/60 text-xs mt-2 font-lato">Attendez qu'un seigneur de guerre crée un royaume...</p>
+                            </div>
+                        ) : (
+                            <div className="grid gap-4">
+                                {lobbies.map(lobby => (
+                                    <div
+                                        key={lobby.id}
+                                        className="bg-gradient-to-r from-white/5 to-transparent p-6 rounded-2xl flex justify-between items-center hover:from-white/10 transition-all border border-white/5 hover:border-[#dfbe73]/30 group"
                                     >
-                                        Join
-                                    </Button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                                        <div className="flex items-center gap-6">
+                                            <div className="w-12 h-12 bg-black/40 rounded-xl flex items-center justify-center border border-[#dfbe73]/20 group-hover:border-[#dfbe73]/50 transition-colors">
+                                                <span className="text-[#dfbe73] font-cinzel font-bold">#{lobby.id}</span>
+                                            </div>
+                                            <div>
+                                                <div className="font-cinzel font-bold text-white tracking-widest text-lg uppercase">Royaume {lobby.id}</div>
+                                                <div className="text-sm text-[#a8a192] font-lato flex items-center gap-2">
+                                                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                                                    {lobby.playerCount} / {lobby.maxPlayers} Guerriers
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <Button
+                                            onClick={() => onJoin(lobby.id)}
+                                            className="px-8 py-3 font-cinzel tracking-widest"
+                                        >
+                                            REJOINDRE
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                <div className="flex gap-4 w-full justify-center">
+                <div className="flex gap-4 w-full relative z-10">
+                    <button 
+                        onClick={handleBackToMenu}
+                        className="flex-1 bg-black/60 backdrop-blur-md border border-[#dfbe73]/20 text-[#a8a192] hover:text-[#dfbe73] hover:border-[#dfbe73] p-4 rounded-2xl transition-all font-cinzel uppercase tracking-widest text-xs flex items-center justify-center gap-3"
+                    >
+                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7 7-7" />
+                        </svg>
+                        RETOUR AU MENU
+                    </button>
                     <Button
                         onClick={onEnterEditor}
                         variant="secondary"
+                        className="flex-1 p-4 rounded-2xl font-cinzel text-xs tracking-widest opacity-80 hover:opacity-100"
                     >
-                        Open Editor
-                    </Button>
-                    <Button
-                        onClick={onDisconnect}
-                        variant="danger"
-                    >
-                        Disconnect
+                        FORGE (EDITEUR)
                     </Button>
                 </div>
             </div>

@@ -43,8 +43,14 @@ function GameApp() {
                 setIsMenuOpen(prev => !prev);
             }
         };
+        
+        game.onToggleMenu = () => setIsMenuOpen(prev => !prev);
+
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            game.onToggleMenu = null;
+        };
     }, []);
 
     if (!isAuthenticated) {
@@ -110,7 +116,6 @@ function GameApp() {
             {isMenuOpen && (
                 <GameMenu
                     onClose={() => setIsMenuOpen(false)}
-                    onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
                 />
             )}
             {showDebug && <Debug />}
