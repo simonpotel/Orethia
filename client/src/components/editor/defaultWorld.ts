@@ -19,6 +19,7 @@ function createEntity(
         modelPath,
         collision: false,
         bbHalfX: 0,
+        bbHalfY: 0,
         bbHalfZ: 0
     };
 }
