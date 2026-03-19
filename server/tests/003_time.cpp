@@ -1,0 +1,90 @@
+#include <gtest/gtest.h>
+#include <memory>
+#include <vector>
+#include "../includes/game/modules/Time.hpp"
+#include "../includes/net/Message.hpp"
+
+// test 001: vérifie la valeur initiale du temps (0.75 = 18h)
+TEST(TimeTest, InitialValue) {
+    Time time([](MessageType, const void*, int) {});
+    EXPECT_FLOAT_EQ(time.getTimeOfDay(), 0.75f);
+}
+
+// test 002: vérifie la progression du temps
+TEST(TimeTest, Progression) {
+    Time time([](MessageType, const void*, int) {});
+
+    float initial = time.getTimeOfDay();
+    float dt = 0.016f; // ~60fps
+
+    // fait avancer le temps de quelques ticks
+    for (int i = 0; i < 10; i++) {
+        time.tick(dt);
+    }
+
+    float after = time.getTimeOfDay();
+    // le temps doit avoir avancé (TIME_SPEED = 0.008)
+    EXPECT_GT(after, initial);
+    // vérifie la valeur attendue: 0.75 + (10 * 0.016 * 0.008)
+    float expected = initial + (10.0f * dt * 0.008f);
+    EXPECT_NEAR(after, expected, 0.0001f);
+}
+
+// test 003: vérifie le wrapping à 1.0 (retour à 0.0)
+TEST(TimeTest, WrapAround) {
+    Time time([](MessageType, const void*, int) {});
+
+    // pousse le temps au-delà de 1.0
+    // avec TIME_SPEED=0.008 et dt=1.0, chaque tick avance de 0.008
+    // depuis 0.75, il faut ~32 ticks de dt=1.0 pour dépasser 1.0
+    for (int i = 0; i < 40; i++) {
+        time.tick(1.0f);
+    }
+
+    float t = time.getTimeOfDay();
+    // le temps doit avoir wrappé (être < 1.0)
+    EXPECT_GE(t, 0.0f);
+    EXPECT_LT(t, 1.0f);
+}
+
+// test 004: vérifie le broadcast réseau du temps
+TEST(TimeTest, BroadcastInterval) {
+    std::vector<PacketTimeUpdate> received;
+
+    Time time([&](MessageType type, const void* data, int size) {
+        if (type == MessageType::S2C_TIME_UPDATE) {
+            received.push_back(*reinterpret_cast<const PacketTimeUpdate*>(data));
+        }
+    });
+
+    // fait avancer le temps pendant plus d'1 seconde (BROADCAST_INTERVAL)
+    // chaque tick = 0.016s, donc ~63 ticks = 1s
+    for (int i = 0; i < 100; i++) {
+        time.tick(0.016f);
+    }
+
+    // on doit avoir reçu au moins un broadcast
+    ASSERT_GE(received.size(), 1u);
+
+    // la valeur envoyée doit correspondre au temps courant
+    EXPECT_GT(received.back().timeOfDay, 0.0f);
+    EXPECT_LT(received.back().timeOfDay, 1.0f);
+}
+
+// test 005: vérifie qu'aucun broadcast n'est envoyé avant l'intervalle
+TEST(TimeTest, NoBroadcastBeforeInterval) {
+    int broadcastCount = 0;
+
+    Time time([&](MessageType type, const void*, int) {
+        if (type == MessageType::S2C_TIME_UPDATE) {
+            broadcastCount++;
+        }
+    });
+
+    // simule moins d'une seconde
+    for (int i = 0; i < 30; i++) {
+        time.tick(0.016f); // 30 * 0.016 = 0.48s
+    }
+
+    EXPECT_EQ(broadcastCount, 0);
+}

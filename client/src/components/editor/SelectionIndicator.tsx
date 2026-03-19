@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
-import { resolveHitbox3D } from '@/components/game/entities/hitbox';
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import { useFrame } from '@react-three/fiber';
 
@@ -28,7 +27,9 @@ export function SelectionIndicator({ entity }: SelectionIndicatorProps) {
     useFrame(() => {
         if (!offsetRef.current || !lineRef.current) return;
 
-        const { halfX: hx, halfY: hy, halfZ: hz } = resolveHitbox3D(entity);
+        const hx = entity.bbHalfX;
+        const hy = entity.bbHalfY;
+        const hz = entity.bbHalfZ;
 
         if (hx <= 0 || hz <= 0 || hy <= 0) {
             lineRef.current.visible = false;

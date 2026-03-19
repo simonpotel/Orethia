@@ -1,4 +1,4 @@
-#include "game/core/Chat.hpp"
+#include "game/modules/Chat.hpp"
 #include <cstring>
 #include <cstdio>
 

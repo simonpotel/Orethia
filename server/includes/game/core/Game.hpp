@@ -25,10 +25,10 @@
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
-#include "game/core/Chat.hpp"
-#include "game/core/VR.hpp"
-#include "game/core/Weather.hpp"
-#include "game/core/Time.hpp"
+#include "game/modules/Chat.hpp"
+#include "game/modules/VR.hpp"
+#include "game/modules/Weather.hpp"
+#include "game/modules/Time.hpp"
 
 class LobbyManager;
 class World;
@@ -165,7 +165,6 @@ private:
         int eid = nextEntityId++;
         auto entity = std::make_unique<T>(eid, std::forward<Args>(args)...);
         
-        // callback pour les effets visuels (commun à toutes les entités)
         entity->setEffectCallback([this](int eid, int effId, float x, float y, float z, float dur) {
             PacketEffectCreate p;
             p.effectId = effId;
@@ -175,6 +174,12 @@ private:
             p.z = z;
             p.duration = dur;
             network.broadcast(MessageType::S2C_EFFECT_CREATE, &p, sizeof(p));
+        });
+
+        entity->setOnAnimChange([this](Entity* e) {
+            PacketEntityUpdate p;
+            p.state = e->getState();
+            network.broadcast(MessageType::S2C_ENTITY_UPDATE, &p, sizeof(p));
         });
 
         T* ptr = entity.get();

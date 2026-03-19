@@ -10,7 +10,6 @@ import { Smoke } from '@/components/game/entities/Smoke';
 import { useFrame, useThree } from '@react-three/fiber';
 import { game } from '@/store/gameStore';
 import type { ThreeEvent } from '@react-three/fiber';
-import { setModelHalfExtents } from '@/components/game/entities/hitbox';
 
 // objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
 // (garbage collector = lag spikes)
@@ -123,85 +122,15 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         return result;
     }, [scene]);
 
-    const modelHalfExtents = useMemo(() => {
-        scene.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(scene);
-        if (box.isEmpty()) {
-            return { halfX: 0, halfY: 0, halfZ: 0 };
-        }
-        const size = new THREE.Vector3();
-        box.getSize(size);
-        return {
-            halfX: size.x * 0.5,
-            halfY: size.y * 0.5,
-            halfZ: size.z * 0.5,
-        };
-    }, [scene]);
-
-    const modelAnimationHalfExtents = useMemo(() => {
-        const out: Record<string, { halfX: number; halfY?: number; halfZ: number }> = {};
-
-        if (animations.length === 0) return out;
-
-        const probeScene = cloneSkeleton(scene);
-        const mixer = new THREE.AnimationMixer(probeScene);
-        const probeBox = new THREE.Box3();
-        const probeSize = new THREE.Vector3();
-
-        for (let i = 0; i < animations.length; i++) {
-            const clip = animations[i];
-            const action = mixer.clipAction(clip);
-            action.reset();
-            action.enabled = true;
-            action.play();
-
-            const duration = Math.max(clip.duration, 0);
-            const samples = duration > 0 ? 12 : 1;
-
-            let maxHalfX = 0;
-            let maxHalfY = 0;
-            let maxHalfZ = 0;
-
-            for (let s = 0; s < samples; s++) {
-                const t = duration > 0 ? (duration * s) / (samples - 1) : 0;
-                mixer.setTime(t);
-                probeScene.updateMatrixWorld(true);
-                probeBox.setFromObject(probeScene);
-                if (probeBox.isEmpty()) continue;
-
-                probeBox.getSize(probeSize);
-                maxHalfX = Math.max(maxHalfX, probeSize.x * 0.5);
-                maxHalfY = Math.max(maxHalfY, probeSize.y * 0.5);
-                maxHalfZ = Math.max(maxHalfZ, probeSize.z * 0.5);
-            }
-
-            action.stop();
-
-            out[String(i)] = {
-                halfX: maxHalfX || modelHalfExtents.halfX,
-                halfY: maxHalfY || modelHalfExtents.halfY,
-                halfZ: maxHalfZ || modelHalfExtents.halfZ,
-            };
-        }
-
-        mixer.stopAllAction();
-        return out;
-    }, [animations, modelHalfExtents]);
-
     const meshRefs = useRef<THREE.InstancedMesh[]>([]);
     const staticCountRef = useRef(0);
 
     useEffect(() => {
         if (onMeshCount) onMeshCount(modelPath, meshes.length);
-        // Log pour identifier les modèles "lourds"
         if (meshes.length > 3) {
             console.warn(`[Perf] ${modelPath}: ${meshes.length} meshes × ${staticEntities.length} instances = ${meshes.length * Math.max(staticEntities.length, 1)} draw calls`);
         }
-        setModelHalfExtents(modelPath, {
-            ...modelHalfExtents,
-            animations: modelAnimationHalfExtents,
-        });
-    }, [modelPath, meshes.length, onMeshCount, staticEntities.length, modelHalfExtents, modelAnimationHalfExtents]);
+    }, [modelPath, meshes.length, onMeshCount, staticEntities.length]);
 
     // useLayoutEffect pour synchroniser les matrices AVANT le rendu
     // (évite le flash visuel d'entités mal positionnées)

@@ -1,4 +1,5 @@
 #include "game/entities/Entity.hpp"
+#include "game/collision/HitboxData.hpp"
 #include <cstring>
 #include <cmath>
 
@@ -25,7 +26,18 @@ Entity::Entity(int id, float x, float y, float z,
     std::strncpy(state.modelPath, modelPath.c_str(), sizeof(state.modelPath) - 1);
     state.collision = false;
     state.bbHalfX = 0.0f;
+    state.bbHalfY = 0.0f;
     state.bbHalfZ = 0.0f;
+
+    try {
+        int targetAnim = (animId < 0) ? 0 : animId;
+        const AnimHitbox& hb = getHitbox(modelPath, targetAnim);
+        state.bbHalfX = hb.halfX * state.scale;
+        state.bbHalfY = hb.halfY * state.scale;
+        state.bbHalfZ = hb.halfZ * state.scale;
+    } catch (...) {
+        // pas de fallback si absent de hitbox data
+    }
 }
 
 void Entity::setPosition(float x, float y, float z) {
@@ -50,6 +62,17 @@ void Entity::setScale(float scale) {
 void Entity::setAnimId(int animId) {
     if (state.animId == animId) return;
     state.animId = animId;
+    
+    // met à jour la hitbox depuis hitbox data
+    try {
+        int targetAnim = (animId < 0) ? 0 : animId;
+        const AnimHitbox& hb = getHitbox(state.modelPath, targetAnim);
+        state.bbHalfX = hb.halfX * state.scale;
+        state.bbHalfY = hb.halfY * state.scale;
+        state.bbHalfZ = hb.halfZ * state.scale;
+    } catch (...) {}
+
+    if (onAnimChange) onAnimChange(this);
 }
 
 void Entity::setMove(float destX, float destY, float destZ, 

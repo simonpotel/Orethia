@@ -107,6 +107,11 @@ export class Game {
                     switch (type) {
                         case MessageType.S2C_ENTITY_CREATE:
                         case MessageType.S2C_ENTITY_UPDATE:
+                            if (!payload.collision) {
+                                payload.bbHalfX = 0;
+                                payload.bbHalfY = 0;
+                                payload.bbHalfZ = 0;
+                            }
                             s.entities.set(payload.id, payload);
                             break;
                         case MessageType.S2C_ENTITY_DELETE:
@@ -145,6 +150,11 @@ export class Game {
                             break;
                         case MessageType.S2C_TROOP_CREATE:
                             // ajoute l'entité et les stats de la troupe
+                            if (!payload.entityState.collision) {
+                                payload.entityState.bbHalfX = 0;
+                                payload.entityState.bbHalfY = 0;
+                                payload.entityState.bbHalfZ = 0;
+                            }
                             s.entities.set(payload.entityState.id, payload.entityState);
                             s.troops.set(payload.troopState.id, payload.troopState);
                             break;
@@ -351,6 +361,7 @@ export class Game {
                 destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1,
                 collision: false,
                 bbHalfX: 0,
+                bbHalfY: 0,
                 bbHalfZ: 0
             });
             s.editor.selectedEntityId = id;
