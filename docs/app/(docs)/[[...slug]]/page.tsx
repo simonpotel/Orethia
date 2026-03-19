@@ -8,6 +8,7 @@ export async function generateStaticParams() {
     return getAllSlugParams();
 }
 
+export const dynamic = "force-static";
 export const dynamicParams = false;
 
 export default async function DocsPage({ params }: PageProps) {
