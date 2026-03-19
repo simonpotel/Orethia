@@ -1,0 +1,52 @@
+---
+title: 'Hitboxes'
+---
+
+<References>
+  <Reference path="client/src/components/game/entities/hitbox.ts" type="typescript" />
+  <Reference path="client/src/components/debug/CollisionDebug.tsx" type="typescript" />
+</References>
+
+# Hitboxes
+
+Client-side representation and visualization of hitboxes.  
+For server-side generation and usage of hitbox data, see [Hitboxes (Server)](/server/hitboxes).
+
+---
+
+## Hitbox schema
+
+The client receives hitbox data from the server for each **entity animation** and exposes it through `resolveHitbox3D(entity)`.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `model` | `string` | GLB path for the entity model (for example `Characters/Viking.glb`) |
+| `animIndex` | `number` | Animation index for the current clip |
+| `halfX` | `number` | Half-width of the bounding box on the X axis at scale 1 |
+| `halfY` | `number` | Half-height of the bounding box on the Y axis at scale 1 |
+| `halfZ` | `number` | Half-depth of the bounding box on the Z axis at scale 1 |
+
+These values are kept in sync with the server's authoritative hitboxes so that visual debug and any client-side effects stay consistent with gameplay collisions.
+
+<ImagePreview
+  src="/Images/Hitboxes.png"
+  alt="Server and client hitbox data flow"
+  caption="Hitboxes are precomputed on the server and sent to the client, which can display them and reuse them for better rendering and debug."
+/>
+
+---
+
+## Client side (TypeScript)
+
+The file `hitbox.ts` stores hitboxes computed at runtime by `ModelGroup.tsx` and exposes `resolveHitbox3D(entity)` which returns half-extents for the current animation.
+
+```typescript
+import { resolveHitbox3D } from '@/components/game/entities/hitbox';
+
+const { halfX, halfY, halfZ } = resolveHitbox3D(entity);
+```
+
+### Visual debug
+
+`CollisionDebug.tsx` displays hitboxes as orange wireframes when debug mode is enabled. Hitboxes follow entity position and rotation via interpolation.
+

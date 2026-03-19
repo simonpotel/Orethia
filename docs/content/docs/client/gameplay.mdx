@@ -106,4 +106,12 @@ Weather changes are broadcast to all players simultaneously.
 
 ## Win Condition
 
+The current implementation uses a **connection-based** win condition:
+
+| Situation | Result |
+|-----------|--------|
+| One player disconnects after the game started | Remaining player wins by forfeit |
+| All players disconnect | Game ends with no winner |
+
+When the game ends, the server sends `S2C_GAME_END` with the `winnerId` (or `0` if nobody wins), and the client transitions to the End Screen, showing the winner banner and stats before returning to the lobby.
 

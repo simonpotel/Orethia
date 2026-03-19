@@ -1,7 +1,10 @@
-import { useMemo, memo } from 'react';
+import { memo, useRef } from 'react';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
 import { useRenderStats } from '@/hooks/useRenderDebug';
+import { resolveHitbox3D } from '@/components/game/entities/hitbox';
+import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
+import { useFrame } from '@react-three/fiber';
 
 const material = new THREE.LineBasicMaterial({
     color: 0xff6600,
@@ -11,21 +14,45 @@ const material = new THREE.LineBasicMaterial({
 });
 
 const HitboxRect = memo(function HitboxRect({ entity }: { entity: EntityState }) {
-    const geometry = useMemo(() => {
-        const hx = entity.bbHalfX * entity.scale;
-        const hz = entity.bbHalfZ * entity.scale;
-        const pts = [
-            new THREE.Vector3(-hx, 0, -hz),
-            new THREE.Vector3( hx, 0, -hz),
-            new THREE.Vector3( hx, 0,  hz),
-            new THREE.Vector3(-hx, 0,  hz),
-        ];
-        return new THREE.BufferGeometry().setFromPoints(pts);
-    }, [entity.bbHalfX, entity.bbHalfZ, entity.scale]);
+    const groupRef = useRef<THREE.Group>(null);
+    const offsetRef = useRef<THREE.Group>(null);
+    const lineRef = useRef<THREE.LineSegments>(null);
+    const lastHX = useRef(0);
+    const lastHY = useRef(0);
+    const lastHZ = useRef(0);
+
+    useEntityInterpolation({ entity, groupRef, applyScale: false });
+
+    useFrame(() => {
+        if (!offsetRef.current || !lineRef.current) return;
+
+        const { halfX: hx, halfY: hy, halfZ: hz } = resolveHitbox3D(entity);
+
+        if (hx <= 0 || hz <= 0 || hy <= 0) {
+            lineRef.current.visible = false;
+            return;
+        }
+
+        lineRef.current.visible = true;
+        offsetRef.current.position.y = hy + 0.05;
+
+        if (hx !== lastHX.current || hy !== lastHY.current || hz !== lastHZ.current) {
+            lastHX.current = hx;
+            lastHY.current = hy;
+            lastHZ.current = hz;
+            const box = new THREE.BoxGeometry(hx * 2, hy * 2, hz * 2);
+            const edges = new THREE.EdgesGeometry(box);
+            lineRef.current.geometry.dispose();
+            lineRef.current.geometry = edges;
+            box.dispose();
+        }
+    });
 
     return (
-        <group position={[entity.x, entity.y + 0.15, entity.z]} rotation={[0, entity.rotY, 0]}>
-            <lineLoop args={[geometry, material]} renderOrder={1000} />
+        <group ref={groupRef} position={[entity.x, entity.y, entity.z]} rotation={[entity.rotX, entity.rotY, entity.rotZ]}>
+            <group ref={offsetRef}>
+                <lineSegments ref={lineRef} args={[new THREE.BufferGeometry(), material]} renderOrder={1000} />
+            </group>
         </group>
     );
 });
@@ -40,7 +67,8 @@ export function CollisionDebug({ entities }: CollisionDebugProps) {
 
     const collidable: EntityState[] = [];
     for (const e of entities.values()) {
-        if (e.collision && e.bbHalfX > 0 && e.bbHalfZ > 0) collidable.push(e);
+        const { halfX, halfZ } = resolveHitbox3D(e);
+        if (halfX > 0 && halfZ > 0) collidable.push(e);
     }
 
     return (

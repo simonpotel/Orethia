@@ -1,0 +1,101 @@
+---
+title: 'Networking'
+---
+
+<References>
+  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
+  <Reference path="client/src/workers/gameNetwork.worker.ts" type="typescript" />
+</References>
+
+# Networking (Client)
+
+Client-side networking using a Web Worker for non-blocking communication.
+For server-side protocol and message types, see [Networking (Server)](/server/networking).
+
+---
+
+## Web Worker Architecture
+
+Network processing runs in a dedicated Web Worker to avoid blocking the main thread.
+
+| Direction | Message | Description |
+|-----------|---------|-------------|
+| Main → Worker | `CONNECT` | Initiate WebSocket connection |
+| Worker → Main | `CONNECTED` | Connection established |
+| Main → Worker | `SEND(msgType, data)` | Send message to server |
+| Worker → Main | `BATCH([updates])` | Received updates from server |
+
+---
+
+## Message Flow
+
+### Sending Messages
+
+```typescript
+game.worker.postMessage({
+    type: 'SEND',
+    msgType: MessageType.JOIN_LOBBY,
+    data: buffer
+}, [buffer]);
+```
+
+### Receiving Messages
+
+```typescript
+worker.onmessage = (e) => {
+    if (e.data.type === 'BATCH') {
+        game.handleWorkerBatch(e.data.payload);
+    }
+};
+```
+
+---
+
+## Worker Setup
+
+The worker is created in the `Game` constructor:
+
+```typescript
+this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
+```
+
+---
+
+## Web Worker Implementation
+
+```typescript
+self.onmessage = (e) => {
+    if (e.data.type === 'SEND') {
+        websocket.send(encode(e.data.msgType, e.data.data));
+    }
+};
+
+websocket.onmessage = (e) => {
+    const updates = decode(e.data);
+    self.postMessage({ type: 'BATCH', payload: updates });
+};
+```
+
+---
+
+## Interpolation
+
+The client interpolates entity positions locally between server updates to maintain smooth visuals.
+
+### Dead Reckoning
+
+```typescript
+if (entity.velX !== 0 || entity.velZ !== 0) {
+    localPos.x += entity.velX * deltaTime;
+    localPos.z += entity.velZ * deltaTime;
+}
+```
+
+### Server Reconciliation
+
+```typescript
+const drift = localPos.distanceTo(serverPos);
+if (drift > 0.5) {
+    localPos.lerp(serverPos, 0.1);
+}
+```

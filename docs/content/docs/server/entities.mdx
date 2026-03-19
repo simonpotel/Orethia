@@ -1,5 +1,5 @@
 ---
-title: 'Systems'
+title: 'Entities Architecture'
 ---
 
 <References>
@@ -9,9 +9,9 @@ title: 'Systems'
   <Reference path="client/src/store/gameStore.ts" type="typescript" />
 </References>
 
-# Game Systems
+# Entities Architecture
 
-Technical documentation of the server-side game systems.
+Technical documentation of the server-side entity systems and game logic.
 
 <ImagePreview src="/Images/Layers.png" caption="Global server-side architecture layers" alt="Server Layers" />
 
@@ -77,25 +77,49 @@ void Game::onTick(float dt) {
 
 ## Entity System
 
+For client-side model loading and rendering, see [Models](/client/models).
+
 ### Base Entity
 
 ```cpp
 class Entity {
 public:
+    EntityState getState() const;
+    int getId() const;
+
     virtual void onTick(float dt);
-    
+
     void setPosition(float x, float y, float z);
     void setRotation(float rotX, float rotY, float rotZ);
+    void setScale(float scale);
+    void setAnimId(int animId);
     void setMove(float destX, float destY, float destZ,
                  float velX, float velY, float velZ,
                  int moveAnimId, int finalAnimId);
     void moveTo(float destX, float destZ, float speed,
                 int moveAnimId, int finalAnimId);
-                
+
 protected:
     EntityState state;
+    Callback onMove;
     bool hasArrived() const;
     void stopMovement();
+};
+```
+
+### EntityState Structure
+
+```cpp
+struct EntityState {
+    int id;
+    float x, y, z;
+    float rotX, rotY, rotZ;
+    float scale;
+    int animId;
+    float destX, destY, destZ;
+    float velX, velY, velZ;
+    int finalAnimId;
+    char modelPath[256];
 };
 ```
 
@@ -107,23 +131,80 @@ Single packet controls entire movement:
 entity->setMove(destX, 0, destZ, vx, 0, vz, 9, 0);
 ```
 
-### AI Behavior Example
+The `moveTo` wrapper computes velocity and rotation from a destination:
 
 ```cpp
-void Animal::onTick(float dt) {
-    Entity::onTick(dt);
-    
-    if (hasArrived()) {
-        patrolCooldown -= dt;
-        if (patrolCooldown <= 0) {
-            float dx = state.x + (rand() % 20 - 10);
-            float dz = state.z + (rand() % 20 - 10);
-            moveTo(dx, dz, 3.0f, 9, 12);
-            patrolCooldown = 5.0f;
-        }
+void Entity::moveTo(float destX, float destZ, float speed,
+                    int moveAnimId, int finalAnimId) {
+    float dx = destX - state.x;
+    float dz = destZ - state.z;
+    float dist = sqrt(dx*dx + dz*dz);
+
+    if (dist > 0.1f) {
+        float vx = (dx / dist) * speed;
+        float vz = (dz / dist) * speed;
+        setRotation(0, atan2(dx, dz), 0);
+        setMove(destX, 0, destZ, vx, 0, vz, moveAnimId, finalAnimId);
     }
 }
 ```
+
+---
+
+## Creating Custom Entities
+
+### Static Entity (Decoration)
+
+```cpp
+createStaticEntity(x, y, z, 0, 0, 0, 1.0f, 0, "Tree.glb");
+```
+
+### Moving Entity (NPC/Vehicle)
+
+```cpp
+class Horse : public Entity {
+private:
+    float patrolCooldown = 0.0f;
+
+public:
+    Horse(int id, float x, float y, float z)
+        : Entity(id, x, y, z, 0, 0, 0, 1.0f, 0, "Horse.glb") {}
+
+    void onTick(float dt) override {
+        Entity::onTick(dt);
+
+        if (hasArrived()) {
+            patrolCooldown -= dt;
+            if (patrolCooldown <= 0) {
+                patrol();
+                patrolCooldown = 3.0f + (rand() % 5);
+            }
+        }
+    }
+
+private:
+    void patrol() {
+        float dx = state.x + (rand() % 20 - 10);
+        float dz = state.z + (rand() % 20 - 10);
+        moveTo(dx, dz, 4.0f, 9, 12);
+    }
+};
+```
+
+### Spawning Entities
+
+```cpp
+auto* horse = createMovingEntity<Horse>(x, y, z);
+```
+
+### Entity Categories
+
+| Path | Content |
+|------|---------|
+| `entities/Entity.hpp` | Base class |
+| `entities/animals/` | Animal behaviors |
+| `entities/characters/` | Player-spawned units |
+| `entities/vehicles/` | Vehicle logic |
 
 ---
 
@@ -150,42 +231,6 @@ struct CampState {
 | 3 | Server | Spawn adventurer |
 | 4 | Server → Client | `S2C_ENTITY_CREATE` |
 | 5 | Server → Client | `S2C_CAMP_ENTITIES` |
-
----
-
-## Client-Side Interpolation
-
-### Dead Reckoning
-
-Client advances positions locally between server updates:
-
-```typescript
-if (entity.velX !== 0 || entity.velZ !== 0) {
-    entity.x += entity.velX * deltaTime;
-    entity.z += entity.velZ * deltaTime;
-}
-```
-
-### Arrival Detection
-
-```typescript
-const distSq = (entity.destX - entity.x) ** 2 + 
-               (entity.destZ - entity.z) ** 2;
-
-if (distSq < 0.1 && entity.finalAnimId >= 0) {
-    entity.animId = entity.finalAnimId;
-    entity.velX = entity.velZ = 0;
-}
-```
-
-### Server Reconciliation
-
-```typescript
-const drift = distance(localPos, serverPos);
-if (drift > 0.5) {
-    localPos.lerp(serverPos, 0.1);
-}
-```
 
 ---
 
@@ -253,4 +298,49 @@ private:
 ---
 
 ## Win Condition
-*To write later*
+
+The current implementation focuses on **connection-based** win conditions; gameplay-based victory (e.g. destroying the enemy base) will be added on top of this.
+
+### Disconnection Rule
+
+The game keeps track of:
+
+- `maxPlayers`: number of players required to start a game.
+- `clients`: active client sockets attached to the game.
+- `players`: mapping from socket → `playerId`.
+
+On each tick, the server calls `checkGameEnd()`:
+
+```cpp
+int Game::checkGameEnd() {
+    // if game has started and at least one player left, end for everyone
+    if (gameStarted && (int)clients.size() < maxPlayers) {
+        int winnerId = 0;
+        if (!clients.empty()) {
+            // last remaining player wins by forfeit
+            winnerId = players.getPlayerId(clients[0]);
+        }
+
+        PacketGameEnd packet;
+        packet.winnerId = winnerId;
+        network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+
+        return winnerId == 0 ? 0 : winnerId;
+    }
+
+    if (!gameStarted) return -1;
+
+    // TODO: add gameplay-based victory conditions (e.g. base destruction)
+    return -1;
+}
+```
+
+### Values Returned
+
+| Return | Meaning |
+|--------|---------|
+| `-1` | Game continues (no winner yet) |
+| `0` | Game ended, no winner (all players disconnected) |
+| `> 0` | Player with this `playerId` wins by forfeit |
+
+When `checkGameEnd()` returns anything other than `-1`, the main game loop stops and `LobbyManager::onGameEnd()` is invoked to recycle the lobby.

@@ -1,18 +1,17 @@
 ---
-title: 'Network Protocol'
+title: 'Networking'
 ---
 
 <References>
   <Reference path="server/includes/net/Message.hpp" type="cpp" />
   <Reference path="server/src/net/Message.cpp" type="cpp" />
   <Reference path="server/src/net/Server.cpp" type="cpp" />
-  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
-  <Reference path="client/src/workers/gameNetwork.worker.ts" type="typescript" />
 </References>
 
-# Network Protocol
+# Networking (Server)
 
-Real-time communication between client and server using WebSocket with a custom binary protocol.
+Server-side networking: binary protocol, message handling, and batching.
+For client-side networking, see [Networking (Client)](/client/networking).
 
 ---
 
@@ -25,7 +24,7 @@ Real-time communication between client and server using WebSocket with a custom 
 | Encoding | Binary (little-endian) |
 | Max batch size | 128 KB |
 
-Note: If you use Cloudflare Zero Trust, be sure to check requests headers to allow binary data.
+Note: If you use Cloudflare Zero Trust (or any proxy), ensure WebSocket connections and binary frames are allowed end-to-end.
 
 ---
 
@@ -57,38 +56,54 @@ struct MessageHeader {
 #pragma pack(pop)
 ```
 
+`size` is the payload size (not including the header).
+
 ---
 
 ## Message Types
 
 ### Client to Server (C2S)
 
+All message IDs are shared with `server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
+
 | Type | Hex | Payload | Description |
 |------|-----|---------|-------------|
 | `PING` | `0x1` | — | Keep-alive |
-| `JOIN_LOBBY` | `0x3` | `{lobbyId: int}` | Join a game |
-| `C2S_CHAT_SEND` | `0xC` | `{message: char[256]}` | Send chat |
-| `C2S_VR_POSITION` | `0x14` | Position + rotation | VR head tracking |
-| `C2S_CAMP_INTERACT` | `0x16` | `{campId, actionType}` | Camp action |
+| `JOIN_LOBBY` | `0x3` | `PacketJoinLobby` | Join a lobby |
+| `C2S_CHAT_SEND` | `0xC` | `PacketChatSend` | Send a chat message |
+| `C2S_VR_POSITION` | `0x14` | `PacketVRPosition` | VR/AR head pose |
+| `C2S_CAMP_INTERACT` | `0x16` | `PacketCampInteract` | Camp action (spawn troop, etc.) |
+| `C2S_CAMP_SEND_TROOPS` | `0x1D` | `PacketCampSendTroops` | Send troops from one camp to another |
 
 ### Server to Client (S2C)
 
 | Type | Hex | Payload | Description |
 |------|-----|---------|-------------|
 | `PONG` | `0x2` | — | Keep-alive response |
-| `S2C_LOBBY_LIST` | `0x4` | Lobby array | Available games |
-| `S2C_LOBBY_JOINED` | `0x5` | `{lobbyId, success, playerId}` | Join confirmation |
-| `S2C_ENTITY_CREATE` | `0x7` | EntityState | New entity |
-| `S2C_ENTITY_UPDATE` | `0x8` | EntityState | State change |
-| `S2C_ENTITY_DELETE` | `0x9` | `{id}` | Entity removed |
-| `S2C_ENTITY_MOVE` | `0xB` | Movement data | Movement instruction |
-| `S2C_BATCH` | `0xA` | BatchHeader + packets | Batched messages |
 | `S2C_GAME_START` | `0x10` | — | Game started |
-| `S2C_GAME_END` | `0x11` | `{winnerId}` | Game ended |
+| `S2C_LOBBY_LIST` | `0x4` | `PacketLobbyList` | Available lobbies |
+| `S2C_LOBBY_JOINED` | `0x5` | `PacketLobbyJoined` | Join confirmation |
+| `S2C_ENTITY_CREATE` | `0x7` | `PacketEntityCreate` | New entity |
+| `S2C_ENTITY_UPDATE` | `0x8` | `PacketEntityUpdate` | Entity state change |
+| `S2C_ENTITY_DELETE` | `0x9` | `PacketEntityDelete` | Entity removed |
+| `S2C_BATCH` | `0xA` | `BatchHeader` + N packets | Batched messages |
+| `S2C_ENTITY_MOVE` | `0xB` | `PacketEntityMove` | Movement instruction |
+| `S2C_CHAT_LIST` | `0xD` | `PacketChatList` | Full chat history (on join) |
+| `S2C_CHAT_NEW` | `0xE` | `PacketChatNew` | New chat message (broadcast) |
+| `S2C_CAMP_ENTITIES` | `0xF` | `PacketCampEntities` | Camp state + attached entities |
+| `S2C_GAME_END` | `0x11` | `PacketGameEnd` | Game ended |
+| `S2C_WEATHER_CHANGE` | `0x12` | `PacketWeatherChange` | Weather changed |
+| `S2C_PLAYER_GOLD_UPDATE` | `0x13` | `PacketPlayerGoldUpdate` | Gold update (per player) |
+| `S2C_VR_PLAYER_UPDATE` | `0x15` | `PacketVRPlayerUpdate` | VR player update (broadcast) |
+| `S2C_TROOP_CREATE` | `0x17` | `PacketTroopCreate` | Troop created |
+| `S2C_TROOP_UPDATE` | `0x18` | `PacketTroopUpdate` | Troop state update |
+| `S2C_TROOP_DELETE` | `0x19` | `PacketTroopDelete` | Troop deleted |
+| `S2C_TROOP_STAT_UPDATE` | `0x1B` | `PacketTroopStatUpdate` | Single troop stat update |
+| `S2C_EFFECT_CREATE` | `0x1C` | `PacketEffectCreate` | Trigger a visual effect |
 
 ---
 
-## Samples Structures
+## Sample Structures
 
 ### EntityState
 
@@ -103,6 +118,9 @@ struct EntityState {
     float velX, velY, velZ;
     int finalAnimId;
     char modelPath[256];
+    bool collision;
+    float bbHalfX;
+    float bbHalfZ;
 };
 ```
 
@@ -120,13 +138,13 @@ struct PacketEntityMove {
 };
 ```
 
-All structures have to be defined and both sync between `server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
+All structs must stay in sync between `server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
 
 ---
 
 ## Batching
 
-Batches are use automatically by server to avoid spamming packets and low treatment by clients. 
+Batches are used by the server to reduce per-message overhead and avoid spamming the socket with many small frames.
 
 ### Batch Header
 
@@ -152,7 +170,7 @@ Message::sendBatches(socket, MessageType::S2C_ENTITY_MOVE, packets, sizeof(Packe
 
 ## Handler System
 
-Handler system aims to provide an asynchrone system thats treats packets (messages) and toggle proper functions.
+The dispatcher routes incoming messages to one or more registered handlers.
 
 ### Registering Handlers
 
@@ -168,28 +186,6 @@ server.dispatcher.registerHandler(MessageType::PING, [](int socket, void* data, 
 dispatcher.registerHandler(MessageType::PING, logPing);
 dispatcher.registerHandler(MessageType::PING, updateStats);
 dispatcher.registerHandler(MessageType::PING, sendPong);
-```
-
----
-
-## Client-Side Processing
-
-We use a client worker on web, thats force the browser to create a new thread and we can communicate betweens both on client.
-It aims to provide a drastic better performance.
-
-### Web Worker
-
-```typescript
-self.onmessage = (e) => {
-    if (e.data.type === 'SEND') {
-        websocket.send(encode(e.data.msgType, e.data.data));
-    }
-};
-
-websocket.onmessage = (e) => {
-    const updates = decode(e.data);
-    self.postMessage({ type: 'BATCH', payload: updates });
-};
 ```
 
 ---

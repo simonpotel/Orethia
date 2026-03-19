@@ -1,5 +1,5 @@
 ---
-title: 'Client'
+title: 'Architecture'
 ---
 
 <References>
@@ -52,7 +52,7 @@ The client is a React + Three.js application that renders the game world and han
 
 ### GameStore
 
-Central state container using a publish-subscribe pattern. Located in `store/gameStore.ts`.
+Central state container using a publish-subscribe pattern. Located in `src/store/gameStore.ts`.
 
 ```typescript
 export class Game {
@@ -76,21 +76,33 @@ export class Game {
 
 ### State Structure
 
+`GameState` lives in `src/store/stateTypes.ts` and is enriched with multiplayer, editor, troops, VR, effects, and options:
+
 ```typescript
-interface GameState {
+export interface GameState {
     status: AppStatus;
+    multiplayer: MultiplayerState;
     entities: Map<number, EntityState>;
-    camps: Map<number, CampState>;
-    players: Map<number, PlayerState>;
-    multiplayer: {
-        lobbyId: number | null;
-        selfPlayerId: number | null;
-        lobbies: LobbyInfo[];
-    };
-    chat: ChatMessage[];
-    weather: { current: number };
+    troops: Map<number, TroopState>;
+    editor: EditorState;
+    chat: ChatMessageData[];
+    camps: Map<number, {
+        x: number; y: number; z: number;
+        troopIds: number[];
+        otherIds: number[];
+        ownerId: number;
+        captureProgress: number;
+        capturingPlayerId: number;
+    }>;
     gameStarted: boolean;
+    showStartMessage: boolean;
     winnerId: number | null;
+    weather: { current: number };
+    players: Map<number, { gold: number }>;
+    vrPlayers: Map<number, PacketVRPlayerUpdate>;
+    effects: Map<number, EffectState>;
+    selectedCampId: number | null;
+    options: ClientOptions;
 }
 ```
 
@@ -123,6 +135,12 @@ worker.onmessage = (e) => {
         game.handleWorkerBatch(e.data.payload);
     }
 };
+```
+
+The worker is created in the `Game` constructor with:
+
+```typescript
+this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
 ```
 
 ---
