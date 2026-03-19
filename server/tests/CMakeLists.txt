@@ -37,6 +37,13 @@ function(add_server_test TEST_NAME TEST_FILE)
 endfunction()
 
 add_server_test(test_single_game test_single_game.cpp)
+add_server_test(001_hitbox 001_hitbox.cpp)
+add_server_test(002_weather 002_weather.cpp)
+add_server_test(003_time 003_time.cpp)
+add_server_test(004_chat 004_chat.cpp)
+add_server_test(005_entity 005_entity.cpp)
+add_server_test(006_troop 006_troop.cpp)
+add_server_test(007_network 007_network.cpp)
 
-message(STATUS "Load tests configured: 4 test suites")
+message(STATUS "Load tests configured: 8 test suites")
 
