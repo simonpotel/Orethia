@@ -1,4 +1,4 @@
-#include "game/core/VR.hpp"
+#include "game/modules/VR.hpp"
 #include <cstring>
 
 void VR::onVRPositionReceive(int clientSocket, PacketVRPosition* position) {

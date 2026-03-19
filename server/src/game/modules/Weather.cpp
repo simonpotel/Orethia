@@ -1,4 +1,4 @@
-#include "game/core/Weather.hpp"
+#include "game/modules/Weather.hpp"
 #include <cstring>
 
 void Weather::tick() {

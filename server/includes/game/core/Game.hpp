@@ -25,10 +25,10 @@
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
-#include "game/core/Chat.hpp"
-#include "game/core/VR.hpp"
-#include "game/core/Weather.hpp"
-#include "game/core/Time.hpp"
+#include "game/modules/Chat.hpp"
+#include "game/modules/VR.hpp"
+#include "game/modules/Weather.hpp"
+#include "game/modules/Time.hpp"
 
 class LobbyManager;
 class World;

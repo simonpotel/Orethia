@@ -1,4 +1,4 @@
-#include "game/core/Time.hpp"
+#include "game/modules/Time.hpp"
 #include <cmath>
 
 void Time::tick(float deltaTime) {
