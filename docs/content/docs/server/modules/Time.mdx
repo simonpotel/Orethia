@@ -1,0 +1,49 @@
+---
+title: 'Time'
+---
+
+<References>
+  <Reference path="server/includes/game/core/Time.hpp" type="cpp" />
+  <Reference path="server/src/game/core/Time.cpp" type="cpp" />
+  <Reference path="server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Server-Side Time Management
+
+The server acts as the authoritative source for game time, managing a 24-hour cycle synchronized across all clients.
+
+## Implementation Details
+
+The `Time` class handles the advancement of `timeOfDay` and broadcasts updates to all connected players.
+
+### Time Cycle Constants
+- **TIME_SPEED**: `0.008f` (Determines how fast the day progresses).
+- **BROADCAST_INTERVAL**: `1.0f` (Updates are sent to clients every second to minimize network traffic).
+
+### Logic
+The server increments `timeOfDay` every tick based on `deltaTime`.
+
+```cpp
+void Time::tick(float deltaTime) {
+    timeOfDay += deltaTime * TIME_SPEED;
+    if (timeOfDay >= 1.0f) timeOfDay -= 1.0f;
+    
+    lastBroadcastTime += deltaTime;
+    if (lastBroadcastTime >= BROADCAST_INTERVAL) {
+        lastBroadcastTime = 0.0f;
+        PacketTimeUpdate packet;
+        packet.timeOfDay = timeOfDay;
+        broadcast(MessageType::S2C_TIME_UPDATE, &packet, sizeof(packet));
+    }
+}
+```
+
+## Network Protocol
+
+Time updates use the `S2C_TIME_UPDATE` message type (0x1E) with a simple payload:
+
+```cpp
+struct PacketTimeUpdate {
+    float timeOfDay; // Value between 0.0 and 1.0
+};
+```

@@ -1,0 +1,42 @@
+---
+title: 'Chat UI'
+---
+
+<References>
+  <Reference path="client/src/components/game/ChatWindow.tsx" type="tsx" />
+  <Reference path="client/src/store/gameStore.ts" type="ts" />
+  <Reference path="client/src/network/client/messageParser.ts" type="ts" />
+</References>
+
+# Client-Side Chat System
+
+The chat system on the client handles user input, message display, and synchronization with the server history.
+
+## Message Lifecycle
+
+1.  **Input Submission**: When a user types and hits enter in `ChatWindow.tsx`, the client encodes the raw message as `C2S_CHAT_SEND` (0x0C).
+2.  **Server Relay**: The server identifies the player and broadcasts the message to all participants in the session.
+3.  **Local Storage**: When the client receives `S2C_CHAT_NEW` (0x0E), it updates the global `gameStore.chat` array, triggering a re-render of the message window.
+
+```typescript
+case MessageType.S2C_CHAT_NEW:
+    if (payload.message) {
+        s.chat = [...s.chat, payload.message];
+        // Enforce history limit (default 50)
+        if (s.chat.length > 50) s.chat = s.chat.slice(-50);
+    }
+    break;
+```
+
+## UI Components
+
+- **ChatWindow.tsx**: A persistent UI overlay for reading and sending messages.
+- **Message List**: A scrollable view of the most recent `ChatMessageData` entries in the store.
+
+## Protocol Detail
+
+| Message | Code | Action |
+|---------|------|--------|
+| `C2S_CHAT_SEND` | 0x0C | Send user message. |
+| `S2C_CHAT_LIST` | 0x0D | Full history on joining a lobby. |
+| `S2C_CHAT_NEW`  | 0x0E | Individual new message update. |

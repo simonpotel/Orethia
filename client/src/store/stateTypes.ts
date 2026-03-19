@@ -45,7 +45,8 @@ export interface GameState {
     isSnowing?: boolean;
     weather: {
         current: number;
-    }
+    };
+    timeOfDay: number;
     players: Map<number, { gold: number }>;
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
     effects: Map<number, EffectState>;
@@ -85,6 +86,7 @@ export const initialGameState: GameState = {
     weather: {
         current: 0
     },
+    timeOfDay: 0.75,
     players: new Map(),
     vrPlayers: new Map(),
     effects: new Map(),

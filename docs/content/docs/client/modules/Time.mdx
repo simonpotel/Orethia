@@ -1,0 +1,46 @@
+---
+title: 'Time'
+---
+
+<References>
+  <Reference path="client/src/store/gameStore.ts" type="ts" />
+  <Reference path="client/src/views/LobbyView.tsx" type="tsx" />
+</References>
+
+# Client-Side Time Synchronization
+
+The client receives periodic updates from the server to keep a consistent game time across all sessions. To avoid visible "jumps" during these updates, the client performs local interpolation.
+
+## Reconciliation Logic
+
+To ensure a smooth transition between server updates (received every 1 second), each scene maintains an `interpolatedTime` state.
+
+### How it Works
+1.  **Incoming Update:** When `S2C_TIME_UPDATE` arrives, it updates the `gameStore`.
+2.  **Local Ticking:** The client's `useFrame` loop independently advances time locally at the expected `TIME_SPEED` (0.008f).
+3.  **Smooth Correction:** If the local time drifts from the server's authoritative value, the client softly Lerps the local value towards the target over multiple frames.
+
+```tsx
+useFrame((_, delta) => {
+    // 1. Advance local time locally
+    localTimeRef.current = (localTimeRef.current + delta * 0.008) % 1;
+    
+    // 2. Compute smooth correction (handling wrap-around at 1.0 -> 0.0)
+    let diff = serverTimeOfDay - localTimeRef.current;
+    if (diff > 0.5) diff -= 1.0;
+    if (diff < -0.5) diff += 1.0;
+    
+    // 3. Incrementally close the gap (0.02 factor for smooth reconciliation)
+    localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+    if (localTimeRef.current < 0) localTimeRef.current += 1.0;
+    
+    setInterpolatedTime(localTimeRef.current);
+});
+```
+
+## Integration
+
+The `interpolatedTime` is passed down to all systems that depend on the time of day:
+- **Lightning:** For sun position and ambient light colors.
+- **Water:** For reflection colors and surface behavior during day/night cycles.
+- **Sun/Moon:** For visual elements in the skybox.

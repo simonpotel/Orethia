@@ -1,0 +1,33 @@
+---
+title: 'Weather'
+---
+
+<References>
+  <Reference path="client/src/store/gameStore.ts" type="ts" />
+  <Reference path="client/src/views/LobbyView.tsx" type="tsx" />
+  <Reference path="client/src/components/game/world/Rain.tsx" type="tsx" />
+  <Reference path="client/src/components/game/world/Snow.tsx" type="tsx" />
+</References>
+
+# Client-Side Weather Management
+
+The weather system on the client is purely visual, responding to state updates from the server.
+
+## Dynamic Visualization
+
+When the client receives an `S2C_WEATHER_CHANGE` packet (0x12), the state is updated in the global `gameStore`. The `LobbyView` then conditionally renders complex climatic effects.
+
+### Supported Effects
+- **Rain**: High-performance particle system using `THREE.InstancedMesh`.
+- **Snow**: Soft flake particles with unique swaying logic.
+- **Clear**: No particles; optimized lighting and color palette via the `Lightning` component.
+
+```tsx
+// Inside GameWorld (LobbyView.tsx)
+{weatherCurrent === 1 && showClimaticEffects && <Rain />}
+{weatherCurrent === 2 && showClimaticEffects && <Snow />}
+```
+
+## Performance Optimization
+
+Climatic effects can be toggled via the `showClimaticEffects` prop to maintain high frame rates on lower-end devices or when the scene becomes too crowded.

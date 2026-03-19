@@ -31,7 +31,8 @@ export const MessageType = {
     S2C_TROOP_DELETE: 0x19,
     S2C_TROOP_STAT_UPDATE: 0x1B,
     S2C_EFFECT_CREATE: 0x1C,
-    C2S_CAMP_SEND_TROOPS: 0x1D
+    C2S_CAMP_SEND_TROOPS: 0x1D,
+    S2C_TIME_UPDATE: 0x1E
 } as const;
 
 export const EffectType = {
@@ -146,6 +147,10 @@ export interface PacketCampEntities {
 
 export interface PacketWeatherChange {
     weatherId: number;
+}
+
+export interface PacketTimeUpdate {
+    timeOfDay: number;
 }
 
 export interface PacketPlayerGoldUpdate {

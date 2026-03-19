@@ -31,6 +31,9 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
       }),
       weather([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
+      }),
+      time([this](MessageType type, const void* data, int size) {
+          network.broadcast(type, data, size);
       }) {
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
@@ -81,8 +84,9 @@ void Game::runAuthoritativeLoop() {
                 return; 
             }
             
-            // met à jour la météo
+            // met à jour la météo et le temps
             weather.tick();
+            time.tick(deltaTime);
             
             // attend 16ms pour maintenir 60 FPS
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
