@@ -1,6 +1,6 @@
 #include "game/entities/Troop.hpp"
 #include "game/core/Game.hpp"
-#include "game/assets/ModelBounds.hpp"
+#include "game/collision/HitboxData.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
@@ -17,11 +17,18 @@ Troop::Troop(int id, float x, float y, float z,
     spawnX = x;
     spawnZ = z;
     waitTime = 0.5f + ((rand() % 200) / 100.0f);
+    // les troupes ont toujours une collision
+    state.collision = true;
     
-    const ModelBounds* bounds = ModelBoundsDB::getBounds(modelPath);
-    state.collision = bounds->collision;
-    state.bbHalfX = bounds->bbHalfX * scale;
-    state.bbHalfZ = bounds->bbHalfZ;
+    try {
+        int targetAnim = 0; // index par défaut
+        const AnimHitbox& hb = getHitbox(modelPath, targetAnim);
+        state.bbHalfX = hb.halfX * scale;
+        state.bbHalfY = hb.halfY * scale;
+        state.bbHalfZ = hb.halfZ * scale;
+    } catch (...) {
+        // pas de hitbox data trouvé
+    }
 }
 
 void Troop::setHp(int value) {

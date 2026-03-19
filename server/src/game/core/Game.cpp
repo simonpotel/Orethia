@@ -5,9 +5,8 @@
 #include "game/entities/troops/Viking.hpp"
 #include "game/entities/troops/Support.hpp"
 #include "game/entities/troops/Healer.hpp"
-#include "game/entities/troops/Archer.hpp"
 #include "game/entities/TroopGroup.hpp"
-#include "game/assets/ModelBounds.hpp"
+#include "game/collision/HitboxData.hpp"
 #include "multiplayer/LobbyManager.hpp"
 #include <algorithm>
 #include <cstring>
@@ -139,11 +138,6 @@ void Game::onTick(float deltaTime) {
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
         }
-    };
-    cb.onAnimChanged = [this](Troop* troop) {
-        PacketEntityUpdate up;
-        up.state = troop->getState();
-        network.broadcast(MessageType::S2C_ENTITY_UPDATE, &up, sizeof(up));
     };
 
     for (Troop* t : troops) {
@@ -673,10 +667,24 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                                   float scale, int animId, const std::string& model) {
     Entity* entity = createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
     
-    const ModelBounds* bounds = ModelBoundsDB::getBounds(model);
-    if (bounds) {
-        entity->setCollision(bounds->collision);
-        entity->setBoundingBox(bounds->bbHalfX, bounds->bbHalfZ);
+    // récupère la hitbox depuis hitbox data
+    try {
+        int targetAnim = (animId < 0) ? 0 : animId;
+        const AnimHitbox& hb = getHitbox(model, targetAnim);
+        entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
+        
+        // calcul de la collision (ignore les objets décoratifs)
+        bool isDecorative = (model.find("Vegetations") != std::string::npos || 
+                             model.find("Flowers") != std::string::npos ||
+                             model.find("Grass") != std::string::npos ||
+                             model.find("Campfire") != std::string::npos ||
+                             model == "Boat.glb" || 
+                             model == "Ship.glb" ||
+                             model.find("lamp") != std::string::npos);
+        
+        entity->setCollision(!isDecorative);
+    } catch (const std::exception& e) {
+        throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
     }
     
     return entity;

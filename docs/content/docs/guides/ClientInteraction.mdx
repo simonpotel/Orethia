@@ -1,0 +1,132 @@
+---
+title: 'Client Interaction'
+---
+
+<References>
+  <Reference path="server/includes/net/Message.hpp" type="cpp" />
+  <Reference path="client/src/network/client/messageTypes.ts" type="ts" />
+  <Reference path="client/src/network/client/messageParser.ts" type="ts" />
+  <Reference path="server/src/net/Server.cpp" type="cpp" />
+</References>
+
+# Client-to-Server Interaction Guide
+
+This guide explains how to implement a new interaction where the Client sends data to the Server. We will use the **Chat System** as a reference implementation.
+
+## What is a Client Interaction?
+
+A **Client Interaction** (C2S) is any action triggered by the player on the client side that requires authoritative processing or synchronization on the server.
+
+- **On the Client**: A signal sent via `gameNetwork.worker.ts` with a binary-encoded payload.
+- **On the Server**: A callback registered in the `dispatcher` that receives the raw bytes and processes them (usually inside a `Game` or `Lobby` context).
+
+## Reference Samples
+
+The following interactions are currently implemented and serve as reference points for new systems:
+
+| Interaction | Message Type | Purpose | Client Trigger | Server Handler |
+|-------------|--------------|---------|----------------|----------------|
+| **Chat** | `C2S_CHAT_SEND` | Sending messages. | `ChatInput` submit. | `Server::onChatSend` |
+| **VR Sync** | `C2S_VR_POSITION`| Headset/Hands sync. | `XRLocomotion` hook. | `Server::onVRPosition` |
+| **Camps** | `C2S_CAMP_INTERACT`| Troop recruitment. | `CampMenu` button. | `Server::onCampInteract` |
+| **Movement**| `C2S_CAMP_SEND_TROOPS`| Troop deployment. | Right-click click. | `Server::onCampSendTroops`|
+
+---
+
+## Step-by-Step Implementation
+
+### 1. Protocol Definition (Shared)
+
+First, you must define the unique ID for your message and the structure of the data.
+
+#### Server-side (`Message.hpp`)
+Add your message type and a packed struct for the data. Use `#pragma pack` to ensure memory alignment matches between C++ and TypeScript.
+
+```cpp
+enum class MessageType : int {
+    // ...
+    C2S_CHAT_SEND = 0xC,
+};
+
+#pragma pack(push, 1)
+struct PacketChatSend {
+    char message[256];
+};
+#pragma pack(pop)
+```
+
+#### Client-side (`messageTypes.ts`)
+Add the same ID and a matching interface.
+
+```typescript
+export const MessageType = {
+    // ...
+    C2S_CHAT_SEND: 0xC,
+} as const;
+
+export interface PacketChatSend {
+    message: string;
+}
+```
+
+### 2. Binary Encoding (`messageParser.ts`)
+
+Since we send raw bytes, you need to write an encoder on the client side to transform your TypeScript object into an `ArrayBuffer`.
+
+```typescript
+export function encodeChatSend(message: string): ArrayBuffer {
+    const buffer = new ArrayBuffer(256);
+    const encoder = new TextEncoder();
+    const messageBytes = encoder.encode(message);
+    const target = new Uint8Array(buffer);
+    target.set(messageBytes.slice(0, 255)); // Ensure it fits in C++ char[256]
+    return buffer;
+}
+```
+
+### 3. Sending from Client (`gameStore.ts`)
+
+In your client logic (usually inside a store or a component), use the `networkWorker` to send the message.
+
+```typescript
+const { networkWorker } = get();
+if (networkWorker) {
+    const buffer = encodeChatSend("Hello Server!");
+    networkWorker.postMessage({ 
+        type: 'SEND', 
+        msgType: MessageType.C2S_CHAT_SEND, 
+        data: buffer 
+    });
+}
+```
+
+### 4. Server Registration (`Server.cpp`)
+
+On the server, you need to tell the `dispatcher` which method should handle this specific `MessageType`. This is typically done in the `Server` constructor.
+
+```cpp
+dispatcher.registerHandler(
+    MessageType::C2S_CHAT_SEND, 
+    std::bind(&Server::onChatSend, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3)
+);
+```
+
+### 5. Server Handling (`Server.cpp`)
+
+Implement the handler method. Cast the `void* data` to your packet struct and perform your logic.
+
+```cpp
+void Server::onChatSend(int clientSocket, void* data, int size) {
+    // 1. Safety check on size
+    if (size < (int)sizeof(PacketChatSend)) return;
+    
+    // 2. Cast to struct
+    PacketChatSend* packet = (PacketChatSend*)data;
+    
+    // 3. Logic (e.g., broadcasting to other players)
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onChatReceive(clientSocket, packet->message);
+    }
+}
+```

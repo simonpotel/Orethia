@@ -116,7 +116,8 @@ export function parseEntityState(view: DataView, offset: number): EntityState {
         modelPath: new TextDecoder().decode(new Uint8Array(view.buffer, offset + 64, 256)).replace(/\0/g, ''),
         collision: view.getUint8(offset + 320) !== 0,
         bbHalfX: view.getFloat32(offset + 321, true),
-        bbHalfZ: view.getFloat32(offset + 325, true)
+        bbHalfY: view.getFloat32(offset + 325, true),
+        bbHalfZ: view.getFloat32(offset + 329, true)
     };
 }
 
@@ -290,7 +291,7 @@ export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityStat
     const view = new DataView(buffer);
     return {
         entityState: parseEntityState(view, 0),
-        troopState: parseTroopState(view, 329),
+        troopState: parseTroopState(view, 333),
     };
 }
 

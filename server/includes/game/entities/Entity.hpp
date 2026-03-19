@@ -21,6 +21,7 @@ public:
     
     // setters de callbacks
     void setOnMove(Callback cb) { onMove = cb; }
+    void setOnAnimChange(Callback cb) { onAnimChange = cb; }
     
     using EffectCallback = std::function<void(int entityId, int effectId, float x, float y, float z, float duration)>;
     void setEffectCallback(EffectCallback cb) { effectCallback = cb; }
@@ -37,7 +38,7 @@ public:
     void setScale(float scale);
     void setAnimId(int animId);
     void setCollision(bool enabled) { state.collision = enabled; }
-    void setBoundingBox(float halfX, float halfZ) { state.bbHalfX = halfX; state.bbHalfZ = halfZ; }
+    void setBoundingBox(float halfX, float halfY, float halfZ) { state.bbHalfX = halfX; state.bbHalfY = halfY; state.bbHalfZ = halfZ; }
     void setMove(float destX, float destY, float destZ,
                  float velX, float velY, float velZ, 
                  int moveAnimId, int finalAnimId);
@@ -47,6 +48,7 @@ public:
 protected:
     EntityState state;
     Callback onMove;
+    Callback onAnimChange;
     EffectCallback effectCallback;
 
     bool hasArrived() const;

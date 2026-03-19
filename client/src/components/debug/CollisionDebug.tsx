@@ -2,7 +2,6 @@ import { memo, useRef } from 'react';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
 import { useRenderStats } from '@/hooks/useRenderDebug';
-import { resolveHitbox3D } from '@/components/game/entities/hitbox';
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import { useFrame } from '@react-three/fiber';
 
@@ -26,7 +25,9 @@ const HitboxRect = memo(function HitboxRect({ entity }: { entity: EntityState })
     useFrame(() => {
         if (!offsetRef.current || !lineRef.current) return;
 
-        const { halfX: hx, halfY: hy, halfZ: hz } = resolveHitbox3D(entity);
+        const hx = entity.bbHalfX;
+        const hy = entity.bbHalfY;
+        const hz = entity.bbHalfZ;
 
         if (hx <= 0 || hz <= 0 || hy <= 0) {
             lineRef.current.visible = false;
@@ -67,8 +68,9 @@ export function CollisionDebug({ entities }: CollisionDebugProps) {
 
     const collidable: EntityState[] = [];
     for (const e of entities.values()) {
-        const { halfX, halfZ } = resolveHitbox3D(e);
-        if (halfX > 0 && halfZ > 0) collidable.push(e);
+        const hx = e.bbHalfX;
+        const hz = e.bbHalfZ;
+        if (hx > 0 && hz > 0) collidable.push(e);
     }
 
     return (

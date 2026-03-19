@@ -81,6 +81,7 @@ struct EntityState {
     char modelPath[256];
     bool collision;
     float bbHalfX;
+    float bbHalfY;
     float bbHalfZ;
 };
 

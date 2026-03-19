@@ -96,6 +96,7 @@ export interface EntityState {
     modelPath: string;
     collision: boolean;
     bbHalfX: number;
+    bbHalfY: number;
     bbHalfZ: number;
 }
 

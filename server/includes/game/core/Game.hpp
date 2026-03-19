@@ -165,7 +165,6 @@ private:
         int eid = nextEntityId++;
         auto entity = std::make_unique<T>(eid, std::forward<Args>(args)...);
         
-        // callback pour les effets visuels (commun à toutes les entités)
         entity->setEffectCallback([this](int eid, int effId, float x, float y, float z, float dur) {
             PacketEffectCreate p;
             p.effectId = effId;
@@ -175,6 +174,12 @@ private:
             p.z = z;
             p.duration = dur;
             network.broadcast(MessageType::S2C_EFFECT_CREATE, &p, sizeof(p));
+        });
+
+        entity->setOnAnimChange([this](Entity* e) {
+            PacketEntityUpdate p;
+            p.state = e->getState();
+            network.broadcast(MessageType::S2C_ENTITY_UPDATE, &p, sizeof(p));
         });
 
         T* ptr = entity.get();

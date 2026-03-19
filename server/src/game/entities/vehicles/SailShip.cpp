@@ -1,15 +1,12 @@
 #include "game/entities/vehicles/SailShip.hpp"
-#include "game/assets/ModelBounds.hpp"
 #include <cmath>
 
 SailShip::SailShip(int id, float x, float y, float z,
                    float rotX, float rotY, float rotZ, float scale,
                    int animId, const std::string& modelPath)
     : Entity(id, x, y, z, rotX, rotY, rotZ, scale, animId, modelPath) {
-    const ModelBounds* bounds = ModelBoundsDB::getBounds(modelPath);
-    state.collision = bounds->collision;
-    state.bbHalfX = bounds->bbHalfX * scale;
-    state.bbHalfZ = bounds->bbHalfZ;
+    // collision par défaut
+    state.collision = true;
     
     for (int i = 0; i < 4; i++) {
         waypointsX[i] = x;
