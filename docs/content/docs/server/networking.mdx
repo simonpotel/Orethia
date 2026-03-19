@@ -1,18 +1,17 @@
 ---
-title: 'Network Protocol'
+title: 'Networking'
 ---
 
 <References>
   <Reference path="server/includes/net/Message.hpp" type="cpp" />
   <Reference path="server/src/net/Message.cpp" type="cpp" />
   <Reference path="server/src/net/Server.cpp" type="cpp" />
-  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
-  <Reference path="client/src/workers/gameNetwork.worker.ts" type="typescript" />
 </References>
 
-# Network Protocol
+# Networking (Server)
 
-Real-time communication between client and server using WebSocket with a custom binary protocol.
+Server-side networking: binary protocol, message handling, and batching.
+For client-side networking, see [Networking (Client)](/client/networking).
 
 ---
 
@@ -187,27 +186,6 @@ server.dispatcher.registerHandler(MessageType::PING, [](int socket, void* data, 
 dispatcher.registerHandler(MessageType::PING, logPing);
 dispatcher.registerHandler(MessageType::PING, updateStats);
 dispatcher.registerHandler(MessageType::PING, sendPong);
-```
-
----
-
-## Client-Side Processing
-
-The browser client processes networking in a Web Worker to avoid blocking the render/UI thread.
-
-### Web Worker
-
-```typescript
-self.onmessage = (e) => {
-    if (e.data.type === 'SEND') {
-        websocket.send(encode(e.data.msgType, e.data.data));
-    }
-};
-
-websocket.onmessage = (e) => {
-    const updates = decode(e.data);
-    self.postMessage({ type: 'BATCH', payload: updates });
-};
 ```
 
 ---

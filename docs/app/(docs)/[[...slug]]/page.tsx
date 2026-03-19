@@ -16,11 +16,11 @@ export default async function DocsPage({ params }: PageProps) {
     const pathSlug = slug ?? [];
 
     if (pathSlug.length === 0) {
-        redirect("/intro/introduction");
+        redirect("/introduction");
     }
 
     const path = slugToPath(pathSlug);
-    if (!isSlugPathSafe(path)) redirect("/intro/introduction");
+    if (!isSlugPathSafe(path)) redirect("/introduction");
 
     let MdxContent: React.ComponentType<{ components?: Record<string, React.ComponentType> }>;
 
@@ -28,7 +28,7 @@ export default async function DocsPage({ params }: PageProps) {
         const mod = await import(`@/content/docs/${path}.mdx`);
         MdxContent = mod.default;
     } catch {
-        redirect("/intro/introduction");
+        redirect("/introduction");
     }
 
     const components = useMDXComponents({});

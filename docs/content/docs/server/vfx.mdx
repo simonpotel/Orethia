@@ -1,0 +1,57 @@
+---
+title: 'Visual Effects'
+---
+
+<References>
+  <Reference path="server/includes/net/Message.hpp" type="cpp" />
+  <Reference path="server/includes/game/entities/Entity.hpp" type="cpp" />
+</References>
+
+# Visual Effects (Server)
+
+Server-side triggering and registration of visual effects.
+For client-side rendering, see [Visual Effects (Client)](/client/vfx).
+
+---
+
+## Triggering Effects
+
+There are two ways to trigger an effect from the server.
+
+### 1. Via Entity Method (Recommended)
+
+Since the VFX system is integrated into the base `Entity` class, any troop or object can trigger an effect directly.
+
+```cpp
+// Inside a Troop class (e.g., Healer.cpp)
+void Healer::onTick(float dt) {
+    if (readyToHeal) {
+        // Trigger the heal effect on this entity for 1.0s
+        triggerEffect((int)EffectType::HEAL, 1.0f);
+    }
+}
+```
+
+### 2. Via Manual Packet
+
+For global effects or cases where you don't have an entity instance, you can broadcast the packet manually.
+
+```cpp
+PacketEffectCreate eff;
+eff.effectId = (int)EffectType::HEAL;
+eff.entityId = targetId; // Use -1 for a fixed position
+eff.x = 0; eff.y = 0; eff.z = 0;
+eff.duration = 1.0f;
+
+Message::send(socket, MessageType::S2C_EFFECT_CREATE, &eff, sizeof(eff));
+```
+
+---
+
+## Registering a New Effect Type
+
+Add the new effect type to both sides:
+- **Server**: `server/includes/net/Message.hpp` → `enum class EffectType`
+- **Client**: `client/src/network/client/messageTypes.ts` → `export const EffectType`
+
+Then create the client-side component (see [Visual Effects (Client)](/client/vfx)).

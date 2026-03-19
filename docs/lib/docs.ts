@@ -9,7 +9,15 @@ export type DocChapter = {
     title: string;
     slug?: string;
     children: DocLink[];
+    subgroups?: DocSubgroup[];
 };
+
+export type DocSubgroup = {
+    title: string;
+    children: DocLink[];
+};
+
+const PRIORITY_NAMES = ["introduction", "architecture", "overview", "setup", "getting-started"];
 
 function slugToTitle(slug: string): string {
     return slug
@@ -50,18 +58,17 @@ function readTitle(relativePath: string): string {
     }
 }
 
-function collectMdx(dir: string, prefix: string): string[] {
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-    const slugs: string[] = [];
-    for (const e of entries) {
-        const rel = prefix ? `${prefix}/${e.name}` : e.name;
-        if (e.isDirectory()) {
-            slugs.push(...collectMdx(path.join(dir, e.name), rel));
-        } else if (e.name.endsWith(".mdx")) {
-            slugs.push(rel.replace(/\.mdx$/, ""));
-        }
-    }
-    return slugs;
+function sortWithPriority(items: DocLink[]): DocLink[] {
+    return items.sort((a, b) => {
+        const aName = a.slug.split("/").pop() ?? "";
+        const bName = b.slug.split("/").pop() ?? "";
+        const aIdx = PRIORITY_NAMES.indexOf(aName);
+        const bIdx = PRIORITY_NAMES.indexOf(bName);
+        const aPri = aIdx >= 0 ? aIdx : PRIORITY_NAMES.length;
+        const bPri = bIdx >= 0 ? bIdx : PRIORITY_NAMES.length;
+        if (aPri !== bPri) return aPri - bPri;
+        return a.title.localeCompare(b.title);
+    });
 }
 
 export function getDocsManifest(): DocChapter[] {
@@ -78,22 +85,46 @@ export function getDocsManifest(): DocChapter[] {
     if (rootFiles.length > 0) {
         chapters.push({
             title: "Introduction",
-            children: rootFiles
-                .map((slug) => ({ title: readTitle(slug), slug }))
-                .sort((a, b) => a.title.localeCompare(b.title)),
+            children: sortWithPriority(
+                rootFiles.map((slug) => ({ title: readTitle(slug), slug }))
+            ),
         });
     }
 
     for (const dirName of rootDirs.sort()) {
         const dirPath = path.join(rootPath, dirName);
-        const slugsInDir = collectMdx(dirPath, dirName);
-        const children = slugsInDir
-            .map((slug) => ({ title: readTitle(slug), slug }))
-            .sort((a, b) => a.title.localeCompare(b.title));
-        if (children.length > 0) {
+        const dirEntries = fs.readdirSync(dirPath, { withFileTypes: true });
+
+        const directFiles = dirEntries
+            .filter((e) => e.isFile() && e.name.endsWith(".mdx"))
+            .map((e) => ({
+                title: readTitle(`${dirName}/${e.name.replace(/\.mdx$/, "")}`),
+                slug: `${dirName}/${e.name.replace(/\.mdx$/, "")}`,
+            }));
+
+        const subgroups: DocSubgroup[] = [];
+        for (const sub of dirEntries.filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+            const subDir = path.join(dirPath, sub.name);
+            const subFiles = fs.readdirSync(subDir, { withFileTypes: true })
+                .filter((e) => e.isFile() && e.name.endsWith(".mdx"))
+                .map((e) => {
+                    const slug = `${dirName}/${sub.name}/${e.name.replace(/\.mdx$/, "")}`;
+                    return { title: readTitle(slug), slug };
+                });
+
+            if (subFiles.length > 0) {
+                subgroups.push({
+                    title: slugToTitle(sub.name),
+                    children: sortWithPriority(subFiles),
+                });
+            }
+        }
+
+        if (directFiles.length > 0 || subgroups.length > 0) {
             chapters.push({
                 title: slugToTitle(dirName),
-                children,
+                children: sortWithPriority(directFiles),
+                subgroups: subgroups.length > 0 ? subgroups : undefined,
             });
         }
     }
@@ -123,6 +154,20 @@ export function getSearchIndex(): DocLink[] {
 export function getAllSlugs(): string[] {
     if (!fs.existsSync(DOCS_DIR)) return [];
     return collectMdx(DOCS_DIR, "").filter((s) => !s.endsWith(".mdx"));
+}
+
+function collectMdx(dir: string, prefix: string): string[] {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    const slugs: string[] = [];
+    for (const e of entries) {
+        const rel = prefix ? `${prefix}/${e.name}` : e.name;
+        if (e.isDirectory()) {
+            slugs.push(...collectMdx(path.join(dir, e.name), rel));
+        } else if (e.name.endsWith(".mdx")) {
+            slugs.push(rel.replace(/\.mdx$/, ""));
+        }
+    }
+    return slugs;
 }
 
 export function getAllSlugParams(): { slug: string[] }[] {

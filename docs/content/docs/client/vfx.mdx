@@ -1,18 +1,18 @@
 ---
-title: 'Visual Effects (VFX)'
+title: 'Visual Effects'
 ---
 
 <References>
-  <Reference path="server/includes/net/Message.hpp" type="cpp" />
   <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
   <Reference path="client/src/components/editor/EffectOverlay.tsx" type="tsx" />
   <Reference path="client/src/components/editor/EffectTester.tsx" type="tsx" />
   <Reference path="client/src/components/game/effects/" type="directory" />
 </References>
 
-# Visual Effects
+# Visual Effects (Client)
 
-The effect system allows the server or the client (editor) to trigger visual feedback like heals, magic bursts, poisons, or shields.
+Client-side rendering and management of visual effects.
+For server-side triggering, see [Visual Effects (Server)](/server/vfx).
 
 ---
 
@@ -26,50 +26,8 @@ Effects follow a simple **Fire and Forget** flow:
 
 ---
 
-## Server Side Triggering
+## Creating an Effect Component
 
-There are two ways to trigger an effect from the server.
-
-### 1. Via Entity Method (Recommended)
-
-Since the VFX system is integrated into the base `Entity` class, any troop or object can trigger an effect directly.
-
-```cpp
-// Inside a Troop class (e.g., Healer.cpp)
-void Healer::onTick(float dt) {
-    if (readyToHeal) {
-        // Trigger the heal effect on this entity for 1.0s
-        triggerEffect((int)EffectType::HEAL, 1.0f);
-    }
-}
-```
-
-### 2. Via Manual Packet
-
-For global effects or cases where you don't have an entity instance, you can broadcast the packet manually.
-
-```cpp
-PacketEffectCreate eff;
-eff.effectId = (int)EffectType::HEAL;
-eff.entityId = targetId; // Use -1 for a fixed position
-eff.x = 0; eff.y = 0; eff.z = 0;
-eff.duration = 1.0f;
-
-Message::send(socket, MessageType::S2C_EFFECT_CREATE, &eff, sizeof(eff));
-```
-
----
-
-## Adding a New Effect
-
-To add a new visual effect, follow these 4 steps:
-
-### 1. Register the Type
-Add the new effect type to both the server and client:
-- **Server**: `server/includes/net/Message.hpp` -> `enum class EffectType`
-- **Client**: `client/src/network/client/messageTypes.ts` -> `export const EffectType`
-
-### 2. Create the Component
 Create a new file in `client/src/components/game/effects/` (e.g., `ExplosionEffect.tsx`).
 
 ```tsx
@@ -79,7 +37,10 @@ export function ExplosionEffect({ effect, entities }: { effect: EffectState, ent
 }
 ```
 
-### 3. Register in Overlay
+---
+
+## Registering in Overlay
+
 Add your component to the `EFFECT_COMPONENTS` mapping in `client/src/components/game/effects/EffectOverlay.tsx`.
 
 ```tsx
@@ -90,7 +51,10 @@ const EFFECT_COMPONENTS: Record<number, React.FC<any>> = {
 };
 ```
 
-### 4. Add to Debug Menu
+---
+
+## Adding to Debug Menu
+
 Update `client/src/components/editor/EffectTester.tsx` to add a button in the Map Editor.
 
 ---
