@@ -23,7 +23,9 @@ A reference of commonly used terms throughout the Orethia codebase.
 | **Dead Reckoning** | Client-side extrapolation of entity positions using velocity vectors between server updates. |
 | **Interpolation** | Smooth transition between two known states (positions, rotations) to avoid visual jitter. |
 | **Reconciliation** | Process of correcting client state when it diverges from server reality. |
+| **Module** | Standalone domain logic system (e.g., Weather, Time) integrated into the core Game loop. |
 | **Tick** | Single iteration of the game loop. Server runs at 60 ticks per second (16ms per tick). |
+| **timeOfDay** | Normalized float (0.0 to 1.0) representing the global environment time cycle. |
 
 ---
 

@@ -1,0 +1,50 @@
+---
+title: 'Weather'
+---
+
+<References>
+  <Reference path="server/includes/game/core/Weather.hpp" type="cpp" />
+  <Reference path="server/src/game/core/Weather.cpp" type="cpp" />
+  <Reference path="server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Weather Module
+
+The Weather module is responsible for managing the dynamic environment state (Sunny, Rain, Snow) and synchronizing it across all connected clients.
+
+## Current Responsibilities
+
+1.  **Authoritative State**: Maintains the `currentWeather` state for each lobby.
+2.  **State Cycling**: Updates every tick based on a `WEATHER_CHANGE_INTERVAL` (approx. 33 seconds) to progress through clear, rainy, and snowy conditions.
+3.  **Synchronization**: Broadcasts `S2C_WEATHER_CHANGE` (0x12) updates whenever the weather state transitions.
+
+## Logic Overview
+
+The module uses a simple state machine:
+- **0**: Clear / Sunny
+- **1**: Rainy
+- **2**: Snowy
+
+```cpp
+void Weather::tick() {
+    weatherTimer++;
+    if (weatherTimer >= WEATHER_CHANGE_INTERVAL) {
+        weatherTimer = 0;
+        
+        // State transition: Clear -> Rain -> Snow -> Clear
+        currentWeather = (currentWeather + 1) % 3;
+        
+        PacketWeatherChange packet;
+        packet.weatherId = currentWeather;
+        broadcast(MessageType::S2C_WEATHER_CHANGE, &packet, sizeof(packet));
+    }
+}
+```
+
+## Related Network Packets
+
+```cpp
+struct PacketWeatherChange {
+    int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy
+};
+```

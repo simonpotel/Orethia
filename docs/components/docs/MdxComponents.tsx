@@ -92,6 +92,14 @@ export function useMDXComponents(components: MDXComponents = {}): MDXComponents 
         Reference,
         References,
         ImagePreview,
+        Important: ({ children, color = "#3b82f6" }: { children: React.ReactNode; color?: string }) => (
+            <div 
+                style={{ borderLeftColor: color, backgroundColor: `${color}1A` }} 
+                className="p-4 rounded-r-lg border-l-4 my-6 text-[var(--text-primary)] font-medium"
+            >
+                {children}
+            </div>
+        ),
         a: (props) => {
             const { href, ...rest } = props;
             const safeHref =

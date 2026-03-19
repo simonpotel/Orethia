@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -196,6 +196,11 @@ export function parseWeatherChange(buffer: ArrayBuffer): PacketWeatherChange {
     return { weatherId: view.getInt32(0, true) };
 }
 
+export function parseTimeUpdate(buffer: ArrayBuffer): PacketTimeUpdate {
+    const view = new DataView(buffer);
+    return { timeOfDay: view.getFloat32(0, true) };
+}
+
 export function parsePlayerGoldUpdate(buffer: ArrayBuffer): { playerId: number; gold: number } {
     const view = new DataView(buffer);
     return {
@@ -365,6 +370,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { winnerId: new DataView(data).getInt32(0, true) };
             case MessageType.S2C_WEATHER_CHANGE:
                 return parseWeatherChange(data);
+            case MessageType.S2C_TIME_UPDATE:
+                return parseTimeUpdate(data);
             case MessageType.S2C_PLAYER_GOLD_UPDATE:
                 return parsePlayerGoldUpdate(data);
             case MessageType.S2C_VR_PLAYER_UPDATE:

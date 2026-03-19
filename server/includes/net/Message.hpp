@@ -37,7 +37,8 @@ enum class MessageType : int {
     S2C_TROOP_DELETE = 0x19,
     S2C_TROOP_STAT_UPDATE = 0x1B,
     S2C_EFFECT_CREATE = 0x1C,
-    C2S_CAMP_SEND_TROOPS = 0x1D
+    C2S_CAMP_SEND_TROOPS = 0x1D,
+    S2C_TIME_UPDATE = 0x1E
 };
 
 enum class EffectType : int {
@@ -145,6 +146,10 @@ struct PacketGameEnd {
 
 struct PacketWeatherChange {
     int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy
+};
+
+struct PacketTimeUpdate {
+    float timeOfDay; // 0.0 to 1.0 (0.0 = midnight, 0.5 = noon, etc.)
 };
 
 struct PacketPlayerGoldUpdate {

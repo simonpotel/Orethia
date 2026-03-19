@@ -188,6 +188,9 @@ export class Game {
                         case MessageType.S2C_WEATHER_CHANGE:
                             s.weather.current = payload.weatherId;
                             break;
+                        case MessageType.S2C_TIME_UPDATE:
+                            s.timeOfDay = payload.timeOfDay;
+                            break;
                         case MessageType.S2C_PLAYER_GOLD_UPDATE:
                             const current = s.players.get(payload.playerId) || { gold: 0 };
                             s.players.set(payload.playerId, { ...current, gold: payload.gold });
@@ -334,6 +337,7 @@ export class Game {
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
             s.weather.current = 0;
+            s.timeOfDay = 0.75;
         });
     }
 
