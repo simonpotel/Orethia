@@ -452,6 +452,25 @@ constexpr std::array<AnimHitbox, 10> CHARACTERS_VIKING_HITBOXES = {{
     { 0.8316229209036692f, 1.0000001318903193f, 1.0107229755363967f }, // 9: walking_viking
 }};
 
+constexpr std::array<AnimHitbox, 5> CHARACTERS_ANTI_ARMOR_HITBOXES = {{
+    { 0.909980033134661f, 1.0927140973452578f, 0.8585564588782161f }, // 0: die
+    { 0.909980033134661f, 1.1557692456085045f, 0.5667303412574791f }, // 1: idle
+    { 0.909980033134661f, 0.9848136074936586f, 0.6743086698411462f }, // 2: run
+    { 0.909980033134661f, 1.0918727692175556f, 0.6586329530888471f }, // 3: shoot
+    { 0.909980033134661f, 1.0552501949712396f, 0.6203382488525762f }, // 4: walk
+}};
+
+constexpr std::array<AnimHitbox, 8> CHARACTERS_TANK_HITBOXES = {{
+    { 1.143553041861853f, 1.3781914866357718f, 0.989987112748251f }, // 0: attack
+    { 0.9530329054793153f, 0.8510608068986301f, 0.7752340552222055f }, // 1: defend
+    { 0.9530329054793153f, 0.99127057944868f, 0.7756076693985934f }, // 2: defend_stand
+    { 1.1346135384172504f, 0.9611626019375443f, 0.899111583636077f }, // 3: die
+    { 0.9530329054793153f, 0.920042720661858f, 0.5024865323187713f }, // 4: idle
+    { 0.9530329054793153f, 0.9820909462478542f, 0.5247535321469774f }, // 5: run
+    { 0.9530329054793153f, 1.0068743739752761f, 0.5521289590775038f }, // 6: walk
+    { 0.9530329054793153f, 0.9909508987225009f, 0.6284255418625441f }, // 7: walk2
+}};
+
 constexpr std::array<AnimHitbox, 25> COW_HITBOXES = {{
     { 1.1561706833226686f, 2.2933224417563323f, 4.033492217769898f }, // 0: Attack_Headbutt
     { 1.1561706833226686f, 2.2933224417563323f, 4.033492217769898f }, // 1: Attack_Kick
@@ -931,6 +950,14 @@ inline const AnimHitbox& getHitbox(std::string_view model, int animIndex) {
         if (animIndex < 0 || animIndex >= 10)
             throw std::out_of_range("Characters/Viking.glb: anim " + std::to_string(animIndex) + " hors [0,10)");
         return CHARACTERS_VIKING_HITBOXES[static_cast<size_t>(animIndex)];
+    case 10038837496291664265ULL: // Characters/anti-armor.glb
+        if (animIndex < 0 || animIndex >= 5)
+            throw std::out_of_range("Characters/anti-armor.glb: anim " + std::to_string(animIndex) + " hors [0,5)");
+        return CHARACTERS_ANTI_ARMOR_HITBOXES[static_cast<size_t>(animIndex)];
+    case 16713627203485378447ULL: // Characters/tank.glb
+        if (animIndex < 0 || animIndex >= 8)
+            throw std::out_of_range("Characters/tank.glb: anim " + std::to_string(animIndex) + " hors [0,8)");
+        return CHARACTERS_TANK_HITBOXES[static_cast<size_t>(animIndex)];
     case 8216839779464237993ULL: // Cow.glb
         if (animIndex < 0 || animIndex >= 25)
             throw std::out_of_range("Cow.glb: anim " + std::to_string(animIndex) + " hors [0,25)");
@@ -1087,6 +1114,8 @@ inline int getHitboxAnimCount(std::string_view model) {
     case 13683767441989082290ULL: return 11;
     case 7832564906406683116ULL: return 9;
     case 8020184341969453917ULL: return 10;
+    case 10038837496291664265ULL: return 5;
+    case 16713627203485378447ULL: return 8;
     case 8216839779464237993ULL: return 25;
     case 6444916044806432551ULL: return 1;
     case 16312408099592648602ULL: return 1;

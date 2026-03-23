@@ -13,7 +13,9 @@ enum class TroopType : int {
     VIKING = 0,
     SUPPORT = 1,
     HEALER = 2,
-    ARCHER = 3
+    ARCHER = 3,
+    TANK = 4,
+    ANTI_ARMOR = 5
 };
 
 // troupe = entité avec des stats de combat (prix, hp, dégâts, etc.)
