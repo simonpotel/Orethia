@@ -1,0 +1,42 @@
+---
+title: 'VR'
+---
+
+<References>
+  <Reference path="game_server/includes/game/core/VR.hpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# VR Module
+
+The VR module is responsible for identifying and broadcasting the 3D positions and rotations of players in VR mode (Head-Mounted Displays and controllers) to all other participants.
+
+## Responsibilities
+
+1.  **State Management**: Maintains a mapping of active VR players and their current spatial data (X, Y, Z coordinates and Euler rotations).
+2.  **Relay Logic**: Receives low-latency `C2S_VR_POSITION` updates and immediately broadcasts them as `S2C_VR_PLAYER_UPDATE` packets.
+3.  **Presence Tracking**: Handles the activation and deactivation of VR mode for players, ensuring their "VR Avatar" (visual representation) is removed when they exit VR.
+
+## Network Architecture
+
+| Packet | Type | Description |
+|--------|------|-------------|
+| `PacketVRPosition` | Incoming | Raw position and rotation from the player's camera. |
+| `PacketVRPlayerUpdate` | Outgoing | Shared state containing `playerId` for client-side rendering. |
+
+```cpp
+void VR::onVRPositionReceive(int clientSocket, PacketVRPosition* position) {
+    int playerId = getPlayerId(clientSocket);
+    if (playerId == -1) return;
+    
+    // Track active/inactive state
+    if (position->isActive) vrPlayers[playerId] = *position;
+    else vrPlayers.erase(playerId);
+    
+    // Broadcast mapped state to all clients
+    PacketVRPlayerUpdate update;
+    update.playerId = playerId;
+    // ... Copy spatial data ...
+    broadcast(MessageType::S2C_VR_PLAYER_UPDATE, &update, sizeof(update));
+}
+```
