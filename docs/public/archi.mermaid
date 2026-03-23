@@ -10,25 +10,25 @@ graph TD
         end
 
         subgraph "Backend Layer"
-            server["**Orethia Server**<br/>(orethia-server)<br/>Port 3041"]
-            auth["**Auth Service**<br/>(orethia-auth)<br/>Port 3043 (internal)"]
+            game_server["**Orethia Game Server**<br/>(orethia-game_server)<br/>Port 3041"]
+            auth_server["**Auth Service**<br/>(orethia-auth_server)<br/>Port 3043 (internal)"]
         end
 
         subgraph "Data Layer"
-            mysql["**MySQL Database**<br/>(orethia-mysql)<br/>Port 3306 (internal)"]
+            database["**MySQL Database**<br/>(orethia-database)<br/>Port 3306 (internal)"]
         end
     end
 
     Internet --> client
     Internet --> docs
-    Internet --> server
+    Internet --> game_server
     
-    client -.-> server
-    server --> auth
-    auth --> mysql
+    client -.-> game_server
+    game_server --> auth_server
+    auth_server --> database
     
     style client fill:#c0e6ff,stroke:#333
-    style server fill:#ffd0a0,stroke:#333
-    style auth fill:#d0f0c0,stroke:#333
-    style mysql fill:#f9e076,stroke:#333
+    style game_server fill:#ffd0a0,stroke:#333
+    style auth_server fill:#d0f0c0,stroke:#333
+    style database fill:#f9e076,stroke:#333
     style docs fill:#e0d0f0,stroke:#333

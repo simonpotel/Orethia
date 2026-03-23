@@ -22,7 +22,7 @@ import draco3d from 'draco3d';
 import { getUsedModelPaths } from './utils/getUsedModelPaths.js';
 
 const MODELS_ROOT = path.resolve(import.meta.dirname, '../public/models');
-const OUTPUT_HPP = path.resolve(import.meta.dirname, '../../server/includes/game/collision/HitboxData.hpp');
+const OUTPUT_HPP = path.resolve(import.meta.dirname, '../../game_server/includes/game/collision/HitboxData.hpp');
 
 // fnv-1a 64 bits, même algo que la version constexpr c++
 function fnv1a64(str: string): bigint {

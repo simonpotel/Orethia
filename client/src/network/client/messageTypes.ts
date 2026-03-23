@@ -1,5 +1,5 @@
 // les messages peuvent être envoyés par le client au serveur et vice versa
-// on utilise un enum pour les types de messages (commun entre server/includes/net/Message.hpp et client/src/network/client/message.types.ts)
+// on utilise un enum pour les types de messages (commun entre game_server/includes/net/Message.hpp et client/src/network/client/message.types.ts)
 // chaque message est composé d'un header et des données (data)
 // le header est utilisé pour déterminer le type de message et la taille des données
 // les données sont les données du message (payload)

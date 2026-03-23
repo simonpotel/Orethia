@@ -3,8 +3,8 @@ title: 'Visual Effects'
 ---
 
 <References>
-  <Reference path="server/includes/net/Message.hpp" type="cpp" />
-  <Reference path="server/includes/game/entities/Entity.hpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/Entity.hpp" type="cpp" />
 </References>
 
 # Visual Effects (Server)
@@ -51,7 +51,7 @@ Message::send(socket, MessageType::S2C_EFFECT_CREATE, &eff, sizeof(eff));
 ## Registering a New Effect Type
 
 Add the new effect type to both sides:
-- **Server**: `server/includes/net/Message.hpp` → `enum class EffectType`
+- **Server**: `game_server/includes/net/Message.hpp` → `enum class EffectType`
 - **Client**: `client/src/network/client/messageTypes.ts` → `export const EffectType`
 
 Then create the client-side component (see [Visual Effects (Client)](/client/vfx)).

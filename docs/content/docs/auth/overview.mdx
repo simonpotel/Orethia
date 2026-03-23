@@ -5,7 +5,7 @@ title: 'Authentication'
 <References>
   <Reference path="auth_server/app/auth/auth.controller.ts" type="nest" />
   <Reference path="auth_server/app/utils/hashing.ts" type="nest" />
-  <Reference path="db/users.sql" type="file" />
+  <Reference path="database/users.sql" type="file" />
 </References>
 
 # Authentication
@@ -83,9 +83,9 @@ Access tokens expire after 15 minutes, refresh tokens after 7 days. On refresh, 
 
 | Service | Port | Access |
 |---------|------|--------|
-| `mysql` | 3306 | Internal network only |
-| `auth` | 3043 | Internal network only |
-| `auth-dev` | 3043 | Exposed (dev profile) |
+| `database` | 3306 | Internal network only |
+| `auth_server` | 3043 | Internal network only |
+| `auth_server-dev` | 3043 | Exposed (dev profile) |
 
 ---
 
@@ -103,10 +103,10 @@ npm run start:dev
 
 ```bash
 # production - internal only
-docker compose up auth mysql
+docker compose up auth_server database
 
 # development - exposed port
-docker compose --profile dev up auth-dev mysql
+docker compose --profile dev up auth_server-dev database
 ```
 
 ---

@@ -1,10 +1,11 @@
 // récupère tous les chemins .glb distincts référencés dans le code serveur
 // usage: npx tsx scripts/utils/getUsedModelPaths.ts
+// @ts-nocheck
 
 import path from 'path';
 import { execSync } from 'child_process';
 
-const SERVER_DIR = path.resolve(import.meta.dirname, '../../../server');
+const SERVER_DIR = path.resolve(import.meta.dirname, '../../../game_server');
 
 export function getUsedModelPaths(): string[] {
     // grep tous les .glb entre guillemets dans le code serveur

@@ -1,9 +1,9 @@
 name: orethia
 
 services:
-  server:
-    build: ./server
-    container_name: orethia-server
+  game_server:
+    build: ./game_server
+    container_name: orethia-game_server
     ports:
       - "3041:3041"
     networks:
@@ -33,65 +33,65 @@ services:
       - orethia
     restart: unless-stopped
 
-  mysql:
+  database:
     image: mysql:8.0
-    container_name: orethia-mysql
+    container_name: orethia-database
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: orethia_auth
+      MYSQL_DATABASE: ${DB_NAME}
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./db/users.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./database/users.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - orethia
     restart: unless-stopped
 
-  auth:
+  auth_server:
     build: ./auth_server
-    container_name: orethia-auth
+    container_name: orethia-auth_server
     environment:
-      - DB_HOST=mysql
-      - DB_PORT=3306
-      - DB_USER=root
-      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD}
-      - DB_NAME=orethia_auth
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
     networks:
       - orethia
     depends_on:
-      - mysql
+      - database
     restart: unless-stopped
 
-  server-dev:
-    build: ./server
-    container_name: orethia-server-dev
+  game_server-dev:
+    build: ./game_server
+    container_name: orethia-game_server-dev
     profiles: ["dev"]
     ports:
       - "3041:3041"
     networks:
       - orethia
     volumes:
-      - ./server:/app
+      - ./game_server:/app
       - /app/build
     working_dir: /app
     command: ["./watch.sh"]
     restart: unless-stopped
 
-  auth-dev:
+  auth_server-dev:
     build: ./auth_server
-    container_name: orethia-auth-dev
+    container_name: orethia-auth_server-dev
     profiles: ["dev"]
     ports:
       - "3043:3043"
     environment:
-      - DB_HOST=mysql
-      - DB_PORT=3306
-      - DB_USER=root
-      - DB_PASSWORD=${MYSQL_ROOT_PASSWORD}
-      - DB_NAME=orethia_auth
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
     networks:
       - orethia
     depends_on:
-      - mysql
+      - database
     volumes:
       - ./auth_server:/app
       - /app/node_modules

@@ -63,7 +63,7 @@ server:
         sudo apt-get update
         sudo apt-get install -y cmake g++ libssl-dev
     - run: |
-        cd server
+        cd game_server
         mkdir -p build && cd build
         cmake ..
         make
@@ -106,10 +106,10 @@ Discord webhooks notify on:
 
 | Service | Container | Port | Profile |
 |---------|-----------|------|---------|
-| `server` | `orethia-server` | 3041 | default |
+| `game_server` | `orethia-game_server` | 3041 | default |
 | `client` | `orethia-client` | 3040 | default |
 | `docs` | `orethia-docs` | 3042 | default |
-| `server-dev` | `orethia-server-dev` | 3041 | `dev` |
+| `game_server-dev` | `orethia-game_server-dev` | 3041 | `dev` |
 
 ### Production
 
@@ -120,7 +120,7 @@ docker compose up -d --build
 ### Development
 
 ```bash
-docker compose --profile dev up server-dev -d --build
+docker compose --profile dev up game_server-dev -d --build
 ```
 
 ---
@@ -130,7 +130,7 @@ docker compose --profile dev up server-dev -d --build
 ### Server Tests (GoogleTest)
 
 ```bash
-cd server/build
+cd game_server/build
 cmake ..
 make
 ctest --test-dir tests

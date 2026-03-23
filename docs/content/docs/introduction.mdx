@@ -5,7 +5,7 @@ title: 'Introduction'
 <References>
   <Reference path="docker-compose.yml" type="docker" />
   <Reference path="client/package.json" type="json" />
-  <Reference path="server/server.cpp" type="cpp" />
+  <Reference path="game_server/server.cpp" type="cpp" />
 </References>
 
 # Orethia
@@ -54,7 +54,7 @@ Welcome to the Orethia technical documentation. This documentation is intended f
 ## Quick Start
 
 ```bash
-docker compose --profile dev up server-dev -d --build
+docker compose --profile dev up game_server-dev -d --build
 
 cd client && npm install && npm run dev
 ```
@@ -80,12 +80,12 @@ cd client && npm install && npm run dev
 | `client/src/network/` | WebSocket client |
 | `client/src/store/` | State management |
 | `client/public/models/` | 3D assets (GLB) |
-| `server/` | C++ authoritative server |
-| `server/includes/` | Header files |
-| `server/src/` | Implementation |
-| `server/tests/` | GoogleTest suite |
+| `game_server/` | C++ authoritative server |
+| `game_server/includes/` | Header files |
+| `game_server/src/` | Implementation |
+| `game_server/tests/` | GoogleTest suite |
 | `auth_server/` | NestJS authentication API |
-| `db/` | MySQL initialization scripts |
+| `database/` | MySQL initialization scripts |
 | `daemon/` | Headless C++ client |
 | `docs/` | This documentation |
 

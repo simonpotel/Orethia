@@ -59,7 +59,7 @@ pipeline {
                 stage('Build Server') {
                     steps {
                         echo 'Building Server...'
-                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build server'
+                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build game_server'
                     }
                 }
                 stage('Build Client') {

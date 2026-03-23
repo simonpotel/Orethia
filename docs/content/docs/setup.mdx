@@ -4,9 +4,9 @@ title: 'Setup'
 
 <References>
   <Reference path="docker-compose.yml" type="docker" />
-  <Reference path="server/Dockerfile" type="docker" />
+  <Reference path="game_server/Dockerfile" type="docker" />
   <Reference path="client/package.json" type="json" />
-  <Reference path="server/CMakeLists.txt" type="file" />
+  <Reference path="game_server/CMakeLists.txt" type="file" />
 </References>
 
 # Setup
@@ -51,7 +51,7 @@ Follow these steps to set up a local development environment with hot-reloading.
 ### 1. Start the Server
 The server runs in a Docker container to ensure a consistent environment while allowing for auto-recompilation on file changes.
 ```bash
-docker compose --profile dev up server-dev -d --build
+docker compose --profile dev up game_server-dev -d --build
 ```
 
 ### 2. Start the Client
@@ -87,7 +87,7 @@ docker compose up -d --build
 | Service | Container | Port | Description |
 |---------|-----------|------|-------------|
 | Client | `orethia-client` | 3040 | Nginx serving static build |
-| Server | `orethia-server` | 3041 | Compiled C++ server |
+| Server | `orethia-game_server` | 3041 | Compiled C++ server |
 | Docs | `orethia-docs` | 3042 | Documentation site |
 
 ### 3. Stop Production
@@ -100,7 +100,7 @@ docker compose down
 ## Local Server Compilation (No Docker)
 If you wish to compile the server natively:
 ```bash
-cd server
+cd game_server
 mkdir -p build && cd build
 cmake ..
 make
@@ -113,11 +113,11 @@ make
 
 | Command | Description |
 |---------|-------------|
-| `docker compose --profile dev up server-dev -d --build` | Start dev server with hot-reload |
+| `docker compose --profile dev up game_server-dev -d --build` | Start dev server with hot-reload |
 | `docker compose up -d --build` | Start production stack |
 | `docker compose --profile dev down` | Stop dev services |
 | `docker compose down` | Stop production services |
 | `docker compose logs -f` | Stream container logs |
 | `npm run dev` | Start client dev server |
-| `cd server/build && ctest` | Run server tests |
+| `cd game_server/build && ctest` | Run server tests |
 
