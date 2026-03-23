@@ -25,7 +25,7 @@ public:
 
     static constexpr int PRICE = 50;
     static constexpr int HP = 100;
-    static constexpr int DAMAGE = 15;
+    static constexpr int DAMAGE = 30;
     static constexpr float HIT_SPEED = 1.0f;
     static constexpr float BUILD_TIME = 3.0f;
     static constexpr float WALK_SPEED = 15.0f;
