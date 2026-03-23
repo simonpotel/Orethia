@@ -3,17 +3,17 @@ title: 'Tests'
 ---
 
 <References>
-  <Reference path="server/tests/test_single_game.cpp" type="cpp" />
-  <Reference path="server/tests/001_hitbox.cpp" type="cpp" />
-  <Reference path="server/tests/002_weather.cpp" type="cpp" />
-  <Reference path="server/tests/003_time.cpp" type="cpp" />
-  <Reference path="server/tests/004_chat.cpp" type="cpp" />
-  <Reference path="server/tests/005_entity.cpp" type="cpp" />
-  <Reference path="server/tests/006_troop.cpp" type="cpp" />
-  <Reference path="server/tests/007_network.cpp" type="cpp" />
-  <Reference path="server/tests/TestUtils.hpp" type="cpp" />
-  <Reference path="server/tests/CMakeLists.txt" type="file" />
-  <Reference path="server/CMakeLists.txt" type="file" />
+  <Reference path="game_server/tests/test_single_game.cpp" type="cpp" />
+  <Reference path="game_server/tests/001_hitbox.cpp" type="cpp" />
+  <Reference path="game_server/tests/002_weather.cpp" type="cpp" />
+  <Reference path="game_server/tests/003_time.cpp" type="cpp" />
+  <Reference path="game_server/tests/004_chat.cpp" type="cpp" />
+  <Reference path="game_server/tests/005_entity.cpp" type="cpp" />
+  <Reference path="game_server/tests/006_troop.cpp" type="cpp" />
+  <Reference path="game_server/tests/007_network.cpp" type="cpp" />
+  <Reference path="game_server/tests/TestUtils.hpp" type="cpp" />
+  <Reference path="game_server/tests/CMakeLists.txt" type="file" />
+  <Reference path="game_server/CMakeLists.txt" type="file" />
 </References>
 
 # Server Tests
@@ -37,7 +37,7 @@ Automated test suite for validating server performance and correctness.
 ### Build
 
 ```bash
-cd server
+cd game_server
 mkdir -p build && cd build
 cmake ..
 make
@@ -72,7 +72,7 @@ make
 
 ### 1. Create Test File
 
-Create a new file in `server/tests/`, e.g., `test_network.cpp`:
+Create a new file in `game_server/tests/`, e.g., `test_network.cpp`:
 
 ```cpp
 #include <gtest/gtest.h>
@@ -94,7 +94,7 @@ TEST(NetworkTest, MessageEncoding) {
 
 ### 2. Register in CMakeLists.txt
 
-Add the following to `server/tests/CMakeLists.txt`:
+Add the following to `game_server/tests/CMakeLists.txt`:
 
 ```cmake
 add_executable(test_network test_network.cpp)
@@ -126,7 +126,7 @@ ctest --test-dir tests -R NetworkTest
 ```yaml
 - name: Run Server Tests
   run: |
-    cd server/build
+    cd game_server/build
     ctest --test-dir tests --output-on-failure
 ```
 

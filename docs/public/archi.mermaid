@@ -1,0 +1,34 @@
+graph TD
+    subgraph "External Access"
+        Internet["Internet (User)"]
+    end
+
+    subgraph "Docker Network: 'orethia'"
+        subgraph "Frontend Layer"
+            client["**Orethia Client**<br/>(orethia-client)<br/>Port 3040"]
+            docs["**Documentation**<br/>(orethia-docs)<br/>Port 3042 -> 3000"]
+        end
+
+        subgraph "Backend Layer"
+            game_server["**Orethia Game Server**<br/>(orethia-game_server)<br/>Port 3041"]
+            auth_server["**Auth Service**<br/>(orethia-auth_server)<br/>Port 3043 (internal)"]
+        end
+
+        subgraph "Data Layer"
+            database["**MySQL Database**<br/>(orethia-database)<br/>Port 3306 (internal)"]
+        end
+    end
+
+    Internet --> client
+    Internet --> docs
+    Internet --> game_server
+    
+    client -.-> game_server
+    game_server --> auth_server
+    auth_server --> database
+    
+    style client fill:#c0e6ff,stroke:#333
+    style game_server fill:#ffd0a0,stroke:#333
+    style auth_server fill:#d0f0c0,stroke:#333
+    style database fill:#f9e076,stroke:#333
+    style docs fill:#e0d0f0,stroke:#333

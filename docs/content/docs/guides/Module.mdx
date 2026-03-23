@@ -3,9 +3,9 @@ title: 'Modules'
 ---
 
 <References>
-  <Reference path="server/includes/game/core/Game.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/core/Game.hpp" type="cpp" />
   <Reference path="client/src/store/gameStore.ts" type="ts" />
-  <Reference path="server/includes/net/Message.hpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
 </References>
 
 # Modules Architecture
@@ -37,14 +37,14 @@ Follow this workflow to implement a synchronized "Fuel" system as an example.
 ### 1. Network Protocol (Shared)
 Define the message type and the binary-aligned packet structure.
 
-- **`server/includes/net/Message.hpp`**: Add `S2C_FUEL_UPDATE` to the `MessageType` enum.
+- **`game_server/includes/net/Message.hpp`**: Add `S2C_FUEL_UPDATE` to the `MessageType` enum.
 - **`client/src/network/client/messageTypes.ts`**: Add the same message type and the `PacketFuelUpdate` interface.
 
 ### 2. Server Implementation
 Create the module class that will own the data.
 
-1.  **Header**: Create `server/includes/game/core/Fuel.hpp`.
-2.  **Implementation**: Create `server/src/game/core/Fuel.cpp` with a `tick(float deltaTime)` method.
+1.  **Header**: Create `game_server/includes/game/core/Fuel.hpp`.
+2.  **Implementation**: Create `game_server/src/game/core/Fuel.cpp` with a `tick(float deltaTime)` method.
 3.  **Integration**: Add the `Fuel fuel;` member to the `Game` class and call its `tick` in the authoritative loop.
 
 ### 3. Client Implementation

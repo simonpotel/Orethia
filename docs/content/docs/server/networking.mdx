@@ -3,9 +3,9 @@ title: 'Networking'
 ---
 
 <References>
-  <Reference path="server/includes/net/Message.hpp" type="cpp" />
-  <Reference path="server/src/net/Message.cpp" type="cpp" />
-  <Reference path="server/src/net/Server.cpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+  <Reference path="game_server/src/net/Message.cpp" type="cpp" />
+  <Reference path="game_server/src/net/Server.cpp" type="cpp" />
 </References>
 
 # Networking (Server)
@@ -64,7 +64,7 @@ struct MessageHeader {
 
 ### Client to Server (C2S)
 
-All message IDs are shared with `server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
+All message IDs are shared with `game_server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
 
 | Type | Hex | Payload | Description |
 |------|-----|---------|-------------|
@@ -138,7 +138,7 @@ struct PacketEntityMove {
 };
 ```
 
-All structs must stay in sync between `server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
+All structs must stay in sync between `game_server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
 
 ---
 

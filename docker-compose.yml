@@ -1,15 +1,15 @@
 name: orethia
 
 services:
-  # serveur de production optimisé (défaut)
-  server:
-    build: ./server
-    container_name: orethia-server
+  game_server:
+    build: ./game_server
+    container_name: orethia-game_server
     ports:
       - "3041:3041"
+    networks:
+      - orethia
     restart: unless-stopped
 
-  # client de production servi par nginx (défaut)
   client:
     build:
       context: ./client
@@ -18,6 +18,8 @@ services:
     container_name: orethia-client
     ports:
       - "3040:3040"
+    networks:
+      - orethia
     restart: unless-stopped
 
   docs:
@@ -27,18 +29,78 @@ services:
     container_name: orethia-docs
     ports:
       - "3042:3000"
+    networks:
+      - orethia
     restart: unless-stopped
 
-  # serveur de développement avec hot-reload
-  server-dev:
-    build: ./server
-    container_name: orethia-server-dev
+  database:
+    image: mysql:8.0
+    container_name: orethia-database
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/users.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - orethia
+    restart: unless-stopped
+
+  auth_server:
+    build: ./auth_server
+    container_name: orethia-auth_server
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+    networks:
+      - orethia
+    depends_on:
+      - database
+    restart: unless-stopped
+
+  game_server-dev:
+    build: ./game_server
+    container_name: orethia-game_server-dev
     profiles: ["dev"]
     ports:
       - "3041:3041"
+    networks:
+      - orethia
     volumes:
-      - ./server:/app
+      - ./game_server:/app
       - /app/build
     working_dir: /app
     command: ["./watch.sh"]
     restart: unless-stopped
+
+  auth_server-dev:
+    build: ./auth_server
+    container_name: orethia-auth_server-dev
+    profiles: ["dev"]
+    ports:
+      - "3043:3043"
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+    networks:
+      - orethia
+    depends_on:
+      - database
+    volumes:
+      - ./auth_server:/app
+      - /app/node_modules
+    command: ["npm", "run", "start:dev"]
+    restart: unless-stopped
+
+networks:
+  orethia:
+    driver: bridge
+
+volumes:
+  mysql_data:

@@ -56,10 +56,10 @@ pipeline {
 
         stage('Build Services') {
             parallel {
-                stage('Build Server') {
+                stage('Build Game Server') {
                     steps {
-                        echo 'Building Server...'
-                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build server'
+                        echo 'Building Game Server...'
+                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build game_server'
                     }
                 }
                 stage('Build Client') {
