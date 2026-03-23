@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength, MaxLength, Matches } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, Matches, IsOptional } from 'class-validator';
 
 // register data transfer object
 export class RegisterDto {
@@ -16,6 +16,11 @@ export class RegisterDto {
         message: 'password must contain at least 1 uppercase, 1 lowercase and 1 number',
     })
     password: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(200)
+    device_label?: string;
 }
 
 // login data transfer object
@@ -26,4 +31,9 @@ export class LoginDto {
     @IsString()
     @MaxLength(128)
     password: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(200)
+    device_label?: string;
 }

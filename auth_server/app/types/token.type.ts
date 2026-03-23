@@ -2,6 +2,7 @@
 export interface Token {
     id: number;
     user_id: number;
+    session_id: number;
     token: string;
     type: TokenType;
     expires_at: Date;
@@ -13,6 +14,7 @@ export type TokenType = 'access' | 'refresh';
 // token creation input
 export interface CreateTokenInput {
     user_id: number;
+    session_id: number;
     type: TokenType;
     expires_at: Date;
 }
@@ -21,6 +23,7 @@ export interface CreateTokenInput {
 export interface ValidateResult {
     valid: boolean;
     user_id: number;
+    session_id: number;
     type: string;
     expires_at: Date;
 }

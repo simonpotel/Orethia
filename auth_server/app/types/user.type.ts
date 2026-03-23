@@ -5,6 +5,8 @@ export interface User {
     pseudo: string;
     password: string;
     salt: string;
+    failed_login_attempts: number;
+    locked_until: Date | null;
     created_at: Date;
     updated_at: Date;
 }
@@ -29,4 +31,14 @@ export interface AuthResult {
     user: SafeUser;
     access_token: string;
     refresh_token: string;
+}
+
+// one device session for list endpoint
+export interface SessionListItem {
+    id: number;
+    label: string | null;
+    user_agent: string | null;
+    created_at: Date;
+    last_seen_at: Date;
+    current: boolean;
 }

@@ -1,4 +1,5 @@
 import { createHash, randomBytes, pbkdf2Sync, timingSafeEqual, scryptSync } from 'crypto';
+import * as argon2 from 'argon2';
 
 // security constants
 const PBKDF2_ITERATIONS = 150000;
@@ -128,8 +129,8 @@ export function generateSalt(length: number = SALT_LENGTH): string {
     return randomBytes(length).toString('hex');
 }
 
-// multi-layer secure hash
-export function hashPassword(password: string, salt: string): string {
+// multi-layer secure hash (raw 64-byte secret before legacy base64 or argon2 wrap)
+export function deriveHouseSecret(password: string, salt: string): Buffer {
     // layer 1: sha512 with pepper
     const layer1 = createHash('sha512')
         .update(PEPPER + password + salt)
@@ -164,24 +165,42 @@ export function hashPassword(password: string, salt: string): string {
     );
 
     // layer 9: final pbkdf2
-    const final = pbkdf2Sync(
+    return pbkdf2Sync(
         layer8,
         salt,
         PBKDF2_ITERATIONS,
         KEY_LENGTH,
         'sha512'
     );
-
-    return final.toString('base64');
 }
 
-// timing-safe password verification
-export function verifyPassword(
+// legacy rows: base64(house secret) only; new rows always add argon2id on top of same secret
+export function hashPasswordLegacy(password: string, salt: string): string {
+    return deriveHouseSecret(password, salt).toString('base64');
+}
+
+// combined storage: house pipeline then argon2id on that secret (owasp min memory/time/p)
+export async function hashPassword(password: string, salt: string): Promise<string> {
+    const secret = deriveHouseSecret(password, salt);
+    return argon2.hash(secret, {
+        type: argon2.argon2id,
+        memoryCost: 19456,
+        timeCost: 2,
+        parallelism: 1,
+    });
+}
+
+export function passwordRowHasArgon2Wrap(stored: string): boolean {
+    return stored.startsWith('$argon2');
+}
+
+// timing-safe password verification (house-only stored form)
+export function verifyPasswordLegacy(
     password: string,
     salt: string,
     storedHash: string
 ): boolean {
-    const computedHash = hashPassword(password, salt);
+    const computedHash = hashPasswordLegacy(password, salt);
     const storedBuffer = Buffer.from(storedHash, 'base64');
     const computedBuffer = Buffer.from(computedHash, 'base64');
 
@@ -190,6 +209,63 @@ export function verifyPassword(
     }
 
     return timingSafeEqual(storedBuffer, computedBuffer);
+}
+
+// verify: always derive house secret once; argon2 wrap if present, else legacy base64 compare
+export async function verifyPassword(
+    password: string,
+    salt: string,
+    storedHash: string
+): Promise<boolean> {
+    if (passwordRowHasArgon2Wrap(storedHash)) {
+        const secret = deriveHouseSecret(password, salt);
+        try {
+            return await argon2.verify(storedHash, secret);
+        } catch {
+            return false;
+        }
+    }
+    return verifyPasswordLegacy(password, salt, storedHash);
+}
+
+const DUMMY_SALT = '0000000000000000000000000000000000000000000000000000000000000000';
+let dummyLegacyPair: { salt: string; hash: string } | null = null;
+let dummyArgon2Hash: string | null = null;
+
+function getDummyLegacyPair(): { salt: string; hash: string } {
+    if (!dummyLegacyPair) {
+        dummyLegacyPair = { salt: DUMMY_SALT, hash: hashPasswordLegacy('_timing_dummy_', DUMMY_SALT) };
+    }
+    return dummyLegacyPair;
+}
+
+async function ensureDummyArgon2Hash(): Promise<string> {
+    if (!dummyArgon2Hash) {
+        dummyArgon2Hash = await argon2.hash(Buffer.alloc(64, 9), {
+            type: argon2.argon2id,
+            memoryCost: 19456,
+            timeCost: 2,
+            parallelism: 1,
+        });
+    }
+    return dummyArgon2Hash;
+}
+
+// burn cpu on dummy hashes to narrow timing gaps (unknown email / taken email)
+export async function burnCredentialTiming(): Promise<void> {
+    const d = getDummyLegacyPair();
+    verifyPasswordLegacy('nope', d.salt, d.hash);
+    const h = await ensureDummyArgon2Hash();
+    try {
+        await argon2.verify(h, Buffer.alloc(64, 0));
+    } catch {
+        void 0;
+    }
+}
+
+// hash client ip with pepper for session row (no raw ip in db)
+export function hashClientIp(ip: string): string {
+    return createHash('sha256').update(PEPPER + ip).digest('hex');
 }
 
 // generate secure random token

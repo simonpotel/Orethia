@@ -4,6 +4,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 
+// global throttle; stricter limits on auth/login and auth/register in controller
 @Module({
     imports: [
         ThrottlerModule.forRoot([{ ttl: 60000, limit: 60 }]),
