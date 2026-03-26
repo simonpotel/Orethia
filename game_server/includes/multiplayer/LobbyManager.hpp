@@ -8,8 +8,7 @@
 #include <queue>
 #include <atomic>
 #include <condition_variable>
-
-class Game;
+#include "game/core/Game.hpp"
 
 class LobbyManager {
 public:
@@ -36,7 +35,7 @@ private:
     std::thread recreationThread;
     std::atomic<bool> running{true};
     
-    void createGame(int id);
+    void createGame(int id, WorldType worldType = WorldType::DEFAULT);
     void recreationLoop();
 };
 

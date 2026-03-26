@@ -35,12 +35,18 @@ class World;
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 
+enum class WorldType {
+    DEFAULT,
+    HEX
+};
+
 // classe principale qui gère une partie (entités, joueurs, camps, boucle de jeu)
 class Game {
     friend class World;  // permet à World de créer les entités directement
+    friend class HexWorld; // permet à HexWorld de créer le terrain et camps
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 2);
+    Game(LobbyManager* manager, int id, WorldType worldType = WorldType::DEFAULT, int maxPlayers = 2);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -88,9 +94,9 @@ public:
     }
     
     // ajoute un camp avec ses entités
-    template<typename CampT>
-    CampT* addCampTyped(float x, float y, float z) {
-        auto camp = std::make_unique<CampT>(x, y, z);
+    template<typename CampT, typename... Args>
+    CampT* addCampTyped(Args&&... args) {
+        auto camp = std::make_unique<CampT>(std::forward<Args>(args)...);
         camp->setCampId(nextCampId++);
         
         camp->setup(
@@ -114,6 +120,7 @@ public:
 private:
     LobbyManager* manager;
     int id;
+    WorldType worldType;
     int maxPlayers;
     std::atomic<bool> gameStarted{false};
     

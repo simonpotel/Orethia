@@ -195,7 +195,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent, worldSeed, worldCampPositions }: {
+function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent, worldSeed, worldCampPositions, lobbyId }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
@@ -205,6 +205,7 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     weatherCurrent: number;
     worldSeed: number | null;
     worldCampPositions: { x: number; z: number }[];
+    lobbyId: number | null;
 }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
@@ -216,8 +217,8 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
 
     return (
         <SceneLoader>
-            <Terrain />
-            {worldSeed !== null && worldCampPositions.length > 0 && (
+            {lobbyId !== 2 && <Terrain />}
+            {worldSeed !== null && worldCampPositions.length > 0 && lobbyId !== 2 && (
                 <ProceduralZones seed={worldSeed} campPositions={worldCampPositions} />
             )}
             {showWater && <Water timeOfDay={timeOfDay} />}
@@ -277,7 +278,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             )}
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={interpolatedTime} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} worldSeed={worldSeed} worldCampPositions={worldCampPositions} />
+            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} worldSeed={worldSeed} worldCampPositions={worldCampPositions} lobbyId={useGameState(s => s.multiplayer.lobbyId)} />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
@@ -322,7 +323,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
             <group scale={AR_SCALE} position={AR_OFFSET}>
                 <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} worldSeed={worldSeed} worldCampPositions={worldCampPositions} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} worldSeed={worldSeed} worldCampPositions={worldCampPositions} lobbyId={useGameState(s => s.multiplayer.lobbyId)} />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>

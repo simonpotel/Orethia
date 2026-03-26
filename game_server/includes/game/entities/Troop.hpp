@@ -99,7 +99,7 @@ protected:
     float waitTime = 0.0f;
 
     static constexpr float WAIT_DURATION = 3.0f;
-    static constexpr float DEFAULT_SCALE = 6.4f;
+    static constexpr float DEFAULT_SCALE = 0.8f;
 
     int pendingDestinationCampId = -1;
     ArriveCallback arriveCallback;

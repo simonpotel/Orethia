@@ -1,6 +1,7 @@
 #include <cmath>
 #include "game/core/Game.hpp"
 #include "game/core/World.hpp"
+#include "game/core/HexWorld.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/entities/troops/Viking.hpp"
 #include "game/entities/troops/Support.hpp"
@@ -12,8 +13,8 @@
 #include <cstring>
 #include <iostream>
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers)
-    : manager(manager), id(id), maxPlayers(maxPlayers),
+Game::Game(LobbyManager* manager, int id, WorldType worldType, int maxPlayers)
+    : manager(manager), id(id), worldType(worldType), maxPlayers(maxPlayers),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
       network(clients),
@@ -34,6 +35,9 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
       time([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
       }) {
+    // initialise le seed avec le temps pour avoir une carte différente à chaque redémarrage
+    worldSeed = static_cast<unsigned int>(std::time(nullptr));
+    
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
     
@@ -678,7 +682,11 @@ void Game::removeEntity(Entity* entity) {
 }
 
 void Game::loadWorld() {
-    World::loadDefault(*this);
+    if (worldType == WorldType::HEX) {
+        HexWorld::generate(*this);
+    } else {
+        World::loadDefault(*this);
+    }
 }
 
 Entity* Game::createStaticEntity(float x, float y, float z, 
@@ -695,7 +703,8 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                          model == "Boat.glb" || 
                          model == "Ship.glb" ||
                          model.find("lamp") != std::string::npos ||
-                         model.find("tulip") != std::string::npos);
+                         model.find("tulip") != std::string::npos ||
+                         model.find("hex") != std::string::npos);
     
     if (isDecorative) {
         entity->setBoundingBox(0.0f, 0.0f, 0.0f);

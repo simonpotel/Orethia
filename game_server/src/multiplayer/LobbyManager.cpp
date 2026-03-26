@@ -15,9 +15,9 @@ LobbyManager::~LobbyManager() {
 }
 
 void LobbyManager::init() {
-    createGame(0);
-    createGame(1);
-    createGame(2);
+    createGame(0, WorldType::DEFAULT);
+    createGame(1, WorldType::DEFAULT);
+    createGame(2, WorldType::HEX);
 }
 
 void LobbyManager::recreationLoop() {
@@ -44,7 +44,7 @@ void LobbyManager::recreationLoop() {
     }
 }
 
-void LobbyManager::createGame(int id) {
+void LobbyManager::createGame(int id, WorldType worldType) {
     std::unique_lock<std::shared_mutex> lock(mutex);  // lock exclusif pour écriture
     
     auto it = std::remove_if(games.begin(), games.end(), 
@@ -54,7 +54,7 @@ void LobbyManager::createGame(int id) {
         games.erase(it, games.end());
     }
     
-    games.push_back(std::make_shared<Game>(this, id));
+    games.push_back(std::make_shared<Game>(this, id, worldType));
 }
 
 std::shared_ptr<Game> LobbyManager::getGame(int id) {

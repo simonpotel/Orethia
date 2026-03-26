@@ -9,7 +9,8 @@ class Basic : public Camp {
 public:
     using EntityCreator = std::function<Entity*(float, float, float, float, float, float, float, int, const std::string&)>;
 
-    Basic(float x, float y, float z);
+    bool spawnDecorations;
+    Basic(float x, float y, float z, bool withDecorations = true);
     
     // crée tous les éléments statiques du camp
     void setup(EntityCreator createEntity, std::function<void(Entity*)> onMove);

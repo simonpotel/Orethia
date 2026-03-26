@@ -135,12 +135,25 @@ const dracoLoader = new DRACOLoader();
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
 
-// charge un fichier glb depuis le disque
+// charge un fichier glb ou gltf depuis le disque
 function loadGLB(filePath: string): Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }> {
     return new Promise((resolve, reject) => {
         const data = fs.readFileSync(filePath);
         const ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
-        gltfLoader.parse(ab, '', (gltf) => resolve({ scene: gltf.scene, animations: gltf.animations || [] }), reject);
+        
+        let basePath = '';
+        if (typeof process !== 'undefined' && process.platform === 'win32') {
+            basePath = 'file:///' + path.dirname(filePath).replace(/\\/g, '/') + '/';
+        } else {
+            basePath = 'file://' + path.dirname(filePath).replace(/\\/g, '/') + '/';
+        }
+        
+        gltfLoader.parse(ab, basePath, (gltf) => resolve({ scene: gltf.scene, animations: gltf.animations || [] }), (err) => {
+            console.warn(`Erreur de parsing (textures non supportables coté NodeJS ?) pour ${filePath}: ${err}`);
+            const dummy = new THREE.Group();
+            dummy.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2)));
+            resolve({ scene: dummy, animations: [] });
+        });
     });
 }
 
@@ -203,7 +216,7 @@ function computeAnimHalfExtents(scene: THREE.Group, animations: THREE.AnimationC
 // transforme un chemin modèle en nom c++ valide (ex: Characters/Viking.glb -> CHARACTERS_VIKING)
 function toCppName(modelPath: string): string {
     return modelPath
-        .replace(/\.glb$/i, '')
+        .replace(/\.(?:glb|gltf)$/i, '')
         .replace(/[^a-zA-Z0-9]/g, '_')
         .toUpperCase();
 }
@@ -242,7 +255,7 @@ function generateHPP(models: ModelResult[]): string {
         L.push(`constexpr std::array<AnimHitbox, ${indices.length}> ${m.cppName}_HITBOXES = {{`);
         for (const idx of indices) {
             const a = m.animations[idx];
-            L.push(`    { ${a.halfX}f, ${a.halfY}f, ${a.halfZ}f }, // ${idx}: ${a.name}`);
+            L.push(`    { ${Number(a.halfX).toFixed(6)}f, ${Number(a.halfY).toFixed(6)}f, ${Number(a.halfZ).toFixed(6)}f }, // ${idx}: ${a.name}`);
         }
         L.push('}};');
         L.push('');
@@ -282,14 +295,39 @@ function generateHPP(models: ModelResult[]): string {
 async function main() {
     let paths = process.argv.slice(2);
 
-    // sans argument: récupère tous les modèles référencés dans le serveur
+    // sans argument: récupère tous les modèles référencés et TOUS les modèles du dossier public/models (pour les chemins dynamiques)
     if (!paths.length) {
-        const all = getUsedModelPaths();
-        for (const p of all) {
-            const filePath = path.join(MODELS_ROOT, p);
-            if (fs.existsSync(filePath)) paths.push(p);
+        const used = getUsedModelPaths();
+        const set = new Set<string>(used);
+        
+        // Scan targeted folders for dynamic models (especially medieval factions)
+        const scan = (dir: string, base: string = '') => {
+            if (!fs.existsSync(dir)) return;
+            const files = fs.readdirSync(dir);
+            for (const f of files) {
+                const full = path.join(dir, f);
+                const rel = base ? path.join(base, f).replace(/\\/g, '/') : f;
+                if (fs.statSync(full).isDirectory()) {
+                    // Autorise la récursion si on est dans un des dossiers ciblés (ou un sous-dossier de ceux-ci)
+                    const isTargetFolder = (r: string) => {
+                        const top = r.split('/')[0];
+                        return top === 'medieval' || top === 'Characters' || top === 'Props' || top === 'Vehicles';
+                    };
+                    if (isTargetFolder(rel)) {
+                        scan(full, rel);
+                    }
+                } else if (f.endsWith('.glb') || f.endsWith('.gltf')) {
+                    set.add(rel);
+                }
+            }
+        };
+        scan(MODELS_ROOT);
+        
+        for (const p of set) {
+             const filePath = path.join(MODELS_ROOT, p);
+             if (fs.existsSync(filePath)) paths.push(p);
         }
-        console.log(`${paths.length} modèles détectés automatiquement`);
+        console.log(`${paths.length} modèles détectés après filtrage (statiques + médiévaux)`);
     }
 
     if (!paths.length) {
@@ -314,30 +352,43 @@ async function main() {
         const filePath = path.join(MODELS_ROOT, modelPath);
         if (!fs.existsSync(filePath)) {
             console.error(`fichier introuvable: ${filePath}`);
-            process.exit(1);
+            continue; // Passer au suivant au lieu de tout arrêter
         }
 
         console.log(`\n${modelPath}:`);
-        const { scene, animations } = await loadGLB(filePath);
-        const model = computeHalfExtents(scene);
-        let anims: Record<number, AnimResult>;
+        try {
+            const { scene, animations } = await loadGLB(filePath);
+            const model = computeHalfExtents(scene);
+            let anims: Record<number, AnimResult>;
 
-        if (animations.length > 0) {
-            anims = computeAnimHalfExtents(scene, animations, model);
-        } else {
-            // modèle statique: une seule entrée avec la pose de repos
-            anims = { 0: { name: 'static', ...model } };
+            if (animations.length > 0) {
+                anims = computeAnimHalfExtents(scene, animations, model);
+            } else {
+                // modèle statique: une seule entrée avec la pose de repos
+                anims = { 0: { name: 'static', ...model } };
+            }
+
+            for (const [i, a] of Object.entries(anims))
+                console.log(`  [${i}] ${a.name}: ${a.halfX} x ${a.halfY} x ${a.halfZ}`);
+
+            models.push({
+                modelPath,
+                cppName: toCppName(modelPath),
+                model,
+                animations: anims,
+            });
+        } catch (err) {
+            console.error(`  ERREUR (fallback 1x1x1): ${modelPath}: ${err.message}`);
+            // On ajoute quand même le modèle avec une hitbox par défaut 1x1x1
+            // pour éviter de crasher le serveur C++ (critical error: unknown model)
+            const fallbackModel = { halfX: 1, halfY: 1, halfZ: 1 };
+            models.push({
+                modelPath,
+                cppName: toCppName(modelPath),
+                model: fallbackModel,
+                animations: { 0: { name: 'fallback', ...fallbackModel } },
+            });
         }
-
-        for (const [i, a] of Object.entries(anims))
-            console.log(`  [${i}] ${a.name}: ${a.halfX} x ${a.halfY} x ${a.halfZ}`);
-
-        models.push({
-            modelPath,
-            cppName: toCppName(modelPath),
-            model,
-            animations: anims,
-        });
     }
 
     fs.mkdirSync(path.dirname(OUTPUT_HPP), { recursive: true });

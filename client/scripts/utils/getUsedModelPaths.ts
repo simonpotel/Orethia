@@ -11,7 +11,7 @@ const SERVER_DIR = path.resolve(import.meta.dirname, '../../../game_server');
 
 function findGLBInFile(filePath: string, results: Set<string>) {
     const content = fs.readFileSync(filePath, 'utf-8');
-    const regex = /"([^"]*\.glb)"/g;
+    const regex = /"([^"]*\.(?:glb|gltf))"/g;
     let match;
     while ((match = regex.exec(content)) !== null) {
         results.add(match[1]);

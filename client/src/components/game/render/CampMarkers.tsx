@@ -24,19 +24,27 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
 
                 return (
                     <group key={campId} position={position}>
-                        <mesh
-                            onClick={(e) => { e.stopPropagation(); onCampClick(campId); }}
-                            onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
-                            onPointerOut={() => { document.body.style.cursor = 'auto'; }}
-                        >
-                            <cylinderGeometry args={[8, 10, 1, 32]} />
-                            <meshStandardMaterial color={color} transparent opacity={0.3} side={THREE.DoubleSide} />
-                        </mesh>
-
-                        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]}>
-                            <ringGeometry args={[9, 10, 32]} />
-                            <meshBasicMaterial color={color} transparent opacity={0.5} side={THREE.DoubleSide} />
-                        </mesh>
+                        {[
+                            [0, 0, 0],
+                            [2, 0, 0],
+                            [1, 0, -Math.sqrt(3)],
+                            [-1, 0, -Math.sqrt(3)],
+                            [-2, 0, 0],
+                            [-1, 0, Math.sqrt(3)],
+                            [1, 0, Math.sqrt(3)]
+                        ].map((offset, idx) => (
+                            <mesh
+                                key={idx}
+                                position={[offset[0], 0.2, offset[2]]}
+                                rotation={[0, 0, 0]} // Flat-top orientation to match the grid
+                                onClick={(e) => { e.stopPropagation(); onCampClick(campId); }}
+                                onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+                                onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+                            >
+                                <cylinderGeometry args={[1.02, 1.02, 0.2, 6]} />
+                                <meshStandardMaterial color={color} transparent opacity={0.3} side={THREE.DoubleSide} />
+                            </mesh>
+                        ))}
 
                         <Text
                             position={[0, 6, 0]}
