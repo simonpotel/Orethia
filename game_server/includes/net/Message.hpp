@@ -38,7 +38,10 @@ enum class MessageType : int {
     S2C_TROOP_STAT_UPDATE = 0x1B,
     S2C_EFFECT_CREATE = 0x1C,
     C2S_CAMP_SEND_TROOPS = 0x1D,
-    S2C_TIME_UPDATE = 0x1E
+    S2C_TIME_UPDATE = 0x1E,
+    S2C_WORLD_SEED = 0x1F,
+    S2C_SYNC_COMPLETE = 0x20,
+    S2C_SYNC_START = 0x21
 };
 
 enum class EffectType : int {
@@ -225,6 +228,18 @@ struct PacketEffectCreate {
     int entityId;   // l'id de l'entité sur laquelle l'effet est centré
     float x, y, z;  // position de l'effet (si pas d'entité)
     float duration; // durée de l'effet en secondes
+};
+
+struct PacketWorldSeed {
+    unsigned int seed;   
+    int campCount;  
+    float campX[6];
+    float campZ[6];
+};
+
+struct PacketSyncStart {
+    int totalEntities;
+    int totalCamps;
 };
 
 struct MessageHeader {

@@ -220,11 +220,12 @@ export function getDefaultWorldEntities(): EntityState[] {
     nextId = 1;
     const entities: EntityState[] = [];
 
-    createCamp(0.0, 8.0, 0.0, entities);
-    createCamp(0.0, 8.0, -140.0, entities);
-    createCamp(0.0, 8.0, 140.0, entities);
-    createCamp(-140.0, 8.0, 0.0, entities);
-    createCamp(140.0, 8.0, 0.0, entities);
+    createCamp(0.0, 8.0, -110.0, entities);
+    createCamp(95.0, 8.0, -60.0, entities);
+    createCamp(95.0, 8.0, 60.0, entities);
+    createCamp(0.0, 8.0, 110.0, entities);
+    createCamp(-95.0, 8.0, 60.0, entities);
+    createCamp(-95.0, 8.0, -60.0, entities);
 
     createStaticEntities(entities);
     createFlowers(entities);

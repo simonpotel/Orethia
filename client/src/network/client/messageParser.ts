@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketWorldSeed, PacketSyncStart } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -343,6 +343,29 @@ export function parseEffectCreate(buffer: ArrayBuffer): PacketEffectCreate {
     };
 }
 
+export function parseWorldSeed(buffer: ArrayBuffer): PacketWorldSeed {
+    const view = new DataView(buffer);
+    const seed = view.getUint32(0, true);
+    const campCount = view.getInt32(4, true);
+    const campX: number[] = [];
+    const campZ: number[] = [];
+    for (let i = 0; i < campCount; i++) {
+        campX.push(view.getFloat32(8 + i * 4, true));
+    }
+    for (let i = 0; i < campCount; i++) {
+        campZ.push(view.getFloat32(8 + 6 * 4 + i * 4, true));
+    }
+    return { seed, campCount, campX, campZ };
+}
+
+export function parseSyncStart(buffer: ArrayBuffer): PacketSyncStart {
+    const view = new DataView(buffer);
+    return {
+        totalEntities: view.getInt32(0, true),
+        totalCamps: view.getInt32(4, true)
+    };
+}
+
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) return null;
     try {
@@ -387,6 +410,12 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseTroopStatUpdate(data);
             case MessageType.S2C_EFFECT_CREATE:
                 return parseEffectCreate(data);
+            case MessageType.S2C_WORLD_SEED:
+                return parseWorldSeed(data);
+            case MessageType.S2C_SYNC_COMPLETE:
+                return {};
+            case MessageType.S2C_SYNC_START:
+                return parseSyncStart(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

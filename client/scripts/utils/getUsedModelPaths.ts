@@ -5,21 +5,35 @@
 import path from 'path';
 import { execSync } from 'child_process';
 
+import fs from 'fs';
+
 const SERVER_DIR = path.resolve(import.meta.dirname, '../../../game_server');
 
-export function getUsedModelPaths(): string[] {
-    // grep tous les .glb entre guillemets dans le code serveur
-    const raw = execSync(
-        `grep -roh '"[^"]*\\.glb"' "${SERVER_DIR}" --include="*.cpp" --include="*.hpp" --include="*.h"`,
-        { encoding: 'utf-8' },
-    );
-
-    const seen = new Set<string>();
-    for (const line of raw.split('\n')) {
-        const trimmed = line.trim().replace(/^"|"$/g, '');
-        if (trimmed.endsWith('.glb')) seen.add(trimmed);
+function findGLBInFile(filePath: string, results: Set<string>) {
+    const content = fs.readFileSync(filePath, 'utf-8');
+    const regex = /"([^"]*\.glb)"/g;
+    let match;
+    while ((match = regex.exec(content)) !== null) {
+        results.add(match[1]);
     }
+}
 
+function walkDir(dir: string, results: Set<string>) {
+    const files = fs.readdirSync(dir);
+    for (const file of files) {
+        const filePath = path.join(dir, file);
+        const stat = fs.statSync(filePath);
+        if (stat.isDirectory()) {
+            walkDir(filePath, results);
+        } else if (file.endsWith('.cpp') || file.endsWith('.hpp') || file.endsWith('.h')) {
+            findGLBInFile(filePath, results);
+        }
+    }
+}
+
+export function getUsedModelPaths(): string[] {
+    const seen = new Set<string>();
+    walkDir(SERVER_DIR, seen);
     return [...seen].sort();
 }
 

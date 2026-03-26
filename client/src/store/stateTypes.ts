@@ -52,6 +52,11 @@ export interface GameState {
     effects: Map<number, EffectState>;
     selectedCampId: number | null;
     options: ClientOptions;
+    worldSeed: number | null;
+    worldCampPositions: { x: number; z: number }[];
+    worldSyncComplete: boolean;
+    syncTotalEntities: number;
+    syncTotalCamps: number;
 }
 
 export type ColorBlindMode = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia' | 'achromatopsia';
@@ -96,6 +101,11 @@ export const initialGameState: GameState = {
         sfxVolume: 50,
         colorBlindMode: 'none',
         colorBlindIntensity: 100
-    }
+    },
+    worldSeed: null,
+    worldCampPositions: [],
+    worldSyncComplete: false,
+    syncTotalEntities: 0,
+    syncTotalCamps: 0
 };
 

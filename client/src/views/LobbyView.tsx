@@ -12,17 +12,19 @@ import { Sun } from '@/components/game/world/Sun';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
+import { ProceduralZones } from '@/components/game/render/ProceduralZones';
 //import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { CampMarkers } from '@/components/game/render/CampMarkers';
-import { Text as DreiText } from '@react-three/drei';
+import { Text as DreiText, useProgress } from '@react-three/drei';
 import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
 import { CampPanel } from '@/components/game/CampPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
+import { SplashLoader } from '@/components/ui/SplashLoader';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
 import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
@@ -193,7 +195,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent }: {
+function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent, worldSeed, worldCampPositions }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
@@ -201,6 +203,8 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     timeOfDay?: number;
     showClimaticEffects?: boolean;
     weatherCurrent: number;
+    worldSeed: number | null;
+    worldCampPositions: { x: number; z: number }[];
 }) {
     const handleEntityClick = (entityId: number) => {
         game.selectEntity(entityId);
@@ -213,6 +217,9 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     return (
         <SceneLoader>
             <Terrain />
+            {worldSeed !== null && worldCampPositions.length > 0 && (
+                <ProceduralZones seed={worldSeed} campPositions={worldCampPositions} />
+            )}
             {showWater && <Water timeOfDay={timeOfDay} />}
             <Wind />
             <Birds />
@@ -232,13 +239,15 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     );
 }
 
-function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
+function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, worldSeed, worldCampPositions }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
     timeOfDay: number;
+    worldSeed: number | null;
+    worldCampPositions: { x: number; z: number }[];
 }) {
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
@@ -248,7 +257,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
         let diff = timeOfDay - localTimeRef.current;
         if (diff > 0.5) diff -= 1.0;
         if (diff < -0.5) diff += 1.0;
-        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1;
         if (localTimeRef.current < 0) localTimeRef.current += 1.0;
         setInterpolatedTime(localTimeRef.current);
     });
@@ -268,20 +277,22 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             )}
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={interpolatedTime} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} worldSeed={worldSeed} worldCampPositions={worldCampPositions} />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
+function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, worldSeed, worldCampPositions }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
     timeOfDay: number;
+    worldSeed: number | null;
+    worldCampPositions: { x: number; z: number }[];
 }) {
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
@@ -291,7 +302,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
         let diff = timeOfDay - localTimeRef.current;
         if (diff > 0.5) diff -= 1.0;
         if (diff < -0.5) diff += 1.0;
-        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1;
         if (localTimeRef.current < 0) localTimeRef.current += 1.0;
         setInterpolatedTime(localTimeRef.current);
     });
@@ -311,7 +322,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
             <group scale={AR_SCALE} position={AR_OFFSET}>
                 <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} worldSeed={worldSeed} worldCampPositions={worldCampPositions} />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>
@@ -332,112 +343,142 @@ export function LobbyView() {
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
-    
-    const [arMode, setArMode] = useState(false);
-    /* GameMenu is now handled globally in App.tsx */
+    const worldSeed = useGameState(s => s.worldSeed);
+    const worldCampPositions = useGameState(s => s.worldCampPositions);
+    const worldSyncComplete = useGameState(s => s.worldSyncComplete);
 
+    const [arMode, setArMode] = useState(false);
     const handleEnterAR = () => {
         setArMode(true);
         store.enterAR();
     };
 
-    if (!arMode) {
-        const selfPlayer = selfPlayerId !== null ? players?.get(selfPlayerId) : undefined;
-        return (
-            <div className="relative w-screen h-screen bg-black overflow-hidden">
-                {selfPlayer && (
-                    <div className="absolute bottom-4 left-4 z-50 p-4 bg-black/50 rounded-lg text-white">
-                        <div className="text-2xl font-bold flex items-center gap-2">
-                            <img src="/Gold.png" alt="Gold" className="w-8 h-8" />
-                            <span>{selfPlayer.gold} Gold</span>
-                        </div>
-                    </div>
-                )}
-                {showStartMessage && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
-                        <div className="text-white text-6xl font-bold animate-pulse">
-                            Game Started!
-                        </div>
-                    </div>
-                )}
-                {winnerId !== null && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="text-white text-4xl font-bold text-center">
-                            <div>Game Over!</div>
-                            <div className="text-2xl mt-2">Winner: Player {winnerId}</div>
-                            <Button onClick={() => game.returnToLobby()} className="mt-6 pointer-events-auto">
-                                Return to Lobby
-                            </Button>
-                        </div>
-                    </div>
-                )}
-                <div className="absolute top-10 right-4 z-50 flex flex-col items-end gap-2">
-                    <Button onClick={handleEnterAR} variant="danger">
-                        AR
-                    </Button>
-                </div>
-                <div className="absolute inset-0">
-                    <Canvas
-                        shadows
-                        dpr={[1, 2]}
-                        gl={{ powerPreference: "high-performance", antialias: true }}
-                    >
-                        <DesktopScene
-                            entities={entities}
-                            camps={camps}
-                            selfPlayerId={selfPlayerId}
-                            vrPlayers={vrPlayers}
-                            weatherCurrent={weatherCurrent}
-                            timeOfDay={timeOfDay}
-                        />
-                    </Canvas>
-                </div>
-                <ChatWindow />
+    const { progress, active } = useProgress();
+    const [minTimeElapsed, setMinTimeElapsed] = useState(false);
+    const [isFullyLoaded, setIsFullyLoaded] = useState(false);
 
-                {/* Camp Selection Panel */}
-                {selectedCampId !== null && camps.has(selectedCampId) && (
-                    <CampPanel
-                        campId={selectedCampId}
-                        campData={camps.get(selectedCampId)!}
-                        allCamps={camps}
-                        selfPlayerId={selfPlayerId}
-                        onClose={() => game.selectCamp(null)}
-                    />
-                )}
-            </div>
-        );
-    }
+    useEffect(() => {
+        const timer = setTimeout(() => setMinTimeElapsed(true), 1500);
+        return () => clearTimeout(timer);
+    }, []);
+
+    useEffect(() => {
+
+        if (!isFullyLoaded && worldSyncComplete && minTimeElapsed) {
+            if (!active && progress === 100) {
+                // Attente de stabilité 300ms
+                const timer = setTimeout(() => {
+                    setIsFullyLoaded(true);
+                }, 300);
+                return () => clearTimeout(timer);
+            }
+        }
+    }, [worldSyncComplete, active, progress, minTimeElapsed, isFullyLoaded]);
+
+    const selfPlayer = selfPlayerId !== null ? players?.get(selfPlayerId) : undefined;
 
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
-                <Button onClick={() => setArMode(false)} variant="danger">
-                    Desktop
-                </Button>
-            </div>
-            <div className="absolute inset-0">
-                <Canvas
-                    shadows="soft"
-                    dpr={2}
-                    gl={{
-                        powerPreference: "high-performance",
-                        antialias: true,
-                        alpha: true,
-                    }}
-                    frameloop="always"
-                >
-                    <XR store={store}>
-                        <ARScene
-                            entities={entities}
-                            camps={camps}
+            {!isFullyLoaded && <SplashLoader message="LOADING ORETHIA WORLD..." />}
+
+            {!arMode ? (
+                <>
+                    {isFullyLoaded && selfPlayer && (
+                        <div className="absolute bottom-4 left-4 z-50 p-4 bg-black/50 rounded-lg text-white">
+                            <div className="text-2xl font-bold flex items-center gap-2">
+                                <img src="/Gold.png" alt="Gold" className="w-8 h-8" />
+                                <span>{selfPlayer.gold} Gold</span>
+                            </div>
+                        </div>
+                    )}
+                    {isFullyLoaded && showStartMessage && (
+                        <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
+                            <div className="text-white text-6xl font-bold animate-pulse">
+                                Game Started!
+                            </div>
+                        </div>
+                    )}
+                    {isFullyLoaded && winnerId !== null && (
+                        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
+                            <div className="text-white text-4xl font-bold text-center">
+                                <div>Game Over!</div>
+                                <div className="text-2xl mt-2">Winner: Player {winnerId}</div>
+                                <Button onClick={() => game.returnToLobby()} className="mt-6 pointer-events-auto">
+                                    Return to Lobby
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                    {isFullyLoaded && (
+                        <div className="absolute top-10 right-4 z-50 flex flex-col items-end gap-2">
+                            <Button onClick={handleEnterAR} variant="danger">
+                                AR
+                            </Button>
+                        </div>
+                    )}
+                    <div className="absolute inset-0">
+                        <Canvas
+                            shadows
+                            dpr={[1, 2]}
+                            gl={{ powerPreference: "high-performance", antialias: true }}
+                        >
+                            <DesktopScene
+                                entities={entities}
+                                camps={camps}
+                                selfPlayerId={selfPlayerId}
+                                vrPlayers={vrPlayers}
+                                weatherCurrent={weatherCurrent}
+                                timeOfDay={timeOfDay}
+                                worldSeed={worldSeed}
+                                worldCampPositions={worldCampPositions}
+                            />
+                        </Canvas>
+                    </div>
+                    {isFullyLoaded && <ChatWindow />}
+                    {isFullyLoaded && selectedCampId !== null && camps.has(selectedCampId) && (
+                        <CampPanel
+                            campId={selectedCampId}
+                            campData={camps.get(selectedCampId)!}
+                            allCamps={camps}
                             selfPlayerId={selfPlayerId}
-                            vrPlayers={vrPlayers}
-                            weatherCurrent={weatherCurrent}
-                            timeOfDay={timeOfDay}
+                            onClose={() => game.selectCamp(null)}
                         />
-                    </XR>
-                </Canvas>
-            </div>
+                    )}
+                </>
+            ) : (
+                <>
+                    <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
+                        <Button onClick={() => setArMode(false)} variant="danger">
+                            Desktop
+                        </Button>
+                    </div>
+                    <div className="absolute inset-0">
+                        <Canvas
+                            shadows="soft"
+                            dpr={2}
+                            gl={{
+                                powerPreference: "high-performance",
+                                antialias: true,
+                                alpha: true,
+                            }}
+                            frameloop="always"
+                        >
+                            <XR store={store}>
+                                <ARScene
+                                    entities={entities}
+                                    camps={camps}
+                                    selfPlayerId={selfPlayerId}
+                                    vrPlayers={vrPlayers}
+                                    weatherCurrent={weatherCurrent}
+                                    timeOfDay={timeOfDay}
+                                    worldSeed={worldSeed}
+                                    worldCampPositions={worldCampPositions}
+                                />
+                            </XR>
+                        </Canvas>
+                    </div>
+                </>
+            )}
         </div>
     );
 }

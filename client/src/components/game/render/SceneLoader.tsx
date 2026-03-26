@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
-import { Loader } from '@/components/ui/Loader';
+import { SplashLoader3D } from '@/components/ui/SplashLoader';
 
 interface SceneLoaderProps {
     children: ReactNode;
@@ -8,7 +8,7 @@ interface SceneLoaderProps {
 // wrapper suspense pour le chargement des assets 3D
 export function SceneLoader({ children }: SceneLoaderProps) {
     return (
-        <Suspense fallback={<Loader />}>
+        <Suspense fallback={null}>
             {children}
         </Suspense>
     );

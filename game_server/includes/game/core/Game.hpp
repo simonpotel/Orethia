@@ -56,6 +56,11 @@ public:
     int getMaxPlayers() const { return maxPlayers; }
     bool isGameStarted() const { return gameStarted; }
     
+    unsigned int getWorldSeed() const { return worldSeed; }
+    int getWorldCampCount() const { return worldCampCount; }
+    float getWorldCampX(int index) const { return (index >= 0 && index < 6) ? worldCampX[index] : 0.0f; }
+    float getWorldCampZ(int index) const { return (index >= 0 && index < 6) ? worldCampZ[index] : 0.0f; }
+
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
@@ -142,7 +147,12 @@ private:
     
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;
-    
+
+    unsigned int worldSeed = 0;
+    float worldCampX[6] = {0};
+    float worldCampZ[6] = {0};
+    int worldCampCount = 0;
+
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);

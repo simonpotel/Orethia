@@ -221,6 +221,21 @@ export class Game {
                             });
                             break;
                         }
+                        case MessageType.S2C_WORLD_SEED:
+                            s.worldSeed = payload.seed;
+                            s.worldCampPositions = [];
+                            for (let i = 0; i < payload.campCount; i++) {
+                                s.worldCampPositions.push({ x: payload.campX[i], z: payload.campZ[i] });
+                            }
+                            break;
+                        case MessageType.S2C_SYNC_COMPLETE:
+                            s.worldSyncComplete = true;
+                            break;
+                        case MessageType.S2C_SYNC_START:
+                            s.worldSyncComplete = false;
+                            s.syncTotalEntities = payload.totalEntities;
+                            s.syncTotalCamps = payload.totalCamps;
+                            break;
                     }
                 }
             });

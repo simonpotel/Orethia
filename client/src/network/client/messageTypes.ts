@@ -32,7 +32,10 @@ export const MessageType = {
     S2C_TROOP_STAT_UPDATE: 0x1B,
     S2C_EFFECT_CREATE: 0x1C,
     C2S_CAMP_SEND_TROOPS: 0x1D,
-    S2C_TIME_UPDATE: 0x1E
+    S2C_TIME_UPDATE: 0x1E,
+    S2C_WORLD_SEED: 0x1F,
+    S2C_SYNC_COMPLETE: 0x20,
+    S2C_SYNC_START: 0x21
 } as const;
 
 export const EffectType = {
@@ -241,4 +244,17 @@ export interface PacketEffectCreate {
     y: number;
     z: number;
     duration: number;
+}
+
+// seed procédural envoyé par le serveur lors de la connexion
+export interface PacketWorldSeed {
+    seed: number;          // seed aléatoire de la session
+    campCount: number;     // nombre de camps (6)
+    campX: number[];       // positions X des camps
+    campZ: number[];       // positions Z des camps
+}
+
+export interface PacketSyncStart {
+    totalEntities: number;
+    totalCamps: number;
 }

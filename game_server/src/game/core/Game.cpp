@@ -282,9 +282,28 @@ bool Game::addPlayer(int clientSocket) {
     packet.playerId = playerId;
     Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
     
+    // envoie le signal de début de synchro avec les totaux pour la barre de chargement
+    PacketSyncStart syncStart;
+    syncStart.totalEntities = (int)entities.size();
+    syncStart.totalCamps = (int)camps.size();
+    Message::send(clientSocket, MessageType::S2C_SYNC_START, &syncStart, sizeof(syncStart));
+
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
+
+    // envoie le seed procédural pour la génération côté client (zones, végétation)
+    PacketWorldSeed seedPacket;
+    seedPacket.seed = worldSeed;
+    seedPacket.campCount = worldCampCount;
+    for (int i = 0; i < worldCampCount; i++) {
+        seedPacket.campX[i] = worldCampX[i];
+        seedPacket.campZ[i] = worldCampZ[i];
+    }
+    Message::send(clientSocket, MessageType::S2C_WORLD_SEED, &seedPacket, sizeof(seedPacket));
+
+    int dummy = 0;
+    Message::send(clientSocket, MessageType::S2C_SYNC_COMPLETE, &dummy, sizeof(int));
     
     // démarre la partie si tous les joueurs sont là
     checkAutoStart();
@@ -667,24 +686,30 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                                   float scale, int animId, const std::string& model) {
     Entity* entity = createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
     
-    // récupère la hitbox depuis hitbox data
-    try {
-        int targetAnim = (animId < 0) ? 0 : animId;
-        const AnimHitbox& hb = getHitbox(model, targetAnim);
-        entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
-        
-        // calcul de la collision (ignore les objets décoratifs)
-        bool isDecorative = (model.find("Vegetations") != std::string::npos || 
-                             model.find("Flowers") != std::string::npos ||
-                             model.find("Grass") != std::string::npos ||
-                             model.find("Campfire") != std::string::npos ||
-                             model == "Boat.glb" || 
-                             model == "Ship.glb" ||
-                             model.find("lamp") != std::string::npos);
-        
-        entity->setCollision(!isDecorative);
-    } catch (const std::exception& e) {
-        throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
+    // calcul de la collision (ignore les objets décoratifs)
+    bool isDecorative = (model.find("Vegetations") != std::string::npos || 
+                         model.find("Flower") != std::string::npos ||
+                         model.find("Tree") != std::string::npos ||
+                         model.find("Grass") != std::string::npos ||
+                         model.find("Campfire") != std::string::npos ||
+                         model == "Boat.glb" || 
+                         model == "Ship.glb" ||
+                         model.find("lamp") != std::string::npos ||
+                         model.find("tulip") != std::string::npos);
+    
+    if (isDecorative) {
+        entity->setBoundingBox(0.0f, 0.0f, 0.0f);
+        entity->setCollision(false);
+    } else {
+        // récupère la hitbox depuis hitbox data (uniquement pour les objets physiques)
+        try {
+            int targetAnim = (animId < 0) ? 0 : animId;
+            const AnimHitbox& hb = getHitbox(model, targetAnim);
+            entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
+            entity->setCollision(true);
+        } catch (const std::exception& e) {
+            throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
+        }
     }
     
     return entity;
