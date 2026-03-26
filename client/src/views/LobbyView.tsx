@@ -314,7 +314,7 @@ export function LobbyView() {
                         <div className="max-w-md w-full bg-black/60 border border-[#dfbe73]/30 p-10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] text-center">
                             <h2 className="text-[#dfbe73] text-5xl font-cinzel font-bold mb-4 uppercase">Victoire</h2>
                             <div className="mb-10 text-white text-3xl font-cinzel font-bold">Seigneur {winnerId}</div>
-                            <Button onClick={() => game.returnToLobby()} className="w-full py-4 text-xl font-cinzel tracking-widest">
+                            <Button variant="gold" onClick={() => game.returnToLobby()} className="w-full py-4 text-xl font-cinzel tracking-widest">
                                 RETOUR AU LOBBY
                             </Button>
                         </div>
@@ -425,7 +425,7 @@ export function LobbyView() {
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden pointer-events-auto">
             <div className="absolute top-10 right-4 z-50">
-                <Button onClick={() => setArMode(false)} variant="danger">DESKTOP MODE</Button>
+                <Button variant="gold" onClick={() => setArMode(false)}>DESKTOP MODE</Button>
             </div>
             <div className="absolute inset-0">
                 <Canvas shadows="soft" dpr={2} gl={{ powerPreference: "high-performance", antialias: true, alpha: true }} frameloop="always">

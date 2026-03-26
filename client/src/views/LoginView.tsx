@@ -31,10 +31,11 @@ export function LoginView({ onConnect }: LoginViewProps) {
                     </div>
 
                     <Button
+                        variant="gold"
                         onClick={() => {
                             onConnect(BACKEND_CONFIG.host, BACKEND_CONFIG.port, BACKEND_CONFIG.secure);
                         }}
-                        className="w-full py-5 text-xl font-cinzel tracking-widest hover:scale-[1.02] transition-transform"
+                        className="w-full py-5 text-xl font-cinzel tracking-widest"
                     >
                         ENTER BATTLE
                     </Button>

@@ -65,6 +65,7 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                                             </div>
                                         </div>
                                         <Button
+                                            variant="gold"
                                             onClick={() => onJoin(lobby.id)}
                                             className="px-8 py-3 font-cinzel tracking-widest"
                                         >
@@ -88,9 +89,9 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                         RETOUR AU MENU
                     </button>
                     <Button
+                        variant="gold"
                         onClick={onEnterEditor}
-                        variant="secondary"
-                        className="flex-1 p-4 rounded-2xl font-cinzel text-xs tracking-widest opacity-80 hover:opacity-100"
+                        className="flex-1 p-4 rounded-2xl font-cinzel text-xs tracking-widest"
                     >
                         FORGE (EDITEUR)
                     </Button>
