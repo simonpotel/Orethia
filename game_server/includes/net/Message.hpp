@@ -38,7 +38,9 @@ enum class MessageType : int {
     S2C_TROOP_STAT_UPDATE = 0x1B,
     S2C_EFFECT_CREATE = 0x1C,
     C2S_CAMP_SEND_TROOPS = 0x1D,
-    S2C_TIME_UPDATE = 0x1E
+    S2C_TIME_UPDATE = 0x1E,
+    S2C_START_LOAD = 0x1F,
+    S2C_START_END = 0x20
 };
 
 enum class EffectType : int {

@@ -29,6 +29,7 @@ export class Game {
                 case 'DISCONNECTED':
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
+                        s.showWorldLoading = false;
                         s.entities.clear();
                         s.troops.clear();
                         s.camps.clear();
@@ -126,6 +127,12 @@ export class Game {
                                 s.multiplayer.lobbyId = payload.lobbyId;
                                 s.multiplayer.selfPlayerId = payload.playerId;
                             }
+                            break;
+                        case MessageType.S2C_START_LOAD:
+                            s.showWorldLoading = true;
+                            break;
+                        case MessageType.S2C_START_END:
+                            s.showWorldLoading = false;
                             break;
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
@@ -336,6 +343,7 @@ export class Game {
             s.status = AppStatus.CONNECTED;
             s.gameStarted = false;
             s.showStartMessage = false;
+            s.showWorldLoading = false;
             s.winnerId = null;
             s.entities.clear();
             s.troops.clear();

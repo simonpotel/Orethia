@@ -344,9 +344,15 @@ export function parseEffectCreate(buffer: ArrayBuffer): PacketEffectCreate {
 }
 
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
-    if (!data) return null;
+    if (!data) {
+        if (type === MessageType.S2C_START_LOAD || type === MessageType.S2C_START_END) return {};
+        return null;
+    }
     try {
         switch (type) {
+            case MessageType.S2C_START_LOAD:
+            case MessageType.S2C_START_END:
+                return {};
             case MessageType.S2C_LOBBY_LIST:
                 return parseLobbyList(data);
             case MessageType.S2C_LOBBY_JOINED:
