@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createConnection, Connection } from 'mysql2/promise';
 
-const usersSqlPath = path.resolve(__dirname, '../../../../database/users.sql');
+const schemaSqlPath = path.resolve(__dirname, '../../../../database/schema.sql');
 
 function env(name: string): string {
     const value = process.env[name];
@@ -39,7 +39,7 @@ export async function connectDb(): Promise<Connection> {
 }
 
 export async function ensureSchema(conn: Connection): Promise<void> {
-    const sql = fs.readFileSync(usersSqlPath, 'utf8');
+    const sql = fs.readFileSync(schemaSqlPath, 'utf8');
     const statements = sql
         .split(';')
         .map((s) => s.trim())
