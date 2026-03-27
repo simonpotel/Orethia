@@ -643,6 +643,10 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
             return createMovingEntity<Healer>(x, y, z);
         case TroopType::ARCHER:
             return createMovingEntity<Archer>(x, y, z);
+        case TroopType::TANK:
+            return createMovingEntity<Tank>(x, y, z);
+        case TroopType::ANTI_ARMOR:
+            return createMovingEntity<AntiArmor>(x, y, z);
         default:
             return createMovingEntity<Viking>(x, y, z);
     }

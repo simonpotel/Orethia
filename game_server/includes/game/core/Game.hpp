@@ -22,6 +22,8 @@
 #include "game/entities/troops/Support.hpp"
 #include "game/entities/troops/Healer.hpp"
 #include "game/entities/troops/Archer.hpp"
+#include "game/entities/troops/Tank.hpp"
+#include "game/entities/troops/AntiArmor.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"

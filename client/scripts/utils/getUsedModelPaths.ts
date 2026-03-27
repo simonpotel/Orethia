@@ -2,25 +2,48 @@
 // usage: npx tsx scripts/utils/getUsedModelPaths.ts
 // @ts-nocheck
 
+import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
 
 const SERVER_DIR = path.resolve(import.meta.dirname, '../../../game_server');
 
-export function getUsedModelPaths(): string[] {
-    // grep tous les .glb entre guillemets dans le code serveur
-    const raw = execSync(
-        `grep -roh '"[^"]*\\.glb"' "${SERVER_DIR}" --include="*.cpp" --include="*.hpp" --include="*.h"`,
-        { encoding: 'utf-8' },
-    );
+function* getFiles(dir: string): Generator<string> {
+    if (!fs.existsSync(dir)) return;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+        const res = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            yield* getFiles(res);
+        } else {
+            const ext = path.extname(res);
+            if (['.cpp', '.hpp', '.h'].includes(ext)) {
+                yield res;
+            }
+        }
+    }
+}
 
+export function getUsedModelPaths(): string[] {
     const seen = new Set<string>();
-    for (const line of raw.split('\n')) {
-        const trimmed = line.trim().replace(/^"|"$/g, '');
-        if (trimmed.endsWith('.glb')) seen.add(trimmed);
+    const glbRegex = /"[^"]*\.glb"/g;
+
+    for (const filePath of getFiles(SERVER_DIR)) {
+        try {
+            const content = fs.readFileSync(filePath, 'utf-8');
+            const matches = content.match(glbRegex);
+            if (matches) {
+                for (const match of matches) {
+                    const trimmed = match.replace(/^"|"$/g, '');
+                    seen.add(trimmed);
+                }
+            }
+        } catch (error) {
+            console.error(`Error reading file ${filePath}:`, error);
+        }
     }
 
-    return [...seen].sort();
+    const result = [...seen].sort();
+    return result;
 }
 
 // si exécuté directement, affiche la liste
