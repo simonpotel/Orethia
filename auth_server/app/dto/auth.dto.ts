@@ -7,6 +7,7 @@ export class RegisterDto {
 
     @IsString()
     @MinLength(3)
+    @MaxLength(100)
     pseudo: string;
 
     @IsString()

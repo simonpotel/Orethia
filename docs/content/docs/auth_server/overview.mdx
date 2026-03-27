@@ -1,0 +1,237 @@
+---
+title: 'Overview'
+---
+
+<References>
+  <Reference path="auth_server/app/auth/auth.controller.ts" type="nest" />
+  <Reference path="auth_server/app/auth/auth.service.ts" type="nest" />
+  <Reference path="auth_server/app/auth/access-token.guard.ts" type="nest" />
+  <Reference path="auth_server/app/utils/hashing.ts" type="nest" />
+  <Reference path="database/users.sql" type="file" />
+</References>
+
+# Authentication Server
+
+Secure authentication server using NestJS with multi-layer password hashing, opaque bearer tokens, and session-based token revocation.
+
+---
+
+## Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| **NestJS** | API framework |
+| **MySQL** | User, session, and token storage |
+| **TypeScript** | Type-safe implementation |
+| **Node.js crypto** | Cryptographic primitives |
+
+---
+
+## Key Libraries Used
+
+- `helmet`: security-related HTTP headers
+- `@nestjs/throttler`: rate limiting
+- `class-validator` + `ValidationPipe`: strict request DTO validation
+- `argon2`: `argon2id` hashing for the final password storage format
+- `crypto` (Node): hashing primitives (`sha512`, `sha3-512`, `scryptSync`, `pbkdf2Sync`, `sha3-256`, `sha256`, `timingSafeEqual`)
+- `mysql2`: MySQL access (`mysql2/promise` via `DatabaseService`)
+
+---
+
+## API Endpoints
+
+All endpoints are under `POST /auth/*` and `GET/DELETE /auth/*`.
+
+| Method | Path | Purpose | Protection |
+|---|---|---|---|
+| `POST` | `/auth/register` | Create a new user and initial session + token pair | DTO validation + throttling (`@Throttle`) |
+| `POST` | `/auth/login` | Authenticate user and issue token pair (enforces lockout) | DTO validation + throttling (`@Throttle`) |
+| `POST` | `/auth/refresh` | Refresh using a refresh token and rotate token pair | `Authorization: Bearer <refresh>` required |
+| `GET` | `/auth/validate` | Validate an access token (for other services) | returns `valid:false` when missing/invalid; `@SkipThrottle()` |
+| `POST` | `/auth/logout` | Revoke current session (strict: access token only) | `Authorization: Bearer <access>` required |
+| `GET` | `/auth/sessions` | List sessions/devices for the current user | `AccessTokenGuard` |
+| `DELETE` | `/auth/sessions/:id` | Revoke a specific session | `AccessTokenGuard`, `:id` parsed as int |
+| `POST` | `/auth/logout-all` | Logout everywhere for the current user | `AccessTokenGuard` |
+
+---
+
+## Transport Security: Helmet, CORS, and Validation
+
+### Helmet
+The app enables security headers using `helmet()`.
+
+### CORS
+`enableCors` uses:
+- **Production**: only `https://orethia.com` and `https://auth.orethia.com`
+- **Non-production**: `CORS_ORIGINS` or local dev defaults
+
+Credentials are enabled (`credentials: true`).
+
+### Request Validation
+Global validation pipe enforces strict DTO rules:
+- `whitelist: true`
+- `forbidNonWhitelisted: true`
+
+This means unknown JSON fields are rejected (HTTP `400`).
+
+---
+
+## Rate Limiting
+
+Rate limiting is enabled globally via Nest Throttler:
+- global: 60 requests / 60 seconds
+
+Additional per-route throttling is applied in `AuthController`:
+- `POST /auth/register`: 8 requests / 60 seconds
+- `POST /auth/login`: 8 requests / 60 seconds
+
+`GET /auth/validate` uses `@SkipThrottle()` so token checks remain fast.
+
+---
+
+## Tokens: Opaque Bearer Strings (No Encryption)
+
+Tokens are opaque random strings generated server-side.
+
+### Token Types
+- `access` token
+- `refresh` token
+
+Type is stored in DB as an enum.
+
+### Token Storage (Hash at Rest)
+Raw token values are never stored.
+
+Instead:
+- raw token -> `sha3-256(rawToken)`
+- DB stores only the hash (`tokens.token`)
+
+Token lookup is performed with:
+- `token = sha3-256(rawToken)`
+- only tokens with `expires_at > NOW()` are returned
+
+### Access Token Guard
+`AccessTokenGuard`:
+1. Requires `Authorization: Bearer <token>`
+2. Calls `AuthService.validate(rawToken)`
+3. Rejects if token is missing/invalid
+4. Sets `req.auth = { userId, sessionId }`
+
+`validate()` requires token type `access` and updates `sessions.last_seen_at` on success.
+
+---
+
+## Sessions (Device Metadata and Revocation)
+
+Session rows are created during registration/login and are used for revocation.
+
+Session metadata:
+- `label`: optional `device_label`
+- `user_agent`: truncated to 512 chars
+- `ip_hash`: SHA-256 hash of `pepper + ip` (no raw IP in DB)
+- timestamps: `created_at` and `last_seen_at`
+
+Client IP selection:
+- prefer first value in `x-forwarded-for`
+- fallback to `req.ip` or `req.socket.remoteAddress`
+- default: `0.0.0.0`
+
+---
+
+## Password Hashing: Crypto Pipeline
+
+Passwords use a multi-layer pipeline designed to be computationally expensive:
+
+### Inputs
+- `salt`: 32 bytes random per user
+- `pepper`: required `AUTH_PEPPER` environment variable (must be set at runtime)
+
+### House Secret Derivation
+`deriveHouseSecret(password, salt)` processes:
+- `sha512` over `PEPPER + password + salt`
+- multiple deterministic diffusion/transforms:
+  - prime modular arithmetic
+  - Fibonacci + Lucas XOR
+  - trigonometric transforms (phi-related rotation)
+  - logarithmic diffusion
+  - modular exponentiation-like diffusion
+- intermediate `sha3-512`
+
+Then it applies:
+- `scryptSync` (N=16384, r=8, p=1)
+- `pbkdf2Sync` (150,000 iterations, `sha512`)
+
+### Argon2id Wrap for Storage
+`hashPassword()` wraps the derived secret with:
+- `argon2id`
+- `memoryCost: 19456`
+- `timeCost: 2`
+- `parallelism: 1`
+
+### Legacy Verification and Timing Safety
+The code supports legacy password rows (legacy base64 form).
+
+Legacy verification uses:
+- `crypto.timingSafeEqual` to reduce timing attacks
+
+To narrow timing differences even when the email is missing/taken, the server calls `burnCredentialTiming()` before throwing generic errors.
+
+---
+
+## Lockout (Brute-Force Mitigation)
+
+Login lockout is controlled by:
+- `AUTH_LOCKOUT_MAX_ATTEMPTS` (default `5`)
+- `AUTH_LOCKOUT_MS` (default `900000`)
+
+Behavior:
+1. If `locked_until` is in the future: deny login without verifying the password.
+2. On invalid password:
+   - increment `failed_login_attempts`
+   - once threshold is reached: set `locked_until = now + LOCKOUT_MS`
+3. On success: reset lockout (`failed_login_attempts = 0`, `locked_until = NULL`)
+
+---
+
+## Refresh Rotation and Token Invalidation
+
+`POST /auth/refresh` requires a refresh token.
+
+Rotation steps:
+1. Validate token type is `refresh`
+2. Delete all tokens for the session (`tokens` by `session_id`)
+3. Touch the session (`last_seen_at`)
+4. Create a new `access` + `refresh` token pair with the same `session_id`
+
+Result:
+- the old access/refresh tokens from that session become invalid immediately.
+
+---
+
+## Logout and Session Revocation
+
+### Strict Logout (`POST /auth/logout`)
+Logout accepts **access tokens only**.
+
+If the bearer token is not an access token, the endpoint returns `401` (strict anti-leak behavior).
+
+### Logout Everywhere (`POST /auth/logout-all`)
+Deletes all sessions for the user, relying on FK cascade to remove tokens.
+
+### Device Management
+- `GET /auth/sessions`: list sessions for the current user
+- `DELETE /auth/sessions/:id`: revoke one session (token cascade makes old tokens invalid)
+
+---
+
+## Tests
+
+See [Authentication Server Tests](file:///Users/simon/Documents/Git/Climatic/docs/content/docs/auth_server/tests.mdx).
+
+---
+
+## References
+
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [NIST SP 800-63B Digital Identity Guidelines](https://pages.nist.gov/800-63-3/sp800-63b.html)
+

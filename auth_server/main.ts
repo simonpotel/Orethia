@@ -15,8 +15,8 @@ function corsOrigins(): string[] | boolean {
     return ['http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173'];
 }
 
-async function bootstrap() {
-    const app = await NestFactory.create(AppModule);
+// utilisé dans l'app normale + dans les tests http
+export function configureAppSecurity(app: any): void {
     app.use(helmet());
     // production: orethia + auth subdomain only; otherwise env list or local dev defaults
     app.enableCors({
@@ -24,6 +24,14 @@ async function bootstrap() {
         credentials: true,
     });
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
+}
+
+async function bootstrap() {
+    const app = await NestFactory.create(AppModule);
+    configureAppSecurity(app);
     await app.listen(3043);
 }
-bootstrap();
+// évite de démarrer le serveur quand ce fichier est importé par des tests
+if (require.main === module) {
+    bootstrap();
+}

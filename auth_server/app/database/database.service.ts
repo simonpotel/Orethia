@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { createPool, Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import { User, CreateUserInput } from '../types/user.type';
 import { Token, CreateTokenInput } from '../types/token.type';
@@ -13,8 +13,9 @@ for (const key of required_env) {
 }
 
 @Injectable()
-export class DatabaseService implements OnModuleInit {
+export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     private pool: Pool;
+    private cleanupInterval?: NodeJS.Timeout;
 
     constructor() {
         this.pool = createPool({
@@ -31,7 +32,20 @@ export class DatabaseService implements OnModuleInit {
     // cleanup expired tokens on startup
     async onModuleInit() {
         await this.cleanupExpiredTokens();
-        setInterval(() => this.cleanupExpiredTokens(), 60000);
+        this.cleanupInterval = setInterval(() => this.cleanupExpiredTokens(), 60000);
+        // évite de bloquer la fermeture du process pendant les tests
+        this.cleanupInterval.unref?.();
+    }
+
+    async onModuleDestroy() {
+        if (this.cleanupInterval) {
+            clearInterval(this.cleanupInterval);
+            this.cleanupInterval = undefined;
+        }
+        // ferme proprement le pool mysql pour éviter les open handles Jest
+        if (this.pool) {
+            await this.pool.end();
+        }
     }
 
     // find user by email

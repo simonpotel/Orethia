@@ -85,7 +85,8 @@ export class AuthService {
     // logout (revoke current session only)
     async logout(accessToken: string): Promise<{ success: boolean }> {
         const token = await this.db.findToken(accessToken);
-        if (!token) {
+        // strict: logout uniquement avec un token access (pas refresh)
+        if (!token || token.type !== 'access') {
             throw new UnauthorizedException('invalid token');
         }
         await this.db.deleteSessionByIdForUser(token.session_id, token.user_id);
