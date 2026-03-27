@@ -7,13 +7,7 @@
 #include <cstdlib>
 
 void World::loadDefault(Game& game) {
-    spawnCamps(game);
-    spawnStaticEntities(game);
-    spawnFlowers(game);
-    spawnGrass(game);
-    spawnLamps(game);
-    spawnShips(game);
-    //spawnAnimals(game);
+    (void)game;
 }
 
 void World::loadFromFile(Game& game, const std::string& path) {
