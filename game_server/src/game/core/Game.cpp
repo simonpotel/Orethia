@@ -285,6 +285,7 @@ bool Game::addPlayer(int clientSocket) {
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
+    Message::send(clientSocket, MessageType::S2C_START_END, nullptr, 0);
     
     // démarre la partie si tous les joueurs sont là
     checkAutoStart();

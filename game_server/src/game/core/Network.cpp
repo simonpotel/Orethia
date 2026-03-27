@@ -52,6 +52,8 @@ void Network::flushPendingMoves(const std::map<int, std::unique_ptr<Entity>>& en
 void Network::sendInitialState(int clientSocket, const std::map<int, std::unique_ptr<Entity>>& entities,
                                      const std::vector<ChatMessageData>& chatHistory,
                                      const std::map<int, PacketVRPosition>& vrPlayers) {
+    Message::send(clientSocket, MessageType::S2C_START_LOAD, nullptr, 0);
+
     // sépare les entités normales et les troupes
     std::vector<PacketEntityCreate> entityPackets;
     std::vector<const void*> entityPtrs;

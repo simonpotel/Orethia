@@ -40,6 +40,7 @@ export interface GameState {
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     gameStarted: boolean;
     showStartMessage: boolean;
+    showWorldLoading: boolean;
     winnerId: number | null;
     isRaining?: boolean;
     isSnowing?: boolean;
@@ -80,6 +81,7 @@ export const initialGameState: GameState = {
     camps: new Map(),
     gameStarted: false,
     showStartMessage: false,
+    showWorldLoading: false,
     winnerId: null,
     isRaining: false,
     isSnowing: false,
