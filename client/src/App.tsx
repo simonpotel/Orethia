@@ -30,13 +30,7 @@ function GameApp() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [viewMode, setViewMode] = useState<'hub' | 'browser'>('hub');
 
-    const {
-        isAuthenticated,
-        attemptsLeft,
-        isLocked,
-        lockTimeRemaining,
-        authenticate
-    } = useAuth();
+    const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -48,17 +42,26 @@ function GameApp() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    if (!isAuthenticated) {
+    // validation du token en cours au démarrage
+    if (isLoading && !isAuthenticated) {
         return (
-            <LoginScreen
-                onAuthenticate={authenticate}
-                attemptsLeft={attemptsLeft}
-                isLocked={isLocked}
-                lockTimeRemaining={lockTimeRemaining}
-            />
+            <div className="flex items-center justify-center min-h-screen bg-[#111] text-slate-400 text-sm uppercase tracking-widest">
+                Loading...
+            </div>
         );
     }
 
+    if (!isAuthenticated) {
+        return (
+            <LoginScreen
+                onLogin={login}
+                onRegister={register}
+                isLoading={isLoading}
+                error={error}
+                onClearError={clearError}
+            />
+        );
+    }
 
     const renderGameView = () => {
         switch (gameState.status) {
@@ -71,7 +74,13 @@ function GameApp() {
 
             case AppStatus.CONNECTED:
                 if (viewMode === 'hub') {
-                    return <PlayerLobbyView onEnterNormal={() => setViewMode('browser')} />;
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
                 }
                 return (
                     <LobbyBrowserView
@@ -101,7 +110,7 @@ function GameApp() {
     };
 
     const isDev = import.meta.env.DEV;
-    const showDebug = isDev 
+    const showDebug = isDev
         ? (gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR)
         : (gameState.status === AppStatus.EDITOR);
 

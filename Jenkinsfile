@@ -7,6 +7,7 @@ pipeline {
         GIT_REPO_URL = 'https://github.com/simonpotel/Orethia.git'
         GIT_CREDENTIALS_ID = 'github-pat'
         VITE_ACCESS_HASH = '10f552c8c96e0fe3f7af980165f905796484493fc80baf57d47a44a5e7ad6ad8'
+        VITE_AUTH_SERVER_URL = 'https://auth.orethia.com'
     }
 
     options {
@@ -68,6 +69,12 @@ pipeline {
                         sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build client'
                     }
                 }
+                stage('Build Auth Server') {
+                    steps {
+                        echo 'Building Auth Server...'
+                        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} build auth_server'
+                    }
+                }
                 stage('Build Docs') {
                     steps {
                         echo 'Building Docs...'
@@ -80,7 +87,7 @@ pipeline {
         stage('Deploy') {
             steps {
                 echo 'Starting production containers...'
-                sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} up -d'
+                sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} --profile prod up -d'
             }
         }
 

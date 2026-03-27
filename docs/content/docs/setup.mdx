@@ -36,10 +36,18 @@ VITE_SERVER_PORT=3041
 VITE_SERVER_SECURE=false
 ```
 
+### Auth server (root `.env`)
+If you run the client on `http://localhost:3040`, the auth server will allow any `localhost` / `127.0.0.1` origin by default (CORS).
+
 ### Production
+The auth server only allows these origins (CORS) in production:
+- `https://orethia.com`
+- `https://auth.orethia.com`
+
 Set in `docker-compose.yml` or your CI environment:
 ```yaml
 VITE_ACCESS_HASH=<your-hash>
+VITE_AUTH_SERVER_URL=https://auth.orethia.com
 ```
 
 ---
@@ -113,10 +121,10 @@ make
 
 | Command | Description |
 |---------|-------------|
-| `docker compose --profile dev up game_server-dev -d --build` | Start dev server with hot-reload |
-| `docker compose up -d --build` | Start production stack |
+| `docker compose --profile dev up -d --build` | Start dev stack (database + game_server + auth_server) |
+| `docker compose --profile prod up -d --build` | Start production stack |
 | `docker compose --profile dev down` | Stop dev services |
-| `docker compose down` | Stop production services |
+| `docker compose --profile prod down` | Stop production services |
 | `docker compose logs -f` | Stream container logs |
 | `npm run dev` | Start client dev server |
 | `cd game_server/build && ctest` | Run server tests |
