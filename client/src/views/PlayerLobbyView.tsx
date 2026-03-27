@@ -1,4 +1,3 @@
-// vue principale du hub joueur avec système social réel
 import { useState, useEffect, useCallback } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -22,7 +21,6 @@ export interface PlayerLobbyViewProps {
 
 const MOCK_GOLD = 0;
 
-// panneau de chat avec un ami
 function ChatPanel({
     friend,
     onClose,
@@ -37,10 +35,9 @@ function ChatPanel({
     const [sending, setSending] = useState(false);
 
     useEffect(() => {
-        // chargement des messages
         socialService.listMessages(accessToken, friend.friend.id, 50).then(r => {
             setMessages([...r.messages].reverse());
-        }).catch(() => { /* ignore */ });
+        }).catch(() => { });
     }, [accessToken, friend.friend.id]);
 
     const send = async (e: React.FormEvent) => {
@@ -51,7 +48,7 @@ function ChatPanel({
             const res = await socialService.sendMessage(accessToken, friend.friend.id, draft.trim());
             setMessages(prev => [...prev, res.message]);
             setDraft('');
-        } catch { /* ignore */ } finally {
+        } catch { } finally {
             setSending(false);
         }
     };
@@ -98,7 +95,6 @@ function ChatPanel({
     );
 }
 
-// panneau de gestion des demandes d'ami
 function FriendRequestsPanel({
     requests,
     onAccept,
@@ -161,12 +157,10 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
     const [chatWith, setChatWith] = useState<FriendEntry | null>(null);
     const [accessToken, setAccessToken] = useState<string | null>(null);
 
-    // récupérer un token valide au montage
     useEffect(() => {
         authStore.getValidAccessToken().then(setAccessToken);
     }, []);
 
-    // charger les amis et les demandes quand le token est disponible
     const loadSocial = useCallback(async (token: string) => {
         try {
             const [friendList, friendRequests] = await Promise.all([
@@ -175,7 +169,7 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
             ]);
             setFriends(friendList);
             setRequests(friendRequests);
-        } catch { /* ignore */ }
+        } catch { }
     }, []);
 
     useEffect(() => {
@@ -206,7 +200,7 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
             await socialService.acceptFriendRequest(accessToken, userId);
             await loadSocial(accessToken);
             setShowRequests(false);
-        } catch { /* ignore */ }
+        } catch { }
     };
 
     const handleRemoveFriend = async (userId: number) => {
@@ -215,7 +209,7 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
             await socialService.removeFriend(accessToken, userId);
             setFriends(prev => prev.filter(f => f.friend.id !== userId));
             if (chatWith?.friend.id === userId) setChatWith(null);
-        } catch { /* ignore */ }
+        } catch { }
     };
 
     const pendingCount = (requests?.incoming.length ?? 0) + (requests?.outgoing.length ?? 0);
@@ -252,8 +246,6 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
 
                     <nav className="hidden xl:flex gap-10 ml-8">
                         <button className="text-[#cba85d] font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 border-[#cba85d] pb-2 text-shadow-sm">PLAY</button>
-                        <button className="text-[#8c8577] hover:text-[#e0dcd0] font-cinzel text-lg font-semibold tracking-[0.2em] transition-colors pb-2">STORE</button>
-                        <button className="text-[#8c8577] hover:text-[#e0dcd0] font-cinzel text-lg font-semibold tracking-[0.2em] transition-colors pb-2">LEADERBOARD</button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
@@ -268,7 +260,7 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                             <span className="hidden sm:block font-lato text-sm text-[#8c8577]">{user.pseudo}</span>
                         )}
                         <Avatar
-                            src="/photos/ARVR.png"
+                            src="/avatars/healer.png"
                             alt="Avatar"
                             shape="circle"
                             borderVariant="gold"
@@ -297,7 +289,6 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                     ${isSidebarOpen ? 'w-full lg:w-[340px]' : 'w-full lg:w-0'}`}
                 >
                     <aside className={`w-full lg:w-[340px] flex flex-col gap-4 h-full transition-all duration-500 ease-in-out ${!isSidebarOpen && 'lg:opacity-0 lg:invisible'}`}>
-                        {/* panneau réseau social */}
                         <div className="flex-1 min-h-[400px] lg:min-h-0 bg-[#1a1814]/70 border border-[#3a352a] rounded-sm backdrop-blur-md overflow-hidden flex flex-col shadow-2xl relative">
                             <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-[#cba85d]/30 to-transparent" />
 
@@ -305,7 +296,6 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                                 <div className="flex items-center justify-between mb-3">
                                     <h3 className="font-cinzel font-bold text-[#cba85d] text-xs lg:text-sm tracking-[0.2em]">SOCIAL NETWORK</h3>
                                     <div className="flex items-center gap-2">
-                                        {/* bouton demandes d'ami */}
                                         <div className="relative">
                                             <button
                                                 onClick={() => setShowRequests(s => !s)}
@@ -333,7 +323,6 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                                     </div>
                                 </div>
 
-                                {/* recherche dans la liste */}
                                 <div className="relative mb-2">
                                     <input
                                         type="text"
@@ -344,8 +333,7 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                                     />
                                 </div>
 
-                                {/* ajout d'un ami par ID */}
-                                <form onSubmit={handleAddFriend} className="flex flex-col sm:flex-row gap-2">
+                                <form onSubmit={handleAddFriend} className="flex gap-2">
                                     <input
                                         type="number"
                                         value={addFriendId}
@@ -358,7 +346,7 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                                     <button
                                         type="submit"
                                         aria-label="Add friend"
-                                        className="h-10 px-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#cba85d]/10 border border-[#cba85d]/30 text-[#cba85d] text-xs font-bold uppercase tracking-wider hover:bg-[#cba85d]/20 hover:text-white transition-colors disabled:opacity-40"
+                                        className="h-10 px-4 inline-flex items-center justify-center gap-2 bg-[#cba85d]/10 border border-[#cba85d]/30 text-[#cba85d] text-xs font-bold uppercase tracking-wider hover:bg-[#cba85d]/20 hover:text-white transition-colors disabled:opacity-40"
                                         disabled={!addFriendId.trim() || !accessToken}
                                     >
                                         <span className="text-base leading-none">+</span>
@@ -370,7 +358,6 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                                 )}
                             </div>
 
-                            {/* liste des amis */}
                             <div className="flex-1 overflow-y-auto scrollbar-hide space-y-1 p-2 lg:p-3">
                                 {filteredFriends.length === 0 && (
                                     <p className="text-[#5a5347] text-xs text-center mt-6">
@@ -393,7 +380,6 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                                                 avatarSrc="/photos/ARRender.png"
                                             />
                                         </div>
-                                        {/* bouton supprimer au survol */}
                                         <button
                                             onClick={() => handleRemoveFriend(entry.friend.id)}
                                             className="absolute top-1/2 right-2 -translate-y-1/2 opacity-0 group-hover:opacity-100 text-[#8c8577] hover:text-red-400 transition-all text-xs"
@@ -418,58 +404,33 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                 </div>
 
                 <section className="flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full lg:min-w-0 relative z-20">
-
                     <FeaturedCard
-                        title="OPENFRONT"
-                        imageSrc="/Background.png"
-                        label="FEATURED EVENT"
+                        title="NAVAL BATTLE"
+                        imageSrc="/warship.png"
+                        label="NEW EVENT"
+                        disabled
+                        className="lg:flex-none lg:h-[280px]"
                     />
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:flex-1 lg:min-h-0 min-h-[480px] md:min-h-0">
-
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:flex-1 lg:min-h-0">
                         <GameModeCard
                             title="NORMAL"
                             imageSrc="/normal.png"
                             onClick={onEnterNormal}
                             colorScheme="gold"
-                            icon={
-                                <svg className="w-4 h-4 lg:w-5 lg:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                                </svg>
-                            }
+                            className="h-full"
                         />
 
                         <GameModeCard
                             title="RANKED"
                             imageSrc="/ranked.png"
                             colorScheme="gold"
-                            badge={<Badge variant="gold">SEASON 0</Badge>}
-                            icon={
-                                <svg className="w-4 h-4 lg:w-5 lg:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                                </svg>
-                            }
+                            disabled
+                            className="h-full"
                         />
-
-                        <GameModeCard
-                            title="NAVAL BATTLE"
-                            imageSrc="/warship.png"
-                            colorScheme="blue"
-                            imagePosition="object-cover object-[center_100%]"
-                            badge={<Badge variant="blue" pulse>NEW EVENT</Badge>}
-                            icon={
-                                <svg className="w-4 h-4 lg:w-5 lg:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
-                                </svg>
-                            }
-                        />
-
                     </div>
-
                 </section>
             </main>
 
-            {/* fenêtre de chat flottante */}
             {chatWith && accessToken && (
                 <ChatPanel
                     friend={chatWith}

@@ -6,6 +6,7 @@ interface FeaturedCardProps {
     onEnterQueue?: () => void;
     onLearnMore?: () => void;
     className?: string;
+    disabled?: boolean;
 }
 
 export function FeaturedCard({
@@ -16,9 +17,10 @@ export function FeaturedCard({
     onEnterQueue,
     onLearnMore,
     className = '',
+    disabled = false,
 }: FeaturedCardProps) {
     return (
-        <div className={`relative group rounded-sm border border-[#cba85d]/30 hover:border-[#cba85d] overflow-hidden cursor-pointer shadow-[0_0_30px_rgba(203,168,93,0.05)] hover:shadow-[0_0_50px_rgba(203,168,93,0.15)] transition-all duration-700 h-64 sm:h-80 lg:h-auto lg:flex-1 lg:min-h-0 flex flex-col bg-[#0a0908] ${className}`}>
+        <div className={`relative group rounded-sm border border-[#cba85d]/30 ${disabled ? 'opacity-40 grayscale pointer-events-none cursor-not-allowed' : 'hover:border-[#cba85d] cursor-pointer'} overflow-hidden shadow-[0_0_30px_rgba(203,168,93,0.05)] hover:shadow-[0_0_50px_rgba(203,168,93,0.15)] transition-all duration-700 h-64 sm:h-80 lg:h-auto lg:flex-1 lg:min-h-0 flex flex-col bg-[#0a0908] ${className}`}>
             <div className="absolute inset-0 z-0 overflow-hidden">
                 <img
                     src={imageSrc}
@@ -32,7 +34,6 @@ export function FeaturedCard({
 
             <div className="relative z-10 p-6 lg:p-12 lg:pr-24 [@media(min-aspect-ratio:2/1)]:p-8 flex flex-col justify-end h-full">
                 <div className="text-[#cba85d] font-cinzel text-[10px] lg:text-xs font-bold tracking-[0.4em] mb-2 lg:mb-4 flex items-center gap-3 lg:gap-4 shrink-0">
-                    <span className="w-8 lg:w-12 h-[2px] bg-gradient-to-r from-[#cba85d] to-transparent" />
                     {label}
                 </div>
                 <h2 className="font-cinzel text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-black text-white tracking-wider sm:tracking-widest leading-none mb-4 lg:mb-6 group-hover:text-[#f0d494] transition-colors drop-shadow-2xl">
