@@ -177,8 +177,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     // bump last_seen on successful validate
     async touchSession(sessionId: number): Promise<void> {
+        // anti-amplification: avoid writing on every validate call
+        // only update if the last_seen timestamp is older than 30 seconds
         await this.pool.execute(
-            'UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ?',
+            'UPDATE sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ? AND last_seen_at < (NOW() - INTERVAL 30 SECOND)',
             [sessionId]
         );
     }

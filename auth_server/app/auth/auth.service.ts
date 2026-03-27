@@ -11,8 +11,23 @@ import { Token, ValidateResult } from '../types/token.type';
 import { RegisterDto, LoginDto } from '../dto/auth.dto';
 import { AuthRequestMeta } from '../types/session.type';
 
-const LOCKOUT_MAX = parseInt(process.env.AUTH_LOCKOUT_MAX_ATTEMPTS || '5', 10);
-const LOCKOUT_MS = parseInt(process.env.AUTH_LOCKOUT_MS || String(15 * 60 * 1000), 10);
+function parseIntSafe(
+    raw: string | undefined,
+    fallback: number,
+    { min, max }: { min: number; max: number }
+): number {
+    const n = raw ? Number.parseInt(raw, 10) : fallback;
+    if (!Number.isFinite(n) || Number.isNaN(n)) return fallback;
+    if (n < min) return min;
+    if (n > max) return max;
+    return n;
+}
+
+const LOCKOUT_MAX = parseIntSafe(process.env.AUTH_LOCKOUT_MAX_ATTEMPTS, 5, { min: 1, max: 50 });
+const LOCKOUT_MS = parseIntSafe(process.env.AUTH_LOCKOUT_MS, 15 * 60 * 1000, {
+    min: 1000,
+    max: 24 * 60 * 60 * 1000,
+});
 
 @Injectable()
 export class AuthService {

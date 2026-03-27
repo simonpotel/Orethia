@@ -12,7 +12,7 @@ import {
     ParseIntPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
-import { Throttle, SkipThrottle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { AccessTokenGuard } from './access-token.guard';
 import { AuthResult, SessionListItem } from '../types/user.type';
@@ -62,7 +62,6 @@ export class AuthController {
         return this.authService.logout(token);
     }
 
-    @SkipThrottle()
     @Get('validate')
     async validate(@Headers('authorization') auth: string): Promise<ValidateResult> {
         if (!auth || !auth.startsWith('Bearer ')) {

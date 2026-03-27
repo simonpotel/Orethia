@@ -21,7 +21,8 @@ export function configureAppSecurity(app: any): void {
     // production: orethia + auth subdomain only; otherwise env list or local dev defaults
     app.enableCors({
         origin: corsOrigins(),
-        credentials: true,
+        // bearer-token auth: no cookies, so no credentialed requests needed
+        credentials: false,
     });
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
 }
