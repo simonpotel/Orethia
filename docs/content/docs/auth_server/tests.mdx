@@ -14,6 +14,7 @@ title: 'Tests'
   <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/http-fast/throttling.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/http-integration/social.endpoints.integration.spec.ts" type="typescript" />
 </References>
 
 ## Objective
@@ -51,10 +52,20 @@ Verify security controls of the authentication server using dedicated Jest suite
 | `POST /auth/logout-all` | Deletes all sessions/tokens for a user; previously issued tokens become invalid | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
 | `POST /auth/register` (pseudo constraints) | `pseudo` too long is rejected by DTO validation | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
 | Injection-like pseudo + strict logout | SQL remains parameterized (register OK), then `/auth/logout` rejects refresh token | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+| Friends + messages (full flow) | Request -> accept -> list friends -> send/list messages -> remove | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/social.endpoints.integration.spec.ts" type="typescript" /> |
 
 ---
 
 ## How to Run
+
+### All fast tests (default)
+Runs `unit` + `http-fast`.
+
+```bash
+cd auth_server
+npm test
+```
+
 ### `tests/unit`
 ```bash
 cd auth_server
@@ -74,3 +85,10 @@ npm run test:integration
 ```
 
 The integration runner starts a dedicated MySQL container named `database_test` using `tmpfs` (no volume), then runs the Jest integration suite, then stops/cleans up the container.
+
+---
+
+## Notes
+
+- The integration runner randomizes DB credentials and database name to avoid leaking any local `.env` values into tests.
+- If Docker is slow to pull `mysql:8.0` on first run, the readiness wait may take longer than subsequent runs.

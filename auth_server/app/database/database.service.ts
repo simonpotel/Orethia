@@ -4,6 +4,7 @@ import { User, CreateUserInput } from '../types/user.type';
 import { Token, CreateTokenInput } from '../types/token.type';
 import { CreateSessionInput, SessionRow } from '../types/session.type';
 import { generateSalt, hashPassword, generateToken, hashToken } from '../utils/hashing';
+import { FriendshipRow, FriendshipStatus, FriendshipMessageRow } from '../types/friendship.type';
 
 const required_env = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'];
 for (const key of required_env) {
@@ -217,5 +218,168 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             'UPDATE users SET password = ? WHERE id = ?',
             [passwordHash, userId]
         );
+    }
+
+    // social: get friendship row for a user pair
+    async findFriendshipBetweenUsers(userId1: number, userId2: number): Promise<FriendshipRow | null> {
+        const a = Math.min(userId1, userId2);
+        const b = Math.max(userId1, userId2);
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT * FROM friendships WHERE user_a_id = ? AND user_b_id = ?',
+            [a, b]
+        );
+        return rows.length > 0 ? (rows[0] as FriendshipRow) : null;
+    }
+
+    // social: create a friendship request (pending)
+    async createFriendshipRequest(
+        requesterId: number,
+        targetUserId: number
+    ): Promise<FriendshipRow> {
+        const a = Math.min(requesterId, targetUserId);
+        const b = Math.max(requesterId, targetUserId);
+
+        const [result] = await this.pool.execute<ResultSetHeader>(
+            'INSERT INTO friendships (user_a_id, user_b_id, status, requested_by) VALUES (?, ?, ?, ?)',
+            [a, b, 'pending' satisfies FriendshipStatus, requesterId]
+        );
+
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT * FROM friendships WHERE id = ?',
+            [result.insertId]
+        );
+        return rows[0] as FriendshipRow;
+    }
+
+    // social: accept a pending request
+    async acceptFriendship(userId1: number, userId2: number): Promise<boolean> {
+        const a = Math.min(userId1, userId2);
+        const b = Math.max(userId1, userId2);
+        const [result] = await this.pool.execute<ResultSetHeader>(
+            "UPDATE friendships SET status = 'accepted' WHERE user_a_id = ? AND user_b_id = ? AND status = 'pending'",
+            [a, b]
+        );
+        return result.affectedRows > 0;
+    }
+
+    // social: delete friendship (any status)
+    async deleteFriendship(userId1: number, userId2: number): Promise<boolean> {
+        const a = Math.min(userId1, userId2);
+        const b = Math.max(userId1, userId2);
+        const [result] = await this.pool.execute<ResultSetHeader>(
+            'DELETE FROM friendships WHERE user_a_id = ? AND user_b_id = ?',
+            [a, b]
+        );
+        return result.affectedRows > 0;
+    }
+
+    // social: list accepted friends for user
+    async listFriendsForUser(userId: number): Promise<Array<{ friendship: FriendshipRow; friend: Pick<User, 'id' | 'pseudo'> }>> {
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            `
+            SELECT
+              f.*,
+              u.id as friend_id,
+              u.pseudo as friend_pseudo
+            FROM friendships f
+            JOIN users u
+              ON u.id = CASE WHEN f.user_a_id = ? THEN f.user_b_id ELSE f.user_a_id END
+            WHERE (f.user_a_id = ? OR f.user_b_id = ?)
+              AND f.status = 'accepted'
+            ORDER BY f.updated_at DESC
+            `,
+            [userId, userId, userId]
+        );
+
+        return (rows as any[]).map((r) => ({
+            friendship: r as FriendshipRow,
+            friend: { id: Number(r.friend_id), pseudo: String(r.friend_pseudo) },
+        }));
+    }
+
+    // social: list pending requests (incoming + outgoing)
+    async listPendingFriendRequestsForUser(userId: number): Promise<{
+        incoming: Array<{ friendship: FriendshipRow; from: Pick<User, 'id' | 'pseudo'> }>;
+        outgoing: Array<{ friendship: FriendshipRow; to: Pick<User, 'id' | 'pseudo'> }>;
+    }> {
+        const [incomingRows] = await this.pool.execute<RowDataPacket[]>(
+            `
+            SELECT f.*, u.id as from_id, u.pseudo as from_pseudo
+            FROM friendships f
+            JOIN users u ON u.id = f.requested_by
+            WHERE (f.user_a_id = ? OR f.user_b_id = ?)
+              AND f.status = 'pending'
+              AND f.requested_by <> ?
+            ORDER BY f.created_at DESC
+            `,
+            [userId, userId, userId]
+        );
+
+        const [outgoingRows] = await this.pool.execute<RowDataPacket[]>(
+            `
+            SELECT
+              f.*,
+              u.id as to_id,
+              u.pseudo as to_pseudo
+            FROM friendships f
+            JOIN users u
+              ON u.id = CASE WHEN f.user_a_id = ? THEN f.user_b_id ELSE f.user_a_id END
+            WHERE (f.user_a_id = ? OR f.user_b_id = ?)
+              AND f.status = 'pending'
+              AND f.requested_by = ?
+            ORDER BY f.created_at DESC
+            `,
+            [userId, userId, userId, userId]
+        );
+
+        return {
+            incoming: (incomingRows as any[]).map((r) => ({
+                friendship: r as FriendshipRow,
+                from: { id: Number(r.from_id), pseudo: String(r.from_pseudo) },
+            })),
+            outgoing: (outgoingRows as any[]).map((r) => ({
+                friendship: r as FriendshipRow,
+                to: { id: Number(r.to_id), pseudo: String(r.to_pseudo) },
+            })),
+        };
+    }
+
+    // social: create message in a friendship
+    async createFriendshipMessage(friendshipId: number, senderId: number, body: string): Promise<FriendshipMessageRow> {
+        const [result] = await this.pool.execute<ResultSetHeader>(
+            'INSERT INTO friendship_messages (friendship_id, sender_id, body) VALUES (?, ?, ?)',
+            [friendshipId, senderId, body]
+        );
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT * FROM friendship_messages WHERE id = ?',
+            [result.insertId]
+        );
+        return rows[0] as FriendshipMessageRow;
+    }
+
+    // social: list messages for friendship (newest first)
+    async listFriendshipMessages(
+        friendshipId: number,
+        { limit, beforeId }: { limit: number; beforeId?: number }
+    ): Promise<Array<FriendshipMessageRow & { sender_pseudo: string }>> {
+        const lim = Math.max(1, Math.min(200, Math.floor(limit)));
+        const params: any[] = [friendshipId];
+        let sql =
+            `
+            SELECT m.*, u.pseudo as sender_pseudo
+            FROM friendship_messages m
+            JOIN users u ON u.id = m.sender_id
+            WHERE m.friendship_id = ?
+            `;
+        if (beforeId && Number.isFinite(beforeId)) {
+            sql += ' AND m.id < ?';
+            params.push(beforeId);
+        }
+        sql += ' ORDER BY m.id DESC LIMIT ?';
+        params.push(lim);
+
+        // mysql: certains drivers sont sensibles à LIMIT ? en prepared statements
+        const [rows] = await this.pool.query<RowDataPacket[]>(sql, params);
+        return rows as any[];
     }
 }

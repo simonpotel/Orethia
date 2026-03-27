@@ -34,7 +34,7 @@ function sleep(ms) {
     return new Promise((r) => setTimeout(r, ms));
 }
 
-async function waitForMysqlReady(maxAttempts = 30, delayMs = 1000) {
+async function waitForMysqlReady(maxAttempts = 90, delayMs = 1000) {
     for (let i = 1; i <= maxAttempts; i++) {
         try {
             const conn = await createConnection({
