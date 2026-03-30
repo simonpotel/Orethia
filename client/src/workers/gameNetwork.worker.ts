@@ -87,13 +87,21 @@ function connect(host: string, port: number, secure: boolean) {
                 }
             }, PING_INTERVAL_MS);
         };
-        socket.onclose = () => {
+        socket.onclose = (event) => {
             if (pingInterval) clearInterval(pingInterval);
+            ctx.postMessage({
+                type: 'ERROR',
+                error: `WebSocket closed (code=${event.code}, clean=${event.wasClean}, reason="${event.reason || 'none'}")`
+            });
             ctx.postMessage({ type: 'DISCONNECTED' });
         };
         socket.onerror = () => {
             if (pingInterval) clearInterval(pingInterval);
-            ctx.postMessage({ type: 'ERROR', error: 'WebSocket error' });
+            const readyState = socket ? socket.readyState : -1;
+            ctx.postMessage({
+                type: 'ERROR',
+                error: `WebSocket error (url=${url}, readyState=${readyState})`
+            });
         };
 
         socket.onmessage = (event) => {

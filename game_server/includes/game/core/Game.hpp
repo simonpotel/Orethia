@@ -57,6 +57,9 @@ public:
     int getPlayerCount() const { return players.getPlayerCount(); }
     int getMaxPlayers() const { return maxPlayers; }
     bool isGameStarted() const { return gameStarted; }
+    int getMapSeed() const { return mapSeed; }
+    int getMapRadius() const { return mapRadius; }
+    int getMapWaterPercent() const { return mapWaterPercent; }
     
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
@@ -144,6 +147,10 @@ private:
     
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;
+    int mapSeed = 1;
+    int mapRadius = 35;
+    int mapWaterPercent = 10;
+    std::vector<PacketMapTile> generatedMapTiles;
     
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
@@ -191,6 +198,7 @@ private:
     
     // charge tous les éléments du monde (arbres, camps, animaux, etc.)
     void loadWorld();
+    void generateMapTiles();
     
     // vérifie si la partie est terminée
     int checkGameEnd();

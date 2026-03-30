@@ -36,7 +36,9 @@ export const MessageType = {
     S2C_START_LOAD: 0x1F,
     S2C_START_END: 0x20,
     C2S_AUTHENTICATE: 0x21,
-    S2C_AUTH_RESULT: 0x22
+    S2C_AUTH_RESULT: 0x22,
+    S2C_MAP_CONFIG: 0x23,
+    S2C_MAP_TILE: 0x24
 } as const;
 
 export interface PacketAuthenticate {
@@ -165,6 +167,20 @@ export interface PacketWeatherChange {
 
 export interface PacketTimeUpdate {
     timeOfDay: number;
+}
+
+export interface PacketMapConfig {
+    seed: number;
+    radius: number;
+    waterPercent: number;
+}
+
+export interface PacketMapTile {
+    q: number;
+    r: number;
+    rotation: number;
+    level: number;
+    mesh: string;
 }
 
 export interface PacketPlayerGoldUpdate {
