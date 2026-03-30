@@ -30,6 +30,7 @@ export class Game {
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
                         s.showWorldLoading = false;
+                        s.map = { ...initialGameState.map };
                         s.entities.clear();
                         s.troops.clear();
                         s.camps.clear();
@@ -133,6 +134,15 @@ export class Game {
                             break;
                         case MessageType.S2C_START_END:
                             s.showWorldLoading = false;
+                            break;
+                        case MessageType.S2C_MAP_CONFIG:
+                            s.map.seed = payload.seed;
+                            s.map.radius = payload.radius;
+                            s.map.waterPercent = payload.waterPercent;
+                            s.map.tiles = [];
+                            break;
+                        case MessageType.S2C_MAP_TILE:
+                            s.map.tiles.push(payload);
                             break;
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
@@ -296,6 +306,7 @@ export class Game {
         const newState: GameState = {
             ...this.state,
             multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
+            map: { ...this.state.map },
             entities: new Map(this.state.entities),
             troops: new Map(this.state.troops),
             camps: new Map(this.state.camps),
@@ -324,7 +335,7 @@ export class Game {
 
     public resetState(keepLobby = false) {
         if (keepLobby) {
-            this.state = { ...this.state, entities: new Map(), troops: new Map() };
+            this.state = { ...this.state, entities: new Map(), troops: new Map(), map: { ...this.state.map } };
         } else {
             this.state = {
                 ...initialGameState,
@@ -356,6 +367,7 @@ export class Game {
             s.multiplayer.selfPlayerId = null;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
+            s.map = { ...initialGameState.map };
         });
     }
 

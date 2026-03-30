@@ -34,7 +34,9 @@ export const MessageType = {
     C2S_CAMP_SEND_TROOPS: 0x1D,
     S2C_TIME_UPDATE: 0x1E,
     S2C_START_LOAD: 0x1F,
-    S2C_START_END: 0x20
+    S2C_START_END: 0x20,
+    S2C_MAP_CONFIG: 0x21,
+    S2C_MAP_TILE: 0x22
 } as const;
 
 export const EffectType = {
@@ -154,6 +156,20 @@ export interface PacketWeatherChange {
 
 export interface PacketTimeUpdate {
     timeOfDay: number;
+}
+
+export interface PacketMapConfig {
+    seed: number;
+    radius: number;
+    waterPercent: number;
+}
+
+export interface PacketMapTile {
+    q: number;
+    r: number;
+    rotation: number;
+    level: number;
+    mesh: string;
 }
 
 export interface PacketPlayerGoldUpdate {

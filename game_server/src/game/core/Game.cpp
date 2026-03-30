@@ -11,6 +11,96 @@
 #include <algorithm>
 #include <cstring>
 #include <iostream>
+#include <cstdlib>
+#include <array>
+#include <functional>
+#include <unordered_set>
+#include <unordered_map>
+#include <queue>
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
+namespace {
+    struct AxialCell { int q; int r; };
+
+    static const AxialCell kDirs[6] = {
+        { 1, -1 }, { 1, 0 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { 0, -1 }
+    };
+
+    static inline std::string cellKey(int q, int r) {
+        return std::to_string(q) + "," + std::to_string(r);
+    }
+
+    static inline float clamp01(float v) {
+        if (v < 0.0f) return 0.0f;
+        if (v > 1.0f) return 1.0f;
+        return v;
+    }
+
+    static inline float lerp(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    static inline float smoothstep(float t) {
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    static inline int hexDist(int q, int r) {
+        return (std::abs(q) + std::abs(r) + std::abs(-q - r)) / 2;
+    }
+
+    static float hash2(int seed, int x, int y) {
+        uint32_t h = static_cast<uint32_t>(seed);
+        h ^= static_cast<uint32_t>(x) * 0x27d4eb2dU;
+        h ^= static_cast<uint32_t>(y) * 0x165667b1U;
+        h = (h ^ (h >> 15)) * 0x85ebca6bU;
+        h = (h ^ (h >> 13)) * 0xc2b2ae35U;
+        h ^= (h >> 16);
+        return static_cast<float>(h) / static_cast<float>(0xFFFFFFFFU);
+    }
+
+    static float valueNoise2D(int seed, float x, float y) {
+        const int x0 = static_cast<int>(std::floor(x));
+        const int y0 = static_cast<int>(std::floor(y));
+        const int x1 = x0 + 1;
+        const int y1 = y0 + 1;
+        const float sx = smoothstep(x - static_cast<float>(x0));
+        const float sy = smoothstep(y - static_cast<float>(y0));
+        const float n00 = hash2(seed, x0, y0);
+        const float n10 = hash2(seed, x1, y0);
+        const float n01 = hash2(seed, x0, y1);
+        const float n11 = hash2(seed, x1, y1);
+        const float ix0 = lerp(n00, n10, sx);
+        const float ix1 = lerp(n01, n11, sx);
+        return lerp(ix0, ix1, sy);
+    }
+
+    static float fbm(int seed, float x, float y, int octaves = 4) {
+        float amp = 0.5f;
+        float freq = 1.0f;
+        float sum = 0.0f;
+        float norm = 0.0f;
+        for (int i = 0; i < octaves; i++) {
+            sum += valueNoise2D(seed + i * 1013, x * freq, y * freq) * amp;
+            norm += amp;
+            amp *= 0.5f;
+            freq *= 2.0f;
+        }
+        return norm > 0.0f ? sum / norm : 0.0f;
+    }
+
+    static std::vector<AxialCell> makeAxialCoords(int radius) {
+        std::vector<AxialCell> out;
+        out.reserve((radius * 2 + 1) * (radius * 2 + 1));
+        for (int q = -radius; q <= radius; q++) {
+            const int rMin = std::max(-radius, -q - radius);
+            const int rMax = std::min(radius, -q + radius);
+            for (int r = rMin; r <= rMax; r++) out.push_back({ q, r });
+        }
+        return out;
+    }
+}
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers)
     : manager(manager), id(id), maxPlayers(maxPlayers),
@@ -34,6 +124,17 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
       time([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
       }) {
+    const auto now = (long long)std::chrono::steady_clock::now().time_since_epoch().count();
+    mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
+    if (mapSeed == 0) mapSeed = 1;
+
+    if (const char* env = std::getenv("CLIMATIC_WATER_PERCENT")) {
+        int v = std::atoi(env);
+        if (v < 0) v = 0;
+        if (v > 100) v = 100;
+        mapWaterPercent = v;
+    }
+
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
     
@@ -281,7 +382,26 @@ bool Game::addPlayer(int clientSocket) {
     packet.success = true;
     packet.playerId = playerId;
     Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
-    
+
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (generatedMapTiles.empty()) {
+            generateMapTiles();
+        }
+    }
+
+    PacketMapConfig mapCfg;
+    mapCfg.seed = mapSeed;
+    mapCfg.radius = mapRadius;
+    mapCfg.waterPercent = mapWaterPercent;
+    Message::send(clientSocket, MessageType::S2C_MAP_CONFIG, &mapCfg, sizeof(mapCfg));
+
+    if (!generatedMapTiles.empty()) {
+        std::vector<const void*> packets;
+        packets.reserve(generatedMapTiles.size());
+        for (const auto& t : generatedMapTiles) packets.push_back(&t);
+        Message::sendBatches(clientSocket, MessageType::S2C_MAP_TILE, packets, sizeof(PacketMapTile));
+    }
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
@@ -291,6 +411,489 @@ bool Game::addPlayer(int clientSocket) {
     checkAutoStart();
     
     return true;
+}
+
+void Game::generateMapTiles() {
+    generatedMapTiles.clear();
+
+    const auto coords = makeAxialCoords(mapRadius);
+    if (coords.empty()) return;
+
+    struct Rng {
+        uint32_t state;
+        explicit Rng(uint32_t seed) : state(seed ? seed : 1u) {}
+        uint32_t nextU32() {
+            state = state * 1664525u + 1013904223u;
+            return state;
+        }
+        float next01() {
+            return static_cast<float>(nextU32()) / static_cast<float>(0xFFFFFFFFu);
+        }
+    };
+
+    struct TileDef {
+        std::string name;
+        std::string mesh;
+        std::array<std::string, 6> edges;
+        int weight;
+        std::vector<int> highEdges;
+        int levelIncrement;
+        bool preventChaining;
+    };
+    struct TileState {
+        int type;
+        int rotation;
+        int level;
+    };
+    struct EdgeInfo {
+        std::string type;
+        int level;
+    };
+    struct Cell {
+        std::unordered_set<std::string> possibilities;
+        bool collapsed = false;
+        TileState tile{ 0, 0, 0 };
+    };
+    struct TrailEntry {
+        std::string key;
+        std::string stateKey;
+    };
+    struct Decision {
+        std::string targetKey;
+        std::unordered_set<std::string> prevPossibilities;
+        size_t trailStart = 0;
+        std::unordered_set<std::string> triedStates;
+    };
+
+    static constexpr int LEVELS_COUNT = 5;
+
+    const std::vector<TileDef> tileList = {
+        { "GRASS", "hex_grass", { "grass","grass","grass","grass","grass","grass" }, 500, {}, 0, false },
+        { "WATER", "hex_water", { "water","water","water","water","water","water" }, 500, {}, 0, false },
+        { "ROAD_A", "hex_road_A", { "grass","road","grass","grass","road","grass" }, 30, {}, 0, false },
+        { "ROAD_B", "hex_road_B", { "road","grass","grass","grass","road","grass" }, 8, {}, 0, false },
+        { "ROAD_D", "hex_road_D", { "road","grass","road","grass","road","grass" }, 2, {}, 0, true },
+        { "ROAD_E", "hex_road_E", { "road","road","grass","grass","road","grass" }, 2, {}, 0, true },
+        { "ROAD_F", "hex_road_F", { "grass","road","road","grass","road","grass" }, 2, {}, 0, true },
+        { "ROAD_END", "hex_road_M", { "grass","grass","grass","grass","road","grass" }, 1, {}, 0, true },
+        { "COAST_A", "hex_coast_A", { "grass","coast","water","coast","grass","grass" }, 20, {}, 0, false },
+        { "COAST_B", "hex_coast_B", { "grass","coast","water","water","coast","grass" }, 15, {}, 0, false },
+        { "COAST_C", "hex_coast_C", { "coast","water","water","water","coast","grass" }, 15, {}, 0, false },
+        { "COAST_D", "hex_coast_D", { "water","water","water","water","coast","coast" }, 15, {}, 0, true },
+        { "COAST_E", "hex_coast_E", { "grass","grass","coast","coast","grass","grass" }, 10, {}, 0, true },
+        { "GRASS_SLOPE_HIGH", "hex_grass_sloped_high", { "grass","grass","grass","grass","grass","grass" }, 20, { 0, 1, 2 }, 2, false },
+        { "ROAD_A_SLOPE_HIGH", "hex_road_A_sloped_high", { "grass","road","grass","grass","road","grass" }, 12, { 0, 1, 2 }, 2, false },
+        { "GRASS_SLOPE_LOW", "hex_grass_sloped_low", { "grass","grass","grass","grass","grass","grass" }, 20, { 0, 1, 2 }, 1, false },
+        { "ROAD_A_SLOPE_LOW", "hex_road_A_sloped_low", { "grass","road","grass","grass","road","grass" }, 12, { 0, 1, 2 }, 1, false },
+    };
+
+    auto stateKey = [](const TileState& s) {
+        return std::to_string(s.type) + "_" + std::to_string(s.rotation) + "_" + std::to_string(s.level);
+    };
+    auto parseStateKey = [](const std::string& key) {
+        TileState s{};
+        size_t p1 = key.find('_');
+        size_t p2 = key.find('_', p1 + 1);
+        s.type = std::stoi(key.substr(0, p1));
+        s.rotation = std::stoi(key.substr(p1 + 1, p2 - p1 - 1));
+        s.level = std::stoi(key.substr(p2 + 1));
+        return s;
+    };
+
+    std::unordered_map<std::string, int> tileIndexByName;
+    for (int i = 0; i < static_cast<int>(tileList.size()); i++) {
+        tileIndexByName[tileList[i].name] = i;
+    }
+
+    std::vector<TileState> allStates;
+    for (int type = 0; type < static_cast<int>(tileList.size()); type++) {
+        const auto& def = tileList[type];
+        const bool isSlope = !def.highEdges.empty();
+        for (int rot = 0; rot < 6; rot++) {
+            if (isSlope) {
+                const int inc = def.levelIncrement > 0 ? def.levelIncrement : 1;
+                const int maxBase = LEVELS_COUNT - 1 - inc;
+                for (int level = 0; level <= maxBase; level++) allStates.push_back({ type, rot, level });
+            } else {
+                for (int level = 0; level < LEVELS_COUNT; level++) allStates.push_back({ type, rot, level });
+            }
+        }
+    }
+
+    std::unordered_set<std::string> allStateKeys;
+    allStateKeys.reserve(allStates.size());
+    for (const auto& s : allStates) allStateKeys.insert(stateKey(s));
+
+    using DirLevelStates = std::array<std::unordered_map<int, std::unordered_set<std::string>>, 6>;
+    std::unordered_map<std::string, std::array<EdgeInfo, 6>> stateEdges;
+    std::unordered_map<std::string, DirLevelStates> byEdge;
+
+    auto rotatedEdgeType = [&](const TileDef& def, int rotation, int dir) {
+        std::array<std::string, 6> out{};
+        for (int i = 0; i < 6; i++) out[(i + rotation) % 6] = def.edges[i];
+        return out[dir];
+    };
+    auto getEdgeLevel = [&](const TileDef& def, int rotation, int dir, int baseLevel) {
+        if (def.highEdges.empty()) return baseLevel;
+        const int inc = def.levelIncrement > 0 ? def.levelIncrement : 1;
+        for (int hd : def.highEdges) {
+            if ((hd + rotation) % 6 == dir) return baseLevel + inc;
+        }
+        return baseLevel;
+    };
+
+    for (const auto& s : allStates) {
+        const auto key = stateKey(s);
+        std::array<EdgeInfo, 6> edges{};
+        for (int dir = 0; dir < 6; dir++) {
+            edges[dir] = { rotatedEdgeType(tileList[s.type], s.rotation, dir), getEdgeLevel(tileList[s.type], s.rotation, dir, s.level) };
+            byEdge[edges[dir].type][dir][edges[dir].level].insert(key);
+        }
+        stateEdges[key] = edges;
+    }
+
+    std::unordered_map<std::string, Cell> cells;
+    cells.reserve(coords.size());
+    for (const auto& c : coords) {
+        Cell cell{};
+        cell.possibilities = allStateKeys;
+        cells[cellKey(c.q, c.r)] = std::move(cell);
+    }
+
+    const int tGrass = tileIndexByName.count("GRASS") ? tileIndexByName["GRASS"] : 0;
+
+    // Masque macro de relief pour éviter les mini montagnes isolées.
+    // On garde la logique WFC, mais on limite les états "slope" aux zones crédibles.
+    std::unordered_set<int> slopeLowTypes;
+    std::unordered_set<int> slopeHighTypes;
+    for (int i = 0; i < static_cast<int>(tileList.size()); i++) {
+        const auto& n = tileList[i].name;
+        if (n.find("SLOPE_LOW") != std::string::npos) slopeLowTypes.insert(i);
+        if (n.find("SLOPE_HIGH") != std::string::npos) slopeHighTypes.insert(i);
+    }
+    std::unordered_set<int> allSlopeTypes = slopeLowTypes;
+    allSlopeTypes.insert(slopeHighTypes.begin(), slopeHighTypes.end());
+
+    auto applySlopePolicy = [&](Cell& cell, int policy) {
+        // policy: 0 = no slopes, 1 = low only, 2 = low+high
+        std::vector<std::string> toRemove;
+        toRemove.reserve(cell.possibilities.size());
+        for (const auto& sKey : cell.possibilities) {
+            const auto s = parseStateKey(sKey);
+            const bool isLow = slopeLowTypes.find(s.type) != slopeLowTypes.end();
+            const bool isHigh = slopeHighTypes.find(s.type) != slopeHighTypes.end();
+            if (policy == 0 && (isLow || isHigh)) {
+                toRemove.push_back(sKey);
+            } else if (policy == 1 && isHigh) {
+                toRemove.push_back(sKey);
+            }
+        }
+        for (const auto& k : toRemove) cell.possibilities.erase(k);
+        if (cell.possibilities.empty()) {
+            // Fallback de sécurité: au moins GRASS reste possible.
+            for (const auto& s : allStates) {
+                if (s.type != tGrass) continue;
+                cell.possibilities.insert(stateKey(s));
+            }
+        }
+    };
+
+    for (const auto& c : coords) {
+        auto it = cells.find(cellKey(c.q, c.r));
+        if (it == cells.end()) continue;
+        auto& cell = it->second;
+
+        const float dNorm = static_cast<float>(hexDist(c.q, c.r)) / static_cast<float>(std::max(1, mapRadius));
+        const float inland = 1.0f - clamp01(dNorm); // 1 vers centre, 0 vers bord
+        const float broad = fbm(mapSeed + 8201, c.q * 0.055f, c.r * 0.055f, 3);
+        const float ridge = std::abs(fbm(mapSeed + 8202, c.q * 0.11f, c.r * 0.11f, 2) - 0.5f) * 2.0f;
+        const float mountainPotential = inland * 0.62f + broad * 0.26f + ridge * 0.12f;
+
+        if (mountainPotential < 0.53f) {
+            applySlopePolicy(cell, 0); // pas de pente
+        } else if (mountainPotential < 0.72f) {
+            applySlopePolicy(cell, 1); // seulement pentes low
+        } else {
+            applySlopePolicy(cell, 2); // zone montagneuse principale
+        }
+    }
+
+    std::unordered_set<int> noChainTypes;
+    for (int i = 0; i < static_cast<int>(tileList.size()); i++) {
+        if (tileList[i].preventChaining) noChainTypes.insert(i);
+    }
+
+    std::vector<std::string> propagationStack;
+    std::vector<TrailEntry> trail;
+    std::vector<Decision> decisions;
+    int backtracks = 0;
+    const int maxBacktracks = 600;
+    Rng rng(static_cast<uint32_t>(mapSeed) ^ 0x9e3779b9u);
+
+    auto parseCellKey = [](const std::string& key) {
+        const auto p = key.find(',');
+        return AxialCell{ std::stoi(key.substr(0, p)), std::stoi(key.substr(p + 1)) };
+    };
+
+    auto pruneChaining = [&](const std::string& key, int type) {
+        const AxialCell c = parseCellKey(key);
+        const std::string prefix = std::to_string(type) + "_";
+        for (int di = 0; di < 6; di++) {
+            const auto nk = cellKey(c.q + kDirs[di].q, c.r + kDirs[di].r);
+            auto it = cells.find(nk);
+            if (it == cells.end() || it->second.collapsed) continue;
+            bool changed = false;
+            std::vector<std::string> toRemove;
+            toRemove.reserve(it->second.possibilities.size());
+            for (const auto& sKey : it->second.possibilities) {
+                if (sKey.rfind(prefix, 0) == 0) toRemove.push_back(sKey);
+            }
+            for (const auto& rem : toRemove) {
+                it->second.possibilities.erase(rem);
+                trail.push_back({ nk, rem });
+                changed = true;
+            }
+            if (changed && !it->second.possibilities.empty()) propagationStack.push_back(nk);
+        }
+    };
+
+    auto weightedPick = [&](const std::unordered_set<std::string>& possibilities, const std::unordered_set<std::string>& excluded) -> std::string {
+        std::vector<std::string> available;
+        available.reserve(possibilities.size());
+        int totalWeight = 0;
+        std::vector<int> weights;
+        for (const auto& sKey : possibilities) {
+            if (excluded.find(sKey) != excluded.end()) continue;
+            const auto s = parseStateKey(sKey);
+            const int w = std::max(1, tileList[s.type].weight);
+            available.push_back(sKey);
+            weights.push_back(w);
+            totalWeight += w;
+        }
+        if (available.empty()) return {};
+        int r = static_cast<int>(rng.next01() * static_cast<float>(totalWeight));
+        if (r >= totalWeight) r = totalWeight - 1;
+        for (size_t i = 0; i < available.size(); i++) {
+            r -= weights[i];
+            if (r < 0) return available[i];
+        }
+        return available.back();
+    };
+
+    auto propagate = [&]() {
+        while (!propagationStack.empty()) {
+            const std::string key = propagationStack.back();
+            propagationStack.pop_back();
+            const auto srcIt = cells.find(key);
+            if (srcIt == cells.end()) continue;
+            const auto& srcCell = srcIt->second;
+            const AxialCell c = parseCellKey(key);
+
+            for (int di = 0; di < 6; di++) {
+                const auto nk = cellKey(c.q + kDirs[di].q, c.r + kDirs[di].r);
+                auto dstIt = cells.find(nk);
+                if (dstIt == cells.end() || dstIt->second.collapsed) continue;
+                auto& dst = dstIt->second;
+
+                std::unordered_set<std::string> allowed;
+                std::unordered_set<std::string> looked;
+                for (const auto& sKey : srcCell.possibilities) {
+                    const auto eIt = stateEdges.find(sKey);
+                    if (eIt == stateEdges.end()) continue;
+                    const auto& edge = eIt->second[di];
+                    const std::string lk = edge.type + "#" + std::to_string(edge.level);
+                    if (looked.find(lk) != looked.end()) continue;
+                    looked.insert(lk);
+                    const int opposite = (di + 3) % 6;
+                    auto typeIt = byEdge.find(edge.type);
+                    if (typeIt == byEdge.end()) continue;
+                    auto levelIt = typeIt->second[opposite].find(edge.level);
+                    if (levelIt == typeIt->second[opposite].end()) continue;
+                    for (const auto& k : levelIt->second) allowed.insert(k);
+                }
+
+                bool changed = false;
+                std::vector<std::string> toRemove;
+                toRemove.reserve(dst.possibilities.size());
+                for (const auto& sKey : dst.possibilities) {
+                    if (allowed.find(sKey) == allowed.end()) toRemove.push_back(sKey);
+                }
+                for (const auto& rem : toRemove) {
+                    dst.possibilities.erase(rem);
+                    trail.push_back({ nk, rem });
+                    changed = true;
+                }
+
+                if (dst.possibilities.empty()) return false;
+                if (changed) propagationStack.push_back(nk);
+            }
+        }
+        return true;
+    };
+
+    auto applyCollapse = [&](const std::string& key, const std::string& selected) {
+        auto it = cells.find(key);
+        if (it == cells.end()) return false;
+        auto& cell = it->second;
+        if (cell.possibilities.find(selected) == cell.possibilities.end()) return false;
+        cell.possibilities.clear();
+        cell.possibilities.insert(selected);
+        cell.collapsed = true;
+        cell.tile = parseStateKey(selected);
+        propagationStack.push_back(key);
+        if (noChainTypes.find(cell.tile.type) != noChainTypes.end()) pruneChaining(key, cell.tile.type);
+        return true;
+    };
+
+    auto chooseLowestEntropy = [&]() -> std::string {
+        float best = 1e9f;
+        std::string key;
+        for (auto& it : cells) {
+            if (it.second.collapsed || it.second.possibilities.empty()) continue;
+            const float entropy = std::log(static_cast<float>(it.second.possibilities.size())) + rng.next01() * 0.001f;
+            if (entropy < best) {
+                best = entropy;
+                key = it.first;
+            }
+        }
+        return key;
+    };
+
+    std::function<bool()> undoLastDecision = [&]() -> bool {
+        if (decisions.empty()) return false;
+        auto decision = decisions.back();
+        decisions.pop_back();
+        for (size_t i = trail.size(); i > decision.trailStart; i--) {
+            const auto& entry = trail[i - 1];
+            cells[entry.key].possibilities.insert(entry.stateKey);
+        }
+        trail.resize(decision.trailStart);
+        auto& cell = cells[decision.targetKey];
+        cell.possibilities = decision.prevPossibilities;
+        cell.collapsed = false;
+        propagationStack.clear();
+
+        const std::string selected = weightedPick(cell.possibilities, decision.triedStates);
+        if (selected.empty()) return undoLastDecision();
+        decision.triedStates.insert(selected);
+        decisions.push_back(decision);
+        if (!applyCollapse(decision.targetKey, selected)) return undoLastDecision();
+        return propagate() || undoLastDecision();
+    };
+
+    auto forceCollapse = [&](const std::string& key, int type, int rotation, int level) {
+        const std::string wanted = stateKey({ type, rotation, level });
+        auto it = cells.find(key);
+        if (it == cells.end()) return false;
+        if (it->second.possibilities.find(wanted) == it->second.possibilities.end()) return false;
+        return applyCollapse(key, wanted);
+    };
+
+    const int tWater = tileIndexByName.count("WATER") ? tileIndexByName["WATER"] : 1;
+    forceCollapse(cellKey(0, 0), tGrass, 0, 0);
+    if (!propagate()) {
+        generatedMapTiles.clear();
+        for (const auto& c : coords) {
+            PacketMapTile t{};
+            t.q = static_cast<int16_t>(c.q);
+            t.r = static_cast<int16_t>(c.r);
+            t.rotation = 0;
+            t.level = 0;
+            std::memset(t.mesh, 0, sizeof(t.mesh));
+            std::strncpy(t.mesh, "hex_grass", sizeof(t.mesh) - 1);
+            generatedMapTiles.push_back(t);
+        }
+        return;
+    }
+
+    const int waterSide = static_cast<int>(hash2(mapSeed + 91, 13, 29) * 6.0f) % 6;
+    int bestProj = -1e9;
+    std::vector<AxialCell> edgeCandidates;
+    for (const auto& c : coords) {
+        if (hexDist(c.q, c.r) != mapRadius) continue;
+        const int proj = c.q * kDirs[waterSide].q + c.r * kDirs[waterSide].r;
+        if (proj > bestProj) {
+            bestProj = proj;
+            edgeCandidates.clear();
+            edgeCandidates.push_back(c);
+        } else if (proj == bestProj) {
+            edgeCandidates.push_back(c);
+        }
+    }
+    if (!edgeCandidates.empty()) {
+        const size_t pick = static_cast<size_t>(rng.nextU32() % static_cast<uint32_t>(edgeCandidates.size()));
+        forceCollapse(cellKey(edgeCandidates[pick].q, edgeCandidates[pick].r), tWater, 0, 0);
+        if (!propagate()) {
+            generatedMapTiles.clear();
+            for (const auto& c : coords) {
+                PacketMapTile t{};
+                t.q = static_cast<int16_t>(c.q);
+                t.r = static_cast<int16_t>(c.r);
+                t.rotation = 0;
+                t.level = 0;
+                std::memset(t.mesh, 0, sizeof(t.mesh));
+                std::strncpy(t.mesh, "hex_grass", sizeof(t.mesh) - 1);
+                generatedMapTiles.push_back(t);
+            }
+            return;
+        }
+    }
+
+    bool solved = false;
+    while (true) {
+        const std::string target = chooseLowestEntropy();
+        if (target.empty()) {
+            solved = true;
+            break;
+        }
+
+        decisions.push_back({ target, cells[target].possibilities, trail.size(), {} });
+        auto& decision = decisions.back();
+        const std::string selected = weightedPick(cells[target].possibilities, decision.triedStates);
+        if (selected.empty()) {
+            if (++backtracks > maxBacktracks || !undoLastDecision()) break;
+            continue;
+        }
+        decision.triedStates.insert(selected);
+
+        if (!applyCollapse(target, selected)) {
+            if (++backtracks > maxBacktracks || !undoLastDecision()) break;
+            continue;
+        }
+        if (!propagate()) {
+            if (++backtracks > maxBacktracks || !undoLastDecision()) break;
+        }
+    }
+
+    generatedMapTiles.reserve(coords.size());
+
+    for (const auto& c : coords) {
+        const auto k = cellKey(c.q, c.r);
+        auto it = cells.find(k);
+        TileState s{ tGrass, 0, 0 };
+        if (solved && it != cells.end() && it->second.collapsed) {
+            s = it->second.tile;
+        } else if (it != cells.end() && !it->second.possibilities.empty()) {
+            s = parseStateKey(*it->second.possibilities.begin());
+        }
+        const auto& def = tileList[s.type];
+
+        PacketMapTile t{};
+        t.q = static_cast<int16_t>(c.q);
+        t.r = static_cast<int16_t>(c.r);
+        t.rotation = static_cast<uint8_t>((s.rotation % 6 + 6) % 6);
+        t.level = static_cast<uint8_t>(std::clamp(s.level, 0, 255));
+        std::memset(t.mesh, 0, sizeof(t.mesh));
+        std::strncpy(t.mesh, def.mesh.c_str(), sizeof(t.mesh) - 1);
+        generatedMapTiles.push_back(t);
+
+    }
+
+    // Rayon x3 + WFC => gros pic temporaire d'allocation.
+    // On force un trim pour rendre la RAM au système après génération.
+#if defined(__GLIBC__)
+    malloc_trim(0);
+#endif
 }
 
 void Game::removePlayer(int clientSocket) {

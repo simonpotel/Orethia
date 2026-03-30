@@ -232,13 +232,14 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     );
 }
 
-function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
+function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, largeMapMode }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
     timeOfDay: number;
+    largeMapMode?: boolean;
 }) {
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
@@ -254,9 +255,10 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
     });
 
     const isDev = import.meta.env.DEV;
+    const shouldRenderHeavyDebug = isDev && !largeMapMode;
     return (
         <>
-            {isDev && (
+            {shouldRenderHeavyDebug && (
                 <>
                     <StatsMonitor />
                     <GpuStatsCapture />
@@ -268,20 +270,29 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             )}
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={interpolatedTime} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+            <GameWorld
+                entities={entities}
+                camps={camps}
+                selfPlayerId={selfPlayerId}
+                showWater={!largeMapMode}
+                timeOfDay={interpolatedTime}
+                showClimaticEffects={!largeMapMode}
+                weatherCurrent={weatherCurrent}
+            />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
+function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, largeMapMode }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
     timeOfDay: number;
+    largeMapMode?: boolean;
 }) {
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
@@ -311,7 +322,15 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
             <group scale={AR_SCALE} position={AR_OFFSET}>
                 <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+                <GameWorld
+                    entities={entities}
+                    camps={camps}
+                    selfPlayerId={selfPlayerId}
+                    showWater={!largeMapMode}
+                    timeOfDay={interpolatedTime}
+                    showClimaticEffects={!largeMapMode}
+                    weatherCurrent={weatherCurrent}
+                />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>
@@ -332,8 +351,11 @@ export function LobbyView() {
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
+    const mapRadius = useGameState(s => s.map.radius);
+    const largeMapMode = mapRadius >= 80;
     
     const [arMode, setArMode] = useState(false);
+    const [webglFailed, setWebglFailed] = useState(false);
     /* GameMenu is now handled globally in App.tsx */
 
     const handleEnterAR = () => {
@@ -377,20 +399,33 @@ export function LobbyView() {
                     </Button>
                 </div>
                 <div className="absolute inset-0">
-                    <Canvas
-                        shadows
-                        dpr={[1, 2]}
-                        gl={{ powerPreference: "high-performance", antialias: true }}
-                    >
-                        <DesktopScene
-                            entities={entities}
-                            camps={camps}
-                            selfPlayerId={selfPlayerId}
-                            vrPlayers={vrPlayers}
-                            weatherCurrent={weatherCurrent}
-                            timeOfDay={timeOfDay}
-                        />
-                    </Canvas>
+                    {!webglFailed ? (
+                        <Canvas
+                            shadows={false}
+                            dpr={[0.6, 1]}
+                            gl={{ powerPreference: "low-power", antialias: false, stencil: false, failIfMajorPerformanceCaveat: true }}
+                            onCreated={({ gl }) => {
+                                gl.domElement.addEventListener('webglcontextlost', (ev) => {
+                                    ev.preventDefault();
+                                    setWebglFailed(true);
+                                }, { once: true });
+                            }}
+                        >
+                            <DesktopScene
+                                entities={entities}
+                                camps={camps}
+                                selfPlayerId={selfPlayerId}
+                                vrPlayers={vrPlayers}
+                                weatherCurrent={weatherCurrent}
+                                timeOfDay={timeOfDay}
+                                largeMapMode={largeMapMode}
+                            />
+                        </Canvas>
+                    ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white/70 text-sm bg-black/35">
+                            WebGL indisponible (mode performance active). Redémarre la vue pour réessayer.
+                        </div>
+                    )}
                 </div>
                 <ChatWindow />
 
@@ -416,27 +451,42 @@ export function LobbyView() {
                 </Button>
             </div>
             <div className="absolute inset-0">
-                <Canvas
-                    shadows="soft"
-                    dpr={2}
-                    gl={{
-                        powerPreference: "high-performance",
-                        antialias: true,
-                        alpha: true,
-                    }}
-                    frameloop="always"
-                >
-                    <XR store={store}>
-                        <ARScene
-                            entities={entities}
-                            camps={camps}
-                            selfPlayerId={selfPlayerId}
-                            vrPlayers={vrPlayers}
-                            weatherCurrent={weatherCurrent}
-                            timeOfDay={timeOfDay}
-                        />
-                    </XR>
-                </Canvas>
+                {!webglFailed ? (
+                    <Canvas
+                        shadows={false}
+                        dpr={[0.6, 1]}
+                        gl={{
+                            powerPreference: "low-power",
+                            antialias: false,
+                            alpha: true,
+                            stencil: false,
+                            failIfMajorPerformanceCaveat: true,
+                        }}
+                        frameloop="always"
+                        onCreated={({ gl }) => {
+                            gl.domElement.addEventListener('webglcontextlost', (ev) => {
+                                ev.preventDefault();
+                                setWebglFailed(true);
+                            }, { once: true });
+                        }}
+                    >
+                        <XR store={store}>
+                            <ARScene
+                                entities={entities}
+                                camps={camps}
+                                selfPlayerId={selfPlayerId}
+                                vrPlayers={vrPlayers}
+                                weatherCurrent={weatherCurrent}
+                                timeOfDay={timeOfDay}
+                                largeMapMode={largeMapMode}
+                            />
+                        </XR>
+                    </Canvas>
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center text-white/70 text-sm bg-black/35">
+                        WebGL indisponible (AR desactive).
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -202,6 +202,25 @@ export function parseTimeUpdate(buffer: ArrayBuffer): PacketTimeUpdate {
     return { timeOfDay: view.getFloat32(0, true) };
 }
 
+export function parseMapConfig(buffer: ArrayBuffer): PacketMapConfig {
+    const view = new DataView(buffer);
+    return {
+        seed: view.getInt32(0, true),
+        radius: view.getInt32(4, true),
+        waterPercent: view.getInt32(8, true),
+    };
+}
+
+export function parseMapTile(buffer: ArrayBuffer): PacketMapTile {
+    const view = new DataView(buffer);
+    const q = view.getInt16(0, true);
+    const r = view.getInt16(2, true);
+    const rotation = view.getUint8(4);
+    const level = view.getUint8(5);
+    const mesh = decodeString(view, 6, 32);
+    return { q, r, rotation, level, mesh };
+}
+
 export function parsePlayerGoldUpdate(buffer: ArrayBuffer): { playerId: number; gold: number } {
     const view = new DataView(buffer);
     return {
@@ -379,6 +398,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseWeatherChange(data);
             case MessageType.S2C_TIME_UPDATE:
                 return parseTimeUpdate(data);
+            case MessageType.S2C_MAP_CONFIG:
+                return parseMapConfig(data);
+            case MessageType.S2C_MAP_TILE:
+                return parseMapTile(data);
             case MessageType.S2C_PLAYER_GOLD_UPDATE:
                 return parsePlayerGoldUpdate(data);
             case MessageType.S2C_VR_PLAYER_UPDATE:
