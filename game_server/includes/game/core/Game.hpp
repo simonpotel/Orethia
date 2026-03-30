@@ -149,7 +149,7 @@ private:
     static constexpr int GAME_DURATION_SECONDS = 30;
     int mapSeed = 1;
     int mapRadius = 100;
-    int mapWaterPercent = 50;
+    int mapWaterPercent = 20;
     std::vector<PacketMapTile> generatedMapTiles;
     
     // boucle principale du jeu (60 FPS)

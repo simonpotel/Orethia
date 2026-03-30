@@ -3,6 +3,9 @@ import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTro
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
 
+// nombre de tiles ajoutées au state React par frame (spawn progressif)
+const TILES_PER_FRAME = 80;
+
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
     // public client: Client; // old
@@ -10,6 +13,10 @@ export class Game {
     public state: GameState;
     private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
+
+    // buffer de tiles en attente de spawn progressif
+    private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
+    private tileFlushRaf: number | null = null;
 
     // callback pour le debug
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
@@ -26,6 +33,12 @@ export class Game {
                     this.updateState(s => { s.status = AppStatus.CONNECTED; });
                     break;
                 case 'DISCONNECTED':
+                    // vider le buffer de spawn progressif avant de reset le state
+                    this.pendingTiles = [];
+                    if (this.tileFlushRaf !== null) {
+                        cancelAnimationFrame(this.tileFlushRaf);
+                        this.tileFlushRaf = null;
+                    }
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
                         s.showWorldLoading = false;
@@ -74,6 +87,16 @@ export class Game {
 
     // traitement du batch reçu du worker
     public handleWorkerBatch(updates: any[]) {
+        // 0. fast path tiles: accumulation dans le buffer (hors updateState pour zéro overhead React)
+        let hasTiles = false;
+        for (const update of updates) {
+            if (update.type === MessageType.S2C_MAP_TILE) {
+                this.pendingTiles.push(update.payload);
+                hasTiles = true;
+            }
+        }
+        if (hasTiles) this.scheduleTileFlush();
+
         // 1. fast path: application directe des mouvements (0 latence, pas de react)
         for (const update of updates) {
             if (update.type === MessageType.S2C_ENTITY_MOVE) {
@@ -91,7 +114,8 @@ export class Game {
         }
 
         // 2. slow path: filtrage des updates nécessitant une notif react (créations, suppressions, lobby...)
-        const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE);
+        // on exclut S2C_ENTITY_MOVE (traité en fast path) et S2C_MAP_TILE (traité en buffer progressif)
+        const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE && u.type !== MessageType.S2C_MAP_TILE);
 
         if (reactUpdates.length > 0) {
             this.updateState(s => {
@@ -131,9 +155,12 @@ export class Game {
                             s.map.radius = payload.radius;
                             s.map.waterPercent = payload.waterPercent;
                             s.map.tiles = [];
-                            break;
-                        case MessageType.S2C_MAP_TILE:
-                            s.map.tiles.push(payload);
+                            // reset le buffer de spawn progressif
+                            this.pendingTiles = [];
+                            if (this.tileFlushRaf !== null) {
+                                cancelAnimationFrame(this.tileFlushRaf);
+                                this.tileFlushRaf = null;
+                            }
                             break;
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
@@ -242,6 +269,26 @@ export class Game {
         }
     }
 
+    // spawn progressif : expose TILES_PER_FRAME tiles par frame dans le state React
+    private scheduleTileFlush() {
+        if (this.tileFlushRaf !== null) return; // déjà planifié
+        this.tileFlushRaf = requestAnimationFrame(() => {
+            this.tileFlushRaf = null;
+            if (this.pendingTiles.length === 0) return;
+
+            const batch = this.pendingTiles.splice(0, TILES_PER_FRAME);
+            this.updateState(s => {
+                // on crée un nouveau tableau pour déclencher le useMemo dans Terrain
+                s.map.tiles = [...s.map.tiles, ...batch];
+            });
+
+            // si il reste des tiles, on planifie le prochain flush
+            if (this.pendingTiles.length > 0) {
+                this.scheduleTileFlush();
+            }
+        });
+    }
+
     // envoi de données (via le worker)
     public joinLobby(lobbyId: number) {
         this.updateState(s => { s.status = AppStatus.WAITING_JOINT; });
@@ -341,6 +388,12 @@ export class Game {
     }
 
     public returnToLobby() {
+        // vider le buffer de spawn progressif
+        this.pendingTiles = [];
+        if (this.tileFlushRaf !== null) {
+            cancelAnimationFrame(this.tileFlushRaf);
+            this.tileFlushRaf = null;
+        }
         this.updateState(s => {
             s.status = AppStatus.CONNECTED;
             s.gameStarted = false;
