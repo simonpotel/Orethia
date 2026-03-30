@@ -13,7 +13,7 @@ static const int SMALL_RADIUS = 10;
 static const int TEST_WATER = 10;
 
 // vérifie que la génération produit le bon nombre de tiles
-TEST(MapTilesTest, CorrectTileCount) {
+TEST(TerrainTest, CorrectTileCount) {
     for (int seed : TEST_SEEDS) {
         terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
         auto tiles = gen.generate();
@@ -24,7 +24,7 @@ TEST(MapTilesTest, CorrectTileCount) {
 }
 
 // vérifie que chaque tile a un mesh non vide et des coordonnées valides
-TEST(MapTilesTest, ValidTileData) {
+TEST(TerrainTest, ValidTileData) {
     for (int seed : TEST_SEEDS) {
         terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
         auto tiles = gen.generate();
@@ -40,7 +40,7 @@ TEST(MapTilesTest, ValidTileData) {
 }
 
 // vérifie que le centre est toujours de l'herbe (forcé par le wfc)
-TEST(MapTilesTest, CenterIsGrass) {
+TEST(TerrainTest, CenterIsGrass) {
     for (int seed : TEST_SEEDS) {
         terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
         auto tiles = gen.generate();
@@ -58,7 +58,7 @@ TEST(MapTilesTest, CenterIsGrass) {
 }
 
 // vérifie le déterminisme : même seed = même résultat
-TEST(MapTilesTest, Deterministic) {
+TEST(TerrainTest, Deterministic) {
     for (int seed : TEST_SEEDS) {
         terrain::TerrainGenerator gen1(seed, SMALL_RADIUS, TEST_WATER);
         auto a = gen1.generate();
@@ -77,7 +77,7 @@ TEST(MapTilesTest, Deterministic) {
 }
 
 // vérifie que des seeds différentes produisent des maps différentes
-TEST(MapTilesTest, DifferentSeedsDifferentMaps) {
+TEST(TerrainTest, DifferentSeedsDifferentMaps) {
     terrain::TerrainGenerator gen1(TEST_SEEDS[0], SMALL_RADIUS, TEST_WATER);
     auto a = gen1.generate();
     terrain::TerrainGenerator gen2(TEST_SEEDS[1], SMALL_RADIUS, TEST_WATER);
@@ -91,7 +91,7 @@ TEST(MapTilesTest, DifferentSeedsDifferentMaps) {
 }
 
 // vérifie qu'il n'y a pas de doublons de coordonnées
-TEST(MapTilesTest, NoDuplicateCoords) {
+TEST(TerrainTest, NoDuplicateCoords) {
     for (int seed : TEST_SEEDS) {
         terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
         auto tiles = gen.generate();
@@ -107,7 +107,7 @@ TEST(MapTilesTest, NoDuplicateCoords) {
 // benchmark : mesure le temps pour différents radius sur 3 seeds
 // compile en release pour des résultats représentatifs :
 //   cmake -DCMAKE_BUILD_TYPE=Release ..
-TEST(MapTilesTest, Benchmark) {
+TEST(TerrainTest, Benchmark) {
     struct Config { int radius; double maxMs; };
     const Config configs[] = {
         { 10,  2000.0 },
