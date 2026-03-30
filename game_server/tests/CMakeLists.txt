@@ -44,7 +44,7 @@ add_server_test(004_chat 004_chat.cpp)
 add_server_test(005_entity 005_entity.cpp)
 add_server_test(006_troop 006_troop.cpp)
 add_server_test(007_network 007_network.cpp)
-add_server_test(008_maptiles 008_maptiles.cpp)
+add_server_test(008_terrain 008_terrain.cpp)
 
 message(STATUS "Load tests configured: 9 test suites")
 
