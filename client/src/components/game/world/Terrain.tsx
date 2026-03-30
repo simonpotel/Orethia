@@ -5,7 +5,7 @@ import { axialToWorld } from '@/game/grid';
 import { useGameState } from '@/hooks/useGameState';
 import type { PacketMapTile } from '@/network/client/messageTypes';
 
-const ROOT = '/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Assets/gltf/tiles';
+const ROOT = '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Assets/gltf/tiles';
 
 const MESH_TO_PATH: Record<string, string> = {
     hex_grass:              `${ROOT}/base/hex_grass.gltf`,

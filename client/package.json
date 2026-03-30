@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "dev": "npm run update-models && vite",
+    "build": "npm run update-models && tsc && vite build",
     "preview": "vite preview",
     "update-models": "node scripts/findModels.cjs",
     "test": "vitest",
