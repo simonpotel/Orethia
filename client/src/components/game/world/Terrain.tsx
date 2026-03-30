@@ -1,6 +1,5 @@
 import { useGLTF } from '@react-three/drei';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { axialToWorld } from '@/game/grid';
 import { useGameState } from '@/hooks/useGameState';
@@ -74,10 +73,6 @@ function extractMesh(scene: THREE.Object3D): MeshContent {
 
 type PlacementEntry = { q: number; r: number; rotation: number; level: number };
 
-const LARGE_MAP_CULL_DISTANCE = 58; // unités monde
-const LARGE_MAP_MAX_VISIBLE_TILES = 3200;
-const CAMERA_UPDATE_DISTANCE = 3.5; // évite de recalculer chaque frame
-
 export function Terrain({
     size = 1.12,
     y = -1,
@@ -89,17 +84,6 @@ export function Terrain({
 }) {
     const map = useGameState(s => s.map);
     const meshRefs = useRef<Record<string, THREE.InstancedMesh | null>>({});
-    const camera = useThree(s => s.camera);
-    const [cameraXZ, setCameraXZ] = useState(() => new THREE.Vector2(camera.position.x, camera.position.z));
-    const lastCameraXZ = useRef(new THREE.Vector2(camera.position.x, camera.position.z));
-
-    useFrame(() => {
-        const dx = camera.position.x - lastCameraXZ.current.x;
-        const dz = camera.position.z - lastCameraXZ.current.y;
-        if ((dx * dx + dz * dz) < CAMERA_UPDATE_DISTANCE * CAMERA_UPDATE_DISTANCE) return;
-        lastCameraXZ.current.set(camera.position.x, camera.position.z);
-        setCameraXZ(new THREE.Vector2(camera.position.x, camera.position.z));
-    });
 
     const loaded = useGLTF(ALL_PATHS as unknown as string[]) as unknown as Array<{ scene: THREE.Object3D }>;
 
@@ -117,38 +101,15 @@ export function Terrain({
         const tiles = map.tiles as PacketMapTile[] | undefined;
         if (!tiles || tiles.length === 0) return out;
 
-        const useCulling = map.radius >= 80;
-        const maxDistSq = LARGE_MAP_CULL_DISTANCE * LARGE_MAP_CULL_DISTANCE;
-        type Candidate = { meshName: string; q: number; r: number; rotation: number; level: number; distSq: number };
-        const candidates: Candidate[] = [];
-
         for (const tile of tiles) {
             const meshName = tile.mesh;
-            if (!out[meshName]) continue;
-
-            if (useCulling) {
-                const world = axialToWorld({ q: tile.q, r: tile.r }, size);
-                const dx = world.x - cameraXZ.x;
-                const dz = world.z - cameraXZ.y;
-                const distSq = dx * dx + dz * dz;
-                if (distSq > maxDistSq) continue;
-                candidates.push({ meshName, q: tile.q, r: tile.r, rotation: tile.rotation, level: tile.level ?? 0, distSq });
-                continue;
-            }
-
-            out[meshName].push({ q: tile.q, r: tile.r, rotation: tile.rotation, level: tile.level ?? 0 });
-        }
-
-        if (useCulling) {
-            candidates.sort((a, b) => a.distSq - b.distSq);
-            const keepCount = Math.min(candidates.length, LARGE_MAP_MAX_VISIBLE_TILES);
-            for (let i = 0; i < keepCount; i++) {
-                const c = candidates[i];
-                out[c.meshName].push({ q: c.q, r: c.r, rotation: c.rotation, level: c.level });
+            if (out[meshName]) {
+                out[meshName].push({ q: tile.q, r: tile.r, rotation: tile.rotation, level: tile.level ?? 0 });
             }
         }
+
         return out;
-    }, [map.tiles, map.radius, size, cameraXZ]);
+    }, [map.tiles]);
 
     useEffect(() => {
         const m = new THREE.Matrix4();
