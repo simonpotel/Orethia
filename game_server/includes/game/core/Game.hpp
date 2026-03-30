@@ -148,8 +148,8 @@ private:
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;
     int mapSeed = 1;
-    int mapRadius = 35;
-    int mapWaterPercent = 10;
+    int mapRadius = 100;
+    int mapWaterPercent = 50;
     std::vector<PacketMapTile> generatedMapTiles;
     
     // boucle principale du jeu (60 FPS)
@@ -198,7 +198,6 @@ private:
     
     // charge tous les éléments du monde (arbres, camps, animaux, etc.)
     void loadWorld();
-    void generateMapTiles();
     
     // vérifie si la partie est terminée
     int checkGameEnd();
