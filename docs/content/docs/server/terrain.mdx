@@ -1,0 +1,92 @@
+---
+title: 'Terrain Generation'
+---
+
+<References>
+  <Reference path="game_server/src/game/core/Terrain.cpp" type="cpp" />
+  <Reference path="game_server/includes/game/core/Terrain.hpp" type="cpp" />
+</References>
+
+# Terrain Generation
+
+The game applies a completely deterministic **Wave Function Collapse (WFC)** algorithm on top of a procedural noise generator (Fractional Brownian Motion) to create coherent hexagonal worlds. The generation is deterministic, meaning that feeding the identical seed mathematically guarantees identical maps (down to the exact rotations, permutations, and edge matching).
+
+---
+
+## 1. Core Principles & Coordinate System
+
+- **Grid Strategy:** Axial Coordinates (`q`, `r`) represent hexagonal cells.
+- **State System:** A fully evaluated tile configuration is known as a *State*. A State aggregates a base Tile Definition + 1 out of 6 rotations + 1 out of 5 elevation `LEVELS`.
+- **BitSet Solver:** To highly optimize WFC performance, the game tracks domain possibilities inside a custom `BitSet` structure, drastically avoiding branching via binary operations (`AND`, `OR`, `popcount`).
+
+---
+
+## 2. Tile Definitions (`Terrain.hpp`)
+
+Tiles are statically defined inside `Terrain.hpp` via the `TILES` array. A `TileDef` acts as the blueprint for any cell, dictating its physics and its compatibility:
+
+```cpp
+struct TileDef {
+    const char* name;
+    const char* mesh;             // Matches client-side assets
+    std::array<EdgeType, 6> edges; // EDGE_GRASS, EDGE_WATER, EDGE_ROAD...
+    int weight;                   // Spawning probability/Rarity
+    std::array<bool, 6> highEdge; // Sloped physics
+    int levelInc;                 // Height difference (elevation shift)
+    bool noChain;                 // Prevents identical tiles side-by-side
+};
+```
+
+*Every edge of a hexagon can be formatted with a specific property (`EDGE_ROAD`, `EDGE_WATER`, `EDGE_COAST`, etc.). The WFC solver strictly enforces that adjacent edges of bordering hexagons must perfectly match in both **Type** and **Elevation**.*
+
+---
+
+## 3. The Generation Pipeline (`Terrain.cpp`)
+
+To understand where to look into the matrix, here are the sequential WFC steps evaluated during `TerrainGenerator::generate()`:
+
+1. **Preprocessing (`setupStates` & `setupCompatibility`)**:
+   Flattens the `<TileDef>` definitions array into hundreds of unique spatial States (rotations × heights) and iterates every combination to pre-cache an adjacent compatibility matrix in an array.
+
+2. **Relief Mask (`applyReliefMask`)**:
+   Applies procedural Fractional Brownian Motion (`fbm`) to sculpt base macroscopic biomes. For instance, flat terrains enforce that altitude cannot raise, and steep terrain bans water. 
+
+3. **Center Forcing**:
+   Coordinate `(0,0)` is invariably hardcoded to spawn flat `GRASS` at altitude 0 to ensure players never glitch to an invalid location upon joining.
+
+4. **Ocean Seeding (`m_waterPercent`)**:
+   Selects coastal extremities relative to a random deterministic directional angle, forcing cells to collapse into `WATER` states according to the requested percentage. 
+
+5. **WFC Loop (Entropy Collapse)**:
+   - Identify the cell with the **lowest entropy** (fewest remaining possibilities).
+   - Resolve its state according to predefined `weights` (+ randomness).
+   - **Propagate:** Updates the possibilities of neighbors.
+   - **Backtrack:** If a conflict arises (`counts == 0`), the `undo()` system retrieves a fallback `TrailEntry` via the undo stack (limiting to 600 backtracks).
+
+---
+
+## 4. How to Mod and Edit
+
+### Adding a New Tile
+1. Locate the `TILES[]` array in `Terrain.hpp`.
+2. Insert a new configuration:
+```cpp
+{"MY_CUSTOM_TILE", "hex_custom", {EDGE_GRASS, EDGE_GRASS, EDGE_GRASS, EDGE_GRASS, EDGE_GRASS, EDGE_GRASS}, 50, {0,0,0,0,0,0}, 0, false},
+```
+3. Update `TILE_COUNT` if not automatically resolved via `sizeof`.
+4. Add the associated mesh `.glb`/`.gltf` asset to the Client folder for rendering.
+
+### Modifying the Map Topology (Islands, Continents)
+If you wish to create archipelagos or heavily modify the procedural terrain structure before WFC kicks in, edit the initial constraints in `TerrainGenerator::applyReliefMask()` inside `Terrain.cpp`. 
+
+```cpp
+// Change fbm frequencies and multipliers:
+float broad = fbm(m_coords[i].q * 0.055f, m_coords[i].r * 0.055f, 3);
+float ridge = std::abs(fbm(...) - 0.5f) * 2.0f;
+```
+If you change `mtn` (mountain probability), you will spawn wildly different clusters.
+
+### Adding Custom Biomes (EdgeTypes)
+1. Add a new edge enum in `Terrain.hpp` (e.g., `EDGE_LAVA`).
+2. Add your new tiles using this `EDGE_LAVA` into the `TILES` table.
+3. Only tiles matching `EDGE_LAVA` on adjacent sides will be constructed next to each other automatically without breaking algorithms!

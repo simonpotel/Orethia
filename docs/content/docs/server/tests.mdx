@@ -11,6 +11,7 @@ title: 'Tests'
   <Reference path="game_server/tests/005_entity.cpp" type="cpp" />
   <Reference path="game_server/tests/006_troop.cpp" type="cpp" />
   <Reference path="game_server/tests/007_network.cpp" type="cpp" />
+  <Reference path="game_server/tests/008_terrain.cpp" type="cpp" />
   <Reference path="game_server/tests/TestUtils.hpp" type="cpp" />
   <Reference path="game_server/tests/CMakeLists.txt" type="file" />
   <Reference path="game_server/CMakeLists.txt" type="file" />
@@ -65,6 +66,7 @@ make
 | `EntityTest` | `005_entity.cpp` | 005 | Validates entity creation, position/rotation setters, animation change broadcast (`S2C_ENTITY_UPDATE`), scale, and collision toggle. |
 | `TroopTest` | `006_troop.cpp` | 006 | Validates troop stats (Viking, Archer, Healer, Support), buff system (apply/expire), cooldown, animations, and camp/owner assignment. |
 | `NetworkTest` | `007_network.cpp` | 007 | Validates WebSocket frame encode/decode round-trip, packet struct sizes (`#pragma pack`), handshake, multi-client broadcast, and binary protocol. |
+| `TerrainTest` | `008_terrain.cpp` | 008 | Validates procedural terrain generation (WFC), axial coordinates, mesh initialization, map determinism by seed, and benchmarking performance (time/RAM). |
 
 ---
 
