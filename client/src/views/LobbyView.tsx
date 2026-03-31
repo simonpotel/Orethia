@@ -302,39 +302,39 @@ export function LobbyView() {
             <div className="relative w-screen h-screen bg-black overflow-hidden">
                 {/* Overlays */}
                 {showStartMessage && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none bg-black/40 backdrop-blur-sm animate-fade-in">
-                        <h2 className="text-[#dfbe73] text-7xl font-cinzel font-bold tracking-[0.5em] animate-pulse drop-shadow-[0_0_30px_rgba(223,190,115,0.5)] uppercase">
+                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none medieval-overlay animate-fade-in">
+                        <h2 className="text-white text-7xl font-cinzel font-bold tracking-[0.5em] animate-pulse drop-shadow-[0_0_30px_rgba(203,168,93,0.5)] uppercase">
                             Bataille Engagée
                         </h2>
                     </div>
                 )}
                 
                 {winnerId !== null && (
-                    <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md animate-fade-in pointer-events-auto">
-                        <div className="max-w-md w-full bg-black/60 border border-[#dfbe73]/30 p-10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] text-center">
+                    <div className="absolute inset-0 z-[70] flex items-center justify-center medieval-overlay animate-fade-in pointer-events-auto">
+                        <div className="max-w-md w-full medieval-scroll p-10 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-center">
                             <h2 className="text-[#dfbe73] text-5xl font-cinzel font-bold mb-4 uppercase">Victoire</h2>
-                            <div className="mb-10 text-white text-3xl font-cinzel font-bold">Seigneur {winnerId}</div>
-                            <Button variant="gold" onClick={() => game.returnToLobby()} className="w-full py-4 text-xl font-cinzel tracking-widest">
+                            <div className="mb-10 text-white/80 text-3xl font-cinzel font-bold">Seigneur {winnerId}</div>
+                            <button onClick={() => game.returnToLobby()} className="gold-button-engraved w-full h-16 text-sm flex items-center justify-center">
                                 RETOUR AU LOBBY
-                            </Button>
+                            </button>
                         </div>
                     </div>
                 )}
 
                 {/* Side Controls (Top Right) */}
-                <div className="absolute top-6 right-6 z-50 flex flex-col items-end gap-3 pointer-events-auto">
+                <div className="absolute top-6 right-6 z-50 flex flex-col items-end gap-3 pointer-events-auto font-cinzel">
                     <button
                         onClick={() => game.onToggleMenu?.()}
-                        className="bg-black/60 backdrop-blur-md p-4 rounded-xl border border-[#dfbe73]/30 hover:bg-[#dfbe73]/10 transition-all group"
+                        className="medieval-scroll p-4 shadow-xl hover:brightness-110 transition-all group scale-90"
                         title="Menu (Esc)"
                     >
                         <svg className="w-6 h-6 text-[#dfbe73] group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
-                    <Button onClick={handleEnterAR} variant="danger" className="py-2 px-6 font-cinzel tracking-wider text-xs shadow-[0_0_15px_rgba(239,68,68,0.3)]">
+                    <button onClick={handleEnterAR} className="gold-button-engraved py-2 px-6 text-[10px]">
                         IMMERSION AR
-                    </Button>
+                    </button>
                 </div>
 
                 {/* BOTTOM HUD CONTAINER */}
@@ -342,17 +342,17 @@ export function LobbyView() {
                     
                     {/* LEFT: Resources */}
                     <div className="w-80 flex flex-col items-start gap-3 pointer-events-auto">
-                        <div className="bg-black/60 backdrop-blur-xl border border-[#dfbe73]/30 rounded-2xl p-4 min-w-[240px] shadow-[0_0_30px_rgba(0,0,0,0.5)]">
+                        <div className="medieval-scroll p-4 min-w-[240px] shadow-2xl">
                             <div className="flex items-center justify-between gap-6">
                                 {/* Gold */}
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-[#dfbe73]/10 rounded-full flex items-center justify-center border border-[#dfbe73]/20">
+                                    <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center border border-[#b38e40]/20">
                                         <img src="/Gold.png" alt="Gold" className="w-6 h-6" />
                                     </div>
                                     <div className="flex flex-col">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-xl font-cinzel font-bold text-white tracking-wider">{gold}</span>
-                                            <span className="text-[6px] text-white/20 font-mono">v1.0.1</span>
+                                            <span className="text-xl font-cinzel font-bold text-[#dfbe73] tracking-wider">{gold}</span>
+                                            <span className="text-[6px] text-white/10 font-mono">v1.0.1</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <span className="text-[#dfbe73]/60 text-[8px] font-bold uppercase tracking-widest">Trésor</span>
@@ -360,14 +360,14 @@ export function LobbyView() {
                                         </div>
                                     </div>
                                 </div>
-                                <div className="w-px h-8 bg-[#dfbe73]/10" />
+                                <div className="w-px h-8 bg-[#b38e40]/20" />
                                 {/* Units */}
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-[#dfbe73]/10 rounded-full flex items-center justify-center border border-[#dfbe73]/20">
+                                    <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center border border-[#b38e40]/20">
                                         <span className="text-lg">⚔️</span>
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="text-xl font-cinzel font-bold text-white tracking-wider">{troopCount}</span>
+                                        <span className="text-xl font-cinzel font-bold text-[#dfbe73] tracking-wider">{troopCount}</span>
                                         <span className="text-[#dfbe73]/60 text-[8px] font-bold uppercase tracking-widest">Armée</span>
                                     </div>
                                 </div>
@@ -377,14 +377,14 @@ export function LobbyView() {
 
                     {/* CENTER: Circular Minimap */}
                     <div className="flex flex-col items-center gap-3">
-                        <div className="w-44 h-44 rounded-full bg-black/60 backdrop-blur-xl border-4 border-[#dfbe73]/30 shadow-[0_0_30px_rgba(223,190,115,0.2)] overflow-hidden pointer-events-auto relative group hover:border-[#dfbe73] transition-all duration-300">
+                        <div className="w-44 h-44 rounded-full bg-black/20 backdrop-blur-xl border-4 border-[#b38e40] shadow-[0_0_30px_rgba(203,168,93,0.3)] overflow-hidden pointer-events-auto relative group hover:brightness-110 transition-all duration-300">
                              {/* Mock Map Texture/Visual */}
-                             <div className="absolute inset-0 bg-gradient-to-br from-green-900/20 to-brown-900/20 opacity-50" />
+                             <div className="absolute inset-0 bg-black/40" />
                              <div className="absolute inset-0 flex items-center justify-center">
                                 <span className="text-[10px] font-cinzel font-bold text-[#dfbe73] tracking-[0.3em] uppercase opacity-60 group-hover:opacity-100 transition-opacity">Tactique</span>
                              </div>
                              {/* Scanner effect */}
-                             <div className="absolute w-full h-px bg-[#dfbe73]/20 top-0 left-0 animate-[scan_3s_linear_infinite]" />
+                             <div className="absolute w-full h-px bg-[#b38e40]/40 top-0 left-0 animate-[scan_3s_linear_infinite]" />
                         </div>
                     </div>
 

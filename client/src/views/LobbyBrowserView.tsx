@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/Button';
 import type { LobbyInfo } from '@/network/client/messageTypes';
 import { LobbyScene } from '@/components/lobby/LobbyScene';
 import { useNavigate } from 'react-router-dom';
@@ -41,28 +40,25 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                 <div className={`flex flex-col items-center gap-4 ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`}>
                     <div className="flex items-center gap-6">
                         <div className="h-px w-16 bg-gradient-to-r from-transparent to-[#dfbe73]/30" />
-                        <h1 className="text-4xl md:text-5xl font-black text-white tracking-[0.3em] uppercase drop-shadow-2xl">Battlefronts</h1>
-                        <div className="h-px w-16 bg-gradient-to-l from-transparent to-[#dfbe73]/30" />
+                        <h1 className="text-4xl md:text-5xl font-black text-white tracking-[0.3em] uppercase drop-shadow-2xl font-cinzel">Battlefronts</h1>
+                        <div className="h-px w-16 bg-gradient-to-l from-transparent to-[#b38e40]/50" />
                     </div>
-                    <p className="text-[#dfbe73]/60 text-[10px] font-bold uppercase tracking-[0.8em] translate-x-1">Available Realms</p>
+                    <p className="text-[#b38e40] text-[10px] font-bold uppercase tracking-[0.8em] translate-x-1 font-cinzel">Available Realms</p>
                 </div>
 
                 {/* Main Container */}
-                <div className={`backdrop-blur-2xl bg-black/40 rounded-[2.5rem] p-1 border border-[#dfbe73]/10 shadow-[0_0_120px_rgba(0,0,0,0.8)] relative overflow-hidden flex flex-col h-[600px] ${isExiting ? 'animate-slide-out-down' : 'animate-slide-in-up'}`}>
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#dfbe73]/5 via-transparent to-transparent pointer-events-none" />
+                <div className="medieval-scroll p-1 flex flex-col h-[600px] shadow-[0_0_120px_rgba(0,0,0,0.8)] relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#b38e40]/10 via-transparent to-transparent pointer-events-none" />
                     
-                    <div className="p-8 pb-4 flex items-center justify-between border-b border-white/5 relative z-10">
+                    <div className="p-8 pb-4 flex items-center justify-between border-b border-[#b38e40]/20 relative z-10">
                         <div className="flex items-center gap-3">
-                            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_10px_rgba(34,197,94,0.5)]" />
+                            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                             <span className="text-[10px] text-white/40 font-bold uppercase tracking-widest">{lobbies.length} Realms Discovered</span>
                         </div>
                         <button 
                             onClick={onDisconnect}
-                            className="group flex items-center gap-2 text-[#dfbe73]/40 hover:text-[#dfbe73] transition-all px-4 py-2 text-[9px] font-black uppercase tracking-widest border border-transparent hover:border-[#dfbe73]/20 rounded-lg"
+                            className="group flex items-center gap-2 text-[#dfbe73]/60 hover:text-[#dfbe73] transition-all px-4 py-2 text-[9px] font-black uppercase tracking-widest border border-transparent hover:border-[#b38e40]/20 rounded-lg"
                         >
-                            <svg className="w-3 h-3 opacity-60 group-hover:rotate-180 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
                             Abandon
                         </button>
                     </div>
@@ -80,69 +76,62 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                                 </div>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 gap-4">
+                            <div className="flex flex-col">
                                 {lobbies.map(lobby => (
                                     <div
                                         key={lobby.id}
-                                        className="group relative bg-white/5 hover:bg-white/[0.08] transition-all duration-500 rounded-3xl p-6 border border-white/5 hover:border-[#dfbe73]/40 flex items-center justify-between overflow-hidden"
+                                        className="py-6 flex items-center justify-between border-b border-[#b38e40]/10 group hover:bg-[#b38e40]/5 transition-colors px-4"
                                     >
-                                        <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#dfbe73]/0 via-[#dfbe73]/40 to-[#dfbe73]/0 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                        
-                                        <div className="flex items-center gap-8 relative z-10">
-                                            <div className="relative">
-                                                <div className="w-16 h-16 bg-black/40 rounded-2xl flex items-center justify-center border border-white/10 group-hover:border-[#dfbe73]/30 transition-all shadow-inner group-hover:scale-105 duration-500">
-                                                    <span className="text-[#dfbe73] text-xl font-black italic">#{lobby.id}</span>
-                                                </div>
+                                        <div className="flex items-center gap-6">
+                                            <div className="flex items-center justify-center w-10 h-10 border border-[#b38e40]/30 text-[#8b4513] font-black text-sm italic font-cinzel bg-black/5">
+                                                #{lobby.id}
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <div className="font-black text-white tracking-[0.15em] text-xl uppercase group-hover:text-[#dfbe73] transition-colors duration-500">Realm of Battle</div>
+                                            <div className="flex flex-col gap-1">
+                                                <h3 className="font-black text-[#dfbe73] tracking-widest text-lg uppercase font-cinzel">
+                                                    Domaine de Bataille
+                                                </h3>
                                                 <div className="flex items-center gap-4">
-                                                    <div className="text-[10px] text-[#a8a192] font-bold tracking-[0.2em] flex items-center gap-2 uppercase">
-                                                        <span className="text-[#dfbe73]/60">Status:</span>
-                                                        <span className="text-white/80">Recruiting</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
+                                                        <span className="text-[9px] text-white/40 font-bold uppercase tracking-widest">En Recrutement</span>
                                                     </div>
-                                                    <div className="h-3 w-px bg-white/10" />
-                                                    <div className="text-[10px] text-[#a8a192] font-bold tracking-[0.2em] flex items-center gap-2 uppercase">
-                                                        <span className="text-[#dfbe73]/60">Warriors:</span>
-                                                        <span className={lobby.playerCount === lobby.maxPlayers ? 'text-red-400' : 'text-white'}>
-                                                            {lobby.playerCount} <span className="text-white/30 text-[8px]">/</span> {lobby.maxPlayers}
+                                                    <div className="w-px h-2 bg-[#b38e40]/20" />
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-[9px] text-[#b38e40] font-black uppercase tracking-widest">Guerriers:</span>
+                                                        <span className="text-[10px] text-white/80 font-bold tracking-widest">
+                                                            {lobby.playerCount} / {lobby.maxPlayers}
                                                         </span>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <Button
-                                            variant="gold"
+                                        <button
                                             onClick={() => onJoin(lobby.id)}
-                                            className="px-10 py-3 text-[10px] uppercase font-bold tracking-[0.3em] overflow-hidden group-hover:shadow-[0_0_20px_rgba(223,190,115,0.2)]"
+                                            className="gold-button-engraved px-8 py-2 text-[10px]"
                                         >
-                                            <span className="relative z-10">JOINDRE</span>
-                                        </Button>
+                                            REJOINDRE
+                                        </button>
                                     </div>
                                 ))}
                             </div>
                         )}
                     </div>
 
-                    <div className="p-8 border-t border-white/5 bg-black/20 backdrop-blur-md relative z-10 flex gap-6">
+                    <div className="p-8 border-t border-[#b38e40]/20 bg-black/5 relative z-10 flex gap-6">
                         <button 
                             onClick={handleBackToMenu}
-                            className="flex-1 bg-white/5 border border-white/5 text-white/40 hover:text-white hover:border-[#dfbe73]/30 hover:bg-[#dfbe73]/5 rounded-2xl transition-all duration-500 font-bold uppercase tracking-[0.3em] text-[10px] h-14 flex items-center justify-center gap-4 group"
+                            className="flex-1 bg-black/5 border border-[#b38e40]/30 text-[#4a3a2a]/60 hover:text-[#8b4513] hover:bg-[#b38e40]/5 rounded-sm transition-all duration-500 font-bold uppercase tracking-[0.3em] text-[10px] h-14 flex items-center justify-center gap-4 group"
                         >
-                             <svg className="w-4 h-4 transition-transform group-hover:-translate-x-2 opacity-40 group-hover:opacity-100" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7 7-7" />
-                            </svg>
                             Withdraw
                         </button>
-                        <Button
-                            variant="gold"
+                        <button
                             onClick={onEnterEditor}
-                            className="flex-1 rounded-2xl text-[10px] h-14 font-black tracking-[0.4em]"
+                            className="gold-button-engraved flex-1 rounded-sm text-[10px] h-14 font-black tracking-[0.4em]"
                         >
                             FORGE REALM
-                        </Button>
+                        </button>
                     </div>
                 </div>
 

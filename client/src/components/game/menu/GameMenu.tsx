@@ -24,18 +24,18 @@ export function GameMenu({ onClose }: GameMenuProps) {
     };
 
     return (
-        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center animate-fade-in pointer-events-auto">
-            <div className="w-full max-w-md bg-black/60 border border-[#dfbe73]/30 rounded-3xl p-10 shadow-[0_0_100px_rgba(0,0,0,0.9)] relative overflow-hidden text-center">
+        <div className="fixed inset-0 z-[100] medieval-overlay flex items-center justify-center animate-fade-in pointer-events-auto">
+            <div className="w-full max-w-md medieval-scroll p-10 shadow-[0_0_100px_rgba(0,0,0,0.8)] relative overflow-hidden text-center">
                 {/* Decorative backgrounds */}
                 <div className="absolute -top-10 -right-10 w-32 h-32 bg-[#dfbe73]/5 rounded-full blur-3xl" />
                 <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-[#dfbe73]/5 rounded-full blur-3xl" />
 
                 <div className="relative z-10 flex flex-col items-center">
                     <div className="mb-10 w-full">
-                        <h2 className="text-3xl font-cinzel font-bold text-white tracking-[0.3em] uppercase mb-1">
+                        <h2 className="text-3xl font-cinzel font-bold text-[#dfbe73] tracking-[0.3em] uppercase mb-1">
                             {view === 'main' ? 'Pause' : 'Options'}
                         </h2>
-                        <div className="h-px w-20 bg-[#dfbe73]/30 mx-auto" />
+                        <div className="h-px w-20 bg-[#b38e40]/30 mx-auto" />
                     </div>
 
                     {view === 'main' ? (
@@ -49,7 +49,7 @@ export function GameMenu({ onClose }: GameMenuProps) {
                             <div className="flex gap-4 border-b border-white/5 pb-4 justify-center">
                                 <button 
                                     onClick={() => setActiveTab('graphics')}
-                                    className={`px-4 py-2 font-cinzel text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'graphics' ? 'text-[#dfbe73] border-b border-[#dfbe73]' : 'text-[#a8a192] hover:text-white'}`}
+                                    className={`px-4 py-2 font-cinzel text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'graphics' ? 'text-[#dfbe73] border-b-2 border-[#dfbe73]' : 'text-white/30 hover:text-white'}`}
                                 >
                                     Visuel
                                 </button>
@@ -69,13 +69,13 @@ export function GameMenu({ onClose }: GameMenuProps) {
                                             <select
                                                 value={options.colorBlindMode || 'none'}
                                                 onChange={(e) => game.setOption('colorBlindMode', e.target.value as any)}
-                                                className="bg-black/40 border border-[#dfbe73]/20 text-white rounded-lg px-3 py-2 text-xs focus:border-[#dfbe73] outline-none"
+                                                className="bg-white/5 border border-[#b38e40]/30 text-white/80 rounded-sm px-3 py-2 text-xs focus:border-[#b38e40] outline-none font-cinzel font-bold"
                                             >
-                                                <option value="none">Désactivé</option>
-                                                <option value="deuteranopia">Deuteranopia</option>
-                                                <option value="protanopia">Protanopia</option>
-                                                <option value="tritanopia">Tritanopia</option>
-                                                <option value="achromatopsia">Achromatopsia</option>
+                                                <option value="none" className="bg-[#1a1814]">Désactivé</option>
+                                                <option value="deuteranopia" className="bg-[#1a1814]">Deuteranopia</option>
+                                                <option value="protanopia" className="bg-[#1a1814]">Protanopia</option>
+                                                <option value="tritanopia" className="bg-[#1a1814]">Tritanopia</option>
+                                                <option value="achromatopsia" className="bg-[#1a1814]">Achromatopsia</option>
                                             </select>
                                         </div>
                                         {options.colorBlindMode !== 'none' && (
@@ -107,7 +107,7 @@ export function GameMenu({ onClose }: GameMenuProps) {
 
                             <button 
                                 onClick={handleBack}
-                                className="mt-4 w-full py-3 bg-[#dfbe73]/10 border border-[#dfbe73]/30 text-[#dfbe73] font-cinzel font-bold tracking-[0.2em] uppercase text-xs hover:bg-[#dfbe73]/20 transition-all rounded-xl"
+                                className="mt-4 w-full py-3 bg-white/5 border border-[#b38e40]/30 text-[#dfbe73] font-cinzel font-bold tracking-[0.2em] uppercase text-xs hover:bg-white/10 transition-all rounded-sm"
                             >
                                 Retour
                             </button>
@@ -124,12 +124,12 @@ function MenuButton({ label, onClick, primary = false, danger = false }: { label
         <button 
             onClick={onClick}
             className={`
-                w-full py-4 rounded-xl border font-cinzel font-bold tracking-[0.3em] uppercase text-sm transition-all duration-300
+                w-full py-4 rounded-sm border font-cinzel font-bold tracking-[0.3em] uppercase text-sm transition-all duration-300
                 ${primary 
-                    ? 'bg-[#dfbe73]/10 border-[#dfbe73]/50 text-white hover:bg-[#dfbe73]/20 shadow-[0_0_20px_rgba(223,190,115,0.1)]' 
+                    ? 'gold-button-engraved' 
                     : danger
-                        ? 'bg-red-500/5 border-red-500/20 text-red-400 hover:bg-red-500/10 hover:border-red-500'
-                        : 'bg-white/5 border-white/10 text-[#a8a192] hover:text-white hover:border-[#dfbe73]/30 hover:bg-white/10'
+                        ? 'bg-red-900/10 border-red-900/30 text-red-500 hover:bg-red-900/20 shadow-inner'
+                        : 'bg-white/5 border-[#b38e40]/20 text-white/40 hover:text-[#dfbe73] hover:border-[#dfbe73]/40 hover:bg-white/10'
                 }
                 hover:scale-[1.02] transform
             `}
@@ -143,8 +143,8 @@ function VolumeSlider({ label, value, onChange }: { label: string, value: number
     return (
         <div className="flex flex-col gap-3">
             <div className="flex justify-between items-center">
-                <label className="text-[#a8a192] text-[9px] font-bold uppercase tracking-widest">{label}</label>
-                <span className="text-[#dfbe73] font-cinzel text-[10px]">{value}%</span>
+                <label className="text-white/40 text-[9px] font-bold uppercase tracking-widest">{label}</label>
+                <span className="text-[#dfbe73] font-cinzel text-[10px] font-bold">{value}%</span>
             </div>
             <input
                 type="range"

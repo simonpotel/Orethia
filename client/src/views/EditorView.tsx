@@ -56,7 +56,7 @@ export function EditorView() {
     };
 
     return (
-        <div className="w-screen h-screen bg-[#0a0a0a] text-white flex flex-col font-mono overflow-hidden relative">
+        <div className="w-screen h-screen bg-[#0a0a0a] text-white/80 flex flex-col font-cinzel overflow-hidden relative">
             <EffectTester selectedEntityId={selectedId} />
             {/* zone principale : hiérarchie + scène + inspecteur */}
             <div className="flex-1 flex overflow-hidden relative">
@@ -68,7 +68,7 @@ export function EditorView() {
 
                 {/* overlay for keybinds */}
                 <div className="absolute bottom-3 left-4 pointer-events-none select-none z-10">
-                    <div className="flex flex-wrap gap-x-4 text-[7px] text-white/20 uppercase tracking-[0.2em]">
+                    <div className="flex flex-wrap gap-x-4 text-[7px] text-[#dfbe73]/60 uppercase tracking-[0.2em] font-bold">
                         <span>ZQSD move</span>
                         <span>Space/Ctrl+Z/S vert</span>
                         <span>A/E rotY</span>
@@ -84,7 +84,7 @@ export function EditorView() {
             </div>
 
             {/* zone du bas : hiérarchie + catalogue d'assets */}
-            <div className="h-52 border-t border-white/5 flex">
+            <div className="h-52 border-t border-[#b38e40]/20 flex medieval-scroll rounded-none shadow-none">
                 <HierarchyPanel
                     entities={entitiesList}
                     selectedId={selectedId}
@@ -112,22 +112,28 @@ export function EditorView() {
                         {
                             label: 'Duplicate',
                             onClick: () => {
-                                game.duplicateEntity(contextMenu.entityId);
-                                setContextMenu(null);
+                                if (contextMenu) {
+                                    game.duplicateEntity(contextMenu.entityId);
+                                    setContextMenu(null);
+                                }
                             }
                         },
                         {
                             label: 'Rename',
                             onClick: () => {
-                                setRenaming(contextMenu.entityId);
-                                setContextMenu(null);
+                                if (contextMenu) {
+                                    setRenaming(contextMenu.entityId);
+                                    setContextMenu(null);
+                                }
                             }
                         },
                         {
                             label: 'Delete',
                             onClick: () => {
-                                game.deleteEntity(contextMenu.entityId);
-                                setContextMenu(null);
+                                if (contextMenu) {
+                                    game.deleteEntity(contextMenu.entityId);
+                                    setContextMenu(null);
+                                }
                             },
                             danger: true
                         }

@@ -58,13 +58,6 @@ export function MainMenuView() {
                 .animate-fade-in { animation: fadeIn 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
                 .delay-200 { animation-delay: 200ms; }
                 .delay-400 { animation-delay: 400ms; }
-                .gold-gradient-btn {
-                    background: linear-gradient(to bottom, #dfbe73, #b38e40);
-                    color: black; font-weight: 900; letter-spacing: 0.3em;
-                    border: 1px solid #f0d494; transition: all 0.3s ease;
-                }
-                .gold-gradient-btn:hover { filter: brightness(1.15); transform: scale(1.02); }
-                .gold-gradient-btn:active { transform: scale(0.98); }
             `}} />
 
             {/* --- BACKGROUND --- */}
@@ -94,13 +87,13 @@ export function MainMenuView() {
                             <span className="text-xl">🪙</span>
                             <span className="text-lg font-bold tracking-widest">{profile.gold}</span>
                         </div>
-                        <button className="gold-gradient-btn px-6 py-2 text-[10px] rounded-sm">BOUTIQUE</button>
+                        <button className="gold-button-engraved px-6 py-2 text-[10px]">BOUTIQUE</button>
                     </div>
                 </div>
 
                 {/* QUICK JOIN TOP */}
                 <div className="absolute top-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-fade-in delay-200">
-                    <button onClick={() => navigate('/game')} className="gold-gradient-btn px-10 py-3 text-xs shadow-[0_0_30px_rgba(223,190,115,0.3)] hover:shadow-[0_0_50px_rgba(223,190,115,0.5)]">
+                    <button onClick={() => navigate('/game')} className="gold-button-engraved px-10 py-3 text-xs">
                         REJOINDRE RAPIDE
                     </button>
                     <span className="text-[10px] text-white/30 tracking-[0.4em] font-bold uppercase">Entrez dans la mêlée</span>
@@ -114,14 +107,14 @@ export function MainMenuView() {
                     </div>
 
                     <div className="flex flex-col gap-6 w-full max-w-sm">
-                        <button onClick={() => setSelectedMode('ranked')} className="gold-gradient-btn h-16 text-sm flex items-center justify-center shadow-[0_10px_20px_rgba(179,142,64,0.2)]">
+                        <button onClick={() => setSelectedMode('ranked')} className="gold-button-engraved h-16 text-sm flex items-center justify-center">
                             PARTIE CLASSÉE
                         </button>
-                        <button onClick={() => setSelectedMode('unranked')} className="gold-gradient-btn h-16 text-sm flex items-center justify-center shadow-[0_10px_20px_rgba(179,142,64,0.2)]">
+                        <button onClick={() => setSelectedMode('unranked')} className="gold-button-engraved h-16 text-sm flex items-center justify-center">
                             PARTIE AMICALE
                         </button>
                         
-                        <div className="h-px bg-white/5 my-4" />
+                        <div className="h-px bg-[#dfbe73]/20 my-4" />
                         
                         <div className="grid grid-cols-2 gap-4">
                             <SecondaryAction onClick={() => setShowSettings(true)} label="PARAMÈTRES" />
@@ -139,16 +132,16 @@ export function MainMenuView() {
 
             {/* SETTINGS OVERLAY */}
             {showSettings && (
-                <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md ${isExitingSettings ? 'animate-fade-out' : 'animate-fade-in'}`}>
-                    <div className={`bg-[#1a1814] border border-[#3a352a] p-12 max-w-md w-full flex flex-col gap-8 shadow-2xl ${isExitingSettings ? 'animate-scale-out' : 'animate-scale-in'}`}>
-                        <h3 className="text-2xl font-black text-[#dfbe73] tracking-[0.4em] text-center uppercase">OPTIONS</h3>
+                <div className={`fixed inset-0 z-50 flex items-center justify-center medieval-overlay ${isExitingSettings ? 'animate-fade-out' : 'animate-fade-in'}`}>
+                    <div className={`medieval-scroll p-12 max-w-md w-full flex flex-col gap-8 ${isExitingSettings ? 'animate-scale-out' : 'animate-scale-in'}`}>
+                        <h3 className="text-2xl font-black text-[#dfbe73] tracking-[0.4em] text-center uppercase font-cinzel">OPTIONS</h3>
                         <div className="space-y-6">
                             <div className="flex flex-col gap-3">
                                 <span className="text-[10px] text-white/40 tracking-widest font-bold">SONS & MUSIQUES</span>
-                                <input type="range" className="accent-[#dfbe73] w-full h-1 bg-white/10 rounded-full appearance-none" />
+                                <input type="range" className="accent-[#b38e40] w-full h-1 bg-white/10 rounded-full appearance-none" />
                             </div>
                         </div>
-                        <button onClick={closeSettings} className="gold-gradient-btn py-3 text-xs">FERMER</button>
+                        <button onClick={closeSettings} className="gold-button-engraved py-3 text-xs">FERMER</button>
                     </div>
                 </div>
             )}
@@ -186,18 +179,18 @@ export function MainMenuView() {
 
 function FriendsHUD({ friends }: { friends: any[] }) {
     return (
-        <div className="bg-black/40 backdrop-blur-md border border-white/5 p-4 rounded-sm flex flex-col gap-4 w-48 shadow-2xl">
-            <div className="flex justify-between items-center border-b border-white/10 pb-2">
-                <span className="text-[10px] text-[#dfbe73] tracking-widest font-black uppercase">Amis</span>
+        <div className="medieval-scroll p-4 flex flex-col gap-4 w-48 shadow-2xl rounded-sm">
+            <div className="flex justify-between items-center border-b border-[#b38e40]/30 pb-2">
+                <span className="text-[10px] text-[#dfbe73] tracking-widest font-black uppercase">Membres</span>
                 <span className="text-[8px] text-white/40">{friends.filter(f => f.status !== 'offline').length}/{friends.length}</span>
             </div>
             <div className="flex flex-col gap-3 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                 {friends.map((friend, i) => (
                     <div key={i} className="flex items-center gap-3 group cursor-pointer">
-                        <div className={`w-2 h-2 rounded-full ${friend.status === 'online' ? 'bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]' : friend.status === 'ingame' ? 'bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]' : 'bg-white/10'}`} />
+                        <div className={`w-2 h-2 rounded-full ${friend.status === 'online' ? 'bg-green-600' : friend.status === 'ingame' ? 'bg-blue-600' : 'bg-white/10'}`} />
                         <div className="flex flex-col">
-                            <span className="text-[10px] font-bold group-hover:text-[#dfbe73] transition-colors">{friend.pseudo}</span>
-                            <span className="text-[7px] text-white/30 uppercase tracking-[0.2em]">Nv. {friend.level} • {friend.status === 'ingame' ? 'En combat' : friend.status}</span>
+                            <span className="text-[10px] font-bold text-white/80 group-hover:text-[#dfbe73] transition-colors">{friend.pseudo}</span>
+                            <span className="text-[7px] text-white/40 uppercase tracking-[0.2em]">Nv. {friend.level}</span>
                         </div>
                     </div>
                 ))}
@@ -208,20 +201,20 @@ function FriendsHUD({ friends }: { friends: any[] }) {
 
 function PartyHUD({ members }: { members: any[] }) {
     return (
-        <div className="bg-[#dfbe73]/5 backdrop-blur-md border border-[#dfbe73]/20 p-4 rounded-sm flex flex-col gap-4 w-48 shadow-2xl">
-            <span className="text-[10px] text-[#dfbe73] tracking-widest font-black uppercase border-b border-[#dfbe73]/10 pb-2">Groupe</span>
+        <div className="medieval-scroll p-4 flex flex-col gap-4 w-48 shadow-2xl rounded-sm">
+            <span className="text-[10px] text-[#dfbe73] tracking-widest font-black uppercase border-b border-[#b38e40]/30 pb-2">Groupe</span>
             <div className="flex flex-col gap-3">
                 {members.map((member, i) => (
                     <div key={i} className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full border border-[#dfbe73]/30 bg-black/40 overflow-hidden relative">
+                        <div className="w-8 h-8 rounded-full border border-[#b38e40]/50 bg-black/10 overflow-hidden relative">
                             <img src="/photos/ARRender.png" className="w-full h-full object-cover grayscale opacity-60" alt="" />
                             {member.isLeader && <span className="absolute bottom-0 right-0 text-[8px]">👑</span>}
                         </div>
-                        <span className="text-[10px] font-bold">{member.pseudo}</span>
+                        <span className="text-[10px] font-bold text-white/80">{member.pseudo}</span>
                     </div>
                 ))}
                 {members.length < 4 && (
-                    <button className="border border-dashed border-[#dfbe73]/20 py-2 text-[8px] text-white/20 hover:text-[#dfbe73] hover:border-[#dfbe73]/40 transition-all uppercase tracking-widest font-bold mt-1">
+                    <button className="border border-dashed border-[#b38e40]/40 py-2 text-[8px] text-white/30 hover:text-[#dfbe73] hover:border-[#dfbe73] transition-all uppercase tracking-widest font-bold mt-1">
                         + Inviter
                     </button>
                 )}
@@ -234,28 +227,28 @@ function ModeSelectionOverlay({ mode, profile, onClose, onStart, isExiting }: { 
     const isRanked = mode === 'ranked';
     
     return (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xl ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`}>
+        <div className={`fixed inset-0 z-50 flex items-center justify-center medieval-overlay ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`}>
             <div className={`max-w-4xl w-full flex flex-col gap-8 p-12 ${isExiting ? 'animate-slide-out-down' : 'animate-slide-in-up'}`}>
                 
                 {/* Header */}
-                <div className="flex justify-between items-end border-b border-[#dfbe73]/20 pb-6">
+                <div className="flex justify-between items-end border-b border-[#b38e40]/30 pb-6">
                     <div className="flex flex-col">
-                        <span className="text-[10px] text-[#dfbe73] tracking-[0.5em] font-black uppercase mb-1">Sélection de mode</span>
-                        <h2 className="text-4xl font-black tracking-[0.2em] uppercase">{isRanked ? 'Partie Classée' : 'Partie Amicale'}</h2>
+                        <span className="text-[10px] text-[#8b4513] tracking-[0.5em] font-black uppercase mb-1">Sélection de mode</span>
+                        <h2 className="text-4xl font-black tracking-[0.2em] uppercase font-cinzel text-white drop-shadow-lg">{isRanked ? 'Partie Classée' : 'Partie Amicale'}</h2>
                     </div>
-                    <button onClick={onClose} className="text-white/30 hover:text-white text-xs tracking-widest font-bold uppercase transition-colors">Retour</button>
+                    <button onClick={onClose} className="text-white/40 hover:text-white text-xs tracking-widest font-bold uppercase transition-colors">Retour</button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
                     {/* Left: Progression */}
-                    <div className="flex flex-col gap-8 bg-[#1a1814] border border-[#3a352a] p-8 relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#dfbe73]/50 to-transparent" />
+                    <div className="flex flex-col gap-8 medieval-scroll p-8 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#b38e40]/50 to-transparent" />
                         
                         <div className="flex flex-col items-center gap-4">
-                            <div className="text-6xl mb-2">{profile.rankBadge}</div>
-                            <h3 className="text-xl font-black text-[#dfbe73] tracking-widest uppercase">{profile.rank}</h3>
+                            <div className="text-6xl mb-2 grayscale opacity-80">{profile.rankBadge}</div>
+                            <h3 className="text-xl font-black text-[#dfbe73] tracking-widest uppercase font-cinzel">{profile.rank}</h3>
                             <div className="flex flex-col items-center gap-1">
-                                <span className="text-3xl font-black tracking-widest">{profile.mmr} MMR</span>
+                                <span className="text-3xl font-black tracking-widest text-[#dfbe73]">{profile.mmr} MMR</span>
                                 {isRanked && (
                                     <span className="text-[10px] text-white/40 tracking-widest font-bold uppercase">
                                         -{profile.nextRankMMR - profile.mmr} MMR avant le prochain rang
@@ -343,7 +336,7 @@ function ModeSelectionOverlay({ mode, profile, onClose, onStart, isExiting }: { 
                             </div>
                         )}
 
-                        <button onClick={onStart} className="gold-gradient-btn w-full h-16 text-sm flex items-center justify-center shadow-[0_10px_30px_rgba(223,190,115,0.2)]">
+                        <button onClick={onStart} className="gold-button-engraved w-full h-16 text-sm flex items-center justify-center">
                             REJOINDRE LA PARTIE
                         </button>
                     </div>
@@ -370,14 +363,13 @@ function ActiveSessionBanner() {
 
     return (
         <div className="fixed bottom-10 right-10 z-50 animate-fade-in shadow-2xl overflow-hidden group">
-            <div className="bg-[#1a1814] border border-[#dfbe73]/30 p-6 flex flex-col gap-4 min-w-[300px] backdrop-blur-xl">
-                <div className="absolute inset-0 bg-[#dfbe73]/5 group-hover:bg-[#dfbe73]/10 transition-colors" />
+            <div className="medieval-scroll p-6 flex flex-col gap-4 min-w-[300px]">
                 <div className="relative z-10">
                     <span className="text-[9px] text-[#dfbe73] tracking-[0.4em] font-black uppercase">Session Active</span>
-                    <h4 className="text-white font-bold tracking-widest">ROYAUME #{lobbyId}</h4>
+                    <h4 className="text-white font-bold tracking-widest font-cinzel">ROYAUME #{lobbyId}</h4>
                     <div className="flex gap-4 mt-4">
-                        <button onClick={() => game.fullDisconnectAndReset()} className="text-[9px] text-white/30 hover:text-white tracking-widest font-bold uppercase transition-colors">ABANDONNER</button>
-                        <button onClick={() => navigate('/game')} className="gold-gradient-btn px-6 py-2 text-[9px]">REJOINDRE</button>
+                        <button onClick={() => game.fullDisconnectAndReset()} className="text-[9px] text-white/40 hover:text-[#dfbe73] tracking-widest font-bold uppercase transition-colors">ABANDONNER</button>
+                        <button onClick={() => navigate('/game')} className="gold-button-engraved px-6 py-2 text-[9px]">REJOINDRE</button>
                     </div>
                 </div>
             </div>
@@ -386,20 +378,20 @@ function ActiveSessionBanner() {
 }
 function ProfileOverlay({ profile, onClose, isExiting }: { profile: any, onClose: () => void, isExiting: boolean }) {
     return (
-        <div className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-2xl font-cinzel ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`}>
-            <div className={`max-w-5xl w-full h-[85vh] flex bg-[#1a1814] border border-[#dfbe73]/20 shadow-[0_0_100px_rgba(0,0,0,0.8)] relative overflow-hidden rounded-sm ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}>
+        <div className={`fixed inset-0 z-[60] flex items-center justify-center medieval-overlay font-cinzel ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`}>
+            <div className={`max-w-5xl w-full h-[85vh] flex medieval-scroll relative overflow-hidden rounded-sm ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}>
                 
                 {/* Close Button */}
-                <button onClick={onClose} className="absolute top-8 right-8 z-10 text-white/40 hover:text-white transition-colors group">
+                <button onClick={onClose} className="absolute top-8 right-8 z-10 text-white/40 hover:text-[#dfbe73] transition-colors group">
                     <span className="text-[10px] tracking-[0.3em] font-black uppercase">Fermer</span>
                 </button>
 
                 {/* Left Panel: Identity & Stats */}
-                <div className="w-1/3 border-r border-white/5 p-12 flex flex-col gap-12 bg-black/20">
+                <div className="w-1/3 border-r border-[#b38e40]/20 p-12 flex flex-col gap-12 bg-black/5">
                     <div className="flex flex-col items-center text-center gap-6">
-                        <div className="w-32 h-32 rounded-full border-4 border-[#dfbe73]/30 overflow-hidden shadow-2xl relative">
+                        <div className="w-32 h-32 rounded-full border-4 border-[#b38e40]/30 overflow-hidden shadow-2xl relative">
                             <img src="/photos/ARRender.png" className="w-full h-full object-cover" alt="Avatar" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                         </div>
                         <div className="space-y-1">
                             <h2 className="text-4xl font-black tracking-widest text-[#dfbe73] uppercase">{profile.pseudo}</h2>
@@ -410,8 +402,8 @@ function ProfileOverlay({ profile, onClose, isExiting }: { profile: any, onClose
                                 <span>Niveau {profile.level}</span>
                                 <span>85%</span>
                             </div>
-                            <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                                <div className="h-full bg-gradient-to-r from-[#dfbe73] to-[#dfbe73]/20 w-[85%] shadow-[0_0_10px_rgba(223,190,115,0.3)]" />
+                            <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
+                                <div className="h-full bg-gradient-to-r from-[#b38e40] to-[#b38e40]/20 w-[85%] shadow-[0_0_10px_rgba(179,142,64,0.3)]" />
                             </div>
                         </div>
                     </div>
@@ -419,16 +411,16 @@ function ProfileOverlay({ profile, onClose, isExiting }: { profile: any, onClose
                     <div className="grid grid-cols-1 gap-4">
                         <StatItem label="Parties Jouées" value={profile.stats.gamesPlayed} />
                         <div className="grid grid-cols-2 gap-4">
-                            <StatItem label="Victoires" value={profile.stats.wins} color="text-green-500" />
-                            <StatItem label="Défaites" value={profile.stats.losses} color="text-red-500" />
+                            <StatItem label="Victoires" value={profile.stats.wins} color="text-green-700" />
+                            <StatItem label="Défaites" value={profile.stats.losses} color="text-red-700" />
                         </div>
                         <StatItem label="Taux de Victoire" value={profile.stats.winRate} prominent />
                     </div>
 
                     <div className="mt-auto flex flex-col items-center gap-2">
-                        <div className="text-5xl">{profile.rankBadge}</div>
+                        <div className="text-5xl grayscale opacity-60">{profile.rankBadge}</div>
                         <span className="text-xs font-black tracking-widest text-[#dfbe73] uppercase">{profile.rank}</span>
-                        <span className="text-lg font-black tracking-[0.2em]">{profile.mmr} MMR</span>
+                        <span className="text-lg font-black tracking-[0.2em] text-white/80">{profile.mmr} MMR</span>
                     </div>
                 </div>
 
@@ -473,10 +465,10 @@ function ProfileOverlay({ profile, onClose, isExiting }: { profile: any, onClose
     );
 }
 
-function StatItem({ label, value, color = "text-white", prominent = false }: { label: string, value: any, color?: string, prominent?: boolean }) {
+function StatItem({ label, value, color = "text-white/80", prominent = false }: { label: string, value: any, color?: string, prominent?: boolean }) {
     return (
-        <div className={`p-4 bg-black/40 border border-white/5 flex flex-col items-center gap-1 ${prominent ? 'border-[#dfbe73]/20 bg-[#dfbe73]/5' : ''}`}>
-            <span className="text-[8px] text-white/30 font-black uppercase tracking-widest">{label}</span>
+        <div className={`p-4 bg-black/40 border border-[#b38e40]/20 flex flex-col items-center gap-1 ${prominent ? 'border-[#b38e40]/40 bg-[#dfbe73]/5' : ''}`}>
+            <span className="text-[8px] text-white/40 font-black uppercase tracking-widest">{label}</span>
             <span className={`${prominent ? 'text-2xl' : 'text-lg'} font-black ${color} tracking-widest`}>{value}</span>
         </div>
     );
