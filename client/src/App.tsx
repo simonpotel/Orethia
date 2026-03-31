@@ -13,6 +13,7 @@ import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
 import { LandingView } from '@/views/LandingView';
 import { MainMenuView } from '@/views/MainMenuView';
+import { PlayerLobbyView } from '@/views/PlayerLobbyView';
 
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
 
@@ -28,6 +29,7 @@ function LandingPage() {
 function GameApp() {
     const gameState = useGameState();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [viewMode, setViewMode] = useState<'hub' | 'browser'>('hub');
 
     const {
         isAuthenticated,
@@ -75,6 +77,9 @@ function GameApp() {
                 );
 
             case AppStatus.CONNECTED:
+                if (viewMode === 'hub') {
+                    return <PlayerLobbyView onEnterNormal={() => setViewMode('browser')} />;
+                }
                 return (
                     <LobbyBrowserView
                         lobbies={gameState.multiplayer.lobbies}
@@ -102,7 +107,10 @@ function GameApp() {
         }
     };
 
-    const showDebug = gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR;
+    const isDev = import.meta.env.DEV;
+    const showDebug = isDev 
+        ? (gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR)
+        : (gameState.status === AppStatus.EDITOR);
 
     const filterStyle = gameState.options?.colorBlindMode && gameState.options.colorBlindMode !== 'none'
         ? { filter: `url(#${gameState.options.colorBlindMode})` }
@@ -130,6 +138,7 @@ export function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/menu" element={<MainMenuView />} />
                 <Route path="/game" element={<GameApp />} />
+                <Route path="/player" element={<PlayerLobbyView />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </BrowserRouter>

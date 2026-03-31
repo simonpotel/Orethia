@@ -24,6 +24,8 @@ import { UnitStatsPanel } from '@/components/game/UnitStatsPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
+import { CollisionDebug } from '@/components/debug/CollisionDebug';
+import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
 import * as THREE from 'three';
 
 const LOCOMOTION_CONFIG = {
@@ -179,7 +181,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
 
 function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     showWater?: boolean;
     timeOfDay?: number;
@@ -215,39 +217,70 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     );
 }
 
-function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
+function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
+    timeOfDay: number;
 }) {
-    const [timeOfDay, setTimeOfDay] = useState(0.75);
+    const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
+    const localTimeRef = useRef(timeOfDay);
 
     useFrame((_, delta) => {
-        setTimeOfDay(prev => (prev + delta * 0.008) % 1);
+        localTimeRef.current = (localTimeRef.current + delta * 0.008) % 1;
+        let diff = timeOfDay - localTimeRef.current;
+        if (diff > 0.5) diff -= 1.0;
+        if (diff < -0.5) diff += 1.0;
+        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+        if (localTimeRef.current < 0) localTimeRef.current += 1.0;
+        setInterpolatedTime(localTimeRef.current);
     });
 
+    const isDev = import.meta.env.DEV;
     return (
         <>
-            <StatsMonitor />
-            <GpuStatsCapture />
+            {isDev && (
+                <>
+                    <StatsMonitor />
+                    <GpuStatsCapture />
+                    <CollisionDebug entities={entities} />
+                    {Array.from(entities.keys()).map(id => (
+                        <InterpolationVisualizer key={id} entityId={id} />
+                    ))}
+                </>
+            )}
             <IsometricCamera zoom={10} />
-            <Lightning timeOfDay={timeOfDay} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={timeOfDay} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+            <Lightning timeOfDay={interpolatedTime} intensity={1} />
+            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
     );
 }
 
-function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
+function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number }>;
+    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
+    timeOfDay: number;
 }) {
+    const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
+    const localTimeRef = useRef(timeOfDay);
+
+    useFrame((_, delta) => {
+        localTimeRef.current = (localTimeRef.current + delta * 0.008) % 1;
+        let diff = timeOfDay - localTimeRef.current;
+        if (diff > 0.5) diff -= 1.0;
+        if (diff < -0.5) diff += 1.0;
+        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+        if (localTimeRef.current < 0) localTimeRef.current += 1.0;
+        setInterpolatedTime(localTimeRef.current);
+    });
+
     const isPresenting = useXR((state) => state.session !== null);
     const { scene } = useThree();
 
@@ -261,9 +294,9 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent }: {
         <>
             <XRLocomotion />
             <group scale={AR_SCALE} position={AR_OFFSET}>
-                <Lightning timeOfDay={0.75} intensity={0.8} shadowMapSize={512} />
+                <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>
@@ -281,6 +314,7 @@ export function LobbyView() {
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
     const troops = useGameState(s => s.troops);
+    const timeOfDay = useGameState(s => s.timeOfDay || 0.75);
     
     const income = selfPlayerId !== null ? (Array.from(camps.values()).filter(c => c.ownerId === selfPlayerId).length * 10) : 0;
     const selectedTroopId = useGameState(s => s.editor.selectedEntityId);
@@ -396,6 +430,7 @@ export function LobbyView() {
                             <CampPanel
                                 campId={selectedCampId}
                                 campData={camps.get(selectedCampId)!}
+                                allCamps={camps}
                                 selfPlayerId={selfPlayerId}
                                 onClose={() => game.selectCamp(null)}
                             />
@@ -407,8 +442,19 @@ export function LobbyView() {
 
                 {/* Main 3D Canvas */}
                 <div className="absolute inset-0">
-                    <Canvas shadows dpr={[1, 2]} gl={{ powerPreference: "high-performance", antialias: true }}>
-                        <DesktopScene entities={entities} camps={camps} selfPlayerId={selfPlayerId} vrPlayers={vrPlayers} weatherCurrent={weatherCurrent} />
+                    <Canvas
+                        shadows
+                        dpr={[1, 2]}
+                        gl={{ powerPreference: "high-performance", antialias: true }}
+                    >
+                        <DesktopScene
+                            entities={entities}
+                            camps={camps}
+                            selfPlayerId={selfPlayerId}
+                            vrPlayers={vrPlayers}
+                            weatherCurrent={weatherCurrent}
+                            timeOfDay={timeOfDay}
+                        />
                     </Canvas>
                 </div>
 
@@ -430,7 +476,14 @@ export function LobbyView() {
             <div className="absolute inset-0">
                 <Canvas shadows="soft" dpr={2} gl={{ powerPreference: "high-performance", antialias: true, alpha: true }} frameloop="always">
                     <XR store={store}>
-                        <ARScene entities={entities} camps={camps} selfPlayerId={selfPlayerId} vrPlayers={vrPlayers} weatherCurrent={weatherCurrent} />
+                        <ARScene
+                            entities={entities}
+                            camps={camps}
+                            selfPlayerId={selfPlayerId}
+                            vrPlayers={vrPlayers}
+                            weatherCurrent={weatherCurrent}
+                            timeOfDay={timeOfDay}
+                        />
                     </XR>
                 </Canvas>
             </div>
