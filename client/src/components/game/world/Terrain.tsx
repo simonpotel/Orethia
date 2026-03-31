@@ -29,26 +29,26 @@ const MESH_TO_PATH: Record<string, string> = {
     hex_road_K:             `${ROOT}/roads/hex_road_K.gltf`,
     hex_road_L:             `${ROOT}/roads/hex_road_L.gltf`,
     hex_road_M:             `${ROOT}/roads/hex_road_M.gltf`,
-    hex_coast_A:            `${ROOT}/coast/hex_coast_A.gltf`,
-    hex_coast_B:            `${ROOT}/coast/hex_coast_B.gltf`,
-    hex_coast_C:            `${ROOT}/coast/hex_coast_C.gltf`,
-    hex_coast_D:            `${ROOT}/coast/hex_coast_D.gltf`,
-    hex_coast_E:            `${ROOT}/coast/hex_coast_E.gltf`,
-    hex_river_A:            `${ROOT}/rivers/hex_river_A.gltf`,
-    hex_river_A_curvy:      `${ROOT}/rivers/hex_river_A_curvy.gltf`,
-    hex_river_B:            `${ROOT}/rivers/hex_river_B.gltf`,
-    hex_river_C:            `${ROOT}/rivers/hex_river_C.gltf`,
-    hex_river_D:            `${ROOT}/rivers/hex_river_D.gltf`,
-    hex_river_E:            `${ROOT}/rivers/hex_river_E.gltf`,
-    hex_river_F:            `${ROOT}/rivers/hex_river_F.gltf`,
-    hex_river_G:            `${ROOT}/rivers/hex_river_G.gltf`,
-    hex_river_H:            `${ROOT}/rivers/hex_river_H.gltf`,
-    hex_river_I:            `${ROOT}/rivers/hex_river_I.gltf`,
-    hex_river_J:            `${ROOT}/rivers/hex_river_J.gltf`,
-    hex_river_K:            `${ROOT}/rivers/hex_river_K.gltf`,
-    hex_river_L:            `${ROOT}/rivers/hex_river_L.gltf`,
-    hex_river_crossing_A:   `${ROOT}/rivers/hex_river_crossing_A.gltf`,
-    hex_river_crossing_B:   `${ROOT}/rivers/hex_river_crossing_B.gltf`,
+    hex_coast_A:            `${ROOT}/coast/waterless/hex_coast_A_waterless.gltf`,
+    hex_coast_B:            `${ROOT}/coast/waterless/hex_coast_B_waterless.gltf`,
+    hex_coast_C:            `${ROOT}/coast/waterless/hex_coast_C_waterless.gltf`,
+    hex_coast_D:            `${ROOT}/coast/waterless/hex_coast_D_waterless.gltf`,
+    hex_coast_E:            `${ROOT}/coast/waterless/hex_coast_E_waterless.gltf`,
+    hex_river_A:            `${ROOT}/rivers/waterless/hex_river_A_waterless.gltf`,
+    hex_river_A_curvy:      `${ROOT}/rivers/waterless/hex_river_A_curvy_waterless.gltf`,
+    hex_river_B:            `${ROOT}/rivers/waterless/hex_river_B_waterless.gltf`,
+    hex_river_C:            `${ROOT}/rivers/waterless/hex_river_C_waterless.gltf`,
+    hex_river_D:            `${ROOT}/rivers/waterless/hex_river_D_waterless.gltf`,
+    hex_river_E:            `${ROOT}/rivers/waterless/hex_river_E_waterless.gltf`,
+    hex_river_F:            `${ROOT}/rivers/waterless/hex_river_F_waterless.gltf`,
+    hex_river_G:            `${ROOT}/rivers/waterless/hex_river_G_waterless.gltf`,
+    hex_river_H:            `${ROOT}/rivers/waterless/hex_river_H_waterless.gltf`,
+    hex_river_I:            `${ROOT}/rivers/waterless/hex_river_I_waterless.gltf`,
+    hex_river_J:            `${ROOT}/rivers/waterless/hex_river_J_waterless.gltf`,
+    hex_river_K:            `${ROOT}/rivers/waterless/hex_river_K_waterless.gltf`,
+    hex_river_L:            `${ROOT}/rivers/waterless/hex_river_L_waterless.gltf`,
+    hex_river_crossing_A:   `${ROOT}/rivers/waterless/hex_river_crossing_A_waterless.gltf`,
+    hex_river_crossing_B:   `${ROOT}/rivers/waterless/hex_river_crossing_B_waterless.gltf`,
 };
 
 const ALL_PATHS = Object.values(MESH_TO_PATH);
@@ -121,6 +121,7 @@ export function Terrain({
             const inst = meshRefs.current[meshName];
             const list = placementsByMesh[meshName];
             if (!inst || !list || list.length === 0) continue;
+            inst.count = list.length;
 
             for (let i = 0; i < list.length; i++) {
                 const { q, r, rotation, level } = list[i];
@@ -150,6 +151,7 @@ export function Terrain({
     return (
         <group>
             {UNIQUE_MESHES.map((meshName) => {
+                if (meshName === 'hex_water') return null;
                 const list = placementsByMesh[meshName];
                 if (!list || list.length === 0) return null;
                 const content = meshByName[meshName];
@@ -157,7 +159,7 @@ export function Terrain({
                     <instancedMesh
                         key={meshName}
                         ref={(el) => { meshRefs.current[meshName] = el; }}
-                        args={[content.geometry, content.material as any, list.length]}
+                        args={[content.geometry, content.material as any, 100000]}
                     />
                 );
             })}
