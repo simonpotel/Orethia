@@ -1,5 +1,5 @@
 // les messages peuvent être envoyés par le client au serveur et vice versa
-// on utilise un enum pour les types de messages (commun entre server/includes/net/Message.hpp et client/src/network/client/message.types.ts)
+// on utilise un enum pour les types de messages (commun entre game_server/includes/net/Message.hpp et client/src/network/client/message.types.ts)
 // chaque message est composé d'un header et des données (data)
 // le header est utilisé pour déterminer le type de message et la taille des données
 // les données sont les données du message (payload)
@@ -30,7 +30,11 @@ export const MessageType = {
     S2C_TROOP_UPDATE: 0x18,
     S2C_TROOP_DELETE: 0x19,
     S2C_TROOP_STAT_UPDATE: 0x1B,
-    S2C_EFFECT_CREATE: 0x1C
+    S2C_EFFECT_CREATE: 0x1C,
+    C2S_CAMP_SEND_TROOPS: 0x1D,
+    S2C_TIME_UPDATE: 0x1E,
+    S2C_START_LOAD: 0x1F,
+    S2C_START_END: 0x20
 } as const;
 
 export const EffectType = {
@@ -92,6 +96,28 @@ export interface EntityState {
     velZ: number;
     finalAnimId: number;
     modelPath: string;
+    collision: boolean;
+    bbHalfX: number;
+    bbHalfY: number;
+    bbHalfZ: number;
+}
+
+export interface PacketEntityMove {
+    id: number;
+    x: number;
+    y: number;
+    z: number;
+    destX: number;
+    destY: number;
+    destZ: number;
+    velX: number;
+    velY: number;
+    velZ: number;
+    rotX: number;
+    rotY: number;
+    rotZ: number;
+    moveAnimId: number;
+    finalAnimId: number;
 }
 
 export interface ChatMessageData {
@@ -118,10 +144,16 @@ export interface PacketCampEntities {
     troopIds: number[];
     otherIds: number[];
     ownerId: number;
+    captureProgress: number;
+    capturingPlayerId: number;
 }
 
 export interface PacketWeatherChange {
     weatherId: number;
+}
+
+export interface PacketTimeUpdate {
+    timeOfDay: number;
 }
 
 export interface PacketPlayerGoldUpdate {
@@ -156,39 +188,43 @@ export interface PacketCampInteract {
     troopType: number;
 }
 
+export interface PacketCampSendTroops {
+    fromCampId: number;
+    toCampId: number;
+    mode: number; // 0 = all troops
+    count: number;
+}
+
 // types de troupes (synchro avec server TroopType enum)
 export const TroopType = {
-    INFANTRY: 0,
+    VIKING: 0,
     SUPPORT: 1,
     HEALER: 2,
-    RANGE: 3,
-    HEAVY: 4,
-    ANTI_ARMOR: 5,
-    MORTAR: 6
+    ARCHER: 3,
+    TANK: 4,
+    ANTI_ARMOR: 5
 } as const;
 
 export type TroopType = typeof TroopType[keyof typeof TroopType];
 
 // liste ordonnée de tous les types de troupes
 export const TROOP_TYPES = [
-    TroopType.INFANTRY,
+    TroopType.VIKING,
     TroopType.SUPPORT,
     TroopType.HEALER,
-    TroopType.RANGE,
-    TroopType.HEAVY,
-    TroopType.ANTI_ARMOR,
-    TroopType.MORTAR,
+    TroopType.ARCHER,
+    TroopType.TANK,
+    TroopType.ANTI_ARMOR
 ] as const;
 
 // noms et couleurs des types de troupes
 export const TROOP_INFO: Record<number, { name: string; color: string }> = {
-    [TroopType.INFANTRY]: { name: 'Infantry', color: '#3b82f6' },
+    [TroopType.VIKING]: { name: 'Viking', color: '#3b82f6' },
     [TroopType.SUPPORT]: { name: 'Support', color: '#a855f7' },
     [TroopType.HEALER]: { name: 'Healer', color: '#22c55e' },
-    [TroopType.RANGE]: { name: 'Range', color: '#f59e0b' },
-    [TroopType.HEAVY]: { name: 'Heavy', color: '#6b7280' },
-    [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#ef4444' },
-    [TroopType.MORTAR]: { name: 'Mortar', color: '#f97316' },
+    [TroopType.ARCHER]: { name: 'Archer', color: '#f59e0b' },
+    [TroopType.TANK]: { name: 'Tank', color: '#f5650bff' },
+    [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#f50ba3ff' }
 };
 
 // état d'une troupe (stats de combat + rattachement camp)

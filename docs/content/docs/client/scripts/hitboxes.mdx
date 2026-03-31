@@ -1,0 +1,63 @@
+---
+title: 'Script: Hitboxes'
+---
+
+<References>
+  <Reference path="client/scripts/generateHitboxes.ts" type="typescript" />
+  <Reference path="game_server/includes/game/collision/HitboxData.hpp" type="cpp" />
+</References>
+
+# Script: Hitboxes
+
+Generates `HitboxData.hpp` from all GLB models referenced in the server.
+
+---
+
+## Usage
+
+```bash
+cd client
+
+# specific models
+npx tsx scripts/generateHitboxes.ts Characters/Viking.glb Characters/Archer.glb
+
+# auto-detection: loads all models referenced in the server and generates the header
+npx tsx scripts/generateHitboxes.ts
+```
+
+---
+
+## How it works
+
+1. loads each `.glb` file with three.js headless (with Draco decoding support)
+2. for animated models, samples every frame of each animation clip (30fps)
+3. for static models, computes the bounding box of the rest pose
+4. computes the max bounding box over the entire clip duration
+5. writes values at scale 1 into `constexpr` arrays
+6. generates an O(1) lookup via FNV-1a hash
+
+---
+
+## Output
+
+The generated file is `game_server/includes/game/collision/HitboxData.hpp`.
+
+```cpp
+// usage example
+const AnimHitbox& hb = getHitbox("Characters/Viking.glb", 2); // idle_viking
+float worldHalfX = hb.halfX * scale; // multiply by entity scale
+
+// static model (single entry at index 0)
+const AnimHitbox& hb = getHitbox("Boat.glb", 0); // static
+```
+
+---
+
+## When to regenerate
+
+| Situation | Action |
+|-----------|--------|
+| new model added | rerun the script |
+| animation modified in blender | rerun the script |
+| scale change | not needed, values are at scale 1 |
+

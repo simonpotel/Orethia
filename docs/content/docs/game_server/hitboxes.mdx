@@ -1,0 +1,121 @@
+---
+title: 'Hitboxes'
+---
+
+<References>
+  <Reference path="game_server/includes/game/collision/HitboxData.hpp" type="cpp" />
+  <Reference path="client/scripts/generateHitboxes.ts" type="typescript" />
+</References>
+
+# Hitboxes (Server)
+
+Authoritative hitbox data generated from GLB models and used by the C++ server for collision and gameplay logic.
+
+---
+
+## Concept
+
+For every `.glb` model referenced in the server code, the tooling computes the max bounding box (halfX, halfY, halfZ) at scale 1.  
+For animated models, each animation clip is sampled frame by frame; for static models, the rest pose is used.  
+At runtime, these values are multiplied by the entity's scale.
+
+---
+
+## Hitbox schema
+
+Server-side hitbox data is stored per **model path + animation index** and exposed as a simple struct:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `model` | `std::string_view` | GLB path as referenced in server/client code (for example `Characters/Viking.glb`) |
+| `animIndex` | `int` | Animation index for the model (`0` for static models) |
+| `halfX` | `float` | Half-width of the bounding box on the X axis at scale 1 |
+| `halfY` | `float` | Half-height of the bounding box on the Y axis at scale 1 |
+| `halfZ` | `float` | Half-depth of the bounding box on the Z axis at scale 1 |
+
+The same half-extent values are sent to the client so it can visualize hitboxes consistently with the server's authoritative collision logic.
+
+<ImagePreview
+  src="/Images/Hitboxes.png"
+  alt="Server to client hitbox data flow"
+  caption="Server precomputes hitboxes and sends them to the client, which can display them and reuse them for rendering and debug overlays."
+/>
+
+| Value | Description |
+|-------|-------------|
+| `halfX` | half-width on the X axis |
+| `halfY` | half-height on the Y axis |
+| `halfZ` | half-depth on the Z axis |
+
+---
+
+## Generation Pipeline
+
+The `client/scripts/generateHitboxes.ts` script runs on the client project but **outputs server headers**:
+
+```bash
+cd client
+
+# specific models
+npx tsx scripts/generateHitboxes.ts Characters/Viking.glb Characters/Archer.glb
+
+# auto-detection of all models referenced in the server
+npx tsx scripts/generateHitboxes.ts
+```
+
+Output: `game_server/includes/game/collision/HitboxData.hpp`.
+
+Internally the script:
+
+1. Loads each `.glb` file with headless Three.js + Draco support.
+2. Samples every frame of each animation clip (30fps) for animated models.
+3. Computes the bounding box of the rest pose for static models.
+4. Aggregates the max bounding box over the entire clip duration.
+5. Writes values at scale 1 into `constexpr` arrays.
+6. Generates an O(1) lookup via FNV-1a hash.
+
+---
+
+## Using Hitboxes in C++
+
+Include the generated header and query hitboxes by model path and animation index:
+
+```cpp
+#include "game/collision/HitboxData.hpp"
+
+// get hitbox for a given animation (scale 1)
+const AnimHitbox& hb = getHitbox("Characters/Viking.glb", ANIM_IDLE_VIKING);
+
+// apply entity scale
+float realHalfX = hb.halfX * entity.getState().scale;
+float realHalfZ = hb.halfZ * entity.getState().scale;
+```
+
+### Generated Structures
+
+```cpp
+struct AnimHitbox {
+    float halfX;
+    float halfY;
+    float halfZ;
+};
+
+// fnv-1a hash lookup, compiled as a jump table
+inline const AnimHitbox& getHitbox(std::string_view model, int animIndex);
+
+// number of animations for a model (1 for static models)
+inline int getHitboxAnimCount(std::string_view model);
+```
+
+If the model or animation index is unknown, the lookup functions throw, making configuration errors fail fast at runtime.
+
+---
+
+## When to Regenerate
+
+| Situation | Action |
+|-----------|--------|
+| New model added | Rerun the script |
+| Animation modified in Blender | Rerun the script |
+| Scale change | Not required (values are stored at scale 1) |
+

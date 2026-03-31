@@ -1,0 +1,77 @@
+---
+title: 'Visual Effects'
+---
+
+<References>
+  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
+  <Reference path="client/src/components/editor/EffectOverlay.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/EffectTester.tsx" type="tsx" />
+  <Reference path="client/src/components/game/effects/" type="directory" />
+</References>
+
+# Visual Effects (Client)
+
+Client-side rendering and management of visual effects.
+For server-side triggering, see [Visual Effects (Server)](/server/vfx).
+
+---
+
+## System Architecture
+
+Effects follow a simple **Fire and Forget** flow:
+1. A trigger occurs (Server packet or Editor button).
+2. The effect is added to the `game.state.effects` Map.
+3. The `EffectOverlay` component renders the appropriate Three.js visual.
+4. After `duration` seconds, the effect is automatically cleaned up by the `gameStore`.
+
+---
+
+## Creating an Effect Component
+
+Create a new file in `client/src/components/game/effects/` (e.g., `ExplosionEffect.tsx`).
+
+```tsx
+export function ExplosionEffect({ effect, entities }: { effect: EffectState, entities: Map<number, EntityState> }) {
+    // Logic: use effect.entityId to follow a troop or effect.x/y/z for a position
+    return <mesh>...</mesh>;
+}
+```
+
+---
+
+## Registering in Overlay
+
+Add your component to the `EFFECT_COMPONENTS` mapping in `client/src/components/game/effects/EffectOverlay.tsx`.
+
+```tsx
+const EFFECT_COMPONENTS: Record<number, React.FC<any>> = {
+    [EffectType.HEAL]: HealEffect,
+    [EffectType.EXPLOSION]: ExplosionEffect, // Your new effect
+    // ...
+};
+```
+
+---
+
+## Adding to Debug Menu
+
+Update `client/src/components/editor/EffectTester.tsx` to add a button in the Map Editor.
+
+---
+
+## Testing (Map Editor)
+
+The Map Editor includes an **Effects Debug** menu (top-left).
+
+1. Open the Map Editor.
+2. Select an entity (optional).
+3. Click an effect button in the menu.
+4. If an entity is selected, the effect will follow it. Otherwise, it spawns at `(0,0,0)`.
+
+---
+
+## Performance Tips
+
+- **Static Geometries**: Always instantiate `THREE.Geometry` and `THREE.Material` **outside** the component function to avoid memory leaks and lag.
+- **Selective Subscription**: Use `useGameState(s => s.effects)` to ensure only the overlay re-renders when a new effect appears, not the whole game.
+- **Cleanup**: The `gameStore` automatically deletes effects after their duration, so don't worry about manual destruction.

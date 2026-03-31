@@ -46,10 +46,14 @@ function lerp(a: number, b: number, t: number): number {
 
 // phases du cycle
 function getPhase(t: number): { phase: 'night' | 'dawn' | 'day' | 'dusk', blend: number } {
-    if (t < 0.20 || t >= 0.85) return { phase: 'night', blend: 0 };
-    if (t < 0.30) return { phase: 'dawn', blend: (t - 0.20) / 0.10 };
-    if (t < 0.70) return { phase: 'day', blend: 0 };
-    return { phase: 'dusk', blend: (t - 0.70) / 0.15 };
+    // Night: 0.0 to 0.15 and 0.90 to 1.0 (25% total)
+    if (t < 0.15 || t >= 0.90) return { phase: 'night', blend: 0 };
+    // Dawn: 0.15 to 0.25 (10%)
+    if (t < 0.25) return { phase: 'dawn', blend: (t - 0.15) / 0.10 };
+    // Day: 0.25 to 0.80 (55%)
+    if (t < 0.80) return { phase: 'day', blend: 0 };
+    // Dusk: 0.80 to 0.90 (10%)
+    return { phase: 'dusk', blend: (t - 0.80) / 0.10 };
 }
 
 export function getCelestialPosition(timeOfDay: number): THREE.Vector3 {

@@ -16,6 +16,7 @@ export const ui = {
     textEmerald: 'text-[#22c55e]',
     textCyan: 'text-[#3b82f6]',
     textAmber: 'text-[#eab308]',
+    textOrange: 'text-[#f97316]',
     textRed: 'text-[#e11d48]',
     progressBase: 'h-4 w-full border border-[#1a1c21]',
     progressFill: 'h-full transition-all duration-300',

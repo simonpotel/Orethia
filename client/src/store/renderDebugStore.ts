@@ -6,6 +6,7 @@ export interface RenderStats {
     modelDetails: ModelDetail[]; // détails par modèle
     gpuStats: GpuStats;        // stats gpu temps réel
     hiddenModels: Set<string>; // modèles masqués par l'utilisateur
+    showHitboxes: boolean;     // affiche les bounding boxes des entités avec collision
 }
 
 export interface ModelDetail {
@@ -29,7 +30,8 @@ class RenderDebugStore {
         entityCount: 0,
         modelDetails: [],
         gpuStats: { drawCalls: 0, triangles: 0, textures: 0, geometries: 0 },
-        hiddenModels: new Set()
+        hiddenModels: new Set(),
+        showHitboxes: false
     };
     private listeners: Set<() => void> = new Set();
 
@@ -53,6 +55,12 @@ class RenderDebugStore {
     // met à jour les stats gpu
     updateGpuStats(gpuStats: GpuStats) {
         this.stats = { ...this.stats, gpuStats };
+        this.notifyListeners();
+    }
+
+    // bascule l'affichage des hitboxes de collision
+    toggleHitboxes() {
+        this.stats = { ...this.stats, showHitboxes: !this.stats.showHitboxes };
         this.notifyListeners();
     }
 

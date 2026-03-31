@@ -16,7 +16,11 @@ function createEntity(
         destX: x, destY: y, destZ: z,
         velX: 0, velY: 0, velZ: 0,
         finalAnimId: animId,
-        modelPath
+        modelPath,
+        collision: false,
+        bbHalfX: 0,
+        bbHalfY: 0,
+        bbHalfZ: 0
     };
 }
 

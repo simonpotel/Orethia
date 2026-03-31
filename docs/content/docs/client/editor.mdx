@@ -1,0 +1,92 @@
+---
+title: 'Editor'
+---
+
+<References>
+  <Reference path="client/src/components/editor" type="file" />
+  <Reference path="client/src/components/debug" type="file" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+  <Reference path="client/src/components/editor/EditorScene.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/HierarchyPanel.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/InspectorPanel.tsx" type="tsx" />
+  <Reference path="client/src/components/editor/EffectTester.tsx" type="tsx" />
+</References>
+
+# Editor
+
+The client includes a built-in editor for world design and debugging.
+
+---
+
+## Overview
+
+The Editor is a development tool integrated into the client:
+
+- Entity placement via drag-and-drop
+- Entity selection + property inspection (transform, animation, physics fields)
+- Effects testing (debug VFX triggers)
+- Performance monitoring (CPU/GPU stats overlays)
+- Optional hitbox visualization (debug)
+
+---
+
+## Components
+
+| Path | Content |
+|------|---------|
+| `components/editor/` | Entity manipulation |
+| `components/debug/` | Debug overlays |
+
+---
+
+## Entity Editor
+
+### Select Entity
+
+Click on any entity in the 3D view to select it.
+
+### Entity Properties Panel
+
+Most `EntityState` fields can be edited from the Inspector (right panel). Updates are applied through the `gameStore` editor actions (e.g. `game.updateEntity(...)`).
+
+### Hierarchy Panel
+
+The left panel lists all entities currently in the scene. It also supports:
+
+- Import / export JSON snapshots (editor-only)
+- Reset to a default world entity list
+- Renaming an entity label (updates `modelPath` via `game.renameEntity(...)`)
+
+---
+
+## Keyboard Shortcuts
+
+Global editor controls (camera + selection + transform) are driven by keyboard and mouse:
+
+| Category | Key | Action |
+|----------|-----|--------|
+| **Selection** | `Escape` | Deselect current entity |
+| **Modification** | `Delete` / `Backspace` | Delete selected entity |
+| | `Ctrl+C` / `Cmd+C` | Duplicate selected entity |
+| **Movement** | `Z` / `Q` / `S` / `D` | Move Forward / Left / Backward / Right |
+| | `Space` or `Ctrl+Z` | Move Up |
+| | `Ctrl+S` | Move Down |
+| | `Shift` (Hold) | Fast movement / rotation |
+| **Rotation** | `A` / `E` | Rotate around Y axis |
+| | `W` / `X` | Rotate around X axis |
+| **Scale** | `+` / `-` | Increase / Decrease scale |
+
+Inline rename uses standard text-field shortcuts in the hierarchy panel:
+
+| Context | Key | Action |
+|---------|-----|--------|
+| Rename field | `Enter` | Commit rename |
+| Rename field | `Escape` | Cancel rename |
+
+
+---
+
+## World Save (Planned)
+
+Persist the editor world snapshot (currently JSON import/export) into a backend store, with auth + versioning for loading/switching maps.
+

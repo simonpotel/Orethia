@@ -29,11 +29,11 @@ jobs:
       - name: Build
         run: npm run build
 
-  server:
+  game_server:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server
+        working-directory: game_server
 
     steps:
       - uses: actions/checkout@v4

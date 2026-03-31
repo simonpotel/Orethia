@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
 import { BACKEND_CONFIG } from '@/config';
@@ -30,6 +30,7 @@ export class Game {
                 case 'DISCONNECTED':
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
+                        s.showWorldLoading = false;
                         s.entities.clear();
                         s.troops.clear();
                         s.camps.clear();
@@ -118,6 +119,11 @@ export class Game {
                     switch (type) {
                         case MessageType.S2C_ENTITY_CREATE:
                         case MessageType.S2C_ENTITY_UPDATE:
+                            if (!payload.collision) {
+                                payload.bbHalfX = 0;
+                                payload.bbHalfY = 0;
+                                payload.bbHalfZ = 0;
+                            }
                             s.entities.set(payload.id, payload);
                             break;
                         case MessageType.S2C_ENTITY_DELETE:
@@ -132,6 +138,12 @@ export class Game {
                                 s.multiplayer.lobbyId = payload.lobbyId;
                                 s.multiplayer.selfPlayerId = payload.playerId;
                             }
+                            break;
+                        case MessageType.S2C_START_LOAD:
+                            s.showWorldLoading = true;
+                            break;
+                        case MessageType.S2C_START_END:
+                            s.showWorldLoading = false;
                             break;
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
@@ -149,11 +161,18 @@ export class Game {
                                 z: payload.z,
                                 troopIds: payload.troopIds,
                                 otherIds: payload.otherIds,
-                                ownerId: payload.ownerId
+                                ownerId: payload.ownerId,
+                                captureProgress: payload.captureProgress,
+                                capturingPlayerId: payload.capturingPlayerId
                             });
                             break;
                         case MessageType.S2C_TROOP_CREATE:
                             // ajoute l'entité et les stats de la troupe
+                            if (!payload.entityState.collision) {
+                                payload.entityState.bbHalfX = 0;
+                                payload.entityState.bbHalfY = 0;
+                                payload.entityState.bbHalfZ = 0;
+                            }
                             s.entities.set(payload.entityState.id, payload.entityState);
                             s.troops.set(payload.troopState.id, payload.troopState);
                             break;
@@ -196,6 +215,9 @@ export class Game {
                             break;
                         case MessageType.S2C_WEATHER_CHANGE:
                             s.weather.current = payload.weatherId;
+                            break;
+                        case MessageType.S2C_TIME_UPDATE:
+                            s.timeOfDay = payload.timeOfDay;
                             break;
                         case MessageType.S2C_PLAYER_GOLD_UPDATE:
                             const current = s.players.get(payload.playerId) || { gold: 0 };
@@ -259,6 +281,11 @@ export class Game {
     public sendCampInteract(campId: number, actionType: number, troopType: number = 0) {
         const buffer = encodeCampInteract(campId, actionType, troopType);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
+    }
+
+    public sendCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0) {
+        const buffer = encodeCampSendTroops(fromCampId, toCampId, mode, count);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_SEND_TROOPS, data: buffer }, [buffer]);
     }
 
     public triggerEffect(effectId: number, entityId: number = -1, x: number = 0, y: number = 0, z: number = 0, duration: number = 1.0) {
@@ -327,6 +354,7 @@ export class Game {
             s.status = AppStatus.CONNECTED;
             s.gameStarted = false;
             s.showStartMessage = false;
+            s.showWorldLoading = false;
             s.winnerId = null;
             s.entities.clear();
             s.troops.clear();
@@ -338,6 +366,7 @@ export class Game {
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
             s.weather.current = 0;
+            s.timeOfDay = 0.75;
         });
     }
 
@@ -383,7 +412,11 @@ export class Game {
             s.entities.set(id, {
                 id, x: 0, y: 0, z: 0,
                 rotX: 0, rotY: 0, rotZ: 0, scale: 1, animId: 0, modelPath,
-                destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1
+                destX: 0, destY: 0, destZ: 0, velX: 0, velY: 0, velZ: 0, finalAnimId: -1,
+                collision: false,
+                bbHalfX: 0,
+                bbHalfY: 0,
+                bbHalfZ: 0
             });
             s.editor.selectedEntityId = id;
         });

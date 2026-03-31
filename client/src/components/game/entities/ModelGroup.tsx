@@ -127,7 +127,6 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
 
     useEffect(() => {
         if (onMeshCount) onMeshCount(modelPath, meshes.length);
-        // Log pour identifier les modèles "lourds"
         if (meshes.length > 3) {
             console.warn(`[Perf] ${modelPath}: ${meshes.length} meshes × ${staticEntities.length} instances = ${meshes.length * Math.max(staticEntities.length, 1)} draw calls`);
         }

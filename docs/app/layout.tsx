@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 
+export const dynamic = "force-static";
+
 export const metadata: Metadata = {
   title: "Orethia Docs",
   description: "The official documentation for Orethia.",

@@ -1,0 +1,104 @@
+---
+title: 'Models'
+---
+
+<References>
+  <Reference path="client/public/models" type="file" />
+  <Reference path="client/src/components/game/entities/ModelGroup.tsx" type="typescript" />
+  <Reference path="client/src/components/game/entities/Models.tsx" type="typescript" />
+</References>
+
+# Models
+
+Client-side 3D asset pipeline and rendering.
+For server-side entity system and behaviors, see [Entities Architecture](/server/entities).
+
+---
+
+<ImagePreview src="/Images/ModelsSample.png" caption="3D Models visual samples in-game" alt="Models Sample" />
+
+## Asset Pipeline
+
+| Step | Action |
+|------|--------|
+| 1 | Export from Blender as GLB |
+| 2 | Place in `client/public/models/` |
+| 3 | Reference by filename in server code |
+
+### Why GLB Format?
+
+| Feature | Benefit |
+|---------|---------|
+| **Binary** | Faster parsing, smaller file size |
+| **Self-contained** | Geometry + textures + animations in one file |
+| **Web standard** | Native support in Three.js |
+| **PBR materials** | Modern realistic rendering |
+| **Simplify animations** | Simple animations working with index on a single file. |
+
+---
+
+## Adding a New Model
+
+### 1. Export from Blender
+
+1. Select all objects to export
+2. `File → Export → glTF 2.0 (.glb/.gltf)`
+3. Settings:
+   - Format: `glTF Binary (.glb)`
+   - Include: `Selected Objects`
+   - Transform: Apply all transforms
+
+### 2. Place in Client
+
+```bash
+cp MyModel.glb client/public/models/
+```
+
+### 3. Reference in Server
+
+```cpp
+createEntity<Entity>(x, y, z, 0, 0, 0, 1.0f, 0, "MyModel.glb");
+```
+
+---
+
+## Dynamic Model Loading
+
+```typescript
+const { scene, animations } = useGLTF(`/models/${modelPath}`);
+```
+
+---
+
+## Rendering Optimization
+
+| Type | Technique | Use Case |
+|------|-----------|----------|
+| Static | `InstancedMesh` | Trees, rocks, buildings |
+| Animated | `SkinnedMesh` clone | Characters, animals |
+
+---
+
+## Animation Transitions
+
+<ImagePreview src="/Images/ModelsAnims.png" caption="Model animation states and transitions" alt="Models Animations" />
+
+```typescript
+const playAnimation = (name: string) => {
+    const action = actions[name];
+    if (currentAction !== action) {
+        currentAction?.fadeOut(0.2);
+        action?.reset().fadeIn(0.2).play();
+        currentAction = action;
+    }
+};
+```
+
+---
+
+## Client Structure
+
+| Path | Content |
+|------|---------|
+| `entities/ModelGroup.tsx` | Dynamic model loader |
+| `entities/Models.tsx` | Entity renderer orchestrator |

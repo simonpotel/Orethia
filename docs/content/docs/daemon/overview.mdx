@@ -1,0 +1,141 @@
+---
+title: 'Overview'
+---
+
+<References>
+  <Reference path="daemon/main.cpp" type="cpp" />
+  <Reference path="daemon/stresser.cpp" type="cpp" />
+  <Reference path="daemon/includes/net/Config.hpp" type="cpp" />
+  <Reference path="daemon/src/stress/Stresser.cpp" type="cpp" />
+</References>
+
+# Daemon
+
+Modular headless C++ client for testing, AI integration, and automation.
+
+---
+
+## Overview
+
+The Daemon is a graphics-free client that connects to the server via WebSocket. It can:
+
+- Validate server connectivity
+- Simulate thousands of concurrent players
+- Run AI-controlled entities
+- Execute automated test scenarios
+
+---
+
+## Modules
+
+| Module | Executable | Description |
+|--------|------------|-------------|
+| **Core** | `./daemon` | Base client for connectivity testing and protocol debugging |
+| **Stresser** | `./stresser` | Load testing tool simulating 1500+ simultaneous clients |
+
+---
+
+## Installation
+
+### Build
+
+```bash
+cd daemon
+mkdir -p build && cd build
+cmake ..
+make
+```
+
+### Configuration
+
+Edit `includes/net/Config.hpp` before building:
+
+```cpp
+namespace Config {
+    const char* SERVER_HOST = "localhost";
+    const int SERVER_PORT = 3041;
+}
+```
+
+---
+
+## Usage
+
+### Core Daemon
+
+```bash
+./daemon
+```
+
+### Load Testing (Stresser)
+
+```bash
+./stresser 100      # Spawn 100 clients
+./stresser 1500     # Spawn 1500 clients
+```
+
+---
+
+## AI Integration
+
+The Daemon provides a foundation for AI-controlled entities.
+
+### Game State Capture
+
+The Daemon maintains a local copy of game state from server messages:
+
+```cpp
+class GameState {
+public:
+    std::map<int, EntityState> entities;
+    std::vector<CampState> camps;
+    int selfPlayerId;
+    
+    void onEntityCreate(PacketEntityCreate* packet);
+    void onEntityMove(PacketEntityMove* packet);
+    void onEntityDelete(PacketEntityDelete* packet);
+};
+```
+
+---
+
+## Use Cases
+
+| Use Case | Implementation |
+|----------|----------------|
+| **Load Testing** | Stresser module with configurable client count |
+| **Regression Testing** | Scripted scenarios verifying game logic |
+| **Bot Players** | AI filling empty lobby slots |
+| **Training Data** | Capture game recordings for ML |
+
+---
+
+## Extending the Daemon
+
+### Adding a New Module
+
+1. Create entry point: `mymodule.cpp`
+2. Add to `CMakeLists.txt`:
+
+```cmake
+add_executable(mymodule mymodule.cpp ${COMMON_SOURCES})
+```
+
+3. Build and run:
+
+```bash
+cmake .. && make
+./mymodule
+```
+
+### Custom Message Handlers
+
+```cpp
+void MyDaemon::setupHandlers() {
+    client.onMessage(MessageType::S2C_GAME_START, [this](void* data, int size) {
+        std::cout << "Game started!" << std::endl;
+        runAI();
+    });
+}
+```
+

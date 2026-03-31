@@ -1,0 +1,72 @@
+---
+title: 'Modules'
+---
+
+<References>
+  <Reference path="game_server/includes/game/core/Game.hpp" type="cpp" />
+  <Reference path="client/src/store/gameStore.ts" type="ts" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Modules Architecture
+
+A **Module** in Orethia is a specialized game system that handles a specific logic domain (e.g., Weather, Time, Chat). Modules are designed to be independent components that the `Game` class (Server) or `gameStore` (Client) integrates to build the full game experience.
+
+## What is a Module?
+
+- **On the Server**: A standalone C++ class that handles authoritative logic, ticks every frame, and broadcasts state changes.
+- **On the Client**: A combination of a `gameStore` handler for incoming packets and a React component/hook for rendering or local logic.
+
+## Current Modules & Samples
+
+The following modules are currently implemented and serve as reference points for new systems:
+
+| Module | Purpose | Server Implementation | Client Component |
+|--------|---------|-----------------------|------------------|
+| **[Time](file:///Users/simon/Documents/Git/Climatic/docs/content/docs/server/modules/Time.mdx)** | Day/night cycle management. | `Time::tick` | `LobbyView` interpolation. |
+| **[Weather](file:///Users/simon/Documents/Git/Climatic/docs/content/docs/server/modules/Weather.mdx)** | Environmental transitions. | `Weather::tick` | `Rain` / `Snow` components. |
+| **[VR](file:///Users/simon/Documents/Git/Climatic/docs/content/docs/server/modules/VR.mdx)** | Headset/Controller sync. | `VR::onVRPositionReceive` | `XRLocomotion` / `VRPlayers`. |
+| **[Chat](file:///Users/simon/Documents/Git/Climatic/docs/content/docs/server/modules/Chat.mdx)** | Messaging system. | `Chat::onChatReceive` | `ChatWindow` UI. |
+
+---
+
+## How to Add a New Module (Step-by-Step)
+
+Follow this workflow to implement a synchronized "Fuel" system as an example.
+
+### 1. Network Protocol (Shared)
+Define the message type and the binary-aligned packet structure.
+
+- **`game_server/includes/net/Message.hpp`**: Add `S2C_FUEL_UPDATE` to the `MessageType` enum.
+- **`client/src/network/client/messageTypes.ts`**: Add the same message type and the `PacketFuelUpdate` interface.
+
+### 2. Server Implementation
+Create the module class that will own the data.
+
+1.  **Header**: Create `game_server/includes/game/core/Fuel.hpp`.
+2.  **Implementation**: Create `game_server/src/game/core/Fuel.cpp` with a `tick(float deltaTime)` method.
+3.  **Integration**: Add the `Fuel fuel;` member to the `Game` class and call its `tick` in the authoritative loop.
+
+### 3. Client Implementation
+Prepare the store to receive updates and the UI to display them.
+
+1.  **State**: Add `fuel: number` to `GameState` in `client/src/store/stateTypes.ts`.
+2.  **Parser**: Add `parseFuelUpdate` in `client/src/network/client/messageParser.ts`.
+3.  **Store**: Add a case in `gameStore.ts` to update the global state when the packet arrives.
+4.  **UI**: Consume the state using `useGameState(s => s.fuel)` in your React components.
+
+---
+
+## Documentation Requirements (MANDATORY)
+
+To ensure long-term maintainability and consistent knowledge sharing, **every new module must be documented**.
+
+### 1. Module Documentation
+Once your synchronization is working, you **MUST** create a dedicated `.mdx` file in the following folders:
+- `docs/content/docs/client/modules/<ModuleName>.mdx`
+- `docs/content/docs/server/modules/<ModuleName>.mdx`
+
+The server-side doc should focus on the **authoritative logic and protocol**, while the client-side doc should focus on **interpolation, rendering, and UI integration**.
+
+### 2. Generalistic Concepts
+If your module introduces a new generalistic concept (e.g., an "Effect System" for visual feedback, a new "Pathfinding Grid", or advanced "GPU Particles"), you must also create a proper reference document in the root of the `client` and `server` doc folders to explain the architecture and usage of this underlying technology.

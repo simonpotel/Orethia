@@ -1,0 +1,45 @@
+---
+title: 'VR & Locomotion'
+---
+
+<References>
+  <Reference path="client/src/views/LobbyView.tsx" type="tsx" />
+  <Reference path="client/src/network/client/messageParser.ts" type="ts" />
+  <Reference path="client/src/components/game/render/IsometricControls.tsx" type="tsx" />
+</References>
+
+# Client-Side VR System
+
+Integrated with the `@react-three/xr` store, the client-side VR module manages the immersive experience and player synchronization.
+
+## Responsibilities
+
+### 1. Locomotion Management
+The `XRLocomotion` component in `LobbyView.tsx` handles thumbstick movements, snap turns, and "boosting" (using controller buttons).
+
+### 2. Space Conversion
+The client periodically (every 50ms) maps the player's world-space position (HMD) to the **Game Space** using a predefined scale and offset before sending `C2S_VR_POSITION` (0x14) to the server.
+
+```tsx
+// Conversion World -> Game Space
+// P_jeu = (P_reel - OFFSET) / SCALE
+worldPos.sub(AR_OFFSET).divideScalar(AR_SCALE);
+```
+
+### 3. Remote Player Rendering
+The `VRPlayers` component iterates through the `vrPlayers` map in the `gameStore` and renders dynamic 3D head/nose avatars for other remote players currently in VR mode.
+
+## Data Structure
+
+```typescript
+export interface PacketVRPlayerUpdate {
+    playerId: number;
+    x: number;
+    y: number;
+    z: number;
+    rotX: number;
+    rotY: number;
+    rotZ: number;
+    isActive: boolean;
+}
+```

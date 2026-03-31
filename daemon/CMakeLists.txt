@@ -6,16 +6,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Includes
 include_directories(includes)
-include_directories(../server/includes)
+include_directories(../game_server/includes)
 
 # Source files
 file(GLOB_RECURSE SOURCES "src/*.cpp")
 set(SERVER_SOURCES
-    ../server/src/net/Message.cpp
-    ../server/src/net/MessageHandler.cpp
-    ../server/src/net/WebSocket.cpp
-    ../server/src/utils/CryptoUtils.cpp
-    ../server/src/utils/StringUtils.cpp
+    ../game_server/src/net/Message.cpp
+    ../game_server/src/net/MessageHandler.cpp
+    ../game_server/src/net/WebSocket.cpp
+    ../game_server/src/utils/CryptoUtils.cpp
+    ../game_server/src/utils/StringUtils.cpp
 )
 
 # OpenSSL

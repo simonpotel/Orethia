@@ -1,0 +1,43 @@
+---
+title: 'Script: Draco'
+---
+
+<References>
+  <Reference path="client/scripts/draco.ts" type="typescript" />
+</References>
+
+# Script: Draco
+
+Draco compression of GLB models to reduce asset size.
+
+---
+
+## Usage
+
+```bash
+cd client
+
+# compress a specific directory
+npx tsx scripts/draco.ts public/models/Characters
+
+# auto: compress all models referenced in the server
+npx tsx scripts/draco.ts
+```
+
+---
+
+## How it works
+
+| Mode | Behavior |
+|------|----------|
+| with argument | recursively scans the directory, compresses all `.glb` files |
+| without argument | uses `getUsedModelPaths` to find models referenced in the server |
+
+Compressed files are written to a `_draco` folder next to the source.
+
+---
+
+## Prerequisites
+
+The script uses `@gltf-transform/cli` via npx (automatically installed on first run).
+

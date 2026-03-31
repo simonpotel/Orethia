@@ -1,0 +1,123 @@
+---
+title: 'Setup'
+---
+
+<References>
+  <Reference path="docker-compose.yml" type="docker" />
+  <Reference path="game_server/Dockerfile" type="docker" />
+  <Reference path="client/package.json" type="json" />
+  <Reference path="game_server/CMakeLists.txt" type="file" />
+</References>
+
+# Setup
+
+This guide covers the specific workflows for development and production environments.
+
+---
+
+## Prerequisites
+
+| Requirement | Version | Notes |
+|-------------|---------|-------|
+| Docker | 20.10+ | Required for server |
+| Node.js | 22+ | Client development |
+| npm | 10+ | Package management |
+| CMake | 3.10+ | Server compilation (optional) |
+
+---
+
+## Environment Variables
+
+### Client (`client/.env`)
+Required for the client to connect to the server:
+```bash
+VITE_SERVER_HOST=localhost
+VITE_SERVER_PORT=3041
+VITE_SERVER_SECURE=false
+```
+
+### Production
+Set in `docker-compose.yml` or your CI environment:
+```yaml
+VITE_ACCESS_HASH=<your-hash>
+```
+
+---
+
+## How to Develop
+
+Follow these steps to set up a local development environment with hot-reloading.
+
+### 1. Start the Server
+The server runs in a Docker container to ensure a consistent environment while allowing for auto-recompilation on file changes.
+```bash
+docker compose --profile dev up game_server-dev -d --build
+```
+
+### 2. Start the Client
+Run the client locally on your host machine to benefit from Vite's Hot Module Replacement (HMR).
+```bash
+cd client
+npm install
+npm run dev
+```
+
+### 3. Access Services
+- **Client**: `http://localhost:3040` (Vite HMR enabled)
+- **Server**: `ws://localhost:3041` (Auto-recompile enabled)
+
+### 4. Stop Development
+```bash
+docker compose --profile dev down
+```
+
+---
+
+## How to Deploy (Production)
+
+Follow these steps to build and run the optimized production stack.
+
+### 1. Start the Stack
+This command builds the C++ server, builds the client static files, and serves everything via Docker.
+```bash
+docker compose up -d --build
+```
+
+### 2. Deployed Services
+| Service | Container | Port | Description |
+|---------|-----------|------|-------------|
+| Client | `orethia-client` | 3040 | Nginx serving static build |
+| Server | `orethia-game_server` | 3041 | Compiled C++ server |
+| Docs | `orethia-docs` | 3042 | Documentation site |
+
+### 3. Stop Production
+```bash
+docker compose down
+```
+
+---
+
+## Local Server Compilation (No Docker)
+If you wish to compile the server natively:
+```bash
+cd game_server
+mkdir -p build && cd build
+cmake ..
+make
+./server
+```
+
+---
+
+## Command Reference
+
+| Command | Description |
+|---------|-------------|
+| `docker compose --profile dev up game_server-dev -d --build` | Start dev server with hot-reload |
+| `docker compose up -d --build` | Start production stack |
+| `docker compose --profile dev down` | Stop dev services |
+| `docker compose down` | Stop production services |
+| `docker compose logs -f` | Stream container logs |
+| `npm run dev` | Start client dev server |
+| `cd game_server/build && ctest` | Run server tests |
+

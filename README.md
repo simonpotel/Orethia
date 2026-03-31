@@ -28,13 +28,4 @@
 
 ## Documentation
 
-| Document | Description | Utilité |
-|----------|-------------|---------|
-| [Setup](docs/Setup.md) | Guide d'installation rapide des environnements de développement et de production. | Lancer le projet localement avec hot-reload (Docker/Vite) ou déployer la stack complète. |
-| [Réseau](docs/Net.md) | Architecture technique de la couche de transport habitée par le protocole WebSocket. | Comprendre le handshake, le décodage binaire des frames et le système de dispatching de messages. |
-| [CI/CD](docs/CICD.md) | Infrastructure d'automatisation incluant Jenkins, GitHub Actions et les tests unitaires GoogleTest. | Suivre le pipeline de compilation, de tests et le déploiement continu vers la production. |
-| [Ajout d'Entité](docs/AddEntity.md) | Workflow complet pour intégrer de nouveaux modèles 3D et programmer des comportements IA. | Créer une nouvelle classe d'entité, gérer ses animations et son autonomie via le système de Tick. |
-| [Modèles](docs/Models.md) | Pipeline des assets 3D, format GLB/GLTF et gestion du rendu (instancing vs animations). | Gérer l'export Blender, le chargement dynamique et l'optimisation des performances de rendu. |
-| [Authoritative Server](docs/AuthoritativeServer.md) | Concepts fondamentaux de l'état faisant autorité, de la prédiction client et de l'interpolation. | Maîtriser la synchronisation d'état fluide, la réconciliation serveur et la réduction de bande passante. |
-| [Tests Server](docs/ServerTests.md) | Suite de tests automatisés Google Test pour valider la performance du serveur sous charge. | Exécuter les tests de charge avec CTest, comprendre les métriques et valider la stabilité du serveur. |
-| [Daemon](docs/Daemon.md) | Plateforme client headless C++ modulaire. | Permet la création de tests rapides graphic-less, intégration de LLM ou ML dans le jeu. |
+La documentation publique d’Orethia est disponible sur [docs.orethia.com](https://docs.orethia.com).

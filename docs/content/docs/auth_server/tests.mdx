@@ -1,0 +1,76 @@
+---
+title: 'Tests'
+---
+
+<References>
+  <Reference path="auth_server/package.json" type="file" />
+  <Reference path="auth_server/tests/jest.setup.ts" type="file" />
+  <Reference path="auth_server/tests/http-integration/startTestDb.mjs" type="file" />
+  <Reference path="auth_server/tests/unit/auth.service.logout.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/unit/auth.service.lockout.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/unit/auth.service.refresh.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/unit/auth.service.register.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/http-fast/auth.controller.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/http-fast/throttling.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" />
+</References>
+
+## Objective
+Verify security controls of the authentication server using dedicated Jest suites (`unit`, `http-fast`, `http-integration`).
+
+---
+
+## Suites Overview
+
+| Suite | Spec File(s) | Category | Integration? | DB Required? | Temp DB Started? |
+|---|---|---|---|---|---|
+| `unit` | `tests/unit/*.spec.ts` | Security logic (mocked) | no | no | no |
+| `http-fast` | `tests/http-fast/*.spec.ts` | HTTP security (mocked `AuthService`) | no | no | no |
+| `http-integration` | `tests/http-integration/*.spec.ts` | End-to-end security (real MySQL) | yes | yes | yes (`database_test`, `tmpfs`) |
+
+---
+
+## Function and Endpoint Coverage
+
+| Function / Endpoint | What is tested | Suite | Integration DB temp? | Spec file |
+|---|---|---|---|---|
+| `AuthService.register` (duplicate email) | Generic error + timing burn when user already exists | `unit` | No | <Reference path="auth_server/tests/unit/auth.service.register.spec.ts" type="typescript" /> |
+| `AuthService.login` (locked_until future) | Refuses login without verifying password when user is locked | `unit` | No | <Reference path="auth_server/tests/unit/auth.service.lockout.spec.ts" type="typescript" /> |
+| `AuthService.login` (lockout threshold) | Increments failed attempts and sets `locked_until` at threshold | `unit` | No | <Reference path="auth_server/tests/unit/auth.service.lockout.spec.ts" type="typescript" /> |
+| `AuthService.refresh` (rotation) | Invalidates old token pair for the session and creates a new pair | `unit` | No | <Reference path="auth_server/tests/unit/auth.service.refresh.spec.ts" type="typescript" /> |
+| `AuthService.logout` (strict) | Rejects refresh tokens; accepts access tokens and revokes current session | `unit` | No | <Reference path="auth_server/tests/unit/auth.service.logout.spec.ts" type="typescript" /> |
+| `GET /auth/validate` (no bearer) | Returns `valid:false` when authorization is missing; includes helmet headers | `http-fast` | No | <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" /> |
+| `POST /auth/register` (DTO whitelist) | Rejects non-whitelisted JSON fields (`forbidNonWhitelisted` -> 400) | `http-fast` | No | <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" /> |
+| `POST /auth/register` (throttling) | Returns `429` after the per-route rate limit | `http-fast` | No | <Reference path="auth_server/tests/http-fast/throttling.spec.ts" type="typescript" /> |
+| `metaFromReq` (ip + ua) | Uses first `x-forwarded-for` IP, truncates `user-agent`, computes `ip_hash` | `http-fast` | No | <Reference path="auth_server/tests/http-fast/auth.controller.spec.ts" type="typescript" /> |
+| `AccessTokenGuard` + `GET /auth/sessions` | Guard calls `validate(rawToken)` and controller calls `listSessions(rawToken)` | `http-fast` | No | <Reference path="auth_server/tests/http-fast/auth.controller.spec.ts" type="typescript" /> |
+| `register -> validate` (storage) | Verifies argon2 password storage, hashed tokens, `ip_hash`, and `user-agent` truncation in DB | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+| `POST /auth/refresh` (rotation in DB) | Old access/refresh tokens become invalid; new access works | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+| `DELETE /auth/sessions/:id` (revocation) | Deletes session row and makes access token invalid | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+| `POST /auth/logout-all` | Deletes all sessions/tokens for a user; previously issued tokens become invalid | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+| `POST /auth/register` (pseudo constraints) | `pseudo` too long is rejected by DTO validation | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+| Injection-like pseudo + strict logout | SQL remains parameterized (register OK), then `/auth/logout` rejects refresh token | `http-integration` | Yes | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
+
+---
+
+## How to Run
+### `tests/unit`
+```bash
+cd auth_server
+npm run test:unit
+```
+
+### `tests/http-fast`
+```bash
+cd auth_server
+npm run test:http-fast
+```
+
+### `tests/http-integration`
+```bash
+cd auth_server
+npm run test:integration
+```
+
+The integration runner starts a dedicated MySQL container named `database_test` using `tmpfs` (no volume), then runs the Jest integration suite, then stops/cleans up the container.
