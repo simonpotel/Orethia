@@ -76,11 +76,9 @@ function LoadingIndicator() {
 
 interface LobbySceneProps {
     children?: ReactNode;
-    hideLogo?: boolean;
-    hideUI?: boolean;
 }
 
-export function LobbyScene({ children, hideLogo = false, hideUI = false }: LobbySceneProps) {
+export function LobbyScene({ children }: LobbySceneProps) {
     const [sceneReady, setSceneReady] = useState(false);
     const { active, progress } = useProgress();
 
@@ -131,24 +129,22 @@ export function LobbyScene({ children, hideLogo = false, hideUI = false }: Lobby
                 }}
             />
 
-            {!isFullyLoaded && !hideUI && <LoadingIndicator />}
+            {!isFullyLoaded && <LoadingIndicator />}
 
             <div
                 className="absolute inset-0 flex flex-col items-center pointer-events-none transition-opacity duration-500"
                 style={{ opacity: isFullyLoaded ? 1 : 0 }}
             >
-                {!hideLogo && (
-                    <div className="pt-8 md:pt-12">
-                        <img
-                            src="/Logo_title_orethia.svg"
-                            alt="Orethia"
-                            className="h-16 md:h-24 lg:h-28 w-auto drop-shadow-2xl"
-                            style={{
-                                filter: 'drop-shadow(0 0 20px rgba(244, 193, 93, 0.3))'
-                            }}
-                        />
-                    </div>
-                )}
+                <div className="pt-8 md:pt-12">
+                    <img
+                        src="/Logo_title_orethia.svg"
+                        alt="Orethia"
+                        className="h-16 md:h-24 lg:h-28 w-auto drop-shadow-2xl"
+                        style={{
+                            filter: 'drop-shadow(0 0 20px rgba(244, 193, 93, 0.3))'
+                        }}
+                    />
+                </div>
 
                 {children && (
                     <div className="flex-1 flex items-center justify-center w-full pointer-events-auto">

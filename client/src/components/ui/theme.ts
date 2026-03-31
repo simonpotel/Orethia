@@ -7,7 +7,6 @@ export const ui = {
     buttonSecondary: 'bg-[#3e3832] border-[#26211d] text-[#a8a095] hover:bg-[#4d4640]',
     buttonDanger: 'bg-[#e11d48] border-[#881337] text-white hover:bg-[#fb2f60]',
     buttonSuccess: 'bg-[#14532d] border-[#0a2f1a] text-white hover:bg-[#22c55e]',
-    buttonGold: 'bg-gradient-to-b from-[#dfbe73] to-[#b38e40] border-[#f0d494] text-black hover:brightness-110 active:scale-95',
     card: 'bg-[#252830] border border-[#353942]',
     window: 'bg-[#1a1c21] border border-[#353942] shadow-lg',
     label: 'text-xs font-bold uppercase text-slate-500',
