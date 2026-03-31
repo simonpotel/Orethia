@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
-import { Input } from '@/components/ui/Input';
 
 export const ChatWindow = () => {
     const [chat, setChat] = useState(game.state.chat);
@@ -58,14 +57,14 @@ export const ChatWindow = () => {
     if (isMinimized) {
         return (
             <div
-                className="absolute bottom-6 right-6 w-12 h-12 bg-[#252830] border border-[#353942] rounded-full flex items-center justify-center text-white shadow-lg z-[1000] pointer-events-auto cursor-pointer hover:bg-[#2d323b] transition-all hover:scale-110"
+                className="absolute bottom-6 right-6 w-12 h-12 bg-[#dfbe73]/10 border border-[#b38e40]/30 rounded-full flex items-center justify-center text-[#8b4513] shadow-lg z-[1000] pointer-events-auto cursor-pointer hover:bg-[#dfbe73]/20 transition-all hover:scale-110 backdrop-blur-md"
                 onClick={toggleMinimize}
             >
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
                 {unreadCount > 0 && (
-                    <div className="absolute -top-1 -right-1 bg-red-600 border border-[#1a1c21] text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full">
+                    <div className="absolute -top-1 -right-1 bg-red-700 border border-[#b38e40]/30 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </div>
                 )}
@@ -74,30 +73,30 @@ export const ChatWindow = () => {
     }
 
     return (
-        <div className="absolute bottom-6 right-6 w-80 h-64 bg-[#1a1c21] border border-[#353942] flex flex-col text-white shadow-lg z-[1000] pointer-events-auto rounded-lg overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="absolute bottom-6 right-6 w-80 h-72 medieval-scroll flex flex-col text-[#4a3a2a] shadow-2xl z-[1000] pointer-events-auto rounded-sm overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
             {/* Header */}
             <div
-                className="flex items-center justify-between px-3 py-2 bg-[#252830] border-b border-[#353942] cursor-pointer select-none hover:bg-[#2d323b] transition-colors"
+                className="flex items-center justify-between px-4 py-3 border-b border-[#b38e40]/20 cursor-pointer select-none hover:bg-black/5 transition-colors"
                 onClick={toggleMinimize}
             >
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Chat</div>
+                <div className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8b4513] font-cinzel">Parchemins</div>
                 <button
-                    className="text-slate-400 hover:text-white transition-colors focus:outline-none px-2"
+                    className="text-[#8b4513]/40 hover:text-[#8b4513] transition-colors focus:outline-none px-2"
                 >
                     −
                 </button>
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2 chat-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2 custom-scrollbar">
                 {chat.map((msg, i) => {
                     const isSelf = msg.sender === `Player ${selfId}`;
                     return (
-                        <div key={i} className="text-sm">
-                            <span className={`font-bold mr-2 uppercase text-xs ${isSelf ? 'text-[#e11d48]' : 'text-[#4a5d75]'}`}>
+                        <div key={i} className="text-[11px] leading-relaxed">
+                            <span className={`font-black mr-2 uppercase text-[9px] font-cinzel ${isSelf ? 'text-red-800' : 'text-[#8b4513]/70'}`}>
                                 {msg.sender}:
                             </span>
-                            <span className="text-slate-300 break-words">{msg.message}</span>
+                            <span className="text-[#4a3a2a] break-words">{msg.message}</span>
                         </div>
                     );
                 })}
@@ -105,14 +104,14 @@ export const ChatWindow = () => {
             </div>
 
             {/* Input Form */}
-            <form onSubmit={handleSend} className="p-2 bg-[#252830] border-t border-[#353942]">
-                <Input
+            <form onSubmit={handleSend} className="p-3 bg-black/5 border-t border-[#b38e40]/20">
+                <input
                     type="text"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="TYPE TO CHAT..."
+                    placeholder="SCRIBEZ ICI..."
                     onKeyDown={(e) => e.stopPropagation()}
-                    className="w-full"
+                    className="w-full bg-transparent border-none outline-none text-[#4a3a2a] placeholder-[#4a3a2a]/30 text-[10px] font-bold uppercase tracking-widest font-cinzel"
                     autoFocus
                 />
             </form>

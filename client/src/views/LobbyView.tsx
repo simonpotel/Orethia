@@ -12,7 +12,6 @@ import { Sun } from '@/components/game/world/Sun';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
-//import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
@@ -21,6 +20,7 @@ import { Text as DreiText } from '@react-three/drei';
 import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
 import { Button } from '@/components/ui/Button';
 import { CampPanel } from '@/components/game/CampPanel';
+import { UnitStatsPanel } from '@/components/game/UnitStatsPanel';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
@@ -118,10 +118,6 @@ function XRLocomotion() {
 
             const worldPos = new THREE.Vector3();
             camera.getWorldPosition(worldPos);
-
-            // Conversion World -> Game Space
-            // P_reel = P_jeu * SCALE + OFFSET
-            // P_jeu = (P_reel - OFFSET) / SCALE
             worldPos.sub(AR_OFFSET).divideScalar(AR_SCALE);
 
             const worldRot = new THREE.Quaternion();
@@ -146,13 +142,6 @@ const store = createXRStore({
 });
 
 function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, PacketVRPlayerUpdate>, selfPlayerId: number | null }) {
-    // Debug log throttled
-    useFrame((state) => {
-        if (state.clock.elapsedTime % 2 < 0.1 && vrPlayers) {
-            // console.log("VRPlayers:", vrPlayers.size, Array.from(vrPlayers.values()).map(p => ({id: p.playerId, pos: [p.x, p.y, p.z]})));
-        }
-    });
-
     if (!vrPlayers) return null;
 
     return (
@@ -161,17 +150,14 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
                 if (player.playerId === selfPlayerId) return null;
                 return (
                     <group key={player.playerId} position={[player.x, player.y, player.z]} rotation={[player.rotX, player.rotY, player.rotZ]}>
-                        {/* Main Cube */}
                         <mesh>
                             <boxGeometry args={[5, 5, 5]} />
-                            <meshStandardMaterial color="#ffffffff" transparent opacity={0.6} side={THREE.DoubleSide} />
+                            <meshStandardMaterial color="#ffffff" transparent opacity={0.6} side={THREE.DoubleSide} />
                         </mesh>
-                        {/* Direction indicator (Nose) */}
                         <mesh position={[0, 0, -0.3]} scale={[0.1, 0.1, 0.5]}>
                             <boxGeometry />
                             <meshStandardMaterial color="yellow" />
                         </mesh>
-                        {/* Altitude Debug */}
                         <mesh position={[0, 0.6, 0]}>
                             <sphereGeometry args={[0.1]} />
                             <meshBasicMaterial color="white" />
@@ -216,7 +202,6 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
             {showWater && <Water timeOfDay={timeOfDay} />}
             <Wind />
             <Birds />
-            {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
             {weatherCurrent === 1 && showClimaticEffects && <Rain />}
             {weatherCurrent === 2 && showClimaticEffects && <Snow />}
             <group position={[0, 0.2, 0]}>
@@ -318,10 +303,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
     );
 }
 
-
-
 export function LobbyView() {
-    // On n'utilise plus gameState entier pour éviter de tout re-rendre quand un effet pop
     const entities = useGameState(s => s.entities);
     const camps = useGameState(s => s.camps);
     const vrPlayers = useGameState(s => s.vrPlayers);
@@ -331,10 +313,14 @@ export function LobbyView() {
     const selectedCampId = useGameState(s => s.selectedCampId);
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
-    const timeOfDay = useGameState(s => s.timeOfDay);
+    const troops = useGameState(s => s.troops);
+    const timeOfDay = useGameState(s => s.timeOfDay || 0.75);
     
+    const income = selfPlayerId !== null ? (Array.from(camps.values()).filter(c => c.ownerId === selfPlayerId).length * 10) : 0;
+    const selectedTroopId = useGameState(s => s.editor.selectedEntityId);
+    const selectedTroop = (selectedTroopId !== null && troops) ? troops.get(selectedTroopId) : undefined;
+
     const [arMode, setArMode] = useState(false);
-    /* GameMenu is now handled globally in App.tsx */
 
     const handleEnterAR = () => {
         setArMode(true);
@@ -343,39 +329,118 @@ export function LobbyView() {
 
     if (!arMode) {
         const selfPlayer = selfPlayerId !== null ? players?.get(selfPlayerId) : undefined;
+        const gold = selfPlayer?.gold ?? 0;
+        const troopCount = selfPlayerId !== null ? Array.from(camps.values()).filter(c => c.ownerId === selfPlayerId).reduce((acc, c) => acc + c.troopIds.length, 0) : 0;
+
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
-                {selfPlayer && (
-                    <div className="absolute bottom-4 left-4 z-50 p-4 bg-black/50 rounded-lg text-white">
-                        <div className="text-2xl font-bold flex items-center gap-2">
-                            <img src="/Gold.png" alt="Gold" className="w-8 h-8" />
-                            <span>{selfPlayer.gold} Gold</span>
-                        </div>
-                    </div>
-                )}
+                {/* Overlays */}
                 {showStartMessage && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
-                        <div className="text-white text-6xl font-bold animate-pulse">
-                            Game Started!
-                        </div>
+                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none medieval-overlay animate-fade-in">
+                        <h2 className="text-white text-7xl font-cinzel font-bold tracking-[0.5em] animate-pulse drop-shadow-[0_0_30px_rgba(203,168,93,0.5)] uppercase">
+                            Bataille Engagée
+                        </h2>
                     </div>
                 )}
+                
                 {winnerId !== null && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="text-white text-4xl font-bold text-center">
-                            <div>Game Over!</div>
-                            <div className="text-2xl mt-2">Winner: Player {winnerId}</div>
-                            <Button onClick={() => game.returnToLobby()} className="mt-6 pointer-events-auto">
-                                Return to Lobby
-                            </Button>
+                    <div className="absolute inset-0 z-[70] flex items-center justify-center medieval-overlay animate-fade-in pointer-events-auto">
+                        <div className="max-w-md w-full medieval-scroll p-10 shadow-[0_0_50px_rgba(0,0,0,0.8)] text-center">
+                            <h2 className="text-[#dfbe73] text-5xl font-cinzel font-bold mb-4 uppercase">Victoire</h2>
+                            <div className="mb-10 text-white/80 text-3xl font-cinzel font-bold">Seigneur {winnerId}</div>
+                            <button onClick={() => game.returnToLobby()} className="gold-button-engraved w-full h-16 text-sm flex items-center justify-center">
+                                RETOUR AU LOBBY
+                            </button>
                         </div>
                     </div>
                 )}
-                <div className="absolute top-10 right-4 z-50 flex flex-col items-end gap-2">
-                    <Button onClick={handleEnterAR} variant="danger">
-                        AR
-                    </Button>
+
+                {/* Side Controls (Top Right) */}
+                <div className="absolute top-6 right-6 z-50 flex flex-col items-end gap-3 pointer-events-auto font-cinzel">
+                    <button
+                        onClick={() => game.onToggleMenu?.()}
+                        className="medieval-scroll p-4 shadow-xl hover:brightness-110 transition-all group scale-90"
+                        title="Menu (Esc)"
+                    >
+                        <svg className="w-6 h-6 text-[#dfbe73] group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <button onClick={handleEnterAR} className="gold-button-engraved py-2 px-6 text-[10px]">
+                        IMMERSION AR
+                    </button>
                 </div>
+
+                {/* BOTTOM HUD CONTAINER */}
+                <div className="absolute bottom-0 left-0 w-full h-40 z-50 pointer-events-none flex items-end justify-between px-10 pb-8">
+                    
+                    {/* LEFT: Resources */}
+                    <div className="w-80 flex flex-col items-start gap-3 pointer-events-auto">
+                        <div className="medieval-scroll p-4 min-w-[240px] shadow-2xl">
+                            <div className="flex items-center justify-between gap-6">
+                                {/* Gold */}
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center border border-[#b38e40]/20">
+                                        <img src="/Gold.png" alt="Gold" className="w-6 h-6" />
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xl font-cinzel font-bold text-[#dfbe73] tracking-wider">{gold}</span>
+                                            <span className="text-[6px] text-white/10 font-mono">v1.0.1</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-[#dfbe73]/60 text-[8px] font-bold uppercase tracking-widest">Trésor</span>
+                                            {income > 0 && <span className="text-green-500 text-[8px] font-extrabold">+{income}/s</span>}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="w-px h-8 bg-[#b38e40]/20" />
+                                {/* Units */}
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-white/5 rounded-full flex items-center justify-center border border-[#b38e40]/20">
+                                        <span className="text-lg">⚔️</span>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="text-xl font-cinzel font-bold text-[#dfbe73] tracking-wider">{troopCount}</span>
+                                        <span className="text-[#dfbe73]/60 text-[8px] font-bold uppercase tracking-widest">Armée</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* CENTER: Circular Minimap */}
+                    <div className="flex flex-col items-center gap-3">
+                        <div className="w-44 h-44 rounded-full bg-black/20 backdrop-blur-xl border-4 border-[#b38e40] shadow-[0_0_30px_rgba(203,168,93,0.3)] overflow-hidden pointer-events-auto relative group hover:brightness-110 transition-all duration-300">
+                             {/* Mock Map Texture/Visual */}
+                             <div className="absolute inset-0 bg-black/40" />
+                             <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="text-[10px] font-cinzel font-bold text-[#dfbe73] tracking-[0.3em] uppercase opacity-60 group-hover:opacity-100 transition-opacity">Tactique</span>
+                             </div>
+                             {/* Scanner effect */}
+                             <div className="absolute w-full h-px bg-[#b38e40]/40 top-0 left-0 animate-[scan_3s_linear_infinite]" />
+                        </div>
+                    </div>
+
+                    {/* RIGHT: Selection Info */}
+                    <div className="w-80 flex items-end justify-end pointer-events-auto">
+                        {selectedTroop ? (
+                            <UnitStatsPanel troop={selectedTroop} onClose={() => game.selectEntity(null)} />
+                        ) : selectedCampId !== null && camps.has(selectedCampId) ? (
+                            <CampPanel
+                                campId={selectedCampId}
+                                campData={camps.get(selectedCampId)!}
+                                allCamps={camps}
+                                selfPlayerId={selfPlayerId}
+                                onClose={() => game.selectCamp(null)}
+                            />
+                        ) : null}
+                    </div>
+                </div>
+
+                <ChatWindow />
+
+                {/* Main 3D Canvas */}
                 <div className="absolute inset-0">
                     <Canvas
                         shadows
@@ -392,40 +457,24 @@ export function LobbyView() {
                         />
                     </Canvas>
                 </div>
-                <ChatWindow />
 
-                {/* Camp Selection Panel */}
-                {selectedCampId !== null && camps.has(selectedCampId) && (
-                    <CampPanel
-                        campId={selectedCampId}
-                        campData={camps.get(selectedCampId)!}
-                        allCamps={camps}
-                        selfPlayerId={selfPlayerId}
-                        onClose={() => game.selectCamp(null)}
-                    />
-                )}
+                <style dangerouslySetInnerHTML={{ __html: `
+                    @keyframes scan {
+                        from { top: 0; }
+                        to { top: 100%; }
+                    }
+                `}} />
             </div>
         );
     }
 
     return (
-        <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
-                <Button onClick={() => setArMode(false)} variant="danger">
-                    Desktop
-                </Button>
+        <div className="relative w-screen h-screen bg-black overflow-hidden pointer-events-auto">
+            <div className="absolute top-10 right-4 z-50">
+                <Button variant="gold" onClick={() => setArMode(false)}>DESKTOP MODE</Button>
             </div>
             <div className="absolute inset-0">
-                <Canvas
-                    shadows="soft"
-                    dpr={2}
-                    gl={{
-                        powerPreference: "high-performance",
-                        antialias: true,
-                        alpha: true,
-                    }}
-                    frameloop="always"
-                >
+                <Canvas shadows="soft" dpr={2} gl={{ powerPreference: "high-performance", antialias: true, alpha: true }} frameloop="always">
                     <XR store={store}>
                         <ARScene
                             entities={entities}

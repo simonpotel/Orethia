@@ -12,6 +12,7 @@ import { LobbyView } from '@/views/LobbyView';
 import { EditorView } from '@/views/EditorView';
 import { GameEndView } from '@/views/GameEndView';
 import { LandingView } from '@/views/LandingView';
+import { MainMenuView } from '@/views/MainMenuView';
 import { PlayerLobbyView } from '@/views/PlayerLobbyView';
 
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
@@ -22,7 +23,7 @@ import { useState, useEffect } from 'react';
 
 function LandingPage() {
     const navigate = useNavigate();
-    return <LandingView onEnterGame={() => navigate('/game')} />;
+    return <LandingView onEnterGame={() => navigate('/menu')} />;
 }
 
 function GameApp() {
@@ -44,8 +45,14 @@ function GameApp() {
                 setIsMenuOpen(prev => !prev);
             }
         };
+        
+        game.onToggleMenu = () => setIsMenuOpen(prev => !prev);
+
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            game.onToggleMenu = null;
+        };
     }, []);
 
     if (!isAuthenticated) {
@@ -117,7 +124,6 @@ function GameApp() {
             {isMenuOpen && (
                 <GameMenu
                     onClose={() => setIsMenuOpen(false)}
-                    onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
                 />
             )}
             {showDebug && <Debug />}
@@ -130,6 +136,7 @@ export function App() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<LandingPage />} />
+                <Route path="/menu" element={<MainMenuView />} />
                 <Route path="/game" element={<GameApp />} />
                 <Route path="/player" element={<PlayerLobbyView />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
