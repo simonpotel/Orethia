@@ -1,8 +1,8 @@
 // service d'authentification - communication avec l'auth_server
 function getAuthUrl(): string {
-    const url = import.meta.env.VITE_AUTH_SERVER_URL as string | undefined;
+    const url = import.meta.env.VITE_AUTH_SERVER_HOST as string | undefined;
     if (!url) {
-        throw new Error('Missing VITE_AUTH_SERVER_URL');
+        throw new Error('Missing VITE_AUTH_SERVER_HOST');
     }
     return url;
 }
@@ -18,6 +18,11 @@ export interface AuthResult {
     user: SafeUser;
     access_token: string;
     refresh_token: string;
+    game_server?: {
+        host: string;
+        port: number;
+        secure: boolean;
+    };
 }
 
 export interface ValidateResult {

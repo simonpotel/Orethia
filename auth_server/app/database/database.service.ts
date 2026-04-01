@@ -6,7 +6,7 @@ import { CreateSessionInput, SessionRow } from '../types/session.type';
 import { generateSalt, hashPassword, generateToken, hashToken } from '../utils/hashing';
 import { FriendshipRow, FriendshipStatus, FriendshipMessageRow } from '../types/friendship.type';
 
-const required_env = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'];
+const required_env = ['DB_HOST', 'DB_PORT', 'DB_USER', 'DB_PASSWORD', 'DB_NAME'];
 for (const key of required_env) {
     if (!process.env[key]) {
         throw new Error(`${key} environment variable is required`);

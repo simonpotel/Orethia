@@ -31,6 +31,11 @@ export interface AuthResult {
     user: SafeUser;
     access_token: string;
     refresh_token: string;
+    game_server?: {
+        host: string;
+        port: number;
+        secure: boolean;
+    };
 }
 
 // one device session for list endpoint

@@ -2,7 +2,6 @@ import { MessageType } from '@/network/client/messageTypes';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import type { GameState } from '@/store/stateTypes';
-import { BACKEND_CONFIG } from '@/config';
 
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
@@ -49,14 +48,6 @@ export class Game {
                     break;
             }
         };
-
-        // auto-connect dev local
-        this.worker.postMessage({
-            type: 'CONNECT',
-            host: BACKEND_CONFIG.host,
-            port: BACKEND_CONFIG.port,
-            secure: BACKEND_CONFIG.secure
-        });
 
         // boucle de nettoyage des effets expirés
         setInterval(() => {

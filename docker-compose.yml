@@ -11,14 +11,14 @@ services:
       - "3041:3041"
     networks:
       - orethia
+    env_file: ./.env
     restart: unless-stopped
 
   client:
     build:
       context: ./client
       args:
-        - VITE_ACCESS_HASH=${VITE_ACCESS_HASH}
-        - VITE_AUTH_SERVER_URL=${VITE_AUTH_SERVER_URL}
+        - VITE_AUTH_SERVER_HOST=${VITE_AUTH_SERVER_HOST}
     container_name: orethia-client
     profiles: ["prod"]
     ports:
@@ -77,6 +77,7 @@ services:
       - "3041:3041"
     networks:
       - orethia
+    env_file: ./.env
     volumes:
       - ./game_server:/app
       - /app/build

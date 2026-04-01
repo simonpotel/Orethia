@@ -8,6 +8,7 @@
 #include <vector>
 #include <memory>
 #include <map>
+#include "Auth.hpp"
 
 #ifdef _WIN32
     #include <winsock2.h>
@@ -26,6 +27,7 @@ private:
     bool running;                      // état du serveur
     std::vector<int> clients;          // clients connectés
     std::map<int, bool> wsHandshake;   // état du handshake websocket par client
+    Auth auth;                         // composant d'authentification
     LobbyManager lobbyManager;         // gestionnaire de lobbies
 
     // accepte les nouvelles connexions (thread séparé)
@@ -34,8 +36,6 @@ private:
     void handleClient(int clientSocket);
     // retire un client de la liste
     void removeClient(int clientSocket);
-    // envoie un message à un client
-    void sendMessage(int clientSocket, MessageType type, const void* data, int size);
     
     // handlers internes
     void onJoinLobby(int clientSocket, void* data, int size);
@@ -54,6 +54,9 @@ public:
 
     void start();
     void stop();
+
+    // méthodes pour l'envoi vers les clients (utilisées par Auth)
+    void sendMessage(int clientSocket, MessageType type, const void* data, int size);
 };
 
 #endif

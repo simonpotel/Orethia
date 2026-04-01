@@ -7,6 +7,10 @@ import { AppModule } from './app/app.module';
 function corsOriginValidator(): ((origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => void) | string[] {
     // Production: strict allow-list only
     if (process.env.NODE_ENV === 'production') {
+        const origins = process.env.CORS_ORIGINS;
+        if (origins) {
+            return origins.split(',').map((o) => o.trim());
+        }
         return ['https://orethia.com', 'https://auth.orethia.com'];
     }
 

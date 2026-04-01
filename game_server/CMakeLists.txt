@@ -29,6 +29,10 @@ target_link_libraries(server PRIVATE Threads::Threads)
 find_package(OpenSSL REQUIRED)
 target_link_libraries(server PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 
+# curl pour validation auth
+find_package(CURL REQUIRED)
+target_link_libraries(server PRIVATE CURL::libcurl)
+
 # activation des tests (optionnel, activé avec -DBUILD_TESTS=ON)
 option(BUILD_TESTS "Build tests" ON)
 if(BUILD_TESTS)

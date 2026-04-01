@@ -9,9 +9,9 @@ const SCRYPT_PARALLELIZATION = 1;
 const KEY_LENGTH = 64;
 const SALT_LENGTH = 32;
 
-const PEPPER = process.env.AUTH_PEPPER;
+const PEPPER = process.env.AUTH_SERVER_PEPPER;
 if (!PEPPER) {
-    throw new Error('AUTH_PEPPER environment variable is required');
+    throw new Error('AUTH_SERVER_PEPPER environment variable is required');
 }
 
 const PRIMES = [

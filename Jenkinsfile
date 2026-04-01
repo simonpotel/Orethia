@@ -6,8 +6,7 @@ pipeline {
         DOCKER_COMPOSE_FILE = 'docker-compose.yml'
         GIT_REPO_URL = 'https://github.com/simonpotel/Orethia.git'
         GIT_CREDENTIALS_ID = 'github-pat'
-        VITE_ACCESS_HASH = '10f552c8c96e0fe3f7af980165f905796484493fc80baf57d47a44a5e7ad6ad8'
-        VITE_AUTH_SERVER_URL = 'https://auth.orethia.com'
+        VITE_AUTH_SERVER_HOST = 'https://auth.orethia.com'
     }
 
     options {

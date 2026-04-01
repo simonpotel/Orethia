@@ -3,7 +3,8 @@ import {
     decodeMessage,
     encodeMessage,
     parseBatchPacket,
-    parseMessageData
+    parseMessageData,
+    encodeAuthenticate
 } from '../network/client/messageParser';
 
 // worker module 
@@ -16,6 +17,7 @@ const FLUSH_INTERVAL_MS = 16; // ~60 fois par seconde on envoie tout au main thr
 const PING_INTERVAL_MS = 30000; // 30s keep-alive pour cloudflare zero trust
 let debugMode = false;
 let pingInterval: any = null;
+let authToken: string | null = null;
 
 // boucle d'envoi vers le main thread
 // on n'envoie pas à chaque message (trop d'overhead postMessage), on batch par frame
@@ -35,6 +37,7 @@ ctx.onmessage = (e) => {
     const msg = e.data;
     switch (msg.type) {
         case 'CONNECT':
+            authToken = msg.token;
             connect(msg.host, msg.port, msg.secure);
             break;
         case 'DISCONNECT':
@@ -71,8 +74,13 @@ function connect(host: string, port: number, secure: boolean) {
         socket.binaryType = 'arraybuffer';
 
         socket.onopen = () => {
-            ctx.postMessage({ type: 'CONNECTED' });
-            // start heartbeat
+            // immidiatement on envoie l'auth si on a le token
+            if (authToken) {
+                const buffer = encodeMessage(MessageType.C2S_AUTHENTICATE, encodeAuthenticate(authToken));
+                socket?.send(buffer);
+            }
+
+            // heartbeat
             pingInterval = setInterval(() => {
                 if (socket?.readyState === WebSocket.OPEN) {
                     socket.send(encodeMessage(MessageType.PING));
@@ -116,7 +124,31 @@ function connect(host: string, port: number, secure: boolean) {
 // transforme le buffer en objet js propre pour le main thread
 function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
     const payload = parseMessageData(type, data);
-    if (payload) {
-        pendingUpdates.push({ type, payload });
+
+    // pas de payload et pas un ping -> on ignore
+    if (!payload && type !== MessageType.PING) return;
+
+    switch (type) {
+        case MessageType.S2C_AUTH_RESULT:
+            handleAuthResult(payload);
+            break;
+        case MessageType.PING:
+            // le ping interne est géré mais pas envoyé au main thread
+            break;
+        default:
+            if (payload) {
+                pendingUpdates.push({ type, payload });
+            }
+            break;
+    }
+}
+
+// gère spécifiquement le résultat de l'authentification
+function handleAuthResult(payload: any) {
+    if (payload.success) {
+        ctx.postMessage({ type: 'CONNECTED' });
+    } else {
+        ctx.postMessage({ type: 'ERROR', error: 'Authentication failed' });
+        if (socket) socket.close();
     }
 }

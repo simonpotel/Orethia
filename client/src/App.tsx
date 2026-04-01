@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { LoginScreen } from '@/components/auth/LoginScreen';
 import { AppStatus } from '@/store/stateTypes';
 import { game } from '@/store/gameStore';
-import { LoginView } from '@/views/LoginView';
+import { authStore } from '@/store/authStore';
 import { LobbyBrowserView } from '@/views/LobbyBrowserView';
 import { LoadingView } from '@/views/LoadingView';
 import { LobbyView } from '@/views/LobbyView';
@@ -42,6 +42,22 @@ function GameApp() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
+    const authState = useAuth();
+    useEffect(() => {
+        if (authState.isAuthenticated && gameState.status === AppStatus.DISCONNECTED && authState.user) {
+            const state = authStore.getState();
+            if (state.gameServer) {
+                game.worker.postMessage({
+                    type: 'CONNECT',
+                    host: state.gameServer.host,
+                    port: state.gameServer.port,
+                    secure: state.gameServer.secure,
+                    token: state.accessToken
+                });
+            }
+        }
+    }, [authState.isAuthenticated, gameState.status, authState.user, authState.accessToken]);
+
     // validation du token en cours au démarrage
     if (isLoading && !isAuthenticated) {
         return (
@@ -66,11 +82,7 @@ function GameApp() {
     const renderGameView = () => {
         switch (gameState.status) {
             case AppStatus.DISCONNECTED:
-                return (
-                    <LoginView
-                        onConnect={(host, port, secure) => game.worker.postMessage({ type: 'CONNECT', host, port, secure })}
-                    />
-                );
+                return <LoadingView message="Connecting to game server..." />;
 
             case AppStatus.CONNECTED:
                 if (viewMode === 'hub') {

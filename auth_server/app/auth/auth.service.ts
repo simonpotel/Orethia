@@ -23,11 +23,35 @@ function parseIntSafe(
     return n;
 }
 
-const LOCKOUT_MAX = parseIntSafe(process.env.AUTH_LOCKOUT_MAX_ATTEMPTS, 5, { min: 1, max: 50 });
-const LOCKOUT_MS = parseIntSafe(process.env.AUTH_LOCKOUT_MS, 15 * 60 * 1000, {
+const rawLockoutMax = process.env.AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS;
+const rawLockoutMs = process.env.AUTH_SERVER_LOCKOUT_MS;
+
+if (!rawLockoutMax || !rawLockoutMs) {
+    throw new Error('AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS and AUTH_SERVER_LOCKOUT_MS must be defined in the environment.');
+}
+
+const LOCKOUT_MAX = parseIntSafe(rawLockoutMax, NaN, { min: 1, max: 50 });
+const LOCKOUT_MS = parseIntSafe(rawLockoutMs, NaN, {
     min: 1000,
     max: 24 * 60 * 60 * 1000,
 });
+
+if (Number.isNaN(LOCKOUT_MAX) || Number.isNaN(LOCKOUT_MS)) {
+    throw new Error('AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS and AUTH_SERVER_LOCKOUT_MS must be valid numbers.');
+}
+
+const GAME_SERVER_HOST = process.env.GAME_SERVER_HOST;
+const GAME_SERVER_PORT = process.env.GAME_SERVER_PORT;
+const GAME_SERVER_SECURE = process.env.GAME_SERVER_SECURE;
+
+if (!GAME_SERVER_HOST || !GAME_SERVER_PORT || !GAME_SERVER_SECURE) {
+    throw new Error('GAME_SERVER_HOST, GAME_SERVER_PORT, and GAME_SERVER_SECURE must be defined in the environment.');
+}
+
+const GS_PORT = parseIntSafe(GAME_SERVER_PORT, NaN, { min: 1, max: 65535 });
+if (Number.isNaN(GS_PORT)) {
+    throw new Error('GAME_SERVER_PORT must be a valid number.');
+}
 
 @Injectable()
 export class AuthService {
@@ -238,6 +262,11 @@ export class AuthService {
             },
             access_token: tokens.access.rawToken,
             refresh_token: tokens.refresh.rawToken,
+            game_server: {
+                host: GAME_SERVER_HOST!,
+                port: GS_PORT,
+                secure: GAME_SERVER_SECURE === 'true',
+            },
         };
     }
 }
