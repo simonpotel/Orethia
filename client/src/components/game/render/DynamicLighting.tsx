@@ -80,7 +80,16 @@ function smoothstep(t: number): number {
     return t * t * (3 - 2 * t);
 }
 
-export function DynamicLighting({ cycleDuration = 60, manualTime, updateBackground = true }: DynamicLightingProps) {
+const FULL_DAY_RATIO = 90 / 150;
+const TRANSITION_RATIO = 15 / 150;
+const NIGHT_RATIO = 30 / 150;
+const SUNSET_START = FULL_DAY_RATIO;
+const SUNSET_MIDPOINT = SUNSET_START + (TRANSITION_RATIO / 2);
+const NIGHT_START = SUNSET_START + TRANSITION_RATIO;
+const DAWN_START = NIGHT_START + NIGHT_RATIO;
+const DEFAULT_CYCLE_DURATION = 150;
+
+export function DynamicLighting({ cycleDuration = DEFAULT_CYCLE_DURATION, manualTime, updateBackground = true }: DynamicLightingProps) {
     const ambientRef = useRef<THREE.AmbientLight>(null);
     const sunRef = useRef<THREE.DirectionalLight>(null);
     const fillRef = useRef<THREE.DirectionalLight>(null);
@@ -95,23 +104,23 @@ export function DynamicLighting({ cycleDuration = 60, manualTime, updateBackgrou
         // phases: jour (0-0.4), coucher (0.4-0.5), nuit (0.5-0.9), lever (0.9-1.0)
         let preset: ReturnType<typeof lerpPreset>;
 
-        if (cycleTime < 0.4) {
+        if (cycleTime < SUNSET_START) {
             // jour
             preset = PRESETS.day;
-        } else if (cycleTime < 0.5) {
+        } else if (cycleTime < SUNSET_MIDPOINT) {
             // transition jour -> coucher
-            const t = smoothstep((cycleTime - 0.4) / 0.1);
+            const t = smoothstep((cycleTime - SUNSET_START) / (TRANSITION_RATIO / 2));
             preset = lerpPreset(PRESETS.day, PRESETS.sunset, t);
-        } else if (cycleTime < 0.6) {
+        } else if (cycleTime < NIGHT_START) {
             // transition coucher -> nuit
-            const t = smoothstep((cycleTime - 0.5) / 0.1);
+            const t = smoothstep((cycleTime - SUNSET_MIDPOINT) / (TRANSITION_RATIO / 2));
             preset = lerpPreset(PRESETS.sunset, PRESETS.night, t);
-        } else if (cycleTime < 0.9) {
+        } else if (cycleTime < DAWN_START) {
             // nuit
             preset = PRESETS.night;
         } else {
             // transition nuit -> jour
-            const t = smoothstep((cycleTime - 0.9) / 0.1);
+            const t = smoothstep((cycleTime - DAWN_START) / TRANSITION_RATIO);
             preset = lerpPreset(PRESETS.night, PRESETS.day, t);
         }
 
