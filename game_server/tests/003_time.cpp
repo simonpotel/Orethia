@@ -16,6 +16,7 @@ TEST(TimeTest, Progression) {
 
     float initial = time.getTimeOfDay();
     float dt = 0.016f; // ~60fps
+    constexpr float expectedSpeed = 1.0f / 150.0f;
 
     // fait avancer le temps de quelques ticks
     for (int i = 0; i < 10; i++) {
@@ -26,7 +27,7 @@ TEST(TimeTest, Progression) {
     // le temps doit avoir avancé (TIME_SPEED = 0.008)
     EXPECT_GT(after, initial);
     // vérifie la valeur attendue: 0.75 + (10 * 0.016 * 0.008)
-    float expected = initial + (10.0f * dt * 0.008f);
+    float expected = initial + (10.0f * dt * expectedSpeed);
     EXPECT_NEAR(after, expected, 0.0001f);
 }
 
@@ -48,6 +49,18 @@ TEST(TimeTest, WrapAround) {
 }
 
 // test 004: vérifie le broadcast réseau du temps
+TEST(TimeTest, FullCycleDuration) {
+    Time time([](MessageType, const void*, int) {});
+
+    const float initial = time.getTimeOfDay();
+
+    for (int i = 0; i < 150; i++) {
+        time.tick(1.0f);
+    }
+
+    EXPECT_NEAR(time.getTimeOfDay(), initial, 0.0001f);
+}
+
 TEST(TimeTest, BroadcastInterval) {
     std::vector<PacketTimeUpdate> received;
 
