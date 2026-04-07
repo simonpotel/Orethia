@@ -82,7 +82,22 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     // cooldown: hitSpeed = attaques par seconde
     attackCooldown -= dt;
     if (attackCooldown < 0.0f) attackCooldown = 0.0f;
-    if (attackCooldown > 0.0f) return;
+    
+
+    if (attackCooldown > 0.0f) {
+        float hs = hitSpeed * getHitSpeedMultiplier();
+        float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
+        if (attackCooldown < interval * 0.5f) {
+            bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
+            int nextAnim = isMoving ? getAnimRun() : getAnimIdle();
+            int oldAnim = state.animId;
+            setAnimId(nextAnim);
+            if (state.animId != oldAnim && cb.onAnimChanged) {
+                cb.onAnimChanged(this);
+            }
+        }
+        return;
+    }
 
     std::vector<int> anims;
     anims.reserve(2);
@@ -90,7 +105,6 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     
     if (acted) {
         if (!anims.empty()) {
-            // pour l'instant on applique la dernière anim; le chain sera fait plus tard
             setAnimId(anims.back());
             if (cb.onAnimChanged) cb.onAnimChanged(this);
         }
@@ -98,5 +112,13 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         const float hs = hitSpeed * getHitSpeedMultiplier();
         const float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
         attackCooldown = interval;
+    } else {
+        bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
+        int nextAnim = isMoving ? getAnimRun() : getAnimIdle();
+        int oldAnim = state.animId;
+        setAnimId(nextAnim);
+        if (state.animId != oldAnim && cb.onAnimChanged) {
+            cb.onAnimChanged(this);
+        }
     }
 }

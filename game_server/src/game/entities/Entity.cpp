@@ -45,6 +45,7 @@ void Entity::setPosition(float x, float y, float z) {
     state.x = x;
     state.y = y;
     state.z = z;
+    if (onMove) onMove(this);
 }
 
 void Entity::setRotation(float rotX, float rotY, float rotZ) {
@@ -52,11 +53,13 @@ void Entity::setRotation(float rotX, float rotY, float rotZ) {
     state.rotX = rotX;
     state.rotY = rotY;
     state.rotZ = rotZ;
+    if (onMove) onMove(this);
 }
 
 void Entity::setScale(float scale) {
     if (state.scale == scale) return;
     state.scale = scale;
+    if (onMove) onMove(this);
 }
 
 void Entity::setAnimId(int animId) {
@@ -73,6 +76,7 @@ void Entity::setAnimId(int animId) {
     } catch (...) {}
 
     if (onAnimChange) onAnimChange(this);
+    if (onMove) onMove(this);
 }
 
 void Entity::setMove(float destX, float destY, float destZ, 

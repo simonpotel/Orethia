@@ -148,6 +148,12 @@ void Game::onTick(float deltaTime) {
             network.sendCampEntities(socket, camps);
         }
     };
+    cb.onAnimChanged = [this](Troop* troop) {
+        PacketEntityUpdate up;
+        up.state = troop->getState();
+        network.broadcast(MessageType::S2C_ENTITY_UPDATE, &up, sizeof(up));
+        network.queueMove(troop);
+    };
 
     for (Troop* t : troops) {
         t->onTick(*this, deltaTime, cb);
