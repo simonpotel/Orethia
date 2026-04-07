@@ -60,6 +60,7 @@ public:
     int getMapSeed() const { return mapSeed; }
     int getMapRadius() const { return mapRadius; }
     int getMapWaterPercent() const { return mapWaterPercent; }
+    const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; }
     
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);

@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { axialToWorld } from '@/game/grid';
+import { axialToWorld, DEFAULT_HEX_SIZE } from '@/game/grid';
 import { useGameState } from '@/hooks/useGameState';
 import type { PacketMapTile } from '@/network/client/messageTypes';
 
@@ -74,7 +74,7 @@ function extractMesh(scene: THREE.Object3D): MeshContent {
 type PlacementEntry = { q: number; r: number; rotation: number; level: number };
 
 export function Terrain({
-    size = 1.12,
+    size = DEFAULT_HEX_SIZE,
     y = -1,
     scale = 1,
 }: {

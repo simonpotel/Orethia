@@ -43,6 +43,9 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
     if (mapSeed == 0) mapSeed = 1;
 
 
+    terrain::TerrainGenerator gen(mapSeed, mapRadius, mapWaterPercent);
+    generatedMapTiles = gen.generate();
+
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
     
@@ -293,11 +296,6 @@ bool Game::addPlayer(int clientSocket) {
 
     {
         std::lock_guard<std::mutex> lock(mutex);
-        if (generatedMapTiles.empty()) {
-            // génération du terrain via la classe dédiée
-            terrain::TerrainGenerator gen(mapSeed, mapRadius, mapWaterPercent);
-            generatedMapTiles = gen.generate();
-        }
     }
 
     PacketMapConfig mapCfg;
