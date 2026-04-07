@@ -1,5 +1,5 @@
 import { useRef, useMemo } from 'react';
-import { useFrame, extend, useLoader } from '@react-three/fiber';
+import { useFrame, extend, useLoader, useThree } from '@react-three/fiber';
 import type { ThreeElement } from '@react-three/fiber';
 import * as THREE from 'three';
 import { shaderMaterial } from '@react-three/drei';
@@ -98,6 +98,7 @@ const fragmentShader = `
   uniform sampler2D uCausticTexture;
   uniform float uExtent;
   uniform vec2 uCenter;
+  uniform float uZoom;
 
   // Animation settings
   uniform float uWaterOpacity;
@@ -135,13 +136,26 @@ const fragmentShader = `
     bool isWater = maskSample.b > (maskSample.r * 2.0) && maskSample.b > (maskSample.g * 1.15) && (maskSample.b - maskSample.r) > 0.1;
     if (!isWater) discard;
 
-    // ---- Sparkles ----
+    // ---- Sparkles (Mixed Layers to break honeycomb repetition) ----
     vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.015;
-    vec2 waterUV = worldPos * uWaterFreq * 0.1 + uTime * drift;
-    float causticVal = texture2D(uCausticTexture, waterUV).r;
-    float sparkle = clamp((causticVal - uWaterBrightness) * uWaterContrast, 0.0, 1.0);
+    
+    // Primary layer
+    vec2 waterUV1 = worldPos * uWaterFreq * 0.04 + uTime * drift;
+    float caustic1 = texture2D(uCausticTexture, waterUV1).r;
+    
+    // Secondary layer: different scale and opposite drift to break the grid
+    vec2 waterUV2 = worldPos * uWaterFreq * 0.032 - uTime * drift * 0.7 + vec2(12.5, 7.1);
+    float caustic2 = texture2D(uCausticTexture, waterUV2).r;
+    
+    // Combine them with a multiplicative approach for more "web-like" intersections
+    float causticVal = sqrt(caustic1 * caustic2) * 1.3;
+    
+    float sparkle = clamp((causticVal - uWaterBrightness) * (uWaterContrast * 0.6), 0.0, 1.0);
     vec3 waterSparkleColor = vec3(sparkle);
-    float totalSparkleAlpha = sparkle * uWaterOpacity;
+    
+    // Fade out caustics when zoomed out
+    float zoomFade = smoothstep(10.0, 16.0, uZoom);
+    float totalSparkleAlpha = sparkle * uWaterOpacity * zoomFade;
 
     // ---- Waves ----
     float gradSample = texture2D(uCoastMask, coastUV).r;
@@ -160,25 +174,30 @@ const fragmentShader = `
     float waveThreshold = mix(baseThreshold, 1.0, coveSample);
     float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-    // Lower frequency to create distinct wave segments instead of tiny jitter
-    float noiseValHi = snoise(vec3(worldPos.x * 0.5, worldPos.y * 0.5, uTime * 0.15));
-    float noiseValLo = snoise(vec3(worldPos.x * 0.15, worldPos.y * 0.15, uTime * 0.08));
+    // Exact frequencies from the demo corresponding to MaterialX noise
+    float noiseValHi = snoise(vec3(worldPos.x * 3.0, worldPos.y * 3.0, uTime * 0.15));
+    float noiseValLo = snoise(vec3(worldPos.x * 0.6, worldPos.y * 0.6, uTime * 0.08));
     float noiseValComb = (noiseValHi * 0.6 + noiseValLo * 0.4) * 0.5 + 0.5;
     
-    // Increase the cutoff threshold so the wave naturally breaks about 50% of the time
-    // uWaveNoiseBreak is passed as 0.135. Multiplying by 4.0 gives ~0.54 as threshold.
-    float breakMask = clamp((noiseValComb - uWaveNoiseBreak * 4.0) * 10.0, 0.0, 1.0);
+    // Exact threshold formula from demo
+    float breakMask = clamp((noiseValComb - uWaveNoiseBreak * 3.0) * 20.0, 0.0, 1.0);
     float broken = waveBand * breakMask;
 
     float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
     float fadeOut = clamp((1.0 - localDist) * 5.0, 0.0, 1.0);
     float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
-    float coveFadeMask = 1.0 - coveSample; // Simplify since coveFade is used in original code
+    float coveFadeMask = 1.0 - coveSample;
 
     float waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask;
 
+    // ---- Caustic Masking (suppress caustics where waves are) ----
+    float uMask = clamp((abs(outwardDist - 0.5) - 0.3) * 10.0, 0.0, 1.0);
+    float sparkleMask = mix(1.0, uMask, 1.0 - coveSample);
+    
+    vec3 caustics = waterSparkleColor * totalSparkleAlpha * sparkleMask * breakMask;
+
     vec3 finalColor = uBaseColor;
-    finalColor += waterSparkleColor * totalSparkleAlpha * breakMask;
+    finalColor += caustics;
     finalColor = mix(finalColor, uLineColor, waveAlpha);
 
     gl_FragColor = vec4(finalColor, 0.98);
@@ -197,6 +216,7 @@ const WaterMaterial = shaderMaterial(
         uCausticTexture: new THREE.Texture(),
         uExtent: 90.0,
         uCenter: new THREE.Vector2(0, 0),
+        uZoom: 20.0,
 
         uWaterOpacity: 0.15,
         uWaterSpeed: 0.3,
@@ -229,6 +249,7 @@ declare module '@react-three/fiber' {
             uWaterMask?: THREE.Texture | null;
             uExtent?: number;
             uCenter?: THREE.Vector2;
+            uZoom?: number;
             transparent?: boolean;
             depthWrite?: boolean;
         };
@@ -239,6 +260,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
     const masks = useWavesMask();
     const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.png');
+    const { camera } = useThree();
     
     useMemo(() => {
         if (causticTex) {
@@ -255,6 +277,10 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
             materialRef.current.uTime += delta;
             materialRef.current.uBaseColor.lerp(colors.waterBase, 0.1);
             materialRef.current.uLineColor.lerp(colors.waterLine, 0.1);
+            
+            if (camera.type === 'OrthographicCamera') {
+                materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
+            }
             
             if (masks) {
                 materialRef.current.uCoastMask = masks.coastMask;
