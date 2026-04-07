@@ -72,7 +72,7 @@ pipeline {
         }
 
         stage('Build Services') {
-            parallel {
+            stages {
                 stage('Build Game Server') {
                     steps {
                         echo 'Building Game Server...'
