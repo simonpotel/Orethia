@@ -7,6 +7,7 @@ pipeline {
         GIT_REPO_URL = 'https://github.com/simonpotel/Orethia.git'
         GIT_CREDENTIALS_ID = 'github-pat'
         AUTH_SERVER_HOST = 'https://auth.orethia.com'
+        CORS_ORIGINS = 'https://orethia.com'
     }
 
     options {
