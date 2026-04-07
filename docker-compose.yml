@@ -51,7 +51,8 @@ services:
     networks:
       - orethia
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     restart: unless-stopped
 
   # --- shared ---
@@ -64,6 +65,12 @@ services:
       - mysql_data:/var/lib/mysql
     networks:
       - orethia
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
     restart: unless-stopped
 
   # --- dev only ---
@@ -94,7 +101,8 @@ services:
     networks:
       - orethia
     depends_on:
-      - database
+      database:
+        condition: service_healthy
     volumes:
       - ./auth_server:/app
       - /app/node_modules
