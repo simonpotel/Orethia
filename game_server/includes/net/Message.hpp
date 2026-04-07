@@ -4,6 +4,7 @@
 #include <cstring>
 #include <cstddef>
 #include <vector>
+#include <cstdint>
 
 // commun avec client/src/network/client/messageTypes.ts
 
@@ -42,7 +43,9 @@ enum class MessageType : int {
     S2C_START_LOAD = 0x1F,
     S2C_START_END = 0x20,
     C2S_AUTHENTICATE = 0x21,
-    S2C_AUTH_RESULT = 0x22
+    S2C_AUTH_RESULT = 0x22,
+    S2C_MAP_CONFIG = 0x23,
+    S2C_MAP_TILE = 0x24
 };
 
 struct PacketAuthenticate {
@@ -238,6 +241,20 @@ struct PacketEffectCreate {
     int entityId;   // l'id de l'entité sur laquelle l'effet est centré
     float x, y, z;  // position de l'effet (si pas d'entité)
     float duration; // durée de l'effet en secondes
+};
+
+struct PacketMapConfig {
+    int seed;
+    int radius;
+    int waterPercent; // 0..100
+};
+
+struct PacketMapTile {
+    int16_t q;
+    int16_t r;
+    uint8_t rotation;   // 0..5
+    uint8_t level;      // 0..4
+    char mesh[32];      // ex: "hex_grass", "hex_coast_A"
 };
 
 struct MessageHeader {

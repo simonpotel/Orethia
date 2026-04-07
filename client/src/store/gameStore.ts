@@ -1,7 +1,11 @@
 import { MessageType } from '@/network/client/messageTypes';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
+import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
+
+// nombre de tiles ajoutées au state React par frame (spawn progressif)
+const TILES_PER_FRAME = 80;
 
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
@@ -10,6 +14,10 @@ export class Game {
     public state: GameState;
     private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
+
+    // buffer de tiles en attente de spawn progressif
+    private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
+    private tileFlushRaf: number | null = null;
 
     // callback pour le debug
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
@@ -26,9 +34,16 @@ export class Game {
                     this.updateState(s => { s.status = AppStatus.CONNECTED; });
                     break;
                 case 'DISCONNECTED':
+                    // vider le buffer de spawn progressif avant de reset le state
+                    this.pendingTiles = [];
+                    if (this.tileFlushRaf !== null) {
+                        cancelAnimationFrame(this.tileFlushRaf);
+                        this.tileFlushRaf = null;
+                    }
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
                         s.showWorldLoading = false;
+                        s.map = { ...initialGameState.map };
                         s.entities.clear();
                         s.troops.clear();
                         s.camps.clear();
@@ -73,6 +88,22 @@ export class Game {
 
     // traitement du batch reçu du worker
     public handleWorkerBatch(updates: any[]) {
+        // 0. fast path tiles: respecte l'ordre réseau.
+        // Si MAP_CONFIG et MAP_TILE arrivent dans le même batch, on doit vider
+        // l'ancienne file AVANT d'empiler les tiles de la nouvelle map.
+        const { resetQueue, tiles } = collectPendingMapTiles(updates);
+        if (resetQueue) {
+            this.pendingTiles = [];
+            if (this.tileFlushRaf !== null) {
+                cancelAnimationFrame(this.tileFlushRaf);
+                this.tileFlushRaf = null;
+            }
+        }
+        if (tiles.length > 0) {
+            this.pendingTiles.push(...tiles);
+            this.scheduleTileFlush();
+        }
+
         // 1. fast path: application directe des mouvements (0 latence, pas de react)
         for (const update of updates) {
             if (update.type === MessageType.S2C_ENTITY_MOVE) {
@@ -90,7 +121,8 @@ export class Game {
         }
 
         // 2. slow path: filtrage des updates nécessitant une notif react (créations, suppressions, lobby...)
-        const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE);
+        // on exclut S2C_ENTITY_MOVE (traité en fast path) et S2C_MAP_TILE (traité en buffer progressif)
+        const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE && u.type !== MessageType.S2C_MAP_TILE);
 
         if (reactUpdates.length > 0) {
             this.updateState(s => {
@@ -124,6 +156,12 @@ export class Game {
                             break;
                         case MessageType.S2C_START_END:
                             s.showWorldLoading = false;
+                            break;
+                        case MessageType.S2C_MAP_CONFIG:
+                            s.map.seed = payload.seed;
+                            s.map.radius = payload.radius;
+                            s.map.waterPercent = payload.waterPercent;
+                            s.map.tiles = [];
                             break;
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
@@ -232,6 +270,26 @@ export class Game {
         }
     }
 
+    // spawn progressif : expose TILES_PER_FRAME tiles par frame dans le state React
+    private scheduleTileFlush() {
+        if (this.tileFlushRaf !== null) return; // déjà planifié
+        this.tileFlushRaf = requestAnimationFrame(() => {
+            this.tileFlushRaf = null;
+            if (this.pendingTiles.length === 0) return;
+
+            const batch = this.pendingTiles.splice(0, TILES_PER_FRAME);
+            this.updateState(s => {
+                // on crée un nouveau tableau pour déclencher le useMemo dans Terrain
+                s.map.tiles = [...s.map.tiles, ...batch];
+            });
+
+            // si il reste des tiles, on planifie le prochain flush
+            if (this.pendingTiles.length > 0) {
+                this.scheduleTileFlush();
+            }
+        });
+    }
+
     // envoi de données (via le worker)
     public joinLobby(lobbyId: number) {
         this.updateState(s => { s.status = AppStatus.WAITING_JOINT; });
@@ -287,6 +345,7 @@ export class Game {
         const newState: GameState = {
             ...this.state,
             multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
+            map: { ...this.state.map },
             entities: new Map(this.state.entities),
             troops: new Map(this.state.troops),
             camps: new Map(this.state.camps),
@@ -315,7 +374,7 @@ export class Game {
 
     public resetState(keepLobby = false) {
         if (keepLobby) {
-            this.state = { ...this.state, entities: new Map(), troops: new Map() };
+            this.state = { ...this.state, entities: new Map(), troops: new Map(), map: { ...this.state.map } };
         } else {
             this.state = {
                 ...initialGameState,
@@ -330,6 +389,12 @@ export class Game {
     }
 
     public returnToLobby() {
+        // vider le buffer de spawn progressif
+        this.pendingTiles = [];
+        if (this.tileFlushRaf !== null) {
+            cancelAnimationFrame(this.tileFlushRaf);
+            this.tileFlushRaf = null;
+        }
         this.updateState(s => {
             s.status = AppStatus.CONNECTED;
             s.gameStarted = false;
@@ -347,6 +412,7 @@ export class Game {
             s.multiplayer.selfPlayerId = null;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
+            s.map = { ...initialGameState.map };
         });
     }
 

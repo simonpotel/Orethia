@@ -1,5 +1,6 @@
 #include <cmath>
 #include "game/core/Game.hpp"
+#include "game/core/Terrain.hpp"
 #include "game/core/World.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/entities/troops/Viking.hpp"
@@ -11,6 +12,9 @@
 #include <algorithm>
 #include <cstring>
 #include <iostream>
+#include <cstdlib>
+#include <queue>
+
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers)
     : manager(manager), id(id), maxPlayers(maxPlayers),
@@ -34,6 +38,11 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
       time([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
       }) {
+    const auto now = (long long)std::chrono::steady_clock::now().time_since_epoch().count();
+    mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
+    if (mapSeed == 0) mapSeed = 1;
+
+
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
     
@@ -281,7 +290,28 @@ bool Game::addPlayer(int clientSocket) {
     packet.success = true;
     packet.playerId = playerId;
     Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
-    
+
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (generatedMapTiles.empty()) {
+            // génération du terrain via la classe dédiée
+            terrain::TerrainGenerator gen(mapSeed, mapRadius, mapWaterPercent);
+            generatedMapTiles = gen.generate();
+        }
+    }
+
+    PacketMapConfig mapCfg;
+    mapCfg.seed = mapSeed;
+    mapCfg.radius = mapRadius;
+    mapCfg.waterPercent = mapWaterPercent;
+    Message::send(clientSocket, MessageType::S2C_MAP_CONFIG, &mapCfg, sizeof(mapCfg));
+
+    if (!generatedMapTiles.empty()) {
+        std::vector<const void*> packets;
+        packets.reserve(generatedMapTiles.size());
+        for (const auto& t : generatedMapTiles) packets.push_back(&t);
+        Message::sendBatches(clientSocket, MessageType::S2C_MAP_TILE, packets, sizeof(PacketMapTile));
+    }
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
@@ -292,6 +322,7 @@ bool Game::addPlayer(int clientSocket) {
     
     return true;
 }
+
 
 void Game::removePlayer(int clientSocket) {
     int playerId = -1;

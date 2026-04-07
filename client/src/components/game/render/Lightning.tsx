@@ -44,16 +44,20 @@ function lerp(a: number, b: number, t: number): number {
     return a + (b - a) * t;
 }
 
+const NIGHT_TOTAL_RATIO = 30 / 150;
+const NIGHT_EDGE_RATIO = NIGHT_TOTAL_RATIO / 2;
+const TRANSITION_RATIO = 15 / 150;
+const DAWN_END = NIGHT_EDGE_RATIO + TRANSITION_RATIO;
+const DUSK_START = 1 - NIGHT_EDGE_RATIO - TRANSITION_RATIO;
+const NIGHT_START = 1 - NIGHT_EDGE_RATIO;
+
 // phases du cycle
 function getPhase(t: number): { phase: 'night' | 'dawn' | 'day' | 'dusk', blend: number } {
-    // Night: 0.0 to 0.15 and 0.90 to 1.0 (25% total)
-    if (t < 0.15 || t >= 0.90) return { phase: 'night', blend: 0 };
-    // Dawn: 0.15 to 0.25 (10%)
-    if (t < 0.25) return { phase: 'dawn', blend: (t - 0.15) / 0.10 };
-    // Day: 0.25 to 0.80 (55%)
-    if (t < 0.80) return { phase: 'day', blend: 0 };
-    // Dusk: 0.80 to 0.90 (10%)
-    return { phase: 'dusk', blend: (t - 0.80) / 0.10 };
+    // 150s total: 30s night, 15s dawn, 90s day, 15s dusk
+    if (t < NIGHT_EDGE_RATIO || t >= NIGHT_START) return { phase: 'night', blend: 0 };
+    if (t < DAWN_END) return { phase: 'dawn', blend: (t - NIGHT_EDGE_RATIO) / TRANSITION_RATIO };
+    if (t < DUSK_START) return { phase: 'day', blend: 0 };
+    return { phase: 'dusk', blend: (t - DUSK_START) / TRANSITION_RATIO };
 }
 
 export function getCelestialPosition(timeOfDay: number): THREE.Vector3 {

@@ -1,4 +1,4 @@
-import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate } from '@/network/client/messageTypes';
+import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapTile } from '@/network/client/messageTypes';
 
 
 // énumération des états de l'application
@@ -52,6 +52,12 @@ export interface GameState {
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
     effects: Map<number, EffectState>;
     selectedCampId: number | null;
+    map: {
+        seed: number;
+        radius: number;
+        waterPercent: number;
+        tiles: PacketMapTile[];
+    };
     options: ClientOptions;
 }
 
@@ -93,6 +99,12 @@ export const initialGameState: GameState = {
     vrPlayers: new Map(),
     effects: new Map(),
     selectedCampId: null,
+    map: {
+        seed: 1,
+        radius: 35,
+        waterPercent: 10,
+        tiles: []
+    },
     options: {
         musicVolume: 50,
         sfxVolume: 50,

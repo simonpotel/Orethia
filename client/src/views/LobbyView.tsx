@@ -193,13 +193,11 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay, showClimaticEffects = true, weatherCurrent }: {
+function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }: {
     entities: Map<number, EntityState>;
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
     selfPlayerId: number | null;
-    showWater?: boolean;
     timeOfDay?: number;
-    showClimaticEffects?: boolean;
     weatherCurrent: number;
 }) {
     const handleEntityClick = (entityId: number) => {
@@ -213,12 +211,12 @@ function GameWorld({ entities, camps, selfPlayerId, showWater = true, timeOfDay,
     return (
         <SceneLoader>
             <Terrain />
-            {showWater && <Water timeOfDay={timeOfDay} />}
+            <Water timeOfDay={timeOfDay} />
             <Wind />
             <Birds />
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
-            {weatherCurrent === 1 && showClimaticEffects && <Rain />}
-            {weatherCurrent === 2 && showClimaticEffects && <Snow />}
+            {weatherCurrent === 1 && <Rain />}
+            {weatherCurrent === 2 && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
             </group>
@@ -268,7 +266,13 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             )}
             <IsometricCamera zoom={10} />
             <Lightning timeOfDay={interpolatedTime} intensity={1} />
-            <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+            <GameWorld
+                entities={entities}
+                camps={camps}
+                selfPlayerId={selfPlayerId}
+                timeOfDay={interpolatedTime}
+                weatherCurrent={weatherCurrent}
+            />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={1} maxZoom={100} />
         </>
@@ -311,7 +315,13 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
             <group scale={AR_SCALE} position={AR_OFFSET}>
                 <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} />
                 <Sun />
-                <GameWorld entities={entities} camps={camps} selfPlayerId={selfPlayerId} showWater={true} timeOfDay={interpolatedTime} showClimaticEffects={true} weatherCurrent={weatherCurrent} />
+                <GameWorld
+                    entities={entities}
+                    camps={camps}
+                    selfPlayerId={selfPlayerId}
+                    timeOfDay={interpolatedTime}
+                    weatherCurrent={weatherCurrent}
+                />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
         </>
@@ -332,7 +342,7 @@ export function LobbyView() {
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
-    
+
     const [arMode, setArMode] = useState(false);
     /* GameMenu is now handled globally in App.tsx */
 
@@ -378,8 +388,8 @@ export function LobbyView() {
                 </div>
                 <div className="absolute inset-0">
                     <Canvas
-                        shadows
-                        dpr={[1, 2]}
+                        shadows={false}
+                        dpr={1.2}
                         gl={{ powerPreference: "high-performance", antialias: true }}
                     >
                         <DesktopScene
@@ -417,13 +427,9 @@ export function LobbyView() {
             </div>
             <div className="absolute inset-0">
                 <Canvas
-                    shadows="soft"
-                    dpr={2}
-                    gl={{
-                        powerPreference: "high-performance",
-                        antialias: true,
-                        alpha: true,
-                    }}
+                    shadows={false}
+                    dpr={1.2}
+                    gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
                     frameloop="always"
                 >
                     <XR store={store}>
