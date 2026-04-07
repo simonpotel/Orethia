@@ -1,21 +1,26 @@
 name: orethia
 
 services:
+  # --- prod only ---
+
   game_server:
     build: ./game_server
     container_name: orethia-game_server
+    profiles: ["prod"]
     ports:
       - "3041:3041"
     networks:
       - orethia
+    env_file: ./.env
     restart: unless-stopped
 
   client:
     build:
       context: ./client
       args:
-        - VITE_ACCESS_HASH=${VITE_ACCESS_HASH}
+        - VITE_AUTH_SERVER_HOST=${VITE_AUTH_SERVER_HOST}
     container_name: orethia-client
+    profiles: ["prod"]
     ports:
       - "3040:3040"
     networks:
@@ -27,21 +32,9 @@ services:
       context: ./docs
       dockerfile: Dockerfile
     container_name: orethia-docs
+    profiles: ["prod"]
     ports:
       - "3042:3000"
-    networks:
-      - orethia
-    restart: unless-stopped
-
-  database:
-    image: mysql:8.0
-    container_name: orethia-database
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-    volumes:
-      - mysql_data:/var/lib/mysql
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - orethia
     restart: unless-stopped
@@ -49,17 +42,32 @@ services:
   auth_server:
     build: ./auth_server
     container_name: orethia-auth_server
+    profiles: ["prod"]
+    ports:
+      - "3043:3043"
+    env_file: ./.env
     environment:
-      - DB_HOST=${DB_HOST}
-      - DB_PORT=${DB_PORT}
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - DB_NAME=${DB_NAME}
+      - NODE_ENV=production
     networks:
       - orethia
     depends_on:
       - database
     restart: unless-stopped
+
+  # --- shared ---
+
+  database:
+    image: mysql:8.0
+    container_name: orethia-database
+    env_file: ./.env
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - orethia
+    restart: unless-stopped
+
+  # --- dev only ---
 
   game_server-dev:
     build: ./game_server
@@ -69,6 +77,7 @@ services:
       - "3041:3041"
     networks:
       - orethia
+    env_file: ./.env
     volumes:
       - ./game_server:/app
       - /app/build
@@ -82,12 +91,7 @@ services:
     profiles: ["dev"]
     ports:
       - "3043:3043"
-    environment:
-      - DB_HOST=${DB_HOST}
-      - DB_PORT=${DB_PORT}
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - DB_NAME=${DB_NAME}
+    env_file: ./.env
     networks:
       - orethia
     depends_on:

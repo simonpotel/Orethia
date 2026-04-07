@@ -4,23 +4,37 @@ import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { AppModule } from './app/app.module';
 
-function corsOrigins(): string[] | boolean {
+function corsOriginValidator(): ((origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => void) | string[] {
+    // Production: strict allow-list only
     if (process.env.NODE_ENV === 'production') {
+        const origins = process.env.CORS_ORIGINS;
+        if (origins) {
+            return origins.split(',').map((o) => o.trim());
+        }
         return ['https://orethia.com', 'https://auth.orethia.com'];
     }
-    const raw = process.env.CORS_ORIGINS?.trim();
-    if (raw) {
-        return raw.split(',').map((o) => o.trim()).filter(Boolean);
-    }
-    return ['http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173'];
+
+    // Local/dev: allow localhost/127.0.0.1 from any port (incl. http://localhost:3040)
+    const allowLocal = (origin: string | undefined): boolean => {
+        if (!origin) return true; // curl / server-to-server / same-origin cases
+        try {
+            const { protocol, hostname } = new URL(origin);
+            if (protocol !== 'http:' && protocol !== 'https:') return false;
+            return hostname === 'localhost' || hostname === '127.0.0.1';
+        } catch {
+            return false;
+        }
+    };
+
+    return (origin, cb) => cb(null, allowLocal(origin));
 }
 
 // utilisé dans l'app normale + dans les tests http
 export function configureAppSecurity(app: any): void {
     app.use(helmet());
-    // production: orethia + auth subdomain only; otherwise env list or local dev defaults
+    // prod: orethia + auth subdomain only; local: any localhost/127.* origin
     app.enableCors({
-        origin: corsOrigins(),
+        origin: corsOriginValidator(),
         // bearer-token auth: no cookies, so no credentialed requests needed
         credentials: false,
     });

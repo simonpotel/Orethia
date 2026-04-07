@@ -269,6 +269,23 @@ export function encodeCampSendTroops(fromCampId: number, toCampId: number, mode:
     return buffer;
 }
 
+export function encodeAuthenticate(token: string): ArrayBuffer {
+    const buffer = new ArrayBuffer(1024);
+    const encoder = new TextEncoder();
+    const tokenBytes = encoder.encode(token);
+    const target = new Uint8Array(buffer);
+    target.set(tokenBytes.slice(0, 1023));
+    return buffer;
+}
+
+export function parseAuthResult(buffer: ArrayBuffer): { success: boolean; userId: number } {
+    const view = new DataView(buffer);
+    return {
+        success: view.getUint8(0) !== 0,
+        userId: view.getInt32(1, true)
+    };
+}
+
 // parse un troop state (44 bytes: 7 ints + 4 floats)
 export function parseTroopState(view: DataView, offset: number): TroopState {
     return {
@@ -393,6 +410,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseTroopStatUpdate(data);
             case MessageType.S2C_EFFECT_CREATE:
                 return parseEffectCreate(data);
+            case MessageType.S2C_AUTH_RESULT:
+                return parseAuthResult(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

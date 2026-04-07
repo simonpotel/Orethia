@@ -13,7 +13,7 @@
     #include <unistd.h>
 #endif
 
-Server::Server(int port) : port(port), running(false) {
+Server::Server(int port) : port(port), running(false), auth(this) {
 // code différent sur windows par rapport à linux due au système de sockets différent
 #ifdef _WIN32
     // initialisation de winsock sur windows
@@ -49,6 +49,7 @@ Server::Server(int port) : port(port), running(false) {
     
     // enregistre le handler interne pour rejoindre un lobby
     using namespace std::placeholders;
+    dispatcher.registerHandler(MessageType::C2S_AUTHENTICATE, std::bind(&Auth::onAuthenticate, &auth, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::JOIN_LOBBY, std::bind(&Server::onJoinLobby, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CHAT_SEND, std::bind(&Server::onChatSend, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_VR_POSITION, std::bind(&Server::onVRPosition, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
@@ -166,6 +167,11 @@ void Server::handleClient(int clientSocket) {
         // récupère les handlers pour ce type de message
         auto* handlers = dispatcher.getHandlers(header.type);
         if (handlers) {
+            // vérifie la sécurité via le composant auth
+            if (!auth.checkSecurity(clientSocket, header.type)) {
+                break;
+            }
+
             // exécute tous les handlers enregistrés
             for (auto& handler : *handlers) {
                 handler(clientSocket, data, header.size);
@@ -221,6 +227,7 @@ void Server::removeClient(int clientSocket) {
         std::remove(clients.begin(), clients.end(), clientSocket),
         clients.end()
     );
+    auth.removeClient(clientSocket);
     wsHandshake.erase(clientSocket);
 }
 

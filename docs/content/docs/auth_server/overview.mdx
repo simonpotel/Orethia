@@ -63,9 +63,9 @@ The app enables security headers using `helmet()`.
 ### CORS
 `enableCors` uses:
 - **Production**: only `https://orethia.com` and `https://auth.orethia.com`
-- **Non-production**: `CORS_ORIGINS` or local dev defaults
+- **Non-production**: allows any `http(s)://localhost:*` and `http(s)://127.0.0.1:*`
 
-Credentials are enabled (`credentials: true`).
+Credentials are disabled (`credentials: false`).
 
 ### Request Validation
 Global validation pipe enforces strict DTO rules:

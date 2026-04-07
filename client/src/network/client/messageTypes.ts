@@ -34,8 +34,19 @@ export const MessageType = {
     C2S_CAMP_SEND_TROOPS: 0x1D,
     S2C_TIME_UPDATE: 0x1E,
     S2C_START_LOAD: 0x1F,
-    S2C_START_END: 0x20
+    S2C_START_END: 0x20,
+    C2S_AUTHENTICATE: 0x21,
+    S2C_AUTH_RESULT: 0x22
 } as const;
+
+export interface PacketAuthenticate {
+    token: string;
+}
+
+export interface PacketAuthResult {
+    success: boolean;
+    userId: number;
+}
 
 export const EffectType = {
     HEAL: 0x1,

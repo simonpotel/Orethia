@@ -31,6 +31,7 @@ function(add_server_test TEST_NAME TEST_FILE)
         Threads::Threads
         OpenSSL::SSL
         OpenSSL::Crypto
+        CURL::libcurl
     )
     
     add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
