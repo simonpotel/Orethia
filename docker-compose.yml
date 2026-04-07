@@ -57,13 +57,11 @@ services:
   # --- shared ---
 
   database:
-    image: mysql:8.0
+    build: ./database
     container_name: orethia-database
     env_file: ./.env
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./database/01-init-root.sh:/docker-entrypoint-initdb.d/01-init-root.sh
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql
     networks:
       - orethia
     restart: unless-stopped
