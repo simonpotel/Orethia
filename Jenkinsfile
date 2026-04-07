@@ -52,8 +52,6 @@ pipeline {
             steps {
                 echo 'Stopping and removing existing containers...'
                 sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
-                echo 'Removing MySQL volume to force fresh initialization...'
-                sh 'docker volume rm orethia_mysql_data || true'
                 script {
                     discordSend(
                         webhookURL: 'https://discord.com/api/webhooks/1462755707995557969/USwje2Dm0vLPWPqnx6f4HJxIFLhR_F-3DDu0qO1lesb7kZmPXIS7bGaKeFMs7AvcuHPr',
