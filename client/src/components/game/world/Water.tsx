@@ -174,13 +174,13 @@ const fragmentShader = `
     float waveThreshold = mix(baseThreshold, 1.0, coveSample);
     float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-    // Exact frequencies from the demo corresponding to MaterialX noise
-    float noiseValHi = snoise(vec3(worldPos.x * 3.0, worldPos.y * 3.0, uTime * 0.15));
-    float noiseValLo = snoise(vec3(worldPos.x * 0.6, worldPos.y * 0.6, uTime * 0.08));
+    // Modified frequencies to get much broader and distinct wave gaps
+    float noiseValHi = snoise(vec3(worldPos.x * 0.45, worldPos.y * 0.45, uTime * 0.15));
+    float noiseValLo = snoise(vec3(worldPos.x * 0.15, worldPos.y * 0.15, uTime * 0.08));
     float noiseValComb = (noiseValHi * 0.6 + noiseValLo * 0.4) * 0.5 + 0.5;
     
-    // Exact threshold formula from demo
-    float breakMask = clamp((noiseValComb - uWaveNoiseBreak * 3.0) * 20.0, 0.0, 1.0);
+    // Higher threshold multiplier (3.8) to push more areas into 0.0, creating gaps
+    float breakMask = clamp((noiseValComb - uWaveNoiseBreak * 3.8) * 15.0, 0.0, 1.0);
     float broken = waveBand * breakMask;
 
     float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
@@ -188,7 +188,16 @@ const fragmentShader = `
     float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
     float coveFadeMask = 1.0 - coveSample;
 
-    float waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask;
+    // ---- Global Frequency Mask (to have waves only on some parts of the map) ----
+    // This removes the "everywhere" look and cleans up small isolated islands
+    float globalPresence = snoise(vec3(worldPos.x * 0.03, worldPos.y * 0.03, uTime * 0.02)) * 0.5 + 0.5;
+    float globalWaveMask = smoothstep(0.45, 0.7, globalPresence);
+    
+    // Additional island filter to suppress waves around small objects
+    float islandNoise = snoise(vec3(worldPos.x * 0.08, worldPos.y * 0.08, 10.0)) * 0.5 + 0.5;
+    float islandFilter = smoothstep(0.4, 0.6, islandNoise);
+
+    float waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask * globalWaveMask * islandFilter;
 
     // ---- Caustic Masking (suppress caustics where waves are) ----
     float uMask = clamp((abs(outwardDist - 0.5) - 0.3) * 10.0, 0.0, 1.0);
