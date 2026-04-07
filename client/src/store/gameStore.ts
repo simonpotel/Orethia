@@ -1,6 +1,7 @@
 import { MessageType } from '@/network/client/messageTypes';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
+import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
 import { BACKEND_CONFIG } from '@/config';
 
@@ -96,15 +97,21 @@ export class Game {
 
     // traitement du batch reçu du worker
     public handleWorkerBatch(updates: any[]) {
-        // 0. fast path tiles: accumulation dans le buffer (hors updateState pour zéro overhead React)
-        let hasTiles = false;
-        for (const update of updates) {
-            if (update.type === MessageType.S2C_MAP_TILE) {
-                this.pendingTiles.push(update.payload);
-                hasTiles = true;
+        // 0. fast path tiles: respecte l'ordre réseau.
+        // Si MAP_CONFIG et MAP_TILE arrivent dans le même batch, on doit vider
+        // l'ancienne file AVANT d'empiler les tiles de la nouvelle map.
+        const { resetQueue, tiles } = collectPendingMapTiles(updates);
+        if (resetQueue) {
+            this.pendingTiles = [];
+            if (this.tileFlushRaf !== null) {
+                cancelAnimationFrame(this.tileFlushRaf);
+                this.tileFlushRaf = null;
             }
         }
-        if (hasTiles) this.scheduleTileFlush();
+        if (tiles.length > 0) {
+            this.pendingTiles.push(...tiles);
+            this.scheduleTileFlush();
+        }
 
         // 1. fast path: application directe des mouvements (0 latence, pas de react)
         for (const update of updates) {
@@ -164,12 +171,6 @@ export class Game {
                             s.map.radius = payload.radius;
                             s.map.waterPercent = payload.waterPercent;
                             s.map.tiles = [];
-                            // reset le buffer de spawn progressif
-                            this.pendingTiles = [];
-                            if (this.tileFlushRaf !== null) {
-                                cancelAnimationFrame(this.tileFlushRaf);
-                                this.tileFlushRaf = null;
-                            }
                             break;
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
