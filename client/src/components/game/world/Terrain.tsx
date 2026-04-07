@@ -160,6 +160,7 @@ export function Terrain({
                         key={meshName}
                         ref={(el) => { meshRefs.current[meshName] = el; }}
                         args={[content.geometry, content.material as any, 100000]}
+                        frustumCulled={false}
                     />
                 );
             })}

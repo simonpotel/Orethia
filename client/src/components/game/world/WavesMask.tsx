@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameState } from '@/hooks/useGameState';
@@ -206,7 +206,7 @@ export function useWavesMask(): WavesMaskData | null {
         camera.left = -extent; camera.right = extent;
         camera.top = extent; camera.bottom = -extent;
         camera.position.set(centerX, 1000, centerZ);
-        camera.up.set(0, 0, 1);
+        camera.up.set(0, 0, -1);
         camera.lookAt(centerX, 0, centerZ);
         camera.updateProjectionMatrix();
 
@@ -296,14 +296,12 @@ export function useWavesMask(): WavesMaskData | null {
         gl.setRenderTarget(null);
     }, [map.tiles, gl]);
 
-    return useMemo(() => {
-        if (!refs.current) return null;
-        return {
-            coastMask: refs.current.rtA.texture,
-            coveMask: refs.current.rtCove.texture,
-            waterMask: refs.current.rtWaterMask.texture,
-            extent: refs.current.extent,
-            center: refs.current.center
-        };
-    }, [refs.current]);
+    if (!refs.current) return null;
+    return {
+        coastMask: refs.current.rtA.texture,
+        coveMask: refs.current.rtCove.texture,
+        waterMask: refs.current.rtWaterMask.texture,
+        extent: refs.current.extent,
+        center: refs.current.center
+    };
 }
