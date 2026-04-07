@@ -31,6 +31,23 @@ pipeline {
             }
         }
 
+        stage('Prepare Environment File') {
+            steps {
+                echo 'Preparing .env from orethia-env...'
+                sh '''
+                    if [ -f "orethia-env" ]; then
+                        cp orethia-env .env
+                        echo ".env from orethia-env"
+                    elif [ -f ".env" ]; then
+                        echo ".env already exists, keeping current file"
+                    else
+                        echo "ERROR: orethia-env not found and no .env present."
+                        exit 1
+                    fi
+                '''
+            }
+        }
+
         stage('Validate Docker Compose') {
             steps {
                 echo 'Validating Docker Compose configuration...'
