@@ -121,12 +121,13 @@ const fragmentShader = `
   ${noiseFunctions}
 
   void main() {
-    // Correct mapping by centering on the map's bounding box center
-    // local_x = World X, local_y = World Z (since rotated horizontal)
-    vec2 pos = vLocalPosition.xy; 
-    vec2 coastUV = (pos - uCenter) / (uExtent * 2.0) + 0.5;
+    vec2 worldPos = vPosition.xz;
+    vec2 coastUV = vec2(
+        (worldPos.x - uCenter.x) / (uExtent * 2.0) + 0.5,
+        -(worldPos.y - uCenter.y) / (uExtent * 2.0) + 0.5
+    );
 
-    // Strict boundary check
+    // Strict boundary check (avoid holes inside by clamping or discarding out of bounds properly, though discard is fine outside camera)
     if (coastUV.x < 0.0 || coastUV.x > 1.0 || coastUV.y < 0.0 || coastUV.y > 1.0) discard;
 
     // Tile Masking (Captured B-Channel which is 1 for water, 0 for land if not water)
@@ -136,7 +137,7 @@ const fragmentShader = `
 
     // ---- Sparkles ----
     vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.015;
-    vec2 waterUV = pos * uWaterFreq * 0.1 + uTime * drift;
+    vec2 waterUV = worldPos * uWaterFreq * 0.1 + uTime * drift;
     float causticVal = texture2D(uCausticTexture, waterUV).r;
     float sparkle = clamp((causticVal - uWaterBrightness) * uWaterContrast, 0.0, 1.0);
     vec3 waterSparkleColor = vec3(sparkle);
@@ -147,14 +148,34 @@ const fragmentShader = `
     float coveSample = texture2D(uCoveMask, coastUV).r;
 
     float outwardDist = clamp(1.0 - gradSample, 0.0, 1.0);
-    float wavePhase = sin(outwardDist * uWaveCount * 6.28318 - uTime * uWaveSpeed) * 0.5 + 0.5;
-    float baseThreshold = mix(uWaveWidth, 0.99, outwardDist);
+    
+    // Limits the wave to a specific band
+    float waveStart = uWaveOffset;
+    float waveEnd = uWaveOffset + 0.6;
+    float localDist = clamp((outwardDist - waveStart) / 0.6, 0.0, 1.0);
+    float inRange = clamp((outwardDist - waveStart) * 20.0, 0.0, 1.0) * clamp((waveEnd - outwardDist) * 20.0, 0.0, 1.0);
+
+    float wavePhase = sin(localDist * uWaveCount * 6.28318 - uTime * uWaveSpeed) * 0.5 + 0.5;
+    float baseThreshold = mix(uWaveWidth, 0.99, localDist);
     float waveThreshold = mix(baseThreshold, 1.0, coveSample);
     float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-    float noiseVal = snoise(vec3(pos.x * 1.5, pos.y * 1.5, uTime * 0.12)) * 0.5 + 0.5;
-    float breakMask = clamp((noiseVal - uWaveNoiseBreak * 2.0) * 10.0, 0.0, 1.0);
-    float waveAlpha = waveBand * breakMask * clamp(outwardDist * 8.0, 0.0, 1.0) * clamp((1.0 - outwardDist) * 5.0, 0.0, 1.0) * uWaveOpacity * (1.0 - coveSample);
+    // Lower frequency to create distinct wave segments instead of tiny jitter
+    float noiseValHi = snoise(vec3(worldPos.x * 0.5, worldPos.y * 0.5, uTime * 0.15));
+    float noiseValLo = snoise(vec3(worldPos.x * 0.15, worldPos.y * 0.15, uTime * 0.08));
+    float noiseValComb = (noiseValHi * 0.6 + noiseValLo * 0.4) * 0.5 + 0.5;
+    
+    // Increase the cutoff threshold so the wave naturally breaks about 50% of the time
+    // uWaveNoiseBreak is passed as 0.135. Multiplying by 4.0 gives ~0.54 as threshold.
+    float breakMask = clamp((noiseValComb - uWaveNoiseBreak * 4.0) * 10.0, 0.0, 1.0);
+    float broken = waveBand * breakMask;
+
+    float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
+    float fadeOut = clamp((1.0 - localDist) * 5.0, 0.0, 1.0);
+    float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
+    float coveFadeMask = 1.0 - coveSample; // Simplify since coveFade is used in original code
+
+    float waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask;
 
     vec3 finalColor = uBaseColor;
     finalColor += waterSparkleColor * totalSparkleAlpha * breakMask;

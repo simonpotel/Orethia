@@ -212,7 +212,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
                     key={index}
                     ref={(el) => { if (el) meshRefs.current[index] = el; }}
                     args={[meshData.geometry, meshData.material, maxInstances]}
-                    frustumCulled={true}
+                    frustumCulled={false}
                     matrixAutoUpdate={false}
                     castShadow
                     onClick={onSelect ? handleStaticClick : undefined}
@@ -252,7 +252,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         const clone = cloneSkeleton(scene);
         clone.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
-                obj.frustumCulled = true;
+                obj.frustumCulled = false;
                 obj.castShadow = true;
             }
         });
