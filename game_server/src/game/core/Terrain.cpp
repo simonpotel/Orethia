@@ -159,27 +159,43 @@ namespace terrain {
 
     void TerrainGenerator::applyReliefMask(std::vector<BitSet>& possible, std::vector<int>& counts) {
         const int stateCount = (int)m_states.size();
-        for (size_t i = 0; i < m_coords.size(); i++) {
-            // calcule un relief basé sur la distance au centre et du bruit
+        for (int i = 0; i < (int)m_coords.size(); i++) {
+            // Relief généré par bruit de Perlin stratifié (FBM) pour former de grands plateaux lisibles
+            // On utilise des fréquences faibles pour avoir des formations massives plutôt que des zigzags
+            float broad = fbm(m_coords[i].q * 0.04f, m_coords[i].r * 0.04f, 2);
+            float detail = fbm(m_coords[i].q * 0.08f, m_coords[i].r * 0.08f, 2);
+            
+            // on adoucit légèrement sur les bords extérieurs extrêmes pour garder les côtes au niveau de la mer
             float dNorm = (float)hexDist(m_coords[i].q, m_coords[i].r) / (float)std::max(1, m_radius);
-            float inland = 1.0f - std::min(1.0f, std::max(0.0f, dNorm));
-            float broad = fbm(m_coords[i].q * 0.055f, m_coords[i].r * 0.055f, 3);
-            float ridge = std::abs(fbm(m_coords[i].q * 0.11f, m_coords[i].r * 0.11f, 2) - 0.5f) * 2.0f;
-            float mtn = inland * 0.62f + broad * 0.26f + ridge * 0.12f;
+            float edgeFade = 1.0f - std::pow(std::max(0.0f, dNorm - 0.7f) / 0.3f, 2.0f); // 1.0 -> 0.0 sur les 30% extérieurs
+            edgeFade = std::max(0.0f, std::min(1.0f, edgeFade));
 
-            // définit ce qu'on autorise selon l'altitude calculée
-            int policy = mtn < 0.53f ? 0 : (mtn < 0.72f ? 1 : 2);
-            if (policy < 2) {
-                for (int s = 0; s < stateCount; s++) {
-                    if (!possible[i].test(s)) continue;
-                    // retire les pentes là où ça devrait être plat
-                    if (policy == 0 && m_slopeTypes[s] > 0) { possible[i].clear(s); counts[i]--; }
-                    else if (policy == 1 && m_slopeTypes[s] == 2) { possible[i].clear(s); counts[i]--; }
+            // Hauteur finale basée principalement sur le grand bruit
+            float elevation = (broad * 0.7f + detail * 0.3f) * edgeFade;
+
+            // Définition des paliers (step functions) pour forcer des grands plateaux cohérents
+            // On étire les seuils pour que les plateaux soient spacieux
+            int policy = 0;
+            if (elevation > 0.65f) policy = 3;      // Haute montagne
+            else if (elevation > 0.45f) policy = 2; // Montagne / Haut Plateau
+            else if (elevation > 0.3f) policy = 1;  // Collines / Plateau de base
+
+            for (int s = 0; s < stateCount; s++) {
+                if (!possible[i].test(s)) continue;
+                int st = m_states[s].level;
+                // on interdit de dépasser le niveau autorisé ou d'avoir des pentes au-dessus
+                if (st > policy) {
+                    possible[i].clear(s);
+                    counts[i]--;
                 }
-                // si on a tout retiré par erreur, on remet de l'herbe par défaut
-                if (counts[i] == 0) {
-                    for (int s = 0; s < stateCount; s++) {
-                        if (m_states[s].type == T_GRASS) { possible[i].set(s); counts[i]++; }
+            }
+
+            // si on a tout retiré par erreur, on remet de l'herbe par défaut
+            if (counts[i] == 0) {
+                for (int s = 0; s < stateCount; s++) {
+                    if (std::strstr(TILES[m_states[s].type].name, "hex_grass") && m_slopeTypes[s] == 0 && m_states[s].level == 0) {
+                        possible[i].set(s);
+                        counts[i]++;
                     }
                 }
             }
@@ -380,12 +396,12 @@ namespace terrain {
         for (int s = 0; s < stateCount; s++) allBits.set(s);
         for (int i = 0; i < cellCount; i++) possible[i] = allBits;
 
-        // application du masque de relief
+        // application du masque de relief (réactivé pour forcer des grands plateaux cohérents)
         applyReliefMask(possible, counts);
 
         Rng rng((uint32_t)m_seed ^ 0x9e3779b9u);
         int backtracks = 0;
-        const int maxBacktracks = 600;
+        const int maxBacktracks = 20000;
 
         // force le centre en herbe pour avoir un point de départ propre
         int grassZero = -1;
