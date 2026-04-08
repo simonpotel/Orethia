@@ -217,8 +217,9 @@ export function parseMapTile(buffer: ArrayBuffer): PacketMapTile {
     const r = view.getInt16(2, true);
     const rotation = view.getUint8(4);
     const level = view.getUint8(5);
-    const mesh = decodeString(view, 6, 32);
-    return { q, r, rotation, level, mesh };
+    const biome = view.getUint8(6);
+    const mesh = decodeString(view, 7, 32);
+    return { q, r, rotation, level, biome, mesh };
 }
 
 export function parsePlayerGoldUpdate(buffer: ArrayBuffer): { playerId: number; gold: number } {

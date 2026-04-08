@@ -254,6 +254,7 @@ struct PacketMapTile {
     int16_t r;
     uint8_t rotation;   // 0..5
     uint8_t level;      // 0..4
+    uint8_t biome;      // 0=spring, 1=summer, 2=fall, 3=winter
     char mesh[32];      // ex: "hex_grass", "hex_coast_A"
 };
 

@@ -113,6 +113,11 @@ namespace terrain {
 
             for (int rot = 0; rot < 6; rot++) {
                 for (int lvl = 0; lvl <= maxLvl; lvl++) {
+                    // Les tuiles d'eau et de côtes doivent toujours être au niveau de l'océan
+                    if (lvl > 0 && (std::strstr(def.name, "WATER") || std::strstr(def.name, "COAST") || std::strstr(def.name, "RIVER_END"))) {
+                        continue;
+                    }
+
                     StateInfo si;
                     si.type = t; si.rotation = rot; si.level = lvl;
                     for (int d = 0; d < 6; d++) {
@@ -482,6 +487,14 @@ namespace terrain {
             packet.r = (int16_t)m_coords[i].r;
             packet.rotation = (uint8_t)((s.rotation % 6 + 6) % 6);
             packet.level = (uint8_t)std::clamp(s.level, 0, 255);
+            
+            float biomeNoise = fbm(m_coords[i].q * 0.08f + 12.3f, m_coords[i].r * 0.08f + 45.6f, 3);
+            uint8_t biome = 0; // spring
+            if (biomeNoise > 0.65f) biome = 3; // winter
+            else if (biomeNoise > 0.45f) biome = 2; // fall
+            else if (biomeNoise > 0.30f) biome = 1; // summer
+            packet.biome = biome;
+
             std::memset(packet.mesh, 0, sizeof(packet.mesh));
             std::strncpy(packet.mesh, TILES[s.type].mesh, sizeof(packet.mesh) - 1);
             out.push_back(packet);

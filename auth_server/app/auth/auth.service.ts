@@ -62,7 +62,7 @@ export class AuthService {
         const existing = await this.db.findUserByEmail(dto.email);
         if (existing) {
             await burnCredentialTiming();
-            throw new BadRequestException('registration_failed');
+            throw new BadRequestException('email_already_registered');
         }
 
         const user = await this.db.createUser({
