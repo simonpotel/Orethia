@@ -4,6 +4,7 @@ import { Table } from "./Table";
 import { CodeBlock } from "./CodeBlock";
 import { Reference, References } from "./Reference";
 import { ImagePreview } from "./ImagePreview";
+import { Mermaid } from "./Mermaid";
 
 function slugify(text: string): string {
     return text
@@ -31,7 +32,7 @@ function getCodeFromPre(children: React.ReactNode): { lang: string; code: string
     };
     if (typeof className !== "string" || !className.includes("language-")) return null;
     const lang = className.match(/language-(\S+)/)?.[1] ?? "python";
-    return { lang, code: nodeToText(preChildren) };
+    return { lang, code: nodeToText(preChildren).trim() };
 }
 
 const heading =
@@ -67,9 +68,12 @@ export function useMDXComponents(components: MDXComponents = {}): MDXComponents 
                 {...props}
             />
         ),
-        pre: (props) => {
+        pre: (props: React.ComponentProps<"pre">) => {
             const parsed = getCodeFromPre(props.children);
             if (parsed) {
+                if (parsed.lang === "mermaid") {
+                    return <Mermaid chart={parsed.code} />;
+                }
                 return <CodeBlock language={parsed.lang}>{parsed.code}</CodeBlock>;
             }
             return (

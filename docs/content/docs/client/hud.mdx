@@ -1,0 +1,75 @@
+---
+title: 'HUD'
+---
+
+<References>
+  <Reference path="client/src/components/game/hud/GameHUD.tsx" type="typescript" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
+</References>
+
+# Game HUD
+
+The Game HUD (Heads-Up Display) is a standard React interface layer overlaid on the 3D world. It provides real-time feedback on player resources, strategic control points, and communication tools.
+
+---
+
+## Core implementation
+
+The HUD is a standalone component that uses **Zustand** hooks to subscribe to state changes from the server. It is positioned using absolute/fixed coordinates above the Three.js Canvas.
+
+| Layer | Component | Description |
+|-------|-----------|-------------|
+| **Top Left** | `GameHUD (Stats)` | Displays current Gold and Camp counts. |
+| **Bottom Left** | `ChatWindow` | Integrated messaging system for player coordination. |
+| **Contextual** | `CampPanel` | Opens when a camp is selected to provide recruitment and movement controls. |
+
+---
+
+## Data flow (Server to UI)
+
+The HUD does not compute gameplay values. It visualizes the state synchronized from the authoritative server.
+
+```mermaid
+graph LR
+    S[Server] -- S2C_PLAYER_GOLD_UPDATE --> G[GameStore]
+    S -- S2C_GAME_CONFIG --> G
+    G -- useGameState --> H[GameHUD]
+```
+
+### Dynamic configuration
+
+To ensure consistency between the client interface and server rules, the HUD uses the `gameConfig` state. This state is populated by the `S2C_GAME_CONFIG` packet upon joining.
+
+```tsx
+const { troopPrices, goldPerCamp } = useGameState(s => s.gameConfig);
+
+// Displaying a dynamic price in a button
+<span className="text-amber-400">{troopPrices[ix]}G</span>
+```
+
+---
+
+## Key Components
+
+### GameHUD
+The entry point for the main overlay. It handles the layout of resource counters and sub-modules like the chat.
+
+### StatCard
+A reusable UI block for metrics.
+- `label`: Name of the metric (e.g., "Gold").
+- `value`: Current numeric or string value.
+- `color`: Theme color (e.g., "amber", "emerald").
+
+### CampPanel
+A specialized panel rendered when `selectedCampId` is set in the state. 
+- **Form Troop**: Sends `C2S_CAMP_INTERACT` to the server.
+- **Send Troops**: Sends `C2S_CAMP_SEND_TROOPS` to transfer units between camps.
+
+---
+
+## Modifying the HUD
+
+1. **Adding a Metric**: Update `GameState` in `stateTypes.ts`, then use `useGameState` in `GameHUD.tsx` to retrieve and display it.
+2. **Interactive Elements**: Use `pointer-events-auto` for buttons/inputs. The main HUD container should use `pointer-events-none` to allow camera rotation in the 3D view.
+3. **Styling**: All HUD components use Tailwind CSS and leverage the `ui` theme tokens defined in `client/src/components/ui/theme.ts`.
