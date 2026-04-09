@@ -45,7 +45,8 @@ enum class MessageType : int {
     C2S_AUTHENTICATE = 0x21,
     S2C_AUTH_RESULT = 0x22,
     S2C_MAP_CONFIG = 0x23,
-    S2C_MAP_TILE = 0x24
+    S2C_MAP_TILE = 0x24,
+    S2C_LOBBY_COUNTDOWN = 0x25
 };
 
 struct PacketAuthenticate {
@@ -159,6 +160,11 @@ struct PacketGameStart {
 
 struct PacketGameEnd {
     int winnerId;
+    int reason; // 0 = conquest, 1 = forfeit, 2 = last_standing
+};
+
+struct PacketLobbyCountdown {
+    int secondsLeft; // -1 = cancelled
 };
 
 struct PacketWeatherChange {

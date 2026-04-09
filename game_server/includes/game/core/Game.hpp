@@ -42,7 +42,7 @@ class Game {
     friend class World;  // permet à World de créer les entités directement
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 2);
+    Game(LobbyManager* manager, int id, int maxPlayers = 8);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -147,6 +147,15 @@ private:
     
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;
+
+    static constexpr int MIN_PLAYERS_TO_START = 2;
+    static constexpr int COUNTDOWN_INITIAL_SECONDS = 30;
+    static constexpr int COUNTDOWN_FAST_SECONDS = 10;
+    static constexpr int COUNTDOWN_FAST_THRESHOLD = 4;
+    bool countdownActive{false};
+    std::chrono::steady_clock::time_point countdownStart;
+    int countdownDuration{0};
+    int lastBroadcastedCountdown{-1};
     int mapSeed = 1;
     int mapRadius = 50;
     int mapWaterPercent = 20;
@@ -204,6 +213,8 @@ private:
     void checkAutoStart();
     void startGame();
     void onGameStarted();
+    void updateCountdown();
+    void endGameWithReason(int winnerId, int reason);
 };
 
 #endif

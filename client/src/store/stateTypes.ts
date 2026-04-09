@@ -42,6 +42,8 @@ export interface GameState {
     showStartMessage: boolean;
     showWorldLoading: boolean;
     winnerId: number | null;
+    gameEndReason: number | null;
+    lobbyCountdown: number | null;
     isRaining?: boolean;
     isSnowing?: boolean;
     weather: {
@@ -89,6 +91,8 @@ export const initialGameState: GameState = {
     showStartMessage: false,
     showWorldLoading: false,
     winnerId: null,
+    gameEndReason: null,
+    lobbyCountdown: null,
     isRaining: false,
     isSnowing: false,
     weather: {

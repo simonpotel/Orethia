@@ -410,8 +410,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseCampEntities(data);
             case MessageType.S2C_GAME_START:
                 return {};
-            case MessageType.S2C_GAME_END:
-                return { winnerId: new DataView(data).getInt32(0, true) };
+            case MessageType.S2C_GAME_END: {
+                const gv = new DataView(data);
+                return { winnerId: gv.getInt32(0, true), reason: gv.getInt32(4, true) };
+            }
             case MessageType.S2C_WEATHER_CHANGE:
                 return parseWeatherChange(data);
             case MessageType.S2C_TIME_UPDATE:
@@ -434,6 +436,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseTroopStatUpdate(data);
             case MessageType.S2C_EFFECT_CREATE:
                 return parseEffectCreate(data);
+            case MessageType.S2C_LOBBY_COUNTDOWN:
+                return { secondsLeft: new DataView(data).getInt32(0, true) };
             case MessageType.S2C_AUTH_RESULT:
                 return parseAuthResult(data);
             default:

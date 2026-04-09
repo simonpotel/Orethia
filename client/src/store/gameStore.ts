@@ -25,7 +25,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), gameStarted: false, showStartMessage: false, winnerId: null };
+        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, lobbyCountdown: null };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -221,15 +221,20 @@ export class Game {
                         case MessageType.S2C_GAME_START:
                             s.gameStarted = true;
                             s.showStartMessage = true;
+                            s.lobbyCountdown = null;
                             break;
                         case MessageType.S2C_GAME_END:
                             s.status = AppStatus.GAME_END;
                             s.gameStarted = false;
                             s.showStartMessage = false;
                             s.winnerId = payload.winnerId;
+                            s.gameEndReason = payload.reason ?? null;
                             s.entities.clear();
                             s.troops.clear();
                             s.camps.clear();
+                            break;
+                        case MessageType.S2C_LOBBY_COUNTDOWN:
+                            s.lobbyCountdown = payload.secondsLeft === -1 ? null : payload.secondsLeft;
                             break;
                         case MessageType.S2C_WEATHER_CHANGE:
                             s.weather.current = payload.weatherId;
@@ -401,6 +406,8 @@ export class Game {
             s.showStartMessage = false;
             s.showWorldLoading = false;
             s.winnerId = null;
+            s.gameEndReason = null;
+            s.lobbyCountdown = null;
             s.entities.clear();
             s.troops.clear();
             s.camps.clear();

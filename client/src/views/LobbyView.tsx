@@ -338,6 +338,7 @@ export function LobbyView() {
     const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
     const showStartMessage = useGameState(s => s.showStartMessage);
     const winnerId = useGameState(s => s.winnerId);
+    const lobbyCountdown = useGameState(s => s.lobbyCountdown);
     const selectedCampId = useGameState(s => s.selectedCampId);
     const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
@@ -360,6 +361,14 @@ export function LobbyView() {
                         <div className="text-2xl font-bold flex items-center gap-2">
                             <img src="/Gold.png" alt="Gold" className="w-8 h-8" />
                             <span>{selfPlayer.gold} Gold</span>
+                        </div>
+                    </div>
+                )}
+                {lobbyCountdown !== null && !showStartMessage && (
+                    <div className="absolute top-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+                        <div className="bg-black/70 px-8 py-4 rounded-xl border border-white/20 text-center">
+                            <div className="text-white/60 text-sm uppercase tracking-widest mb-1">Game starting in</div>
+                            <div className="text-white text-5xl font-bold tabular-nums">{lobbyCountdown}</div>
                         </div>
                     </div>
                 )}

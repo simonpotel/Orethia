@@ -334,24 +334,58 @@ void Game::removePlayer(int clientSocket) {
     int playerId = -1;
     {
         std::lock_guard<std::mutex> lock(mutex);
-        
+
         auto it = std::find(clients.begin(), clients.end(), clientSocket);
         if (it != clients.end()) {
             clients.erase(it);
-            
+
             bool removedEntity = false;
             int entityId = -1;
             players.removePlayer(clientSocket, playerId, removedEntity, entityId);
-            
+
             if (removedEntity && entityId != -1) {
                 entities.erase(entityId);
                 PacketEntityDelete deletePacket;
                 deletePacket.id = entityId;
                 network.broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
             }
-            
+
             if (playerId != -1) {
                 vr.removeVRPlayer(playerId);
+
+                if (gameStarted) {
+                    for (auto& camp : camps) {
+                        if (camp->getOwnerId() == playerId) {
+                            camp->setOwnerId(0);
+                        }
+                    }
+
+                    std::vector<int> troopIdsToRemove;
+                    for (auto& pair : entities) {
+                        Troop* t = dynamic_cast<Troop*>(pair.second.get());
+                        if (t && t->getOwnerId() == playerId) {
+                            troopIdsToRemove.push_back(pair.first);
+                        }
+                    }
+                    for (int tid : troopIdsToRemove) {
+                        auto it2 = entities.find(tid);
+                        if (it2 != entities.end()) {
+                            Troop* t = dynamic_cast<Troop*>(it2->second.get());
+                            if (t) removeTroopFromGroup(t);
+                            entities.erase(it2);
+                        }
+                        PacketTroopDelete td;
+                        td.id = tid;
+                        network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
+                        PacketEntityDelete ed;
+                        ed.id = tid;
+                        network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+                    }
+
+                    for (int socket : clients) {
+                        network.sendCampEntities(socket, camps);
+                    }
+                }
             }
         }
     }
@@ -375,8 +409,33 @@ std::vector<int> Game::getPlayersCopy() const {
 void Game::checkAutoStart() {
     std::lock_guard<std::mutex> lock(mutex);
     if (gameStarted) return;
-    if ((int)clients.size() >= maxPlayers) {
-        startGame();
+
+    int playerCount = (int)clients.size();
+
+    if (playerCount >= MIN_PLAYERS_TO_START && !countdownActive) {
+        countdownActive = true;
+        countdownDuration = COUNTDOWN_INITIAL_SECONDS;
+        countdownStart = std::chrono::steady_clock::now();
+        lastBroadcastedCountdown = -1;
+
+        PacketLobbyCountdown pkt;
+        pkt.secondsLeft = countdownDuration;
+        network.broadcast(MessageType::S2C_LOBBY_COUNTDOWN, &pkt, sizeof(pkt));
+    }
+
+    if (countdownActive && playerCount >= COUNTDOWN_FAST_THRESHOLD) {
+        auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::steady_clock::now() - countdownStart).count();
+        int remaining = countdownDuration - (int)elapsed;
+        if (remaining > COUNTDOWN_FAST_SECONDS) {
+            countdownDuration = COUNTDOWN_FAST_SECONDS;
+            countdownStart = std::chrono::steady_clock::now();
+            lastBroadcastedCountdown = -1;
+
+            PacketLobbyCountdown pkt;
+            pkt.secondsLeft = COUNTDOWN_FAST_SECONDS;
+            network.broadcast(MessageType::S2C_LOBBY_COUNTDOWN, &pkt, sizeof(pkt));
+        }
     }
 }
 
@@ -404,6 +463,45 @@ void Game::onGameStarted() {
     }
 }
 
+
+void Game::updateCountdown() {
+    if (!countdownActive || gameStarted) return;
+
+    int playerCount = (int)clients.size();
+
+    if (playerCount < MIN_PLAYERS_TO_START) {
+        countdownActive = false;
+        lastBroadcastedCountdown = -1;
+        PacketLobbyCountdown pkt;
+        pkt.secondsLeft = -1;
+        network.broadcast(MessageType::S2C_LOBBY_COUNTDOWN, &pkt, sizeof(pkt));
+        return;
+    }
+
+    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::steady_clock::now() - countdownStart).count();
+    int remaining = countdownDuration - (int)elapsed;
+
+    if (remaining <= 0) {
+        countdownActive = false;
+        startGame();
+        return;
+    }
+
+    if (remaining != lastBroadcastedCountdown) {
+        lastBroadcastedCountdown = remaining;
+        PacketLobbyCountdown pkt;
+        pkt.secondsLeft = remaining;
+        network.broadcast(MessageType::S2C_LOBBY_COUNTDOWN, &pkt, sizeof(pkt));
+    }
+}
+
+void Game::endGameWithReason(int winnerId, int reason) {
+    PacketGameEnd packet;
+    packet.winnerId = winnerId;
+    packet.reason = reason;
+    network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+}
 
 void Game::onVRPositionReceive(int clientSocket, PacketVRPosition* position) {
     std::lock_guard<std::mutex> lock(mutex);
@@ -734,29 +832,50 @@ Entity* Game::createStaticEntity(float x, float y, float z,
 
 
 int Game::checkGameEnd() {
-    // si la partie a commencé et qu'au moins un joueur a quitté, on finit la partie pour tout le monde
-    // on compare le nombre actuel de clients avec le nombre de joueurs requis au départ
-    if (gameStarted && (int)clients.size() < maxPlayers) {
-        int winnerid = 0;
-        if (!clients.empty()) {
-            // le dernier joueur en lice gagne la partie par forfait
-            winnerid = players.getPlayerId(clients[0]);
-        }
-        
-        // on envoie à tout le monde que la partie est terminée avec l'id du gagnant
-        PacketGameEnd packet;
-        packet.winnerId = winnerid;
-        network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
-        
-        // on retourne 0 si personne n'a gagné (tout le monde est parti) ou l'id du vainqueur
-        // le retour de cette fonction différent de -1 déclenche la destruction du lobby
-        return winnerid == 0 ? 0 : winnerid;
+    if (!gameStarted) {
+        updateCountdown();
+        return -1;
     }
 
-    // on ne vérifie pas la fin tant que la partie n'a pas commencé
-    if (!gameStarted) return -1;
-    
-    // todo: ajouter ici les futures conditions de victoire (ex: destruction de la base adverse)
+    if (clients.empty()) {
+        endGameWithReason(0, 2);
+        return 0;
+    }
+
+    std::set<int> playersWithCamps;
+    int totalNonNeutralCamps = 0;
+    std::map<int, int> campCountPerPlayer;
+
+    for (const auto& camp : camps) {
+        int owner = camp->getOwnerId();
+        if (owner == 0) continue;
+        totalNonNeutralCamps++;
+        playersWithCamps.insert(owner);
+        campCountPerPlayer[owner]++;
+    }
+
+    std::set<int> activePlayers;
+    for (int socket : clients) {
+        int pid = players.getPlayerId(socket);
+        if (pid > 0) activePlayers.insert(pid);
+    }
+
+    if (totalNonNeutralCamps > 0 && playersWithCamps.size() == 1) {
+        int winnerId = *playersWithCamps.begin();
+        bool winnerIsConnected = activePlayers.find(winnerId) != activePlayers.end();
+        if (winnerIsConnected) {
+            endGameWithReason(winnerId, 0);
+            return winnerId;
+        }
+    }
+
+    if ((int)clients.size() == 1) {
+        int lastPlayerId = players.getPlayerId(clients[0]);
+        if (lastPlayerId > 0) {
+            endGameWithReason(lastPlayerId, 2);
+            return lastPlayerId;
+        }
+    }
 
     return -1;
 }
