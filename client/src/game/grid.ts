@@ -4,7 +4,7 @@ export type Axial = { q: number; r: number };
 
 export const DEFAULT_HEX_SIZE = 1.12;
 
-export const CAMP_ZONE_SCALE = 4;
+export const CAMP_ZONE_SCALE = 2;
 
 export const HEX_OVERLAY_Y_ALIGN = Math.PI / 6;
 
