@@ -243,7 +243,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
         let diff = timeOfDay - localTimeRef.current;
         if (diff > 0.5) diff -= 1.0;
         if (diff < -0.5) diff += 1.0;
-        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1;
         if (localTimeRef.current < 0) localTimeRef.current += 1.0;
         setInterpolatedTime(localTimeRef.current);
     });
@@ -263,7 +263,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                     ))}
                 </>
             )}
-            <IsometricCamera zoom={10} />
+            <IsometricCamera zoom={4} />
             <Lightning timeOfDay={interpolatedTime} intensity={1} />
             <GameWorld
                 entities={entities}
@@ -273,7 +273,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 weatherCurrent={weatherCurrent}
             />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
-            <IsometricControls minZoom={1} maxZoom={100} />
+            <IsometricControls minZoom={4} maxZoom={100} />
         </>
     );
 }
@@ -294,7 +294,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
         let diff = timeOfDay - localTimeRef.current;
         if (diff > 0.5) diff -= 1.0;
         if (diff < -0.5) diff += 1.0;
-        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1; 
+        localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1;
         if (localTimeRef.current < 0) localTimeRef.current += 1.0;
         setInterpolatedTime(localTimeRef.current);
     });

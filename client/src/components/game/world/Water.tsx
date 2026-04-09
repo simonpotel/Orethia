@@ -128,13 +128,14 @@ const fragmentShader = `
         -(worldPos.y - uCenter.y) / (uExtent * 2.0) + 0.5
     );
 
-    // Strict boundary check (avoid holes inside by clamping or discarding out of bounds properly, though discard is fine outside camera)
-    if (coastUV.x < 0.0 || coastUV.x > 1.0 || coastUV.y < 0.0 || coastUV.y > 1.0) discard;
+    bool isOutOfBounds = coastUV.x < 0.0 || coastUV.x > 1.0 || coastUV.y < 0.0 || coastUV.y > 1.0;
 
-    // Tile Masking (Captured B-Channel which is 1 for water, 0 for land if not water)
-    vec4 maskSample = texture2D(uWaterMask, coastUV);
-    bool isWater = maskSample.b > (maskSample.r * 2.0) && maskSample.b > (maskSample.g * 1.15) && (maskSample.b - maskSample.r) > 0.1;
-    if (!isWater) discard;
+    if (!isOutOfBounds) {
+        // Tile Masking (Captured B-Channel which is 1 for water, 0 for land if not water)
+        vec4 maskSample = texture2D(uWaterMask, coastUV);
+        bool isWater = maskSample.b > (maskSample.r * 2.0) && maskSample.b > (maskSample.g * 1.15) && (maskSample.b - maskSample.r) > 0.1;
+        if (!isWater) discard;
+    }
 
     // ---- Sparkles (Mixed Layers to break honeycomb repetition) ----
     vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.015;
@@ -158,8 +159,8 @@ const fragmentShader = `
     float totalSparkleAlpha = sparkle * uWaterOpacity * zoomFade;
 
     // ---- Waves ----
-    float gradSample = texture2D(uCoastMask, coastUV).r;
-    float coveSample = texture2D(uCoveMask, coastUV).r;
+    float gradSample = isOutOfBounds ? 1.0 : texture2D(uCoastMask, coastUV).r;
+    float coveSample = isOutOfBounds ? 0.0 : texture2D(uCoveMask, coastUV).r;
 
     float outwardDist = clamp(1.0 - gradSample, 0.0, 1.0);
     
