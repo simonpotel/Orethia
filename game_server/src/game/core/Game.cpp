@@ -42,6 +42,9 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
     mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
     if (mapSeed == 0) mapSeed = 1;
 
+    // génère la map avant le chargement du monde pour que World place les camps.
+    terrain::TerrainGenerator gen(mapSeed, mapRadius, mapWaterPercent);
+    generatedMapTiles = gen.generate();
 
     // charge le monde (arbres, camps, animaux, etc.)
     loadWorld();
@@ -332,15 +335,6 @@ bool Game::addPlayer(int clientSocket) {
     packet.success = true;
     packet.playerId = playerId;
     Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
-
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-        if (generatedMapTiles.empty()) {
-            // génération du terrain via la classe dédiée
-            terrain::TerrainGenerator gen(mapSeed, mapRadius, mapWaterPercent);
-            generatedMapTiles = gen.generate();
-        }
-    }
 
     PacketMapConfig mapCfg;
     mapCfg.seed = mapSeed;
@@ -889,7 +883,8 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                              model.find("Campfire") != std::string::npos ||
                              model == "Boat.glb" || 
                              model == "Ship.glb" ||
-                             model.find("lamp") != std::string::npos);
+                             model.find("lamp") != std::string::npos ||
+                             model.find("KayKit_Medieval") != std::string::npos);
         
         entity->setCollision(!isDecorative);
     } catch (const std::exception& e) {

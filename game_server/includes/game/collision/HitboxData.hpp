@@ -31,6 +31,10 @@ constexpr std::array<AnimHitbox, 1> ASSETS_NATURE_ROCKS_MOSS_1_COLOR_ROUND_ROCKS
     { 1.1999111771583557f, 1.233130346736719f, 1.066325258216669f }, // 0: static
 }};
 
+constexpr std::array<AnimHitbox, 1> KAYKIT_CAMP_DECOR_HITBOXES = {{
+    { 0.5f, 0.5f, 0.5f },
+}};
+
 constexpr std::array<AnimHitbox, 1> ASSETS_NATURE_ROCKS_MOSS_1_COLOR_ROUND_ROCKS_ROCK_ROUND_M_11_HITBOXES = {{
     { 0.6845526397228241f, 0.38862161173351306f, 0.5972509218645861f }, // 0: static
 }};
@@ -1014,6 +1018,21 @@ inline const AnimHitbox& getHitbox(std::string_view model, int animIndex) {
         if (animIndex < 0 || animIndex >= 1)
             throw std::out_of_range("lamp3.glb: anim " + std::to_string(animIndex) + " hors [0,1)");
         return LAMP3_HITBOXES[static_cast<size_t>(animIndex)];
+    case 6422187637491710021ULL: // KayKit cannonball_pallet.gltf
+    case 589120046225360852ULL: // KayKit bucket_water.gltf
+    case 14885861042968550151ULL: // KayKit bucket_arrows.gltf
+    case 6670874365220717882ULL: // KayKit barrel.gltf
+    case 7441989036472743826ULL: // KayKit crate_long_C.gltf
+    case 13023567214297057973ULL: // KayKit tent.gltf
+    case 3129226416589825916ULL: // KayKit tree_single_A.gltf
+    case 6615209110296158486ULL: // KayKit building_home_A_blue.gltf
+    case 15009224818369172710ULL: // KayKit building_home_A_red.gltf
+    case 2198553134809753618ULL: // KayKit building_home_A_green.gltf
+    case 8362083319632347958ULL: // KayKit building_home_A_yellow.gltf
+    case 10161151808086520581ULL: // KayKit building_stage_A.gltf
+        if (animIndex < 0 || animIndex >= 1)
+            throw std::out_of_range("KayKit camp decor: anim " + std::to_string(animIndex) + " hors [0,1)");
+        return KAYKIT_CAMP_DECOR_HITBOXES[static_cast<size_t>(animIndex)];
     default:
         throw std::invalid_argument("modèle inconnu: " + std::string(model));
     }
@@ -1130,6 +1149,18 @@ inline int getHitboxAnimCount(std::string_view model) {
     case 12921946068856857088ULL: return 1;
     case 15733926869291618907ULL: return 1;
     case 5232240785970275505ULL: return 1;
+    case 6422187637491710021ULL: return 1;
+    case 589120046225360852ULL: return 1;
+    case 14885861042968550151ULL: return 1;
+    case 6670874365220717882ULL: return 1;
+    case 7441989036472743826ULL: return 1;
+    case 13023567214297057973ULL: return 1;
+    case 3129226416589825916ULL: return 1;
+    case 6615209110296158486ULL: return 1;
+    case 15009224818369172710ULL: return 1;
+    case 2198553134809753618ULL: return 1;
+    case 8362083319632347958ULL: return 1;
+    case 10161151808086520581ULL: return 1;
     default:
         throw std::invalid_argument("modèle inconnu: " + std::string(model));
     }
