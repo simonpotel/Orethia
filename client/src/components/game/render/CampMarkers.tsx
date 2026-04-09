@@ -5,18 +5,24 @@ import {
     axialToWorld,
     DEFAULT_HEX_SIZE,
     CAMP_ZONE_SCALE,
-    generateAxialCoords,
     getCampGroundY,
     HEX_OVERLAY_Y_ALIGN,
     snapWorldToHexCenter
 } from '@/game/grid';
 import { useGameState } from '@/hooks/useGameState';
-import type { PacketMapTile } from '@/network/client/messageTypes';
+import type { EntityState, PacketMapTile } from '@/network/client/messageTypes';
 
 const CAMP_ZONE_OFFSET_Y = 0.02;
-const CAMP_TILE_INSET = 1.02;
-const CAMP_FILL_OPACITY = 0.62;
-const CAMP_ZONE_RADIUS_HEX = 1; // 7 tuiles: centre + 6 voisines
+const CAMP_TILE_INSET = 1.0;
+const CAMP_ASSET_ZONE_MARGIN_HEX = 2;
+const HEX_NEIGHBOR_DIRS = [
+    { q: 1, r: -1 },
+    { q: 1, r: 0 },
+    { q: 0, r: 1 },
+    { q: -1, r: 1 },
+    { q: -1, r: 0 },
+    { q: 0, r: -1 },
+] as const;
 
 interface CampMarkersProps {
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
@@ -31,12 +37,42 @@ function buildCampTileGeometry(size: number): THREE.BufferGeometry {
     return geom;
 }
 
+function axialKey(q: number, r: number): string {
+    return `${q},${r}`;
+}
+
+function parseAxialKey(key: string): { q: number; r: number } {
+    const [q, r] = key.split(',').map((v) => Number(v));
+    return { q, r };
+}
+
+function expandAxialCells(seed: Set<string>, margin: number): Set<string> {
+    const out = new Set<string>(seed);
+    let frontier = new Set<string>(seed);
+    for (let step = 0; step < margin; step++) {
+        const next = new Set<string>();
+        for (const key of frontier) {
+            const { q, r } = parseAxialKey(key);
+            for (const d of HEX_NEIGHBOR_DIRS) {
+                const nk = axialKey(q + d.q, r + d.r);
+                if (!out.has(nk)) {
+                    out.add(nk);
+                    next.add(nk);
+                }
+            }
+        }
+        frontier = next;
+        if (frontier.size === 0) break;
+    }
+    return out;
+}
+
 export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersProps) {
     const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
+    const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
     const terrainBaseY = -1;
     const campYOffset = 0.06;
-    const campAxialOffsets = useMemo(() => generateAxialCoords(CAMP_ZONE_RADIUS_HEX), []);
     const campTileGeometry = useMemo(() => buildCampTileGeometry(DEFAULT_HEX_SIZE), []);
     const tileByKey = useMemo(() => {
         const m = new Map<string, PacketMapTile>();
@@ -67,45 +103,57 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                 const color = isOwned ? '#22c55e' : isNeutral ? '#64748b' : '#e11d48';
                 const isBeingCaptured = campData.captureProgress > 0;
 
+                const seedCells = new Set<string>([axialKey(snapped.axial.q, snapped.axial.r)]);
+                for (const id of campData.otherIds) {
+                    const ent = entities.get(id);
+                    if (!ent) continue;
+                    const a = snapWorldToHexCenter(ent.x, ent.z, DEFAULT_HEX_SIZE).axial;
+                    seedCells.add(axialKey(a.q, a.r));
+                }
+                const zoneCells = expandAxialCells(seedCells, CAMP_ASSET_ZONE_MARGIN_HEX);
+
+                const localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }> = [];
+                for (const key of zoneCells) {
+                    const cell = parseAxialKey(key);
+                    const localAxial = { q: cell.q - snapped.axial.q, r: cell.r - snapped.axial.r };
+                    const local = axialToWorld(localAxial, DEFAULT_HEX_SIZE);
+                    const tile = tileByKey.get(key);
+                    const level = tile?.level ?? centerLevel;
+                    const localY = (level - centerLevel) * 0.5 + CAMP_ZONE_OFFSET_Y;
+                    localCellList.push({ q: cell.q, r: cell.r, localX: local.x, localZ: local.z, localY });
+                }
+
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>
-                        {campAxialOffsets.map((offset) => {
-                            const aq = snapped.axial.q + offset.q;
-                            const ar = snapped.axial.r + offset.r;
-                            const local = axialToWorld(offset, DEFAULT_HEX_SIZE);
-                            const t = tileByKey.get(`${aq},${ar}`);
-                            const level = t?.level ?? centerLevel;
-                            const localY = (level - centerLevel) * 0.5 + CAMP_ZONE_OFFSET_Y;
+                        {localCellList.map((cell) => {
                             return (
-                                <group
-                                    key={`${offset.q},${offset.r}`}
-                                    position={[local.x, localY, local.z]}
+                                <mesh
+                                    key={`hit-${cell.q},${cell.r}`}
+                                    geometry={campTileGeometry}
+                                    position={[cell.localX, cell.localY, cell.localZ]}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onCampClick(campId);
+                                    }}
+                                    onPointerOver={(e) => {
+                                        e.stopPropagation();
+                                        document.body.style.cursor = 'pointer';
+                                    }}
+                                    onPointerOut={() => {
+                                        document.body.style.cursor = 'auto';
+                                    }}
                                 >
-                                    <mesh
-                                        geometry={campTileGeometry}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onCampClick(campId);
-                                        }}
-                                        onPointerOver={(e) => {
-                                            e.stopPropagation();
-                                            document.body.style.cursor = 'pointer';
-                                        }}
-                                        onPointerOut={() => {
-                                            document.body.style.cursor = 'auto';
-                                        }}
-                                    >
-                                        <meshBasicMaterial
-                                            color={color}
-                                            transparent
-                                            opacity={CAMP_FILL_OPACITY}
-                                            depthWrite={false}
-                                            depthTest
-                                        />
-                                    </mesh>
-                                </group>
+                                    <meshBasicMaterial
+                                        color={color}
+                                        transparent
+                                        opacity={0.18}
+                                        depthWrite={false}
+                                        depthTest={false}
+                                    />
+                                </mesh>
                             );
                         })}
+
 
                         {isBeingCaptured && (
                             <Billboard follow position={[0, 7.2 * CAMP_ZONE_SCALE, 0]}>
