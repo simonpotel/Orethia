@@ -24,6 +24,11 @@ public:
     int getPlayerId(int clientSocket) const;
     std::vector<int> getPlayerSocketsCopy() const { return clientSockets; }
     int getPlayerCount() const { return clientSockets.size(); }
+    Player* getPlayer(int playerId) {
+        auto it = players.find(playerId);
+        return it != players.end() ? it->second.get() : nullptr;
+    }
+    const std::map<int, std::unique_ptr<Player>>& getPlayers() const { return players; }
     
     // attribution des camps au début de partie
     void assignCampsToPlayers(std::vector<std::unique_ptr<Camp>>& camps);

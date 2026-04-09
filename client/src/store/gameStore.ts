@@ -246,6 +246,13 @@ export class Game {
                             const current = s.players.get(payload.playerId) || { gold: 0 };
                             s.players.set(payload.playerId, { ...current, gold: payload.gold });
                             break;
+                        case MessageType.S2C_GAME_CONFIG:
+                            s.gameConfig = {
+                                troopPrices: payload.troopPrices,
+                                goldPerCamp: payload.goldPerCamp,
+                                incomeInterval: payload.incomeInterval,
+                            };
+                            break;
                         case MessageType.S2C_VR_PLAYER_UPDATE:
                             if (payload.isActive) {
                                 s.vrPlayers.set(payload.playerId, payload);
@@ -486,6 +493,18 @@ export class Game {
     public setWeather(weatherId: number) {
         this.updateState(s => {
             s.weather.current = weatherId;
+        });
+    }
+
+    public toggleAr(force?: boolean) {
+        this.updateState(s => {
+            s.arMode = force !== undefined ? force : !s.arMode;
+        });
+    }
+
+    public toggleDebugExpansion(force?: boolean) {
+        this.updateState(s => {
+            s.debugExpanded = force !== undefined ? force : !s.debugExpanded;
         });
     }
 

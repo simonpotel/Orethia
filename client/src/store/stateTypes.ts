@@ -60,6 +60,13 @@ export interface GameState {
         waterPercent: number;
         tiles: PacketMapTile[];
     };
+    arMode: boolean;
+    debugExpanded: boolean;
+    gameConfig: {
+        troopPrices: number[];
+        goldPerCamp: number;
+        incomeInterval: number;
+    };
     options: ClientOptions;
 }
 
@@ -108,6 +115,13 @@ export const initialGameState: GameState = {
         radius: 35,
         waterPercent: 10,
         tiles: []
+    },
+    arMode: false,
+    debugExpanded: false,
+    gameConfig: {
+        troopPrices: [],
+        goldPerCamp: 0,
+        incomeInterval: 0,
     },
     options: {
         musicVolume: 50,

@@ -227,9 +227,45 @@ void Game::onTick(float deltaTime) {
         }
     }
     
+    // gère les revenus périodiques des joueurs
+    handleIncome(deltaTime);
+    
     if (campChanged) {
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
+        }
+    }
+}
+
+void Game::handleIncome(float deltaTime) {
+    // on ne donne de l'argent que si la partie a commencé
+    if (!gameStarted) return;
+    
+    incomeTimer += deltaTime;
+    // on distribue les revenus périodiquement (configuré dynamiquement)
+    if (incomeTimer >= incomeInterval) {
+        incomeTimer = 0.0f;
+        
+        // calcul des revenus pour chaque joueur (basé sur le nombre de camps possédés)
+        std::map<int, int> playerCamps;
+        for (const auto& camp : camps) {
+            if (camp->getOwnerId() != 0) {
+                playerCamps[camp->getOwnerId()]++;
+            }
+        }
+        
+        for (auto& pair : players.getPlayers()) {
+            int playerId = pair.first;
+            int campCount = playerCamps[playerId];
+            if (campCount > 0) {
+                int income = campCount * goldPerCamp; // gold par camp configuré
+                pair.second->setGold(pair.second->getGold() + income);
+                
+                PacketPlayerGoldUpdate p;
+                p.playerId = playerId;
+                p.gold = pair.second->getGold();
+                network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &p, sizeof(p));
+            }
         }
     }
 }
@@ -318,6 +354,13 @@ bool Game::addPlayer(int clientSocket) {
         for (const auto& t : generatedMapTiles) packets.push_back(&t);
         Message::sendBatches(clientSocket, MessageType::S2C_MAP_TILE, packets, sizeof(PacketMapTile));
     }
+    // envoie la configuration dynamique du jeu (prix, revenus, etc.)
+    PacketGameConfig config;
+    std::memcpy(config.troopPrices, troopPrices, sizeof(troopPrices));
+    config.goldPerCamp = goldPerCamp;
+    config.incomeInterval = incomeInterval;
+    Message::send(clientSocket, MessageType::S2C_GAME_CONFIG, &config, sizeof(config));
+
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
@@ -529,6 +572,32 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         int campOwner = camp->getOwnerId();
         if (campOwner != playerId && campOwner != 0) {
             return;
+        }
+
+        // vérifie si le joueur a assez d'or pour spawn la troupe
+        if (packet->actionType == 1) { // 1 = spawn troop
+            Player* p = players.getPlayer(playerId);
+            if (!p) return;
+
+            // récupère le prix depuis la config dynamique
+            int troopIdx = packet->troopType - 1; // packet->troopType est 1-indexed (1=Viking)
+            int price = 0;
+            if (troopIdx >= 0 && troopIdx < 6) {
+                price = troopPrices[troopIdx];
+            } else {
+                return; // type inconnu
+            }
+            
+            if (p->getGold() < price) {
+                return; // pas assez d'or
+            }
+            
+            p->setGold(p->getGold() - price);
+            
+            PacketPlayerGoldUpdate gp;
+            gp.playerId = playerId;
+            gp.gold = p->getGold();
+            network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &gp, sizeof(gp));
         }
         
         int entityIdBefore = nextEntityId;

@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -380,6 +380,19 @@ export function parseEffectCreate(buffer: ArrayBuffer): PacketEffectCreate {
     };
 }
 
+export function parseGameConfig(buffer: ArrayBuffer): PacketGameConfig {
+    const view = new DataView(buffer);
+    const troopPrices: number[] = [];
+    for (let i = 0; i < 6; i++) {
+        troopPrices.push(view.getInt32(i * 4, true));
+    }
+    return {
+        troopPrices,
+        goldPerCamp: view.getInt32(24, true),
+        incomeInterval: view.getFloat32(28, true)
+    };
+}
+
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) {
         if (type === MessageType.S2C_START_LOAD || type === MessageType.S2C_START_END) return {};
@@ -440,6 +453,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { secondsLeft: new DataView(data).getInt32(0, true) };
             case MessageType.S2C_AUTH_RESULT:
                 return parseAuthResult(data);
+            case MessageType.S2C_GAME_CONFIG:
+                return parseGameConfig(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');

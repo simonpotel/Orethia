@@ -164,6 +164,7 @@ private:
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);
+    void handleIncome(float deltaTime);
     
     // met en file d'attente un mouvement d'entité pour broadcast
     void queueMove(Entity* entity);
@@ -176,6 +177,11 @@ private:
     void destroyTroopGroupIfEmpty(TroopGroup* group);
     TroopGroup* findTroopGroupById(int groupId);
     void removeTroopFromGroup(Troop* troop);
+    
+    float incomeTimer = 0.0f;
+    int troopPrices[6] = {50, 75, 100, 60, 150, 125}; // Viking, Support, Healer, Archer, Tank, Anti-Armor
+    int goldPerCamp = 25;
+    float incomeInterval = 10.0f;
     
     // crée une entité et l'ajoute à la map
     template<typename T, typename... Args>

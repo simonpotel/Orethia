@@ -1,3 +1,4 @@
+import { useGameState } from '@/hooks/useGameState';
 import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
@@ -26,6 +27,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const isNeutral = campData.ownerId === 0;
     const otherCampIds = Array.from(allCamps.keys()).filter(id => id !== campId).sort((a, b) => a - b);
     const isBeingCaptured = campData.captureProgress > 0;
+    const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
 
     return (
         <Panel
@@ -72,24 +74,28 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                     <div className={`${ui.card} p-2 rounded`}>
                         <div className={ui.label}>Form Troop</div>
                         <div className="grid grid-cols-2 gap-1.5 mt-2">
-                            {TROOP_TYPES.map(type => {
+                            {TROOP_TYPES.map((type, idx) => {
                                 const info = TROOP_INFO[type];
+                                const price = troopPrices[idx] ?? 0;
                                 return (
                                     <Button
                                         key={type}
                                         onClick={() => game.sendCampInteract(campId, 1, type)}
                                         variant="secondary"
-                                        className="flex items-center gap-1.5 px-2 py-1.5 rounded text-xs font-medium text-white transition-all hover:brightness-125 hover:scale-105 active:scale-95"
-                                        style={{ backgroundColor: info.color + '33', borderLeft: `3px solid ${info.color}` }}
+                                        className="flex flex-col items-start gap-0.5 px-3 py-2 rounded text-xs font-medium text-white transition-all hover:brightness-125 hover:scale-105 active:scale-95 group"
+                                        style={{ backgroundColor: info.color + '22', borderLeft: `3px solid ${info.color}` }}
                                     >
-
-                                        {info.name}
+                                        <div className="flex justify-between w-full items-center">
+                                            <span>{info.name}</span>
+                                            <span className="text-[10px] text-amber-400 font-bold group-hover:scale-110 transition-transform">{price}G</span>
+                                        </div>
                                     </Button>
                                 );
                             })}
                         </div>
                     </div>
-                )}
+                )
+}
 
                 {isOwner && otherCampIds.length > 0 && (
                     <div className={`${ui.card} p-2 rounded`}>

@@ -14,13 +14,14 @@ import { SceneLoader } from '@/components/game/render/SceneLoader';
 import { Lightning } from '@/components/game/render/Lightning';
 //import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
-import { ChatWindow } from '@/components/game/ChatWindow';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { CampMarkers } from '@/components/game/render/CampMarkers';
 import { Text as DreiText } from '@react-three/drei';
-import { createXRStore, XR, useXR, XROrigin } from '@react-three/xr';
+import { XR, useXR, XROrigin } from '@react-three/xr';
+import { xrStore as store } from '@/store/xrStore';
 import { Button } from '@/components/ui/Button';
 import { CampPanel } from '@/components/game/CampPanel';
+import { GameHUD } from '@/components/game/hud/GameHUD';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
@@ -139,11 +140,7 @@ function XRLocomotion() {
     return <XROrigin ref={originRef} />;
 }
 
-const store = createXRStore({
-    frameRate: 'high',
-    foveation: 1,
-    depthSensing: false,
-});
+/* store is now imported */
 
 function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, PacketVRPlayerUpdate>, selfPlayerId: number | null }) {
     // Debug log throttled
@@ -252,9 +249,11 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
     });
 
     const isDev = import.meta.env.DEV;
+    const debugExpanded = useGameState(s => s.debugExpanded);
+
     return (
         <>
-            {isDev && (
+            {isDev && debugExpanded && (
                 <>
                     <StatsMonitor />
                     <GpuStatsCapture />
@@ -340,30 +339,17 @@ export function LobbyView() {
     const winnerId = useGameState(s => s.winnerId);
     const lobbyCountdown = useGameState(s => s.lobbyCountdown);
     const selectedCampId = useGameState(s => s.selectedCampId);
-    const players = useGameState(s => s.players);
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
 
-    const [arMode, setArMode] = useState(false);
+    const arMode = useGameState(s => s.arMode);
+    /* arMode is now global */
     /* GameMenu is now handled globally in App.tsx */
 
-    const handleEnterAR = () => {
-        setArMode(true);
-        store.enterAR();
-    };
-
     if (!arMode) {
-        const selfPlayer = selfPlayerId !== null ? players?.get(selfPlayerId) : undefined;
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
-                {selfPlayer && (
-                    <div className="absolute bottom-4 left-4 z-50 p-4 bg-black/50 rounded-lg text-white">
-                        <div className="text-2xl font-bold flex items-center gap-2">
-                            <img src="/Gold.png" alt="Gold" className="w-8 h-8" />
-                            <span>{selfPlayer.gold} Gold</span>
-                        </div>
-                    </div>
-                )}
+                <GameHUD />
                 {lobbyCountdown !== null && !showStartMessage && (
                     <div className="absolute top-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
                         <div className="bg-black/70 px-8 py-4 rounded-xl border border-white/20 text-center">
@@ -373,9 +359,9 @@ export function LobbyView() {
                     </div>
                 )}
                 {showStartMessage && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
-                        <div className="text-white text-6xl font-bold animate-pulse">
-                            Game Started!
+                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none bg-black/20 backdrop-blur-sm transition-all duration-1000">
+                        <div className="text-white text-8xl font-black uppercase tracking-tighter animate-bounce drop-shadow-[0_0_30px_rgba(255,255,255,0.5)]">
+                            Begin!
                         </div>
                     </div>
                 )}
@@ -390,11 +376,6 @@ export function LobbyView() {
                         </div>
                     </div>
                 )}
-                <div className="absolute top-10 right-4 z-50 flex flex-col items-end gap-2">
-                    <Button onClick={handleEnterAR} variant="danger">
-                        AR
-                    </Button>
-                </div>
                 <div className="absolute inset-0">
                     <Canvas
                         shadows={false}
@@ -411,7 +392,6 @@ export function LobbyView() {
                         />
                     </Canvas>
                 </div>
-                <ChatWindow />
 
                 {/* Camp Selection Panel */}
                 {selectedCampId !== null && camps.has(selectedCampId) && (
@@ -430,7 +410,7 @@ export function LobbyView() {
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
-                <Button onClick={() => setArMode(false)} variant="danger">
+                <Button onClick={() => game.toggleAr(false)} variant="danger">
                     Desktop
                 </Button>
             </div>

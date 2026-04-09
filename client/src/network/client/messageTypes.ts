@@ -39,7 +39,8 @@ export const MessageType = {
     S2C_AUTH_RESULT: 0x22,
     S2C_MAP_CONFIG: 0x23,
     S2C_MAP_TILE: 0x24,
-    S2C_LOBBY_COUNTDOWN: 0x25
+    S2C_LOBBY_COUNTDOWN: 0x25,
+    S2C_GAME_CONFIG: 0x26
 } as const;
 
 export interface PacketAuthenticate {
@@ -278,4 +279,10 @@ export interface PacketEffectCreate {
     y: number;
     z: number;
     duration: number;
+}
+
+export interface PacketGameConfig {
+    troopPrices: number[];
+    goldPerCamp: number;
+    incomeInterval: number;
 }
