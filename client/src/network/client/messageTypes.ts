@@ -180,6 +180,7 @@ export interface PacketMapTile {
     r: number;
     rotation: number;
     level: number;
+    biome: number;
     mesh: string;
 }
 

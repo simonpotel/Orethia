@@ -99,7 +99,9 @@ services:
       - "3043:3043"
     env_file: ./.env
     networks:
-      - orethia
+      orethia:
+        aliases:
+          - auth_server
     depends_on:
       database:
         condition: service_healthy

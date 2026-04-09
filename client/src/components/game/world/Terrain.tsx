@@ -1,4 +1,4 @@
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { axialToWorld } from '@/game/grid';
@@ -97,19 +97,50 @@ export function Terrain({
 
     const placementsByMesh = useMemo(() => {
         const out: Record<string, PlacementEntry[]> = {};
-        for (const meshName of UNIQUE_MESHES) out[meshName] = [];
+        for (const meshName of UNIQUE_MESHES) {
+            for (let b = 0; b < 4; b++) {
+                out[`${meshName}_${b}`] = [];
+            }
+        }
         const tiles = map.tiles as PacketMapTile[] | undefined;
         if (!tiles || tiles.length === 0) return out;
 
         for (const tile of tiles) {
-            const meshName = tile.mesh;
-            if (out[meshName]) {
-                out[meshName].push({ q: tile.q, r: tile.r, rotation: tile.rotation, level: tile.level ?? 0 });
+            const biome = tile.biome ?? 0;
+            const key = `${tile.mesh}_${biome}`;
+            if (out[key]) {
+                out[key].push({ q: tile.q, r: tile.r, rotation: tile.rotation, level: tile.level ?? 0 });
             }
         }
 
         return out;
     }, [map.tiles]);
+
+    const texGroup = useTexture([
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval.png',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Summer.png',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Fall.png',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Winter.png'
+    ]);
+
+    const materialsByNameAndBiome = useMemo(() => {
+        texGroup.forEach(tex => {
+            tex.flipY = false;
+            tex.colorSpace = THREE.SRGBColorSpace;
+        });
+        
+        const out: Record<string, THREE.Material> = {};
+        for (const meshName of UNIQUE_MESHES) {
+            const baseMat = meshByName[meshName].material;
+            for (let b = 0; b < 4; b++) {
+                const mat = (Array.isArray(baseMat) ? baseMat[0] : baseMat).clone() as THREE.MeshStandardMaterial;
+                mat.map = texGroup[b];
+                mat.needsUpdate = true;
+                out[`${meshName}_${b}`] = mat;
+            }
+        }
+        return out;
+    }, [meshByName, texGroup]);
 
     useEffect(() => {
         const m = new THREE.Matrix4();
@@ -118,51 +149,65 @@ export function Terrain({
         const rot = new THREE.Quaternion();
 
         for (const meshName of UNIQUE_MESHES) {
-            const inst = meshRefs.current[meshName];
-            const list = placementsByMesh[meshName];
-            if (!inst || !list || list.length === 0) continue;
-            inst.count = list.length;
+            for (let b = 0; b < 4; b++) {
+                const key = `${meshName}_${b}`;
+                const inst = meshRefs.current[key];
+                const list = placementsByMesh[key];
+                if (!inst || !list || list.length === 0) continue;
+                inst.count = list.length;
 
-            for (let i = 0; i < list.length; i++) {
-                const { q, r, rotation, level } = list[i];
-                const world = axialToWorld({ q, r }, size);
-                const tileY = y + (level * 0.5);
-                pos.set(world.x, tileY, world.z);
-                rot.setFromAxisAngle(
-                    new THREE.Vector3(0, 1, 0),
-                    -(rotation * Math.PI) / 3,
-                );
-                m.compose(pos, rot, scl);
-                inst.setMatrixAt(i, m);
+                for (let i = 0; i < list.length; i++) {
+                    const { q, r, rotation, level } = list[i];
+                    const world = axialToWorld({ q, r }, size);
+                    const tileY = y + (level * 0.5);
+                    pos.set(world.x, tileY, world.z);
+                    rot.setFromAxisAngle(
+                        new THREE.Vector3(0, 1, 0),
+                        -(rotation * Math.PI) / 3,
+                    );
+                    m.compose(pos, rot, scl);
+                    inst.setMatrixAt(i, m);
+                }
+                inst.instanceMatrix.needsUpdate = true;
             }
-            inst.instanceMatrix.needsUpdate = true;
         }
     }, [placementsByMesh, size, y, scale]);
 
     useEffect(() => {
         for (const meshName of UNIQUE_MESHES) {
-            const inst = meshRefs.current[meshName];
-            if (!inst) continue;
-            inst.castShadow = false;
-            inst.receiveShadow = false;
+            for (let b = 0; b < 4; b++) {
+                const inst = meshRefs.current[`${meshName}_${b}`];
+                if (!inst) continue;
+                inst.castShadow = false;
+                inst.receiveShadow = false;
+            }
         }
     }, [placementsByMesh]);
 
     return (
         <group>
-            {UNIQUE_MESHES.map((meshName) => {
+            {UNIQUE_MESHES.flatMap((meshName) => {
                 if (meshName === 'hex_water') return null;
-                const list = placementsByMesh[meshName];
-                if (!list || list.length === 0) return null;
                 const content = meshByName[meshName];
-                return (
-                    <instancedMesh
-                        key={meshName}
-                        ref={(el) => { meshRefs.current[meshName] = el; }}
-                        args={[content.geometry, content.material as any, 100000]}
-                        frustumCulled={false}
-                    />
-                );
+                
+                const instancedMeshesForBiome = [];
+                for (let b = 0; b < 4; b++) {
+                    const key = `${meshName}_${b}`;
+                    const list = placementsByMesh[key];
+                    if (!list || list.length === 0) continue;
+                    
+                    const mat = materialsByNameAndBiome[key];
+                    
+                    instancedMeshesForBiome.push(
+                        <instancedMesh
+                            key={key}
+                            ref={(el) => { meshRefs.current[key] = el; }}
+                            args={[content.geometry, mat as any, 10000]}
+                            frustumCulled={false}
+                        />
+                    );
+                }
+                return instancedMeshesForBiome;
             })}
         </group>
     );

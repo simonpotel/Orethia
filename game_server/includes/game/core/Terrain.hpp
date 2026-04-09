@@ -75,8 +75,12 @@ namespace terrain {
         {"COAST_E",          "hex_coast_E",            {EDGE_GRASS,EDGE_GRASS,EDGE_COAST,EDGE_COAST,EDGE_GRASS,EDGE_GRASS}, 10,  {0,0,0,0,0,0}, 0, true },
         {"GRASS_SLOPE_HIGH", "hex_grass_sloped_high",  {EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS}, 20,  {1,1,1,0,0,0}, 2, false},
         {"ROAD_A_SLOPE_HIGH","hex_road_A_sloped_high", {EDGE_GRASS,EDGE_ROAD,EDGE_GRASS,EDGE_GRASS,EDGE_ROAD,EDGE_GRASS},  12,  {1,1,1,0,0,0}, 2, false},
+        {"GRASS_CLIFF_HIGH", "hex_grass",              {EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS},  6,  {1,1,1,0,0,0}, 2, false},
+        {"GRASS_CLIFF_HIGH_C","hex_grass",             {EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS},  6,  {0,1,0,0,0,0}, 2, false},
         {"GRASS_SLOPE_LOW",  "hex_grass_sloped_low",   {EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS}, 20,  {1,1,1,0,0,0}, 1, false},
         {"ROAD_A_SLOPE_LOW", "hex_road_A_sloped_low",  {EDGE_GRASS,EDGE_ROAD,EDGE_GRASS,EDGE_GRASS,EDGE_ROAD,EDGE_GRASS},  12,  {1,1,1,0,0,0}, 1, false},
+        {"GRASS_CLIFF_LOW",  "hex_grass",              {EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS},  6,  {1,1,1,0,0,0}, 1, false},
+        {"GRASS_CLIFF_LOW_C","hex_grass",              {EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS,EDGE_GRASS},  6,  {0,1,0,0,0,0}, 1, false},
     };
 
     static constexpr int TILE_COUNT = sizeof(TILES) / sizeof(TILES[0]);
