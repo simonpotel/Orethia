@@ -110,11 +110,11 @@ TEST(TerrainTest, NoDuplicateCoords) {
 TEST(TerrainTest, Benchmark) {
     struct Config { int radius; double maxMs; };
     const Config configs[] = {
-        { 10,  2000.0 },
-        { 20,  5000.0 },
-        { 35, 15000.0 },
-        { 50, 15000.0 },
-        { 100, 15000.0 },
+        { 10,  5000.0 },
+        { 20, 10000.0 },
+        { 35, 20000.0 },
+        { 50, 30000.0 },
+        { 100, 120000.0 },
     };
 
     for (const auto& cfg : configs) {

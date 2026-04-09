@@ -51,7 +51,7 @@ jobs:
             ${{ runner.os }}-ccache-
 
       - name: Configure CMake
-        run: cmake -B build -S . -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
         run: cmake --build build -j $(nproc)
