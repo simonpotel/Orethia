@@ -148,7 +148,7 @@ private:
     std::chrono::steady_clock::time_point startTime;
     static constexpr int GAME_DURATION_SECONDS = 30;
     int mapSeed = 1;
-    int mapRadius = 100;
+    int mapRadius = 50;
     int mapWaterPercent = 20;
     std::vector<PacketMapTile> generatedMapTiles;
     
