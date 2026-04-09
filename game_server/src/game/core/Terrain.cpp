@@ -16,10 +16,7 @@ namespace terrain {
 
     int BitSet::count() const {
         int c = 0;
-        for (auto w : words) {
-            uint64_t v = w;
-            while (v) { v &= v - 1; c++; } // compte d'un bit (popcount)
-        }
+        for (auto w : words) c += __builtin_popcountll(w);
         return c;
     }
 
