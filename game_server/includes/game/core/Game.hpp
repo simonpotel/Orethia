@@ -2,6 +2,7 @@
 #define GAME_HPP
 
 #include <type_traits>
+#include <utility>
 
 #include <map>
 #include <set>
@@ -60,7 +61,8 @@ public:
     int getMapSeed() const { return mapSeed; }
     int getMapRadius() const { return mapRadius; }
     int getMapWaterPercent() const { return mapWaterPercent; }
-    
+    const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; }
+
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
@@ -88,14 +90,14 @@ public:
     }
     
     // ajoute un camp avec ses entités
-    template<typename CampT>
-    CampT* addCampTyped(float x, float y, float z) {
-        auto camp = std::make_unique<CampT>(x, y, z);
+    template<typename CampT, typename... Args>
+    CampT* addCampTyped(Args&&... args) {
+        auto camp = std::make_unique<CampT>(std::forward<Args>(args)...);
         camp->setCampId(nextCampId++);
         
         camp->setup(
             [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {
-                return createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+                return createStaticEntity(x, y, z, rotX, rotY, rotZ, scale, animId, model);
             },
             [this](Entity* e) { queueMove(e); }
         );

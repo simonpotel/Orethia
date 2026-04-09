@@ -889,7 +889,8 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                              model.find("Campfire") != std::string::npos ||
                              model == "Boat.glb" || 
                              model == "Ship.glb" ||
-                             model.find("lamp") != std::string::npos);
+                             model.find("lamp") != std::string::npos ||
+                             model.find("KayKit_Medieval") != std::string::npos);
         
         entity->setCollision(!isDecorative);
     } catch (const std::exception& e) {
