@@ -436,30 +436,43 @@ namespace terrain {
             }
 
             if (waterState >= 0) {
-                // on choisit une direction "favorable" pour l'océan via la graine
-                float angle = hash2(m_seed + 13, 11, 19) * 2.0f * 3.14159f;
-                float dirX = std::cos(angle), dirZ = std::sin(angle);
-                
-                // on récupère les cellules du bord
-                std::vector<std::pair<float, int>> edges;
+                // on force TOUTES les cellules du bord extérieur en eau
+                // cela garantit que la carte forme une île naturelle
+                std::vector<int> borderRing;
                 for (int i = 0; i < cellCount; i++) {
                     if (hexDist(m_coords[i].q, m_coords[i].r) == m_radius) {
-                        float dist = (float)m_coords[i].q * dirX + (float)m_coords[i].r * dirZ;
-                        edges.push_back({ dist, i });
+                        borderRing.push_back(i);
                     }
                 }
-                // on les trie par leur projection sur la direction choisie
-                std::sort(edges.begin(), edges.end());
-                
-                // on force en eau la portion du bord correspondant au % d'eau
-                int waterToPlace = (int)(edges.size() * (m_waterPercent / 100.0f));
-                for (int i = 0; i < waterToPlace; i++) {
-                    int idx = edges[edges.size() - 1 - i].second;
+                for (int idx : borderRing) {
                     if (!collapsed[idx]) {
                         collapseCell(idx, waterState, possible, counts, collapsed, propStack, result);
                     }
                 }
                 propagate(possible, counts, collapsed, propStack);
+
+                // on restreint l'anneau intérieur (radius-1) à eau ou côtes uniquement
+                // cela force une zone de transition naturelle avant d'atteindre les terres
+                if (m_radius > 1) {
+                    for (int i = 0; i < cellCount; i++) {
+                        if (hexDist(m_coords[i].q, m_coords[i].r) != m_radius - 1) continue;
+                        if (collapsed[i]) continue;
+                        bool changed = false;
+                        for (int s = 0; s < stateCount; s++) {
+                            if (!possible[i].test(s)) continue;
+                            const char* nm = TILES[m_states[s].type].name;
+                            bool isWaterOrCoast = (std::strstr(nm, "WATER") || std::strstr(nm, "COAST"));
+                            if (!isWaterOrCoast) {
+                                possible[i].clear(s);
+                                counts[i]--;
+                                m_trail.push_back({ i, s });
+                                changed = true;
+                            }
+                        }
+                        if (changed && counts[i] > 0) propStack.push_back(i);
+                    }
+                    propagate(possible, counts, collapsed, propStack);
+                }
             }
         }
 
