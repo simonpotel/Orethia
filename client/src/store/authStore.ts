@@ -6,6 +6,21 @@ const REFRESH_TOKEN_KEY = 'climatic_refresh_token';
 const USER_KEY = 'climatic_user';
 const GAME_SERVER_KEY = 'climatic_game_server';
 
+const IS_DEV = import.meta.env.ENV === 'dev';
+
+const DEV_USER: SafeUser = {
+    id: 1,
+    email: 'dev@dev.local',
+    pseudo: 'dev',
+    created_at: new Date().toISOString(),
+};
+
+const DEV_GAME_SERVER = {
+    host: import.meta.env.VITE_GAME_SERVER_HOST ?? 'localhost',
+    port: Number(import.meta.env.VITE_GAME_SERVER_PORT ?? 3041),
+    secure: import.meta.env.VITE_GAME_SERVER_SECURE === 'true',
+};
+
 export interface AuthState {
     user: SafeUser | null;
     accessToken: string | null;
@@ -37,11 +52,11 @@ function createAuthStore() {
     const stored = loadFromStorage();
 
     let state: AuthState = {
-        user: stored.user,
-        accessToken: stored.accessToken,
-        refreshToken: stored.refreshToken,
-        gameServer: stored.gameServer,
-        isAuthenticated: !!(stored.accessToken && stored.user),
+        user: IS_DEV ? DEV_USER : stored.user,
+        accessToken: IS_DEV ? 'dev' : stored.accessToken,
+        refreshToken: IS_DEV ? null : stored.refreshToken,
+        gameServer: IS_DEV ? DEV_GAME_SERVER : stored.gameServer,
+        isAuthenticated: IS_DEV || !!(stored.accessToken && stored.user),
         isLoading: false,
         error: null,
     };
@@ -73,6 +88,7 @@ function createAuthStore() {
 
     // renouvellement automatique du token d'accès
     async function refreshAccessToken(): Promise<string | null> {
+        if (IS_DEV) return 'dev';
         const refreshToken = state.refreshToken;
         if (!refreshToken) return null;
         try {
@@ -97,7 +113,7 @@ function createAuthStore() {
     }
     let intervalId: any = null;
     function startPeriodicCheck() {
-        if (intervalId) return;
+        if (IS_DEV || intervalId) return;
         intervalId = setInterval(async () => {
             if (!state.isAuthenticated || !state.accessToken) return;
             try {
@@ -130,6 +146,7 @@ function createAuthStore() {
 
         // retourne un token valide (refresh si nécessaire)
         getValidAccessToken: async (): Promise<string | null> => {
+            if (IS_DEV) return 'dev';
             if (!state.accessToken) return null;
             try {
                 const result = await authService.validate(state.accessToken);
@@ -142,6 +159,10 @@ function createAuthStore() {
         },
 
         login: async (email: string, password: string): Promise<void> => {
+            if (IS_DEV) {
+                setState({ user: DEV_USER, accessToken: 'dev', refreshToken: null, gameServer: DEV_GAME_SERVER, isAuthenticated: true, isLoading: false, error: null });
+                return;
+            }
             setState({ isLoading: true, error: null });
             try {
                 const result = await authService.login(email, password);
@@ -163,6 +184,10 @@ function createAuthStore() {
         },
 
         register: async (email: string, pseudo: string, password: string): Promise<void> => {
+            if (IS_DEV) {
+                setState({ user: DEV_USER, accessToken: 'dev', refreshToken: null, gameServer: DEV_GAME_SERVER, isAuthenticated: true, isLoading: false, error: null });
+                return;
+            }
             setState({ isLoading: true, error: null });
             try {
                 const result = await authService.register(email, pseudo, password);
@@ -184,6 +209,7 @@ function createAuthStore() {
         },
 
         logout: async (): Promise<void> => {
+            if (IS_DEV) return;
             const token = state.accessToken;
             clear();
             stopPeriodicCheck();
@@ -197,6 +223,7 @@ function createAuthStore() {
 
         // initialisation : valider le token stocké au démarrage
         init: async (): Promise<void> => {
+            if (IS_DEV) return;
             if (!state.accessToken) return;
             setState({ isLoading: true });
             try {

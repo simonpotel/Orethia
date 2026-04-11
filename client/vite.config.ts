@@ -3,6 +3,7 @@ import path from 'path'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 
 export default defineConfig({
+    envPrefix: ['VITE_', 'ENV'],
     resolve: {
         alias: {
             '@': path.resolve(__dirname, './src')

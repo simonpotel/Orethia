@@ -58,6 +58,18 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
     // log de début de validation
     std::cout << "[AUTH] Validation requested for client " << clientSocket << std::endl;
 
+    // en mode dev, on bypass la validation et on authentifie directement
+    const char* envMode = std::getenv("ENV");
+    if (envMode && std::string(envMode) == "dev") {
+        std::cout << "[AUTH] DEV mode: skipping auth validation for client " << clientSocket << std::endl;
+        authenticatedClients[clientSocket] = 1;
+        PacketAuthResult response;
+        response.success = true;
+        response.userId = 1;
+        server->sendMessage(clientSocket, MessageType::S2C_AUTH_RESULT, &response, sizeof(response));
+        return;
+    }
+
     CURL* curl = curl_easy_init();
     if (!curl) {
         std::cerr << "[AUTH] ERROR: CURL initialization failed" << std::endl;
@@ -71,9 +83,8 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
         curl_easy_cleanup(curl);
         return;
     }
-    const char* authServerUrl = envUrl;
 
-    std::string url = std::string(authServerUrl) + "/auth/validate";
+    std::string url = std::string(envUrl) + "/auth/validate";
     std::string readBuffer;
 
     struct curl_slist* headers = NULL;
