@@ -7,11 +7,10 @@
 
 class Basic : public Camp {
 public:
-    using EntityCreator = std::function<Entity*(float, float, float, float, float, float, float, int, const std::string&)>;
 
-    Basic(float x, float y, float z, uint8_t centerTileRotation);
+    Basic(Game& game, float x, float y, float z, uint8_t centerTileRotation);
 
-    void setup(EntityCreator createEntity, std::function<void(Entity*)> onMove);
+    void initialize() override;
 
     void onInteract(int actionType, int troopType = 0) override;
 

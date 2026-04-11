@@ -3,90 +3,221 @@ title: 'Terrain Generation'
 ---
 
 <References>
-  <Reference path="game_server/src/game/core/Terrain.cpp" type="cpp" />
-  <Reference path="game_server/includes/game/core/Terrain.hpp" type="cpp" />
+  <Reference path="game_server/src/game/core/terrain/Terrain.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/terrain/Zonemap.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/terrain/Masks.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/terrain/WFC.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/terrain/Biomes.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/terrain/Noise.cpp" type="cpp" />
+  <Reference path="game_server/includes/game/core/terrain/Terrain.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/core/terrain/Types.hpp" type="cpp" />
 </References>
 
-# Terrain Generation
+# Terrain Generation System
 
-The game applies a completely deterministic **Wave Function Collapse (WFC)** algorithm on top of a procedural noise generator (Fractional Brownian Motion) to create coherent hexagonal worlds. The generation is deterministic, meaning that feeding the identical seed mathematically guarantees identical maps (down to the exact rotations, permutations, and edge matching).
+The procedural generation system in *Climatic* creates complex, consistent, and organic hexagonal maps. It uses a hybrid approach: **Fractal Brownian Motion (FBM)** for large-scale geography and **Wave Function Collapse (WFC)** for detailed tile placement.
 
----
+## Architecture & Standards
 
-## 1. Core Principles & Coordinate System
+The system has been refactored to follow modern C++ standards and improve maintainability:
 
-- **Grid Strategy:** Axial Coordinates (`q`, `r`) represent hexagonal cells.
-- **State System:** A fully evaluated tile configuration is known as a *State*. A State aggregates a base Tile Definition + 1 out of 6 rotations + 1 out of 5 elevation `LEVELS`.
-- **BitSet Solver:** To highly optimize WFC performance, the game tracks domain possibilities inside a custom `BitSet` structure, drastically avoiding branching via binary operations (`AND`, `OR`, `popcount`).
+- **Random & Hash**: Removal of "magic numbers". Hashing uses `std::seed_seq` and the random number generator is based on `std::mt19937` (Mersenne Twister).
+- **Data Structures**: Intensive use of `std::bitset<512>` for efficient WFC state management, enabling ultra-fast native bitwise operations.
+- **Decentralization**: Module-specific types (e.g., `Decision` for WFC, `ZoneType` for Zonemap) are now declared in their respective headers instead of a monolithic global file.
 
----
+## System Overview
 
-## 2. Tile Definitions (`Terrain.hpp`)
+```mermaid
+flowchart TD
+    subgraph "1. Initialization"
+        I[Seed & Radius] --> S[Generate Axial Grid]
+    end
 
-Tiles are statically defined inside `Terrain.hpp` via the `TILES` array. A `TileDef` acts as the blueprint for any cell, dictating its physics and its compatibility:
+    subgraph "2. Macro Architecture (Zonemap)"
+        S --> FB[FBM Base Noise]
+        FB --> DA[Quadratic Distance Attenuation]
+        DA --> ZM[Zone Map: LAND vs OCEAN]
+    end
 
-```cpp
-struct TileDef {
-    const char* name;
-    const char* mesh;             // Matches client-side assets
-    std::array<EdgeType, 6> edges; // EDGE_GRASS, EDGE_WATER, EDGE_ROAD...
-    int weight;                   // Spawning probability/Rarity
-    std::array<bool, 6> highEdge; // Sloped physics
-    int levelInc;                 // Height difference (elevation shift)
-    bool noChain;                 // Prevents identical tiles side-by-side
-};
+    subgraph "3. Constraint Definition (Masks)"
+        ZM --> RM[Relief Mask: Filter Heights]
+        RM --> WM[Water Mask: Filter Coastal Rules]
+        WM --> RE[Result: Initial State Entropy Reduced]
+    end
+
+    subgraph "4. Anchoring"
+        RE --> AN["Force (0,0) as Flat Grass"]
+    end
+
+    subgraph "5. Resolution Engine (WFC)"
+        AN --> L[Find Lowest Entropy Cell]
+        L --> P[Weighted Tile Pick]
+        P -- Success --> PR[Propagate Constraints]
+        PR -- Contradiction? --> B[Backtrack & Retry]
+        B --> L
+        PR -- Stable --> E{All Cells Collapsed?}
+        E -- No --> L
+    end
+
+    subgraph "6. Visual Polishing (Biomes)"
+        E -- Yes --> SN[Apply Seasonality FBM]
+        SN --> PF[Apply Polar Latitude Factor]
+        PF --> BC[Compute Final Biomes: Snow/Autumn]
+    end
+
+    BC --> FC[Final Map Configuration]
 ```
 
-*Every edge of a hexagon can be formatted with a specific property (`EDGE_ROAD`, `EDGE_WATER`, `EDGE_COAST`, etc.). The WFC solver strictly enforces that adjacent edges of bordering hexagons must perfectly match in both **Type** and **Elevation**.*
+## Core Vocabulary & Definitions
+
+| Term | Definition |
+|:---|:---|
+| **Seed** | A numerical starting point for the random number generator. The same seed always produces the exact same map (determinism). |
+| **Radius** | The size of the world, measured in hexagonal rings from the center $(0,0)$. |
+| **Tile** | A basic unit of the map (e.g., Grass, Water, Mountain). Each tile has specific connectivity rules. |
+| **State** | A combination of a **Tile Type**, a **Rotation** (0 to 5), and an **Altitude Level**. |
+| **WFC** | *Wave Function Collapse*. An algorithm that fills a grid by satisfying adjacency constraints between neighbors. |
+| **Entropy** | In WFC, it represents the number of possible states remaining for a cell. Low entropy means the cell is highly constrained. |
+| **Collapse** | The act of picking a single final state for a cell among its list of possibilities. |
+| **Propagation** | After a collapse, the system "informs" neighbors of the new constraints, reducing their possible states in a chain reaction. |
+| **Mask** | A pre-processing filter that eliminates invalid states based on global rules (e.g., "no water on high ground"). |
+| **FBM** | *Fractal Brownian Motion*. A noise algorithm used to create natural-looking shapes like island coastlines or mountain ranges. |
 
 ---
 
-## 3. The Generation Pipeline (`Terrain.cpp`)
+## Detailed Generation Pipeline
 
-To understand where to look into the matrix, here are the sequential WFC steps evaluated during `TerrainGenerator::generate()`:
+The generation is a 5-step deterministic process executed on the server.
 
-1. **Preprocessing (`setupStates` & `setupCompatibility`)**:
-   Flattens the `<TileDef>` definitions array into hundreds of unique spatial States (rotations × heights) and iterates every combination to pre-cache an adjacent compatibility matrix in an array.
+### Step 1: Semantic Zone Map
+This step creates the "skeleton" of the map. Instead of letting the WFC place land and water randomly, we define a **Zone Map**.
 
-2. **Relief Mask (`applyReliefMask`)**:
-   Applies procedural Fractional Brownian Motion (`fbm`) to sculpt base macroscopic biomes. For instance, flat terrains enforce that altitude cannot raise, and steep terrain bans water. 
+```mermaid
+graph LR
+    subgraph "Inputs"
+        A[Seed]
+        B[Radius]
+    end
+    subgraph "Math Engine"
+        C[FBM Noise]
+        D[Quadratic Distance]
+    end
+    subgraph "Logic"
+        E{Score > Threshold?}
+        E -- Yes --> F[LAND Zone]
+        E -- No --> G[OCEAN Zone]
+    end
+    A --> C
+    B --> D
+    C --> E
+    D --> E
+```
 
-3. **Center Forcing**:
-   Coordinate `(0,0)` is invariably hardcoded to spawn flat `GRASS` at altitude 0 to ensure players never glitch to an invalid location upon joining.
+- **Algorithm**: We use FBM noise combined with quadratic distance attenuation. Cells near the center have a higher "Land" score ($1 - distance^2$), while cells near the edges are forced to be "Ocean".
+- **Result**: A grid where each cell is marked either as `LAND` (potential for grass/mountains) or `OCEAN` (forced water).
 
-4. **Ocean Seeding (`m_waterPercent`)**:
-   Selects coastal extremities relative to a random deterministic directional angle, forcing cells to collapse into `WATER` states according to the requested percentage. 
+### Step 2: Pre-WFC Masking
+Before the WFC starts solving, we run filters to "clean up" the possibilities.
 
-5. **WFC Loop (Entropy Collapse)**:
-   - Identify the cell with the **lowest entropy** (fewest remaining possibilities).
-   - Resolve its state according to predefined `weights` (+ randomness).
-   - **Propagate:** Updates the possibilities of neighbors.
-   - **Backtrack:** If a conflict arises (`counts == 0`), the `undo()` system retrieves a fallback `TrailEntry` via the undo stack (limiting to 600 backtracks).
+```mermaid
+graph TD
+    A[Initial Possible States: 100%] --> B[Apply Relief Mask]
+    B --> C[Apply Water Mask]
+    C --> D[Result: ~20% Options Remaining]
+    
+    subgraph "Relief Rules"
+    B -.-> B1[High Altitude Noise?]
+    B1 -- No --> B2[Remove High Tiles]
+    end
+    
+    subgraph "Water Rules"
+    C -.-> C1[Is Land Zone?]
+    C1 -- Yes --> C2[Remove Water Tiles]
+    C -.-> C3[Near Ocean?]
+    C3 -- No --> C4[Remove Coast Tiles]
+    end
+```
+
+- **Relief Masking**: We generate a separate "elevation noise" field. If a cell has high noise, we allow high-altitude states. If it has low noise, we only allow flat ground.
+- **Water Masking**: We force `OCEAN` cells to have only the `WATER` state. We also ensure that `LAND` cells do not contain deep ocean tiles to avoid holes in islands.
+- **Optimization**: This step drastically reduces the solver's workload by eliminating impossible configurations.
+
+### Step 3: Stability Anchoring
+To ensure players always have a predictable starting point, the center cell $(0,0)$ is manually **collapsed** to a "Flat Grass" state. This creates a solid seed for the propagation algorithm to ripple out from the center.
+
+### Step 4: The WFC Main Loop
+The heart of the system. It iteratively solves the map until every cell has exactly one tile.
+
+```mermaid
+flowchart TD
+    A[Find Cell with Lowest Entropy] --> B[Pick a Valid State]
+    B --> C[Propagate Constraints to Neighbors]
+    C --> D{Contradiction?}
+    D -- No --> E{All Cells Collapsed?}
+    E -- No --> A
+    E -- Yes --> F[Success]
+    
+    D -- Yes --> G[Backtrack]
+    G --> B
+```
+
+1. **Observation**: The system finds the cell with the **lowest entropy** (the most constrained one).
+2. **Choice**: It picks a state for that cell, favoring tiles with higher "weights" (frequency).
+3. **Propagation**: It checks all neighbors. If a neighbor's possible states are no longer compatible with the chosen tile, they are removed. This repeats recursively.
+4. **Conflict Resolution**: If a cell ends up with zero possibilities (a contradiction), the system uses **Backtracking** to undo recent choices and try a different path.
+
+### Step 5: Serialization & Environmental Biomes
+Once the tiles are fixed, we apply visual variations that don't affect gameplay logic.
+
+```mermaid
+graph LR
+    A[Final Topography] --> B[Apply Season Noise]
+    A --> C[Apply Polar Factor]
+    B --> D[Biome: Summer/Autumn]
+    C --> E[Biome: Snow]
+    D --> F[Final Map Configuration]
+    E --> F
+```
+
+- **Biome Calculation**: We use two noise fields:
+    - **Latitude**: Cells further "North" (negative R coordinate) get a cold bonus.
+    - **Seasonality**: An FBM field creates patches of Autumn (orange) or Summer (lush) vegetation.
+- **Snow Layer**: If a cell is both high-altitude and far North, it is assigned the **Snow** biome.
+- **Packet Building**: The final data (Q, R, Rotation, Altitude, Biome, Mesh) is packed into a vector to be sent to the clients.
 
 ---
 
-## 4. How to Mod and Edit
+## Performance Monitoring
 
-### Adding a New Tile
-1. Locate the `TILES[]` array in `Terrain.hpp`.
-2. Insert a new configuration:
-```cpp
-{"MY_CUSTOM_TILE", "hex_custom", {EDGE_GRASS, EDGE_GRASS, EDGE_GRASS, EDGE_GRASS, EDGE_GRASS, EDGE_GRASS}, 50, {0,0,0,0,0,0}, 0, false},
-```
-3. Update `TILE_COUNT` if not automatically resolved via `sizeof`.
-4. Add the associated mesh `.glb`/`.gltf` asset to the Client folder for rendering.
+The generator includes a detailed telemetry system allowing per-step duration and peak memory monitoring.
 
-### Modifying the Map Topology (Islands, Continents)
-If you wish to create archipelagos or heavily modify the procedural terrain structure before WFC kicks in, edit the initial constraints in `TerrainGenerator::applyReliefMask()` inside `Terrain.cpp`. 
+### Detailed Benchmark (Stats across 30 iterations per seed)
 
-```cpp
-// Change fbm frequencies and multipliers:
-float broad = fbm(m_coords[i].q * 0.055f, m_coords[i].r * 0.055f, 3);
-float ridge = std::abs(fbm(...) - 0.5f) * 2.0f;
-```
-If you change `mtn` (mountain probability), you will spawn wildly different clusters.
+| Radius | Tiles | Zonemap | Masks | WFC | Biomes | Total | Peak RAM |
+|:---|:---|:---|:---|:---|:---|:---|:---|
+| **10** | 331 | 0.8 ms | 1.1 ms | 9.0 ms | 1.6 ms | **13.0 ms** | ~400 KB |
+| **20** | 1,261 | 3.0 ms | 5.2 ms | 78.0 ms | 7.9 ms | **94.1 ms** | ~4.3 MB |
+| **35** | 3,781 | 10.1 ms | 18.5 ms | 273.6 ms | 24.7 ms | **327.0 ms** | ~16.9 MB |
+| **50** | 7,651 | 22.1 ms | 34.2 ms | 635.1 ms | 48.8 ms | **740.3 ms** | ~33.9 MB |
+| **100** | 30,301 | 95.8 ms | 131.8 ms | 4.06 s | 208.4 ms | **4.50 s** | ~135.5 MB |
 
-### Adding Custom Biomes (EdgeTypes)
-1. Add a new edge enum in `Terrain.hpp` (e.g., `EDGE_LAVA`).
-2. Add your new tiles using this `EDGE_LAVA` into the `TILES` table.
-3. Only tiles matching `EDGE_LAVA` on adjacent sides will be constructed next to each other automatically without breaking algorithms!
+*Note: WFC time is highly dependent on constraint complexity and required backtracks. Pre-filling the ocean and relief masking are critical for these performance levels.*
+
+---
+
+## How-To Guides
+
+### How to add a new Biome
+Biomes are purely visual and computed in the final step of the generator.
+1. **Define the Logic**: Open the main generation file. In the final loop, locate the biome calculation section.
+2. **Add a Noise Field**: Use the `fbm` function to create a new distribution field.
+    - *Example*: `float sandNoise = fbm(x * scale, y * scale, octaves);`
+3. **Set a Threshold**: Use an `if/else` block to assign a new integer ID to the `packet.biome` field based on your noise value.
+4. **Client-side Update**: Ensure your game client recognizes the new Biome ID to apply the correct textures or shaders.
+
+### How to add a new Mask
+Masks are used to enforce global design rules before the WFC runs.
+1. **Create the Logic**: Open the masking utility file. Create a function that iterates through all cells.
+2. **Filter States**: Inside the loop, check the current cell's properties (coordinates, zone type, noise). Use the `possible[index].reset(state_id)` method to remove states that shouldn't be allowed there.
+3. **Update Counts**: After resetting states, decrement the `counts[index]` value accordingly.
+4. **Register the Call**: In the main generator pipeline, add your new mask function call between the Zone Map step and the Anchoring step.

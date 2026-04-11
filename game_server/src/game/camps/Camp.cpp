@@ -1,14 +1,15 @@
 #include "game/camps/Camp.hpp"
+#include "game/core/Game.hpp"
 #include "game/entities/TroopGroup.hpp"
 
-Camp::Camp(const std::string& name, float x, float y, float z) 
-    : name(name), campId(0), x(x), y(y), z(z) {
+Camp::Camp(Game& game, const std::string& name, float x, float y, float z) 
+    : game(game), name(name), campId(0), x(x), y(y), z(z) {
 }
 
 bool Camp::removeEntity(Entity* entity) {
     auto it = std::find(staticEntities.begin(), staticEntities.end(), entity);
     if (it != staticEntities.end()) {
-        if (entityRemover) entityRemover(entity);
+        game.removeEntity(entity);
         staticEntities.erase(it);
         return true;
     }
@@ -18,7 +19,7 @@ bool Camp::removeEntity(Entity* entity) {
 bool Camp::removeEntityById(int id) {
     auto it = std::find_if(staticEntities.begin(), staticEntities.end(), [id](Entity* e) { return e->getId() == id; });
     if (it != staticEntities.end()) {
-        if (entityRemover) entityRemover(*it);
+        game.removeEntity(*it);
         staticEntities.erase(it);
         return true;
     }

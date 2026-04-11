@@ -1,6 +1,6 @@
 #include <cmath>
 #include "game/core/Game.hpp"
-#include "game/core/Terrain.hpp"
+#include "game/core/terrain/Terrain.hpp"
 #include "game/core/World.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/entities/troops/Viking.hpp"
@@ -39,17 +39,19 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
           network.broadcast(type, data, size);
       }) {
     const auto now = (long long)std::chrono::steady_clock::now().time_since_epoch().count();
+    // génération d'une seed déterministe par lobby
     mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
     if (mapSeed == 0) mapSeed = 1;
 
-    // génère la map avant le chargement du monde pour que World place les camps.
-    terrain::TerrainGenerator gen(mapSeed, mapRadius, mapWaterPercent);
+    // instancie le générateur de terrain avec les réglages de la partie
+    terrain::TerrainGenerator gen(mapSeed, mapRadius);
+    // génère la géométrie (tuiles) avant de placer les objets du monde
     generatedMapTiles = gen.generate();
 
-    // charge le monde (arbres, camps, animaux, etc.)
-    loadWorld();
+    // charge le reste du monde (arbres, camps, animaux) qui dépend du terrain
+    World::loadDefault(*this);
     
-    // démarre la boucle de jeu dans un thread séparé
+    // lance le thread de tick faisant autorité
     gameLoopThread = std::thread(&Game::runAuthoritativeLoop, this);
 }
 
@@ -438,10 +440,7 @@ int Game::getPlayerId(int clientSocket) const {
     return players.getPlayerId(clientSocket);
 }
 
-std::vector<int> Game::getPlayersCopy() const {
-    std::lock_guard<std::mutex> lock(mutex);
-    return clients;
-}
+
 
 void Game::checkAutoStart() {
     std::lock_guard<std::mutex> lock(mutex);
@@ -489,8 +488,6 @@ void Game::startGame() {
 
 void Game::onGameStarted() {
     gameStarted = true;
-    startTime = std::chrono::steady_clock::now();
-
     // attribue un camp à chaque joueur et initialise leur or
     players.assignCampsToPlayers(camps);
     
@@ -861,9 +858,6 @@ void Game::removeEntity(Entity* entity) {
     network.broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
 }
 
-void Game::loadWorld() {
-    World::loadDefault(*this);
-}
 
 Entity* Game::createStaticEntity(float x, float y, float z, 
                                   float rotX, float rotY, float rotZ, 

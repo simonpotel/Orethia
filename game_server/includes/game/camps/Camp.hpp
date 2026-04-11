@@ -7,6 +7,7 @@
 #include <algorithm>
 #include "game/entities/Entity.hpp"
 
+class Game;
 struct TroopGroup;
 class Troop;
 
@@ -14,10 +15,10 @@ class Troop;
 // entitées statiques et entitées dynamiques (animaux, personnages, etc.)
 class Camp {
 public:
-    using EntityRemover = std::function<void(Entity*)>;
-
-    Camp(const std::string& name, float x, float y, float z);
+    Camp(Game& game, const std::string& name, float x, float y, float z);
     virtual ~Camp() = default;
+
+    virtual void initialize() {}
 
     // propriétés du camp
     int getCampId() const { return campId; }
@@ -41,7 +42,7 @@ public:
     int getCapturingPlayerId() const { return capturingPlayerId; }
     void setCapturingPlayerId(int id) { capturingPlayerId = id; }
 
-    void setEntityRemover(EntityRemover remover) { entityRemover = remover; }
+    
     
     // ajoute une entité statique au camp
     void addEntity(Entity* entity) { staticEntities.push_back(entity); }
@@ -58,18 +59,16 @@ public:
     // action de l'utilisateur sur le camp
     virtual void onInteract(int actionType, int troopType = 0) {}
     
-    using TroopSpawner = std::function<Entity*(float x, float y, float z, int troopType)>;
-    void setTroopSpawner(TroopSpawner spawner) { troopSpawner = spawner; }
+    
 
 protected:
+    Game& game;
     std::string name;
     int campId;
     float x, y, z;
     std::vector<Entity*> staticEntities;
     std::vector<TroopGroup*> groups;
-    EntityRemover entityRemover;
     int ownerId = 0; // 0 = no owner
-    TroopSpawner troopSpawner;
 
     float captureProgress = 0.0f;
     int capturingPlayerId = 0; // joueur en train de capturer

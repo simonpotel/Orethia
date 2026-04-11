@@ -14,8 +14,6 @@
 #include <chrono>
 #include "net/Message.hpp"
 #include "game/entities/Entity.hpp"
-#include "game/entities/vehicles/SailShip.hpp"
-#include "game/entities/animals/Animal.hpp"
 #include "game/camps/types/Basic.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/entities/TroopGroup.hpp"
@@ -51,17 +49,17 @@ public:
     void removePlayer(int clientSocket);
     bool hasPlayer(int clientSocket) const;
     int getPlayerId(int clientSocket) const;
-    std::vector<int> getPlayersCopy() const;
+
     
-    // infos de la partie
+    // informations statiques sur le lobby et la map
     int getId() const { return id; }
     int getPlayerCount() const { return players.getPlayerCount(); }
     int getMaxPlayers() const { return maxPlayers; }
     bool isGameStarted() const { return gameStarted; }
-    int getMapSeed() const { return mapSeed; }
-    int getMapRadius() const { return mapRadius; }
-    int getMapWaterPercent() const { return mapWaterPercent; }
-    const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; }
+    int getMapSeed() const { return mapSeed; }         // seed utilisée pour générer le terrain
+    int getMapRadius() const { return mapRadius; }     // rayon de l'hexagone monde
+    int getMapWaterPercent() const { return mapWaterPercent; } // ratio indicatif terre/eau
+    const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; } // données géométriques
 
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
@@ -92,26 +90,18 @@ public:
     // ajoute un camp avec ses entités
     template<typename CampT, typename... Args>
     CampT* addCampTyped(Args&&... args) {
-        auto camp = std::make_unique<CampT>(std::forward<Args>(args)...);
+        auto camp = std::make_unique<CampT>(*this, std::forward<Args>(args)...);
         camp->setCampId(nextCampId++);
-        
-        camp->setup(
-            [this](float x, float y, float z, float rotX, float rotY, float rotZ, float scale, int animId, const std::string& model) {
-                return createStaticEntity(x, y, z, rotX, rotY, rotZ, scale, animId, model);
-            },
-            [this](Entity* e) { queueMove(e); }
-        );
-        
-        camp->setTroopSpawner([this](float x, float y, float z, int troopType) -> Entity* {
-            return spawnTroop(x, y, z, troopType);
-        });
-        
-        camp->setEntityRemover([this](Entity* e) { removeEntity(e); });
+        camp->initialize();
         
         CampT* ptr = camp.get();
         camps.push_back(std::move(camp));
         return ptr;
     }
+
+    // crée une troupe du type demandé
+    Entity* spawnTroop(float x, float y, float z, int troopType);
+    void removeEntity(Entity* entity);
 
 private:
     LobbyManager* manager;
@@ -147,8 +137,7 @@ private:
     Weather weather;   // gère la météo
     Time time;         // gère le temps
     
-    std::chrono::steady_clock::time_point startTime;
-    static constexpr int GAME_DURATION_SECONDS = 30;
+
 
     static constexpr int MIN_PLAYERS_TO_START = 2;
     static constexpr int COUNTDOWN_INITIAL_SECONDS = 30;
@@ -160,7 +149,7 @@ private:
     int lastBroadcastedCountdown{-1};
     int mapSeed = 1;
     int mapRadius = 100;
-    int mapWaterPercent = 15;
+    int mapWaterPercent = 2;
     std::vector<PacketMapTile> generatedMapTiles;
     
     // boucle principale du jeu (60 FPS)
@@ -170,10 +159,6 @@ private:
     
     // met en file d'attente un mouvement d'entité pour broadcast
     void queueMove(Entity* entity);
-    void removeEntity(Entity* entity);
-    
-    // crée une troupe du type demandé
-    Entity* spawnTroop(float x, float y, float z, int troopType);
 
     TroopGroup* createTroopGroup(int ownerId, int attachedCampId);
     void destroyTroopGroupIfEmpty(TroopGroup* group);
@@ -213,8 +198,6 @@ private:
         return ptr;
     }
     
-    // charge tous les éléments du monde (arbres, camps, animaux, etc.)
-    void loadWorld();
     
     // vérifie si la partie est terminée
     int checkGameEnd();

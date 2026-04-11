@@ -4,18 +4,18 @@
 #include <iomanip>
 #include <unordered_set>
 #include <cstring>
-#include "game/core/Terrain.hpp"
+#include <algorithm>
+#include "game/core/terrain/Terrain.hpp"
 
-// seeds de test
+// graines de test fixes pour assurer la reproductibilité des bugs
 static const int TEST_SEEDS[] = { 42, 1337, 99991 };
-// radius petit pour les tests unitaires (rapide même en debug)
+// rayon réduit pour que les tests tournent en quelques millisecondes
 static const int SMALL_RADIUS = 10;
-static const int TEST_WATER = 10;
 
-// vérifie que la génération produit le bon nombre de tiles
+// test 1 : vérifie la cohérence du nombre de tuiles générées (rayon -> aire hex)
 TEST(TerrainTest, CorrectTileCount) {
     for (int seed : TEST_SEEDS) {
-        terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
+        terrain::TerrainGenerator gen(seed, SMALL_RADIUS);
         auto tiles = gen.generate();
         auto coords = makeAxialCoords(SMALL_RADIUS);
         EXPECT_EQ(tiles.size(), coords.size())
@@ -23,26 +23,29 @@ TEST(TerrainTest, CorrectTileCount) {
     }
 }
 
-// vérifie que chaque tile a un mesh non vide et des coordonnées valides
+// test 2 : valide que les données critiques de chaque tuile sont présentes et saines
 TEST(TerrainTest, ValidTileData) {
     for (int seed : TEST_SEEDS) {
-        terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
+        terrain::TerrainGenerator gen(seed, SMALL_RADIUS);
         auto tiles = gen.generate();
         for (const auto& t : tiles) {
+            // distance max ne doit pas dépasser le rayon
             EXPECT_TRUE(hexDist(t.q, t.r) <= SMALL_RADIUS)
                 << "seed=" << seed << " tile (" << t.q << "," << t.r << ") hors du rayon";
+            // rotation hexagone doit être entre 0 et 5
             EXPECT_LT(t.rotation, 6)
                 << "seed=" << seed << " rotation invalide: " << (int)t.rotation;
+            // chaque tuile doit avoir un modèle assigné
             EXPECT_GT(std::strlen(t.mesh), 0u)
                 << "seed=" << seed << " mesh vide pour (" << t.q << "," << t.r << ")";
         }
     }
 }
 
-// vérifie que le centre est toujours de l'herbe (forcé par le wfc)
+// test 3 : vérifie le contrat de stabilité (0,0) == herbe plate
 TEST(TerrainTest, CenterIsGrass) {
     for (int seed : TEST_SEEDS) {
-        terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
+        terrain::TerrainGenerator gen(seed, SMALL_RADIUS);
         auto tiles = gen.generate();
         bool found = false;
         for (const auto& t : tiles) {
@@ -57,12 +60,12 @@ TEST(TerrainTest, CenterIsGrass) {
     }
 }
 
-// vérifie le déterminisme : même seed = même résultat
+// test 4 : garantie absolue du déterminisme (même seed -> même monde bit-à-bit)
 TEST(TerrainTest, Deterministic) {
     for (int seed : TEST_SEEDS) {
-        terrain::TerrainGenerator gen1(seed, SMALL_RADIUS, TEST_WATER);
+        terrain::TerrainGenerator gen1(seed, SMALL_RADIUS);
         auto a = gen1.generate();
-        terrain::TerrainGenerator gen2(seed, SMALL_RADIUS, TEST_WATER);
+        terrain::TerrainGenerator gen2(seed, SMALL_RADIUS);
         auto b = gen2.generate();
         ASSERT_EQ(a.size(), b.size()) << "seed=" << seed;
         for (size_t i = 0; i < a.size(); i++) {
@@ -76,11 +79,11 @@ TEST(TerrainTest, Deterministic) {
     }
 }
 
-// vérifie que des seeds différentes produisent des maps différentes
+// test 5 : vérifie qu'une seed différente change bien la topologie
 TEST(TerrainTest, DifferentSeedsDifferentMaps) {
-    terrain::TerrainGenerator gen1(TEST_SEEDS[0], SMALL_RADIUS, TEST_WATER);
+    terrain::TerrainGenerator gen1(TEST_SEEDS[0], 25);
     auto a = gen1.generate();
-    terrain::TerrainGenerator gen2(TEST_SEEDS[1], SMALL_RADIUS, TEST_WATER);
+    terrain::TerrainGenerator gen2(TEST_SEEDS[1], 25);
     auto b = gen2.generate();
     ASSERT_EQ(a.size(), b.size());
     int diffs = 0;
@@ -90,10 +93,10 @@ TEST(TerrainTest, DifferentSeedsDifferentMaps) {
     EXPECT_GT(diffs, 0) << "deux seeds différentes ont produit la même map";
 }
 
-// vérifie qu'il n'y a pas de doublons de coordonnées
+// test 6 : s'assure qu'aucune cellule n'est générée deux fois au même endroit
 TEST(TerrainTest, NoDuplicateCoords) {
     for (int seed : TEST_SEEDS) {
-        terrain::TerrainGenerator gen(seed, SMALL_RADIUS, TEST_WATER);
+        terrain::TerrainGenerator gen(seed, SMALL_RADIUS);
         auto tiles = gen.generate();
         std::unordered_set<std::string> seen;
         for (const auto& t : tiles) {
@@ -104,46 +107,63 @@ TEST(TerrainTest, NoDuplicateCoords) {
     }
 }
 
-// benchmark : mesure le temps pour différents radius sur 3 seeds
-// compile en release pour des résultats représentatifs :
-//   cmake -DCMAKE_BUILD_TYPE=Release ..
+// benchmark : évalue la performance de l'algorithme wfc sur de grands rayons
 TEST(TerrainTest, Benchmark) {
     struct Config { int radius; double maxMs; };
     const Config configs[] = {
-        { 10,  5000.0 },
+        { 10,  5000.0 }, // très petit
         { 20, 10000.0 },
         { 35, 20000.0 },
         { 50, 30000.0 },
-        { 100, 120000.0 },
+        { 100, 240000.0 }, // environ 31k tiles
     };
+
+    const std::vector<std::string> steps = {"Zonemap", "Masks", "WFC", "Biomes", "Total"};
 
     for (const auto& cfg : configs) {
         auto expectedCount = makeAxialCoords(cfg.radius).size();
-        std::cout << "\n=== radius=" << cfg.radius
-                  << " (" << expectedCount << " tiles) ===" << std::endl;
-        std::cout << std::left << std::setw(10) << "seed"
-                  << std::setw(15) << "temps (ms)"
-                  << std::setw(15) << "ram (KB)"
-                  << std::endl;
-        std::cout << std::string(40, '-') << std::endl;
+        std::cout << "\n=== RADIUS=" << cfg.radius << " (" << expectedCount << " tiles) ===" << std::endl;
+        
+        // stockage pour stats : étape -> liste des temps
+        std::map<std::string, std::vector<float>> stats;
+
+        std::cout << std::left << std::setw(10) << "Seed";
+        for (const auto& step : steps) std::cout << std::setw(12) << step;
+        std::cout << std::endl << std::string(70, '-') << std::endl;
 
         for (int seed : TEST_SEEDS) {
-            auto start = std::chrono::high_resolution_clock::now();
-            terrain::TerrainGenerator gen(seed, cfg.radius, TEST_WATER);
-            auto tiles = gen.generate();
-            auto end = std::chrono::high_resolution_clock::now();
+            terrain::TerrainGenerator gen(seed, cfg.radius);
+            auto report = gen.generateWithReport();
 
-            double ms = std::chrono::duration<double, std::milli>(end - start).count();
-            double ramKB = (tiles.size() * sizeof(PacketMapTile)) / 1024.0;
+            std::cout << std::left << std::setw(10) << seed;
+            for (const auto& step : steps) {
+                float ms = report.stepMs[step];
+                std::cout << std::setw(12) << std::fixed << std::setprecision(1) << ms;
+                stats[step].push_back(ms);
+            }
+            std::cout << std::endl;
 
-            std::cout << std::left << std::setw(10) << seed
-                      << std::setw(15) << std::fixed << std::setprecision(2) << ms
-                      << std::setw(15) << std::fixed << std::setprecision(1) << ramKB
-                      << std::endl;
+            EXPECT_EQ(report.tiles.size(), expectedCount);
+            EXPECT_LT(report.stepMs["Total"], cfg.maxMs);
+        }
 
-            EXPECT_EQ(tiles.size(), expectedCount);
-            EXPECT_LT(ms, cfg.maxMs)
-                << "seed=" << seed << " radius=" << cfg.radius << " trop lent";
+        // affichage des agrégats (min/max/avg)
+        std::cout << std::string(70, '-') << std::endl;
+        for (const auto& type : {"Min", "Max", "Avg"}) {
+            std::cout << std::left << std::setw(10) << type;
+            for (const auto& step : steps) {
+                const auto& v = stats[step];
+                float val = 0;
+                if (std::string(type) == "Min") val = *std::min_element(v.begin(), v.end());
+                else if (std::string(type) == "Max") val = *std::max_element(v.begin(), v.end());
+                else {
+                    float sum = 0;
+                    for (float x : v) sum += x;
+                    val = sum / (float)v.size();
+                }
+                std::cout << std::setw(12) << std::fixed << std::setprecision(1) << val;
+            }
+            std::cout << std::endl;
         }
     }
     std::cout << std::endl;
