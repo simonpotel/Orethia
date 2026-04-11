@@ -16,6 +16,7 @@ public:
     
 private:
     int currentWeather = 0;
+    int currentStep = 0;    // index dans la séquence de météo
     int weatherTimer = 0;
     static constexpr int WEATHER_CHANGE_INTERVAL = 2000;
     

@@ -5,7 +5,8 @@ import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
-const TILES_PER_FRAME = 80;
+// incrémental : le composant Terrain ne met à jour que les nouvelles matrices
+const TILES_PER_FRAME = 400;
 
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {

@@ -169,7 +169,7 @@ struct PacketLobbyCountdown {
 };
 
 struct PacketWeatherChange {
-    int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy
+    int weatherId; // 0 = sunny, 1 = rainy, 2 = snowy, 3 = night
 };
 
 struct PacketTimeUpdate {

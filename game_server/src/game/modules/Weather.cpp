@@ -1,18 +1,18 @@
 #include "game/modules/Weather.hpp"
 #include <cstring>
 
+// séquence de 5 étapes : nuit apparaît 1 fois sur 5 = 20% du temps
+// 0=soleil, 1=pluie, 2=neige, 3=nuit
+static constexpr int WEATHER_SEQUENCE[] = { 0, 1, 0, 2, 3 };
+static constexpr int WEATHER_SEQUENCE_LEN = 5;
+
 void Weather::tick() {
     weatherTimer++;
     if (weatherTimer >= WEATHER_CHANGE_INTERVAL) {
         weatherTimer = 0;
-        // change la météo et broadcast aux clients
-        if (currentWeather == 0) { // Clear -> Rain
-            currentWeather = 1;
-        } else if (currentWeather == 1) { // Rain -> Snow
-            currentWeather = 2;
-        } else { // Snow -> Clear (loop)
-            currentWeather = 0;
-        }
+        // passe à l'étape suivante dans la séquence
+        currentStep = (currentStep + 1) % WEATHER_SEQUENCE_LEN;
+        currentWeather = WEATHER_SEQUENCE[currentStep];
 
         PacketWeatherChange packet;
         memset(&packet, 0, sizeof(packet));

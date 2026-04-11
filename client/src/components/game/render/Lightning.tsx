@@ -8,7 +8,7 @@ const DAY = {
     ground: '#8fbc8f',
     shadow: '#6a7b8c',
     rim: '#fff5e6',
-    waterBase: '#3fabce',
+    waterBase: '#1a5f8a',
     waterLine: '#ffffff',
 };
 

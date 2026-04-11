@@ -54,6 +54,9 @@ const MESH_TO_PATH: Record<string, string> = {
 const ALL_PATHS = Object.values(MESH_TO_PATH);
 const UNIQUE_MESHES = Object.keys(MESH_TO_PATH);
 
+// nombre max d'instances par mesh (doit être ≥ au nombre de tuiles du plus grand groupe)
+const MAX_INSTANCES = 10000;
+
 type MeshContent = { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[] };
 
 function extractMesh(scene: THREE.Object3D): MeshContent {
@@ -73,6 +76,13 @@ function extractMesh(scene: THREE.Object3D): MeshContent {
 
 type PlacementEntry = { q: number; r: number; rotation: number; level: number };
 
+// objets Three.js réutilisables pour éviter les allocations par tuile
+const _mat4 = new THREE.Matrix4();
+const _pos  = new THREE.Vector3();
+const _scl  = new THREE.Vector3();
+const _rot  = new THREE.Quaternion();
+const _axis = new THREE.Vector3(0, 1, 0);
+
 export function Terrain({
     size = 1.12,
     y = -1,
@@ -82,8 +92,14 @@ export function Terrain({
     y?: number;
     scale?: number;
 }) {
-    const map = useGameState(s => s.map);
+    const tiles = useGameState(s => s.map.tiles) as PacketMapTile[];
     const meshRefs = useRef<Record<string, THREE.InstancedMesh | null>>({});
+
+    // stable ref pour les placements — pas de useMemo sur tiles pour éviter
+    // la reconstruction complète à chaque batch progressif
+    const placementsRef = useRef<Record<string, PlacementEntry[]>>({});
+    // suivi du nombre de tuiles déjà traitées pour les mises à jour incrémentales
+    const prevTileCountRef = useRef(0);
 
     const loaded = useGLTF(ALL_PATHS as unknown as string[]) as unknown as Array<{ scene: THREE.Object3D }>;
 
@@ -94,27 +110,6 @@ export function Terrain({
         }
         return out;
     }, [loaded]);
-
-    const placementsByMesh = useMemo(() => {
-        const out: Record<string, PlacementEntry[]> = {};
-        for (const meshName of UNIQUE_MESHES) {
-            for (let b = 0; b < 4; b++) {
-                out[`${meshName}_${b}`] = [];
-            }
-        }
-        const tiles = map.tiles as PacketMapTile[] | undefined;
-        if (!tiles || tiles.length === 0) return out;
-
-        for (const tile of tiles) {
-            const biome = tile.biome ?? 0;
-            const key = `${tile.mesh}_${biome}`;
-            if (out[key]) {
-                out[key].push({ q: tile.q, r: tile.r, rotation: tile.rotation, level: tile.level ?? 0 });
-            }
-        }
-
-        return out;
-    }, [map.tiles]);
 
     const texGroup = useTexture([
         '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval.png',
@@ -128,7 +123,6 @@ export function Terrain({
             tex.flipY = false;
             tex.colorSpace = THREE.SRGBColorSpace;
         });
-        
         const out: Record<string, THREE.Material> = {};
         for (const meshName of UNIQUE_MESHES) {
             const baseMat = meshByName[meshName].material;
@@ -142,72 +136,93 @@ export function Terrain({
         return out;
     }, [meshByName, texGroup]);
 
+    // réinitialise les placements quand les tiles sont vidées (nouvelle map)
     useEffect(() => {
-        const m = new THREE.Matrix4();
-        const pos = new THREE.Vector3();
-        const scl = new THREE.Vector3(scale, scale, scale);
-        const rot = new THREE.Quaternion();
-
-        for (const meshName of UNIQUE_MESHES) {
-            for (let b = 0; b < 4; b++) {
-                const key = `${meshName}_${b}`;
-                const inst = meshRefs.current[key];
-                const list = placementsByMesh[key];
-                if (!inst || !list || list.length === 0) continue;
-                inst.count = list.length;
-
-                for (let i = 0; i < list.length; i++) {
-                    const { q, r, rotation, level } = list[i];
-                    const world = axialToWorld({ q, r }, size);
-                    const tileY = y + (level * 0.5);
-                    pos.set(world.x, tileY, world.z);
-                    rot.setFromAxisAngle(
-                        new THREE.Vector3(0, 1, 0),
-                        -(rotation * Math.PI) / 3,
-                    );
-                    m.compose(pos, rot, scl);
-                    inst.setMatrixAt(i, m);
-                }
-                inst.instanceMatrix.needsUpdate = true;
+        if (!tiles || tiles.length === 0) {
+            placementsRef.current = {};
+            prevTileCountRef.current = 0;
+            // cache les InstancedMesh
+            for (const inst of Object.values(meshRefs.current)) {
+                if (inst) inst.count = 0;
             }
         }
-    }, [placementsByMesh, size, y, scale]);
+    }, [tiles?.length === 0]);
 
+    // mise à jour incrémentale : ne traite que les nouvelles tuiles
     useEffect(() => {
+        if (!tiles || tiles.length === 0) return;
+
+        const prevCount = prevTileCountRef.current;
+        const newTiles  = tiles.slice(prevCount);
+        if (newTiles.length === 0) return;
+
+        _scl.setScalar(scale);
+
+        // ensemble des clés mesh+biome effectivement modifiées dans ce batch
+        const dirtyKeys = new Set<string>();
+
+        for (const tile of newTiles) {
+            const biome = tile.biome ?? 0;
+            const key   = `${tile.mesh}_${biome}`;
+            if (!placementsRef.current[key]) placementsRef.current[key] = [];
+            placementsRef.current[key].push({
+                q: tile.q, r: tile.r,
+                rotation: tile.rotation,
+                level: tile.level ?? 0,
+            });
+            dirtyKeys.add(key);
+        }
+
+        prevTileCountRef.current = tiles.length;
+
+        // ne met à jour que les InstancedMesh touchés par ce batch
+        for (const key of dirtyKeys) {
+            const inst = meshRefs.current[key];
+            const list = placementsRef.current[key];
+            if (!inst || !list) continue;
+
+            inst.count = list.length;
+
+            // rewrite uniquement les nouvelles instances (à partir de prevLen)
+            const prevLen = list.length - newTiles.filter(t => `${t.mesh}_${t.biome ?? 0}` === key).length;
+            for (let i = prevLen; i < list.length; i++) {
+                const { q, r, rotation, level } = list[i];
+                const world = axialToWorld({ q, r }, size);
+                _pos.set(world.x, y + level * 0.5, world.z);
+                _rot.setFromAxisAngle(_axis, -(rotation * Math.PI) / 3);
+                _mat4.compose(_pos, _rot, _scl);
+                inst.setMatrixAt(i, _mat4);
+            }
+            inst.instanceMatrix.needsUpdate = true;
+        }
+    }, [tiles, size, y, scale]);
+
+    // construit la liste de rendu (ne change que si meshByName change, pas à chaque tile)
+    const renderKeys = useMemo(() => {
+        const keys: Array<{ meshName: string; key: string }> = [];
         for (const meshName of UNIQUE_MESHES) {
+            if (meshName === 'hex_water') continue;
             for (let b = 0; b < 4; b++) {
-                const inst = meshRefs.current[`${meshName}_${b}`];
-                if (!inst) continue;
-                inst.castShadow = false;
-                inst.receiveShadow = false;
+                keys.push({ meshName, key: `${meshName}_${b}` });
             }
         }
-    }, [placementsByMesh]);
+        return keys;
+    }, []);
 
     return (
         <group>
-            {UNIQUE_MESHES.flatMap((meshName) => {
-                if (meshName === 'hex_water') return null;
+            {renderKeys.map(({ meshName, key }) => {
                 const content = meshByName[meshName];
-                
-                const instancedMeshesForBiome = [];
-                for (let b = 0; b < 4; b++) {
-                    const key = `${meshName}_${b}`;
-                    const list = placementsByMesh[key];
-                    if (!list || list.length === 0) continue;
-                    
-                    const mat = materialsByNameAndBiome[key];
-                    
-                    instancedMeshesForBiome.push(
-                        <instancedMesh
-                            key={key}
-                            ref={(el) => { meshRefs.current[key] = el; }}
-                            args={[content.geometry, mat as any, 10000]}
-                            frustumCulled={false}
-                        />
-                    );
-                }
-                return instancedMeshesForBiome;
+                const mat = materialsByNameAndBiome[key];
+                return (
+                    <instancedMesh
+                        key={key}
+                        ref={(el) => { meshRefs.current[key] = el; }}
+                        args={[content.geometry, mat as any, MAX_INSTANCES]}
+                        count={0}
+                        frustumCulled={false}
+                    />
+                );
             })}
         </group>
     );

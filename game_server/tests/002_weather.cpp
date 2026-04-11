@@ -5,7 +5,10 @@
 #include "../includes/net/Message.hpp"
 #include "TestUtils.hpp"
 
-// test 001: vérifie le cycle météo (soleil -> pluie -> neige -> soleil)
+// séquence: 0(soleil) -> 1(pluie) -> 0(soleil) -> 2(neige) -> 3(nuit) -> boucle
+// nuit = 1 étape sur 5 = 20% du temps
+
+// test 001: vérifie le cycle météo sur la nouvelle séquence à 5 étapes
 TEST(WeatherTest, CycleStates) {
     // stocke les broadcasts reçus
     std::vector<PacketWeatherChange> received;
@@ -19,28 +22,34 @@ TEST(WeatherTest, CycleStates) {
     // la météo commence à 0 (soleil)
     EXPECT_EQ(weather.getCurrentWeather(), 0);
 
-    // simule 2000 ticks -> passage à pluie
-    for (int i = 0; i < 2000; i++) {
-        weather.tick();
-    }
+    // étape 1 : soleil -> pluie
+    for (int i = 0; i < 2000; i++) { weather.tick(); }
     EXPECT_EQ(weather.getCurrentWeather(), 1); // pluie
     ASSERT_EQ(received.size(), 1u);
     EXPECT_EQ(received.back().weatherId, 1);
 
-    // simule 2000 ticks de plus -> passage à neige
-    for (int i = 0; i < 2000; i++) {
-        weather.tick();
-    }
-    EXPECT_EQ(weather.getCurrentWeather(), 2); // neige
+    // étape 2 : pluie -> soleil
+    for (int i = 0; i < 2000; i++) { weather.tick(); }
+    EXPECT_EQ(weather.getCurrentWeather(), 0); // retour soleil
     ASSERT_EQ(received.size(), 2u);
+    EXPECT_EQ(received.back().weatherId, 0);
+
+    // étape 3 : soleil -> neige
+    for (int i = 0; i < 2000; i++) { weather.tick(); }
+    EXPECT_EQ(weather.getCurrentWeather(), 2); // neige
+    ASSERT_EQ(received.size(), 3u);
     EXPECT_EQ(received.back().weatherId, 2);
 
-    // simule 2000 ticks de plus -> retour à soleil
-    for (int i = 0; i < 2000; i++) {
-        weather.tick();
-    }
+    // étape 4 : neige -> nuit
+    for (int i = 0; i < 2000; i++) { weather.tick(); }
+    EXPECT_EQ(weather.getCurrentWeather(), 3); // nuit
+    ASSERT_EQ(received.size(), 4u);
+    EXPECT_EQ(received.back().weatherId, 3);
+
+    // étape 5 : nuit -> soleil (boucle)
+    for (int i = 0; i < 2000; i++) { weather.tick(); }
     EXPECT_EQ(weather.getCurrentWeather(), 0); // soleil
-    ASSERT_EQ(received.size(), 3u);
+    ASSERT_EQ(received.size(), 5u);
     EXPECT_EQ(received.back().weatherId, 0);
 }
 
@@ -59,18 +68,28 @@ TEST(WeatherTest, NoChangeBeforeInterval) {
     EXPECT_EQ(broadcastCount, 0); // aucun broadcast envoyé
 }
 
-// test 003: vérifie le cycle complet sur plusieurs rotations
-TEST(WeatherTest, MultipleCycles) {
-    Weather weather([](MessageType, const void*, int) {});
+// test 003: vérifie que la nuit représente bien 20% de la séquence (1 étape sur 5)
+TEST(WeatherTest, NightRatio) {
+    std::vector<int> weatherHistory;
 
-    // 3 cycles complets = 9 changements = 18000 ticks
-    for (int cycle = 0; cycle < 3; cycle++) {
-        for (int state = 1; state <= 3; state++) {
-            for (int i = 0; i < 2000; i++) {
-                weather.tick();
-            }
+    Weather weather([&](MessageType type, const void* data, int size) {
+        if (type == MessageType::S2C_WEATHER_CHANGE) {
+            weatherHistory.push_back(reinterpret_cast<const PacketWeatherChange*>(data)->weatherId);
         }
-        // après chaque cycle complet, on revient à soleil
-        EXPECT_EQ(weather.getCurrentWeather(), 0);
+    });
+
+    // simule 2 cycles complets = 10 changements
+    for (int i = 0; i < 10 * 2000; i++) {
+        weather.tick();
     }
+
+    EXPECT_EQ(static_cast<int>(weatherHistory.size()), 10);
+
+    // compte les occurrences de nuit (id=3)
+    int nightCount = 0;
+    for (int w : weatherHistory) {
+        if (w == 3) nightCount++;
+    }
+    // sur 10 changements, 2 doivent être nuit (20%)
+    EXPECT_EQ(nightCount, 2);
 }
