@@ -125,7 +125,7 @@ export function SocialPage() {
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
                     />
-                    <div className="flex-1 overflow-auto space-y-2 pr-1">
+                    <div className="flex-1 overflow-auto chat-scrollbar space-y-2 pr-1">
                         {filteredFriends.map((friend) => {
                             const isActive = state.activeFriendId === friend.userId;
                             const isOnline = state.onlineUserIds.includes(friend.userId);
@@ -190,7 +190,7 @@ export function SocialPage() {
                     <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em]">PRIVATE CHAT</h3>
                     <span className="text-[10px] text-[#8c8577] font-lato">WS: {state.connection}</span>
                 </div>
-                <div className="flex-1 overflow-auto border border-[#3a352a] bg-[#0a0908] p-3 mb-3 text-sm flex flex-col gap-2">
+                <div className="flex-1 overflow-auto chat-scrollbar border border-[#3a352a] bg-[#0a0908] p-3 mb-3 text-sm flex flex-col gap-2">
                     {state.activeFriendId === null ? (
                         <div className="text-[#8c8577] font-lato">Select a friend to start chatting.</div>
                     ) : activeMessages.length === 0 ? (
@@ -336,7 +336,7 @@ export function SocialPage() {
                             SENT
                         </button>
                     </div>
-                    <div className="flex-1 overflow-auto space-y-2">
+                    <div className="flex-1 overflow-auto chat-scrollbar space-y-2">
                         {displayedPending.length === 0 ? (
                             <div className="text-[#8c8577] text-sm font-lato">No requests.</div>
                         ) : (

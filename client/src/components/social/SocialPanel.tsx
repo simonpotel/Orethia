@@ -110,7 +110,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                 </div>
             </div>
 
-            <div className="flex-1 min-h-0 mb-3 overflow-y-auto scrollbar-hide space-y-1 pr-1">
+            <div className="flex-1 min-h-0 mb-3 overflow-y-auto chat-scrollbar space-y-1 pr-1">
                 {filteredFriends.length === 0 ? (
                     <div className="p-2 text-xs text-[#8c8577] font-lato">No matching friends</div>
                 ) : (
@@ -248,7 +248,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                         ✕
                     </button>
                 </div>
-                <div className="h-52 overflow-auto border-y border-[#3a352a] bg-[#0a0908] p-3 text-xs flex flex-col gap-2">
+                <div className="h-52 overflow-auto chat-scrollbar border-y border-[#3a352a] bg-[#0a0908] p-3 text-xs flex flex-col gap-2">
                     {activeMessages.length === 0 ? (
                         <div className="text-[#8c8577] font-lato">No messages yet</div>
                     ) : (
