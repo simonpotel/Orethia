@@ -130,7 +130,7 @@ export function PlayerLobbyView({
                     <button
                         onClick={() => setIsSidebarOpen((v) => !v)}
                         className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#1a1814] border border-[#3a352a] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#cba85d]/20 transition-all z-40 transform -translate-y-1/2"
-                        aria-label={isSidebarOpen ? 'Fermer la sidebar sociale' : 'Ouvrir la sidebar sociale'}
+                        aria-label={isSidebarOpen ? 'Close social sidebar' : 'Open social sidebar'}
                     >
                         <svg
                             className={`w-4 h-4 text-[#8c8577] transition-transform duration-500 ${!isSidebarOpen ? 'rotate-180' : ''}`}

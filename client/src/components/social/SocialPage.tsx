@@ -67,7 +67,7 @@ export function SocialPage() {
     const formatDate = (isoDate: string): string => {
         const d = new Date(isoDate);
         if (Number.isNaN(d.getTime())) return '-';
-        return d.toLocaleString('fr-FR', {
+        return d.toLocaleString('en-US', {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
@@ -80,11 +80,11 @@ export function SocialPage() {
         <section className="w-full flex-1 grid grid-cols-1 2xl:grid-cols-[380px_minmax(620px,1fr)_360px] xl:grid-cols-[340px_minmax(520px,1fr)_320px] gap-4 lg:gap-6 h-auto lg:h-full relative z-20">
             <div className="flex flex-col gap-4 min-h-[500px]">
                 <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4">
-                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">AJOUT D'AMIS</h3>
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">ADD FRIENDS</h3>
                     <div className="flex gap-2 mb-2">
                         <input
                             className="w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 focus:outline-none focus:border-[#cba85d]/50"
-                            placeholder="Ajouter par pseudo"
+                            placeholder="Add by pseudo"
                             value={friendPseudoInput}
                             onChange={(e) => setFriendPseudoInput(e.target.value)}
                         />
@@ -95,7 +95,7 @@ export function SocialPage() {
                                 setFriendPseudoInput('');
                             }}
                         >
-                            AJOUTER
+                            ADD
                         </button>
                     </div>
                     {state.searchResults.length > 0 && (
@@ -118,10 +118,10 @@ export function SocialPage() {
                 </div>
 
                 <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex flex-col min-h-[300px]">
-                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">LISTE D'AMIS</h3>
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">FRIENDS LIST</h3>
                     <input
                         className="w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 mb-3 focus:outline-none focus:border-[#cba85d]/50"
-                        placeholder="Rechercher un ami..."
+                        placeholder="Search for a friend..."
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
                     />
@@ -156,7 +156,7 @@ export function SocialPage() {
                                                 e.stopPropagation();
                                                 setMenuFriendId((current) => (current === friend.userId ? null : friend.userId));
                                             }}
-                                            aria-label={`Actions pour ${friend.pseudo}`}
+                                            aria-label={`Actions for ${friend.pseudo}`}
                                         >
                                             •••
                                         </button>
@@ -167,13 +167,13 @@ export function SocialPage() {
                                                 <button
                                                     className="w-full text-left px-3 py-2 text-[11px] font-lato text-rose-300 hover:bg-rose-600/10 transition-colors"
                                                     onClick={() => {
-                                                        const ok = window.confirm(`Supprimer ${friend.pseudo} de vos amis ?`);
+                                                        const ok = window.confirm(`Remove ${friend.pseudo} from your friends?`);
                                                         setMenuFriendId(null);
                                                         if (!ok) return;
                                                         socialStore.removeFriend(friend.userId);
                                                     }}
                                                 >
-                                                    Supprimer cet ami
+                                                    Remove this friend
                                                 </button>
                                             )}
                                         </div>
@@ -228,28 +228,28 @@ export function SocialPage() {
 
             <div className="flex flex-col gap-4 min-h-[500px]">
                 <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex flex-col">
-                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">APERÇU SOCIAL</h3>
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">SOCIAL OVERVIEW</h3>
                     <div className="grid grid-cols-2 gap-2">
                         <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">AMIS</div>
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">FRIENDS</div>
                             <div className="text-lg text-[#e0dcd0] font-cinzel">{acceptedFriends.length}</div>
                         </div>
                         <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">CONNECTÉS</div>
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">ONLINE</div>
                             <div className="text-lg text-[#e0dcd0] font-cinzel">{onlineCount}</div>
                         </div>
                     </div>
                 </div>
 
                 <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex-1 flex flex-col min-h-[360px]">
-                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">DEMANDES D'AMIS</h3>
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">FRIEND REQUESTS</h3>
                     <div className="grid grid-cols-2 gap-2 mb-3">
                         <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">REÇUES</div>
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">RECEIVED</div>
                             <div className="text-base text-[#e0dcd0] font-cinzel">{pendingIncoming.length}</div>
                         </div>
                         <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">ENVOYÉES</div>
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">SENT</div>
                             <div className="text-base text-[#e0dcd0] font-cinzel">{pendingOutgoing.length}</div>
                         </div>
                     </div>
@@ -261,7 +261,7 @@ export function SocialPage() {
                                 }`}
                             onClick={() => setPendingMode('received')}
                         >
-                            REÇUES
+                            RECEIVED
                             {pendingIncoming.length > 0 && (
                                 <span className="ml-2 inline-flex min-w-[16px] h-4 px-1 items-center justify-center rounded-full bg-red-600 text-white text-[9px] leading-none font-bold align-middle">
                                     {pendingIncoming.length > 99 ? '99+' : pendingIncoming.length}
@@ -275,18 +275,18 @@ export function SocialPage() {
                                 }`}
                             onClick={() => setPendingMode('sent')}
                         >
-                            ENVOYÉES
+                            SENT
                         </button>
                     </div>
                     <div className="flex-1 overflow-auto space-y-2">
                         {displayedPending.length === 0 ? (
-                            <div className="text-[#8c8577] text-sm font-lato">Aucune demande.</div>
+                            <div className="text-[#8c8577] text-sm font-lato">No requests.</div>
                         ) : (
                             displayedPending.map((friend) => (
                                 <div key={friend.userId} className="border border-[#3a352a] bg-[#0f0e0c] p-2">
                                     <div className="text-xs text-[#e0dcd0] font-lato">{friend.pseudo}</div>
                                     <div className="text-[10px] text-[#8c8577] font-lato mt-1">
-                                        {pendingMode === 'received' ? 'Reçue le' : 'Envoyée le'} {formatDate(friend.lastEventAt)}
+                                        {pendingMode === 'received' ? 'Received on' : 'Sent on'} {formatDate(friend.lastEventAt)}
                                     </div>
                                     {pendingMode === 'received' && (
                                         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -294,13 +294,13 @@ export function SocialPage() {
                                                 className="w-full border border-[#cba85d]/50 text-[#cba85d] font-cinzel text-[10px] tracking-wider py-1 hover:bg-[#cba85d]/10 transition-colors"
                                                 onClick={() => socialStore.acceptFriendRequest(friend.userId)}
                                             >
-                                                ACCEPTER
+                                                ACCEPT
                                             </button>
                                             <button
                                                 className="w-full border border-rose-500/40 text-rose-300 font-cinzel text-[10px] tracking-wider py-1 hover:bg-rose-600/10 transition-colors"
                                                 onClick={() => socialStore.rejectFriendRequest(friend.userId)}
                                             >
-                                                REFUSER
+                                                DECLINE
                                             </button>
                                         </div>
                                     )}

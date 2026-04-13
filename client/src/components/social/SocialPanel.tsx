@@ -196,7 +196,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                         e.stopPropagation();
                                         setMenuFriendId((current) => (current === friend.userId ? null : friend.userId));
                                     }}
-                                    aria-label={`Actions pour ${friend.pseudo}`}
+                                    aria-label={`Actions for ${friend.pseudo}`}
                                 >
                                     •••
                                 </Button>
@@ -207,19 +207,19 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                             className="w-full text-left px-3 py-2 text-[11px] font-lato text-rose-300 hover:bg-rose-600/10 transition-colors"
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                const ok = window.confirm(`Supprimer ${friend.pseudo} de vos amis ?`);
+                                                const ok = window.confirm(`Remove ${friend.pseudo} from your friends?`);
                                                 setMenuFriendId(null);
                                                 if (!ok) return;
                                                 socialStore.removeFriend(friend.userId);
                                             }}
                                         >
-                                            Supprimer cet ami
+                                            Remove this friend
                                         </button>
                                     </div>
                                 )}
                                 {friend.status !== 'accepted' && menuFriendId === friend.userId && (
                                     <div className="mt-2 border border-[#3a352a] bg-[#0f0e0c] px-3 py-2 text-[11px] text-[#8c8577] font-lato">
-                                        Aucune action disponible
+                                        No actions available
                                     </div>
                                 )}
                             </div>
