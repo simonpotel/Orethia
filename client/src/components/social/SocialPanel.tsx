@@ -248,16 +248,61 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                         ✕
                     </button>
                 </div>
-                <div className="h-52 overflow-auto border-y border-[#3a352a] bg-[#0a0908] p-3 text-xs">
+                <div className="h-52 overflow-auto border-y border-[#3a352a] bg-[#0a0908] p-3 text-xs flex flex-col gap-2">
                     {activeMessages.length === 0 ? (
                         <div className="text-[#8c8577] font-lato">No messages yet</div>
                     ) : (
-                        activeMessages.map((msg) => (
-                            <div key={msg.id} className="mb-1 text-[#e0dcd0] font-lato">
-                                <span className="text-[#cba85d]">{msg.fromUserId === me ? 'You' : chatFriend.pseudo}: </span>
-                                {msg.body}
-                            </div>
-                        ))
+                        (() => {
+                            const groups: { label: string; messages: typeof activeMessages }[] = [];
+                            activeMessages.forEach((msg) => {
+                                const d = new Date(msg.createdAt);
+                                const label = d.toLocaleDateString('en-US', {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: 'numeric',
+                                });
+                                let group = groups.find((g) => g.label === label);
+                                if (!group) {
+                                    group = { label, messages: [] };
+                                    groups.push(group);
+                                }
+                                group.messages.push(msg);
+                            });
+
+                            return groups.map((group) => (
+                                <div key={group.label} className="flex flex-col gap-2">
+                                    <div className="flex items-center gap-2 my-2">
+                                        <div className="h-[1px] flex-1 bg-[#3a352a]/50" />
+                                        <span className="text-[9px] font-cinzel text-[#8c8577] tracking-widest uppercase">
+                                            {group.label}
+                                        </span>
+                                        <div className="h-[1px] flex-1 bg-[#3a352a]/50" />
+                                    </div>
+                                    {group.messages.map((msg) => {
+                                        const time = new Date(msg.createdAt).toLocaleTimeString('en-US', {
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                            hour12: false,
+                                        });
+                                        return (
+                                            <div key={msg.id} className="text-[#e0dcd0] font-lato flex flex-col">
+                                                <div className="flex justify-between items-baseline gap-2">
+                                                    <span className="text-[#cba85d] font-bold text-[10px]">
+                                                        {msg.fromUserId === me ? 'YOU' : chatFriend.pseudo.toUpperCase()}
+                                                    </span>
+                                                    <span className="text-[9px] text-[#8c8577]/70 tabular-nums">
+                                                        {time}
+                                                    </span>
+                                                </div>
+                                                <div className="mt-0.5 leading-relaxed break-words">
+                                                    {msg.body}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ));
+                        })()
                     )}
                 </div>
                 <div className="p-3 flex gap-2">

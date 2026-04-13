@@ -190,18 +190,76 @@ export function SocialPage() {
                     <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em]">PRIVATE CHAT</h3>
                     <span className="text-[10px] text-[#8c8577] font-lato">WS: {state.connection}</span>
                 </div>
-                <div className="flex-1 overflow-auto border border-[#3a352a] bg-[#0a0908] p-3 mb-3 text-sm">
+                <div className="flex-1 overflow-auto border border-[#3a352a] bg-[#0a0908] p-3 mb-3 text-sm flex flex-col gap-2">
                     {state.activeFriendId === null ? (
                         <div className="text-[#8c8577] font-lato">Select a friend to start chatting.</div>
                     ) : activeMessages.length === 0 ? (
                         <div className="text-[#8c8577] font-lato">No messages yet.</div>
                     ) : (
-                        activeMessages.map((msg) => (
-                            <div key={msg.id} className="mb-2 text-[#e0dcd0] font-lato">
-                                <span className="text-[#cba85d]">{msg.fromUserId === me ? 'You' : `User #${msg.fromUserId}`}: </span>
-                                {msg.body}
-                            </div>
-                        ))
+                        (() => {
+                            const chatFriend = acceptedFriends.find(f => f.userId === state.activeFriendId);
+                            const groups: { label: string; messages: typeof activeMessages }[] = [];
+                            activeMessages.forEach((msg) => {
+                                const d = new Date(msg.createdAt);
+                                const label = d.toLocaleDateString('en-US', {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric',
+                                });
+                                let group = groups.find((g) => g.label === label);
+                                if (!group) {
+                                    group = { label, messages: [] };
+                                    groups.push(group);
+                                }
+                                group.messages.push(msg);
+                            });
+
+                            return groups.map((group) => (
+                                <div key={group.label} className="flex flex-col gap-2">
+                                    <div className="flex items-center gap-4 my-4">
+                                        <div className="h-[1px] flex-1 bg-[#3a352a]/50" />
+                                        <span className="text-[10px] font-cinzel text-[#8c8577] tracking-[0.2em] uppercase">
+                                            {group.label}
+                                        </span>
+                                        <div className="h-[1px] flex-1 bg-[#3a352a]/50" />
+                                    </div>
+                                    {group.messages.map((msg) => {
+                                        const time = new Date(msg.createdAt).toLocaleTimeString('en-US', {
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                            hour12: false,
+                                        });
+                                        const isMe = msg.fromUserId === me;
+                                        return (
+                                            <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-1`}>
+                                                <div className="flex items-baseline gap-2 mb-1">
+                                                    {!isMe && (
+                                                        <span className="text-[#cba85d] font-bold text-[11px] font-cinzel tracking-wider">
+                                                            {chatFriend?.pseudo.toUpperCase() ?? 'FRIEND'}
+                                                        </span>
+                                                    )}
+                                                    <span className="text-[9px] text-[#8c8577] tabular-nums">
+                                                        {time}
+                                                    </span>
+                                                    {isMe && (
+                                                        <span className="text-[#cba85d] font-bold text-[11px] font-cinzel tracking-wider">
+                                                            YOU
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className={`max-w-[80%] p-2 rounded-sm font-lato text-xs leading-relaxed break-words ${
+                                                    isMe 
+                                                        ? 'bg-[#2a2620]/60 border border-[#cba85d]/20 text-[#e0dcd0]' 
+                                                        : 'bg-[#0f0e0c] border border-[#3a352a] text-[#cac6bc]'
+                                                }`}>
+                                                    {msg.body}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ));
+                        })()
                     )}
                 </div>
                 <div className="flex gap-2">
