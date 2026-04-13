@@ -26,6 +26,8 @@ export function SocialPage() {
     const [friendPseudoInput, setFriendPseudoInput] = useState('');
     const [searchInput, setSearchInput] = useState('');
     const [messageInput, setMessageInput] = useState('');
+    const [pendingMode, setPendingMode] = useState<'received' | 'sent'>('received');
+    const [menuFriendId, setMenuFriendId] = useState<number | null>(null);
 
     useEffect(() => {
         socialStore.init();
@@ -41,11 +43,16 @@ export function SocialPage() {
     }, [friendPseudoInput]);
 
     const me = authStore.getState().user?.id ?? 0;
+    const acceptedFriends = useMemo(
+        () => state.friends.filter((f) => f.status === 'accepted'),
+        [state.friends]
+    );
+
     const filteredFriends = useMemo(() => {
         const q = searchInput.trim().toLowerCase();
-        if (!q) return state.friends;
-        return state.friends.filter((f) => f.pseudo.toLowerCase().includes(q));
-    }, [searchInput, state.friends]);
+        if (!q) return acceptedFriends;
+        return acceptedFriends.filter((f) => f.pseudo.toLowerCase().includes(q));
+    }, [searchInput, acceptedFriends]);
 
     const activeMessages = useMemo(() => {
         if (!state.activeFriendId) return [];
@@ -53,78 +60,128 @@ export function SocialPage() {
     }, [state.activeFriendId, state.chats]);
 
     const pendingIncoming = state.friends.filter((f) => f.status === 'pending_in');
-    const onlineCount = state.friends.filter((f) => state.onlineUserIds.includes(f.userId)).length;
+    const pendingOutgoing = state.friends.filter((f) => f.status === 'pending_out');
+    const displayedPending = pendingMode === 'received' ? pendingIncoming : pendingOutgoing;
+    const onlineCount = acceptedFriends.filter((f) => state.onlineUserIds.includes(f.userId)).length;
+
+    const formatDate = (isoDate: string): string => {
+        const d = new Date(isoDate);
+        if (Number.isNaN(d.getTime())) return '-';
+        return d.toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    };
 
     return (
-        <section className="w-full max-w-7xl flex-1 grid grid-cols-1 xl:grid-cols-[320px_1fr_320px] gap-6 lg:gap-8 h-auto lg:h-full relative z-20">
-            <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex flex-col min-h-[500px]">
-                <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">FRIENDS</h3>
-                <input
-                    className="w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 mb-2 focus:outline-none focus:border-[#cba85d]/50"
-                    placeholder="Search by pseudo..."
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                />
-                <div className="flex gap-2 mb-4">
-                    <input
-                        className="w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 focus:outline-none focus:border-[#cba85d]/50"
-                        placeholder="Add by pseudo"
-                        value={friendPseudoInput}
-                        onChange={(e) => setFriendPseudoInput(e.target.value)}
-                    />
-                    <button
-                        className="px-3 border border-[#cba85d]/40 text-[#cba85d] font-cinzel text-[11px] tracking-wider hover:bg-[#cba85d]/10 transition-colors"
-                        onClick={() => {
-                            socialStore.sendFriendRequest(friendPseudoInput);
-                            setFriendPseudoInput('');
-                        }}
-                    >
-                        ADD
-                    </button>
-                </div>
-                {state.searchResults.length > 0 && (
-                    <div className="mb-4 border border-[#3a352a] bg-[#0f0e0c] max-h-36 overflow-auto">
-                        {state.searchResults.map((candidate) => (
-                            <button
-                                key={candidate.userId}
-                                className="w-full text-left px-3 py-2 text-xs font-lato text-[#e0dcd0] border-b border-[#3a352a] last:border-b-0 hover:bg-[#2a2620]/70"
-                                onClick={() => {
-                                    setFriendPseudoInput(candidate.pseudo);
-                                    socialStore.sendFriendRequest(candidate.pseudo);
-                                    setFriendPseudoInput('');
-                                }}
-                            >
-                                {candidate.pseudo}
-                            </button>
-                        ))}
+        <section className="w-full flex-1 grid grid-cols-1 2xl:grid-cols-[380px_minmax(620px,1fr)_360px] xl:grid-cols-[340px_minmax(520px,1fr)_320px] gap-4 lg:gap-6 h-auto lg:h-full relative z-20">
+            <div className="flex flex-col gap-4 min-h-[500px]">
+                <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4">
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">AJOUT D'AMIS</h3>
+                    <div className="flex gap-2 mb-2">
+                        <input
+                            className="w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 focus:outline-none focus:border-[#cba85d]/50"
+                            placeholder="Ajouter par pseudo"
+                            value={friendPseudoInput}
+                            onChange={(e) => setFriendPseudoInput(e.target.value)}
+                        />
+                        <button
+                            className="px-3 border border-[#cba85d]/40 text-[#cba85d] font-cinzel text-[11px] tracking-wider hover:bg-[#cba85d]/10 transition-colors"
+                            onClick={() => {
+                                socialStore.sendFriendRequest(friendPseudoInput);
+                                setFriendPseudoInput('');
+                            }}
+                        >
+                            AJOUTER
+                        </button>
                     </div>
-                )}
-                <div className="flex-1 overflow-auto space-y-2 pr-1">
-                    {filteredFriends.map((friend) => {
-                        const isActive = state.activeFriendId === friend.userId;
-                        const isOnline = state.onlineUserIds.includes(friend.userId);
-                        return (
-                            <button
-                                key={friend.userId}
-                                className={`w-full text-left border rounded-sm p-2 flex items-center gap-3 ${isActive ? 'border-[#cba85d]/50 bg-[#2a2620]/90' : 'border-[#3a352a] hover:bg-[#2a2620]/60'}`}
-                                onClick={() => socialStore.setActiveFriend(friend.userId)}
-                            >
-                                <div className="relative">
-                                    <div className="w-10 h-10 rounded-sm bg-[#2a2620] border border-[#3a352a] flex items-center justify-center text-[#d9c488] font-cinzel text-xs">
-                                        {initialsFromPseudo(friend.pseudo)}
+                    {state.searchResults.length > 0 && (
+                        <div className="border border-[#3a352a] bg-[#0f0e0c] max-h-32 overflow-auto">
+                            {state.searchResults.map((candidate) => (
+                                <button
+                                    key={candidate.userId}
+                                    className="w-full text-left px-3 py-2 text-xs font-lato text-[#e0dcd0] border-b border-[#3a352a] last:border-b-0 hover:bg-[#2a2620]/70"
+                                    onClick={() => {
+                                        setFriendPseudoInput(candidate.pseudo);
+                                        socialStore.sendFriendRequest(candidate.pseudo);
+                                        setFriendPseudoInput('');
+                                    }}
+                                >
+                                    {candidate.pseudo}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex flex-col min-h-[300px]">
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">LISTE D'AMIS</h3>
+                    <input
+                        className="w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 mb-3 focus:outline-none focus:border-[#cba85d]/50"
+                        placeholder="Rechercher un ami..."
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                    />
+                    <div className="flex-1 overflow-auto space-y-2 pr-1">
+                        {filteredFriends.map((friend) => {
+                            const isActive = state.activeFriendId === friend.userId;
+                            const isOnline = state.onlineUserIds.includes(friend.userId);
+                            return (
+                                <div
+                                    key={friend.userId}
+                                    className={`w-full border rounded-sm p-2 ${isActive ? 'border-[#cba85d]/50 bg-[#2a2620]/90' : 'border-[#3a352a] hover:bg-[#2a2620]/60'}`}
+                                >
+                                    <div className="flex items-start gap-2">
+                                        <button
+                                            className="w-full text-left flex items-center gap-3 min-w-0"
+                                            onClick={() => socialStore.setActiveFriend(friend.userId)}
+                                        >
+                                            <div className="relative">
+                                                <div className="w-10 h-10 rounded-sm bg-[#2a2620] border border-[#3a352a] flex items-center justify-center text-[#d9c488] font-cinzel text-xs">
+                                                    {initialsFromPseudo(friend.pseudo)}
+                                                </div>
+                                                <div className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-[#1a1814] ${isOnline ? 'bg-green-500' : 'bg-gray-600'}`} />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="text-xs font-lato text-[#e0dcd0] truncate">{friend.pseudo}</div>
+                                                <div className="text-[10px] font-cinzel text-[#8c8577] tracking-wider truncate">{statusLabel(friend.status).toUpperCase()}</div>
+                                            </div>
+                                        </button>
+                                        <button
+                                            className="relative shrink-0 w-7 h-7 border border-[#3a352a] text-[#cba85d] hover:bg-[#2a2620] transition-colors"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setMenuFriendId((current) => (current === friend.userId ? null : friend.userId));
+                                            }}
+                                            aria-label={`Actions pour ${friend.pseudo}`}
+                                        >
+                                            •••
+                                        </button>
                                     </div>
-                                    <div className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-[#1a1814] ${isOnline ? 'bg-green-500' : 'bg-gray-600'}`} />
+                                    {menuFriendId === friend.userId && (
+                                        <div className="mt-2 border border-[#3a352a] bg-[#0f0e0c]">
+                                            {friend.status === 'accepted' && (
+                                                <button
+                                                    className="w-full text-left px-3 py-2 text-[11px] font-lato text-rose-300 hover:bg-rose-600/10 transition-colors"
+                                                    onClick={() => {
+                                                        const ok = window.confirm(`Supprimer ${friend.pseudo} de vos amis ?`);
+                                                        setMenuFriendId(null);
+                                                        if (!ok) return;
+                                                        socialStore.removeFriend(friend.userId);
+                                                    }}
+                                                >
+                                                    Supprimer cet ami
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-lato text-[#e0dcd0] truncate">{friend.pseudo}</div>
-                                    <div className="text-[10px] font-cinzel text-[#8c8577] tracking-wider truncate">{statusLabel(friend.status).toUpperCase()}</div>
-                                </div>
-                                {friend.status === 'pending_in' && (
-                                    <span className="text-[10px] text-[#cba85d] font-cinzel tracking-wider">NEW</span>
-                                )}
-                            </button>
-                        );
-                    })}
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
 
@@ -169,37 +226,89 @@ export function SocialPage() {
                 </div>
             </div>
 
-            <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex flex-col min-h-[500px]">
-                <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">SOCIAL OVERVIEW</h3>
-                <div className="grid grid-cols-2 gap-2 mb-4">
-                    <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                        <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">ONLINE</div>
-                        <div className="text-lg text-[#e0dcd0] font-cinzel">{onlineCount}</div>
-                    </div>
-                    <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                        <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">FRIENDS</div>
-                        <div className="text-lg text-[#e0dcd0] font-cinzel">{state.friends.length}</div>
+            <div className="flex flex-col gap-4 min-h-[500px]">
+                <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex flex-col">
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">APERÇU SOCIAL</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">AMIS</div>
+                            <div className="text-lg text-[#e0dcd0] font-cinzel">{acceptedFriends.length}</div>
+                        </div>
+                        <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">CONNECTÉS</div>
+                            <div className="text-lg text-[#e0dcd0] font-cinzel">{onlineCount}</div>
+                        </div>
                     </div>
                 </div>
-                <h4 className="font-cinzel text-[#cba85d] text-xs tracking-[0.16em] mb-2">PENDING REQUESTS</h4>
-                <div className="flex-1 overflow-auto space-y-2">
-                    {pendingIncoming.length === 0 ? (
-                        <div className="text-[#8c8577] text-sm font-lato">No pending requests.</div>
-                    ) : (
-                        pendingIncoming.map((friend) => (
-                            <div key={friend.userId} className="border border-[#3a352a] bg-[#0f0e0c] p-2">
-                                <div className="text-xs text-[#e0dcd0] font-lato mb-2">{friend.pseudo}</div>
-                                <button
-                                    className="w-full border border-[#cba85d]/50 text-[#cba85d] font-cinzel text-[10px] tracking-wider py-1 hover:bg-[#cba85d]/10 transition-colors"
-                                    onClick={() => socialStore.acceptFriendRequest(friend.userId)}
-                                >
-                                    ACCEPT
-                                </button>
-                            </div>
-                        ))
-                    )}
+
+                <div className="border border-[#3a352a] bg-[#1a1814]/75 backdrop-blur-md p-4 flex-1 flex flex-col min-h-[360px]">
+                    <h3 className="font-cinzel text-[#cba85d] text-sm tracking-[0.2em] mb-3">DEMANDES D'AMIS</h3>
+                    <div className="grid grid-cols-2 gap-2 mb-3">
+                        <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">REÇUES</div>
+                            <div className="text-base text-[#e0dcd0] font-cinzel">{pendingIncoming.length}</div>
+                        </div>
+                        <div className="border border-[#3a352a] bg-[#0f0e0c] p-2">
+                            <div className="text-[10px] text-[#8c8577] font-cinzel tracking-wider">ENVOYÉES</div>
+                            <div className="text-base text-[#e0dcd0] font-cinzel">{pendingOutgoing.length}</div>
+                        </div>
+                    </div>
+                    <div className="flex gap-2 mb-3">
+                        <button
+                            className={`flex-1 border px-2 py-1 text-[10px] font-cinzel tracking-wider transition-colors ${pendingMode === 'received'
+                                    ? 'border-[#cba85d]/60 text-[#cba85d] bg-[#2a2620]/70'
+                                    : 'border-[#3a352a] text-[#8c8577] hover:text-[#e0dcd0] hover:bg-[#2a2620]/40'
+                                }`}
+                            onClick={() => setPendingMode('received')}
+                        >
+                            REÇUES
+                            {pendingIncoming.length > 0 && (
+                                <span className="ml-2 inline-flex min-w-[16px] h-4 px-1 items-center justify-center rounded-full bg-red-600 text-white text-[9px] leading-none font-bold align-middle">
+                                    {pendingIncoming.length > 99 ? '99+' : pendingIncoming.length}
+                                </span>
+                            )}
+                        </button>
+                        <button
+                            className={`flex-1 border px-2 py-1 text-[10px] font-cinzel tracking-wider transition-colors ${pendingMode === 'sent'
+                                    ? 'border-[#cba85d]/60 text-[#cba85d] bg-[#2a2620]/70'
+                                    : 'border-[#3a352a] text-[#8c8577] hover:text-[#e0dcd0] hover:bg-[#2a2620]/40'
+                                }`}
+                            onClick={() => setPendingMode('sent')}
+                        >
+                            ENVOYÉES
+                        </button>
+                    </div>
+                    <div className="flex-1 overflow-auto space-y-2">
+                        {displayedPending.length === 0 ? (
+                            <div className="text-[#8c8577] text-sm font-lato">Aucune demande.</div>
+                        ) : (
+                            displayedPending.map((friend) => (
+                                <div key={friend.userId} className="border border-[#3a352a] bg-[#0f0e0c] p-2">
+                                    <div className="text-xs text-[#e0dcd0] font-lato">{friend.pseudo}</div>
+                                    <div className="text-[10px] text-[#8c8577] font-lato mt-1">
+                                        {pendingMode === 'received' ? 'Reçue le' : 'Envoyée le'} {formatDate(friend.lastEventAt)}
+                                    </div>
+                                    {pendingMode === 'received' && (
+                                        <div className="mt-2 grid grid-cols-2 gap-2">
+                                            <button
+                                                className="w-full border border-[#cba85d]/50 text-[#cba85d] font-cinzel text-[10px] tracking-wider py-1 hover:bg-[#cba85d]/10 transition-colors"
+                                                onClick={() => socialStore.acceptFriendRequest(friend.userId)}
+                                            >
+                                                ACCEPTER
+                                            </button>
+                                            <button
+                                                className="w-full border border-rose-500/40 text-rose-300 font-cinzel text-[10px] tracking-wider py-1 hover:bg-rose-600/10 transition-colors"
+                                                onClick={() => socialStore.rejectFriendRequest(friend.userId)}
+                                            >
+                                                REFUSER
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                    </div>
                 </div>
-                {state.lastError && <p className="mt-3 text-xs text-rose-400">{state.lastError}</p>}
             </div>
         </section>
     );

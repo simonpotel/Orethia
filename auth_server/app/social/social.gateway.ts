@@ -10,9 +10,9 @@ import {
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
-import { FriendRequestAcceptDto, FriendRequestDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
+import { FriendRemoveDto, FriendRequestAcceptDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
 import { SocialService } from './social.service';
-import { FriendRequestEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
+import { FriendRemovedEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
 
 type SocialSocketData = { userId: number };
 type SocialSocket = Socket<any, any, any, SocialSocketData>;
@@ -128,6 +128,40 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
         this.server.to(this.userRoom(event.from_user_id)).emit('friend_request', event);
         this.server.to(this.userRoom(event.to_user_id)).emit('friend_request', event);
+
+        return { ok: true, event };
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_request_reject')
+    async onFriendRequestReject(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendRequestRejectDto
+    ): Promise<SocialAck<FriendRequestRejectedEvent>> {
+        const currentUserId = client.data.userId;
+        const event = await this.socialService.rejectFriendRequest(currentUserId, payload.user_id);
+
+        this.server.to(this.userRoom(currentUserId)).emit('friend_request_rejected', event);
+        this.server.to(this.userRoom(payload.user_id)).emit('friend_request_rejected', event);
+        await this.broadcastPresence(payload.user_id, this.connectedSocketsByUser.has(payload.user_id));
+        await this.broadcastPresence(currentUserId, this.connectedSocketsByUser.has(currentUserId));
+
+        return { ok: true, event };
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_remove')
+    async onFriendRemove(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendRemoveDto
+    ): Promise<SocialAck<FriendRemovedEvent>> {
+        const currentUserId = client.data.userId;
+        const event = await this.socialService.removeFriend(currentUserId, payload.user_id);
+
+        this.server.to(this.userRoom(currentUserId)).emit('friend_removed', event);
+        this.server.to(this.userRoom(payload.user_id)).emit('friend_removed', event);
+        await this.broadcastPresence(payload.user_id, this.connectedSocketsByUser.has(payload.user_id));
+        await this.broadcastPresence(currentUserId, this.connectedSocketsByUser.has(currentUserId));
 
         return { ok: true, event };
     }

@@ -14,6 +14,18 @@ export class FriendRequestAcceptDto {
     user_id: number;
 }
 
+export class FriendRequestRejectDto {
+    @IsInt()
+    @Min(1)
+    user_id: number;
+}
+
+export class FriendRemoveDto {
+    @IsInt()
+    @Min(1)
+    user_id: number;
+}
+
 export class FriendSearchDto {
     @IsString()
     @MinLength(2)

@@ -31,6 +31,16 @@ export type SocialSyncFriend = {
 export type SocialSyncPayload = {
     friends: SocialSyncFriend[];
     online_user_ids: number[];
+    messages_by_user_id: Array<{
+        user_id: number;
+        messages: Array<{
+            message_id: number;
+            from_user_id: number;
+            to_user_id: number;
+            body: string;
+            created_at: Date;
+        }>;
+    }>;
 };
 
 export type SocialPresenceEvent = {
@@ -41,4 +51,16 @@ export type SocialPresenceEvent = {
 export type SocialSearchResult = {
     user_id: number;
     pseudo: string;
+};
+
+export type FriendRemovedEvent = {
+    by_user_id: number;
+    removed_user_id: number;
+    removed_at: Date;
+};
+
+export type FriendRequestRejectedEvent = {
+    by_user_id: number;
+    requester_user_id: number;
+    rejected_at: Date;
 };

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-import { FriendRequestEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload } from '../types/social-event.type';
+import { FriendRemovedEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload } from '../types/social-event.type';
 
 @Injectable()
 export class SocialService {
@@ -39,7 +39,30 @@ export class SocialService {
         }
 
         friends.sort((a, b) => b.last_event_at.getTime() - a.last_event_at.getTime());
-        return { friends, online_user_ids: [] };
+        const messageGroups = await Promise.all(
+            friends.map(async (friend) => {
+                if (friend.status !== 'accepted') {
+                    return { user_id: friend.user_id, messages: [] };
+                }
+                const friendship = await this.db.findFriendshipBetweenUsers(userId, friend.user_id);
+                if (!friendship) {
+                    return { user_id: friend.user_id, messages: [] };
+                }
+                const rows = await this.db.listFriendshipMessages(friendship.id, { limit: 50 });
+                const messages = [...rows]
+                    .sort((a, b) => Number(a.id) - Number(b.id))
+                    .map((m) => ({
+                        message_id: m.id,
+                        from_user_id: m.sender_id,
+                        to_user_id: m.sender_id === userId ? friend.user_id : userId,
+                        body: m.body,
+                        created_at: m.created_at,
+                    }));
+                return { user_id: friend.user_id, messages };
+            })
+        );
+
+        return { friends, online_user_ids: [], messages_by_user_id: messageGroups };
     }
 
     async listRelatedUserIds(userId: number): Promise<number[]> {
@@ -129,6 +152,56 @@ export class SocialService {
             requested_by: updated.requested_by,
             status: updated.status,
             created_at: updated.updated_at ?? updated.created_at,
+        };
+    }
+
+    async rejectFriendRequest(currentUserId: number, requesterUserId: number): Promise<FriendRequestRejectedEvent> {
+        if (currentUserId === requesterUserId) {
+            throw new BadRequestException('cannot_reject_self');
+        }
+
+        const friendship = await this.db.findFriendshipBetweenUsers(currentUserId, requesterUserId);
+        if (!friendship || friendship.status !== 'pending') {
+            throw new BadRequestException('friend_request_not_pending');
+        }
+        if (friendship.requested_by !== requesterUserId) {
+            throw new BadRequestException('cannot_reject_outgoing_request');
+        }
+
+        const removed = await this.db.deleteFriendship(currentUserId, requesterUserId);
+        if (!removed) {
+            throw new BadRequestException('friend_request_reject_failed');
+        }
+
+        return {
+            by_user_id: currentUserId,
+            requester_user_id: requesterUserId,
+            rejected_at: new Date(),
+        };
+    }
+
+    async removeFriend(currentUserId: number, targetUserId: number): Promise<FriendRemovedEvent> {
+        if (currentUserId === targetUserId) {
+            throw new BadRequestException('cannot_remove_self');
+        }
+
+        const friendship = await this.db.findFriendshipBetweenUsers(currentUserId, targetUserId);
+        if (!friendship) {
+            throw new NotFoundException('friendship_not_found');
+        }
+        if (friendship.status !== 'accepted') {
+            throw new BadRequestException('friendship_not_accepted');
+        }
+
+        const removed = await this.db.deleteFriendship(currentUserId, targetUserId);
+        if (!removed) {
+            throw new BadRequestException('friendship_delete_failed');
+        }
+
+        return {
+            by_user_id: currentUserId,
+            removed_user_id: targetUserId,
+            removed_at: new Date(),
         };
     }
 

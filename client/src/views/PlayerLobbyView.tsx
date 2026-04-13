@@ -5,6 +5,7 @@ import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { SocialPage } from '@/components/social/SocialPage';
 import { authStore } from '@/store/authStore';
+import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
 
 export interface PlayerLobbyViewProps {
@@ -28,10 +29,18 @@ export function PlayerLobbyView({
 }: PlayerLobbyViewProps) {
     const [, setAccessToken] = useState<string | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
 
     useEffect(() => {
         authStore.getValidAccessToken().then(setAccessToken);
     }, []);
+
+    useEffect(() => {
+        socialStore.init();
+        return socialStore.subscribe(setSocialState);
+    }, []);
+
+    const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
 
     return (
         <div className="min-h-screen bg-[#141311] text-[#e0dcd0] font-sans flex flex-col relative w-full h-screen overflow-hidden">
@@ -69,6 +78,11 @@ export function PlayerLobbyView({
                             onClick={onOpenSocial}
                         >
                             SOCIAL
+                            {pendingIncomingCount > 0 && (
+                                <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-red-600 text-white text-[10px] leading-none font-bold">
+                                    {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
+                                </span>
+                            )}
                         </button>
                     </nav>
                 </div>
