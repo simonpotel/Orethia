@@ -43,6 +43,7 @@ export function SocialPage() {
     }, [friendPseudoInput]);
 
     const me = authStore.getState().user?.id ?? 0;
+
     const acceptedFriends = useMemo(
         () => state.friends.filter((f) => f.status === 'accepted'),
         [state.friends]
@@ -98,21 +99,40 @@ export function SocialPage() {
                             ADD
                         </button>
                     </div>
-                    {state.searchResults.length > 0 && (
-                        <div className="border border-[#3a352a] bg-[#0f0e0c] max-h-32 overflow-auto">
-                            {state.searchResults.map((candidate) => (
-                                <button
-                                    key={candidate.userId}
-                                    className="w-full text-left px-3 py-2 text-xs font-lato text-[#e0dcd0] border-b border-[#3a352a] last:border-b-0 hover:bg-[#2a2620]/70"
-                                    onClick={() => {
-                                        setFriendPseudoInput(candidate.pseudo);
-                                        socialStore.sendFriendRequest(candidate.pseudo);
-                                        setFriendPseudoInput('');
-                                    }}
-                                >
-                                    {candidate.pseudo}
-                                </button>
-                            ))}
+                    {friendPseudoInput.trim().length >= 2 && (
+                        <div className="mt-2 border border-[#3a352a] bg-[#0f0e0c] max-h-48 overflow-auto chat-scrollbar">
+                            {state.searchResults.length > 0 ? (
+                                state.searchResults.map((candidate) => (
+                                    <div
+                                        key={candidate.userId}
+                                        className="flex items-center justify-between px-3 py-2 border-b border-[#3a352a] last:border-b-0 hover:bg-[#2a2620]/50 transition-colors group"
+                                    >
+                                        <span className="text-xs font-lato text-[#e0dcd0] truncate mr-2">
+                                            {candidate.pseudo}
+                                        </span>
+                                        <button
+                                            className="p-1.5 border border-[#cba85d]/30 text-[#cba85d] hover:bg-[#cba85d]/10 hover:border-[#cba85d]/60 transition-all rounded-sm"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                socialStore.sendFriendRequest(candidate.pseudo);
+                                                setFriendPseudoInput('');
+                                            }}
+                                            title={`Send friend request to ${candidate.pseudo}`}
+                                        >
+                                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="8.5" cy="7" r="4"></circle>
+                                                <line x1="20" y1="8" x2="20" y2="14"></line>
+                                                <line x1="17" y1="11" x2="23" y2="11"></line>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="px-3 py-3 text-[11px] text-[#8c8577] font-lato italic">
+                                    No players found matching "{friendPseudoInput}"
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

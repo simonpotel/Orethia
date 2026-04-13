@@ -87,8 +87,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             limit,
         }: { excludeUserId: number; limit: number }
     ): Promise<Array<Pick<User, 'id' | 'pseudo'>>> {
-        const q = `${query}%`;
-        const lim = Math.max(1, Math.min(20, Math.floor(limit)));
+        const lim = Math.max(1, Math.min(20, Math.floor(limit || 10)));
+        const searchPattern = `%${query}%`;
+        
+        // We use .query and inject lim directly because LIMIT ? is problematic in some mysql versions
         const [rows] = await this.pool.query<RowDataPacket[]>(
             `
             SELECT id, pseudo
@@ -96,10 +98,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             WHERE id <> ?
               AND pseudo LIKE ?
             ORDER BY pseudo ASC
-            LIMIT ?
+            LIMIT ${lim}
             `,
-            [excludeUserId, q, lim]
+            [excludeUserId, searchPattern]
         );
+
         return (rows as any[]).map((r) => ({ id: Number(r.id), pseudo: String(r.pseudo) }));
     }
 

@@ -436,9 +436,10 @@ function createSocialStore() {
             socket.emit(
                 'friend_search',
                 { query: normalized, limit: 10 },
-                (ack?: SocialAck<Array<{ user_id: number; pseudo: string }>>) => {
-                    const candidates = (ack?.event ?? []).map((user) => ({
-                        userId: user.user_id,
+                (ack?: any) => {
+                    const data = Array.isArray(ack) ? ack : (ack?.event || []);
+                    const candidates = data.map((user: any) => ({
+                        userId: user.user_id || user.userId,
                         pseudo: user.pseudo,
                     }));
                     setState({ searchResults: candidates, lastError: null });

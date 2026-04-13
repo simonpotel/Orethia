@@ -96,10 +96,10 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
     async onFriendSearch(
         @ConnectedSocket() client: SocialSocket,
         @MessageBody() payload: FriendSearchDto
-    ): Promise<SocialAck<SocialSearchResult[]>> {
+    ): Promise<SocialSearchResult[]> {
         const fromUserId = client.data.userId;
         const event = await this.socialService.searchUsers(fromUserId, payload.query, payload.limit ?? 10);
-        return { ok: true, event };
+        return event;
     }
 
     @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
