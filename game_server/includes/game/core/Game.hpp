@@ -23,6 +23,7 @@
 #include "game/entities/troops/Archer.hpp"
 #include "game/entities/troops/Tank.hpp"
 #include "game/entities/troops/AntiArmor.hpp"
+#include "game/entities/troops/Morter.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
@@ -166,7 +167,7 @@ private:
     void removeTroopFromGroup(Troop* troop);
     
     float incomeTimer = 0.0f;
-    int troopPrices[6] = {50, 75, 100, 60, 150, 125}; // Viking, Support, Healer, Archer, Tank, Anti-Armor
+    int troopPrices[7] = {50, 75, 100, 60, 150, 125, 80}; // Viking, Support, Healer, Archer, Tank, Anti-Armor, Morter
     int goldPerCamp = 25;
     float incomeInterval = 10.0f;
     

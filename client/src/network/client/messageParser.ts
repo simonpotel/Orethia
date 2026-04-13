@@ -383,13 +383,13 @@ export function parseEffectCreate(buffer: ArrayBuffer): PacketEffectCreate {
 export function parseGameConfig(buffer: ArrayBuffer): PacketGameConfig {
     const view = new DataView(buffer);
     const troopPrices: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
         troopPrices.push(view.getInt32(i * 4, true));
     }
     return {
         troopPrices,
-        goldPerCamp: view.getInt32(24, true),
-        incomeInterval: view.getFloat32(28, true)
+        goldPerCamp: view.getInt32(28, true),
+        incomeInterval: view.getFloat32(32, true)
     };
 }
 

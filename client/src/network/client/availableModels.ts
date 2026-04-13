@@ -7080,6 +7080,7 @@ export const AVAILABLE_MODELS = [
     "Characters/anti-armor.glb",
     "Characters/Archer.glb",
     "Characters/Healer.glb",
+    "Characters/morter.glb",
     "Characters/Support.glb",
     "Characters/tank.glb",
     "Characters/Viking.glb",

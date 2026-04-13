@@ -570,10 +570,10 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
             Player* p = players.getPlayer(playerId);
             if (!p) return;
 
-            // récupère le prix depuis la config dynamique
-            int troopIdx = packet->troopType - 1; // packet->troopType est 1-indexed (1=Viking)
+            // récupère le prix depuis la config dynamique (TroopType 0..6)
+            int troopIdx = packet->troopType;
             int price = 0;
-            if (troopIdx >= 0 && troopIdx < 6) {
+            if (troopIdx >= 0 && troopIdx < 7) {
                 price = troopPrices[troopIdx];
             } else {
                 return; // type inconnu
@@ -842,6 +842,8 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
             return createMovingEntity<Tank>(x, y, z);
         case TroopType::ANTI_ARMOR:
             return createMovingEntity<AntiArmor>(x, y, z);
+        case TroopType::MORTER:
+            return createMovingEntity<Morter>(x, y, z);
         default:
             return createMovingEntity<Viking>(x, y, z);
     }

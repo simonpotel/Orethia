@@ -232,7 +232,8 @@ export const TroopType = {
     HEALER: 2,
     ARCHER: 3,
     TANK: 4,
-    ANTI_ARMOR: 5
+    ANTI_ARMOR: 5,
+    MORTER: 6
 } as const;
 
 export type TroopType = typeof TroopType[keyof typeof TroopType];
@@ -244,7 +245,8 @@ export const TROOP_TYPES = [
     TroopType.HEALER,
     TroopType.ARCHER,
     TroopType.TANK,
-    TroopType.ANTI_ARMOR
+    TroopType.ANTI_ARMOR,
+    TroopType.MORTER
 ] as const;
 
 // noms et couleurs des types de troupes
@@ -254,7 +256,8 @@ export const TROOP_INFO: Record<number, { name: string; color: string }> = {
     [TroopType.HEALER]: { name: 'Healer', color: '#22c55e' },
     [TroopType.ARCHER]: { name: 'Archer', color: '#f59e0b' },
     [TroopType.TANK]: { name: 'Tank', color: '#f5650bff' },
-    [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#f50ba3ff' }
+    [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#f50ba3ff' },
+    [TroopType.MORTER]: { name: 'Morter', color: '#84cc16' }
 };
 
 // état d'une troupe (stats de combat + rattachement camp)
