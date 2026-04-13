@@ -53,6 +53,12 @@ type FriendRequestRejectedEvent = {
     rejected_at: string;
 };
 
+type FriendRequestCanceledEvent = {
+    by_user_id: number;
+    target_user_id: number;
+    canceled_at: string;
+};
+
 type SocialAck<TEvent> = {
     ok: true;
     event: TEvent;
@@ -342,6 +348,20 @@ function createSocialStore() {
             const activeFriendId = state.activeFriendId === otherUserId ? null : state.activeFriendId;
             setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
         });
+
+        socket.on('friend_request_canceled', (event: FriendRequestCanceledEvent) => {
+            const me = authStore.getState().user?.id;
+            if (!me) return;
+            const otherUserId = event.by_user_id === me ? event.target_user_id : event.by_user_id;
+            const friends = state.friends.filter((f) => f.userId !== otherUserId);
+            const onlineUserIds = state.onlineUserIds.filter((id) => id !== otherUserId);
+            const unreadCounts = { ...state.unreadCounts };
+            delete unreadCounts[otherUserId];
+            const chats = { ...state.chats };
+            delete chats[otherUserId];
+            const activeFriendId = state.activeFriendId === otherUserId ? null : state.activeFriendId;
+            setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
+        });
     };
 
     return {
@@ -487,6 +507,27 @@ function createSocialStore() {
                     const chats = { ...state.chats };
                     delete chats[requesterUserId];
                     const activeFriendId = state.activeFriendId === requesterUserId ? null : state.activeFriendId;
+                    setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
+                }
+            );
+        },
+        cancelFriendRequest: (targetUserId: number) => {
+            if (!socket || socket.disconnected) {
+                setState({ lastError: 'Social socket is disconnected' });
+                return;
+            }
+            socket.emit(
+                'friend_request_cancel',
+                { user_id: targetUserId },
+                (ack?: SocialAck<FriendRequestCanceledEvent>) => {
+                    if (!ack?.ok || !ack.event) return;
+                    const friends = state.friends.filter((f) => f.userId !== targetUserId);
+                    const onlineUserIds = state.onlineUserIds.filter((id) => id !== targetUserId);
+                    const unreadCounts = { ...state.unreadCounts };
+                    delete unreadCounts[targetUserId];
+                    const chats = { ...state.chats };
+                    delete chats[targetUserId];
+                    const activeFriendId = state.activeFriendId === targetUserId ? null : state.activeFriendId;
                     setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
                 }
             );

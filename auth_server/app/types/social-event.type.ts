@@ -64,3 +64,9 @@ export type FriendRequestRejectedEvent = {
     requester_user_id: number;
     rejected_at: Date;
 };
+
+export type FriendRequestCanceledEvent = {
+    by_user_id: number;
+    target_user_id: number;
+    canceled_at: Date;
+};

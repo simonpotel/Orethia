@@ -285,25 +285,34 @@ export function SocialPage() {
                             displayedPending.map((friend) => (
                                 <div key={friend.userId} className="border border-[#3a352a] bg-[#0f0e0c] p-2">
                                     <div className="text-xs text-[#e0dcd0] font-lato">{friend.pseudo}</div>
-                                    <div className="text-[10px] text-[#8c8577] font-lato mt-1">
+                                    <div className="text-[10px] text-[#8c8577] font-lato mt-1 text-right">
                                         {pendingMode === 'received' ? 'Received on' : 'Sent on'} {formatDate(friend.lastEventAt)}
                                     </div>
-                                    {pendingMode === 'received' && (
-                                        <div className="mt-2 grid grid-cols-2 gap-2">
+                                    <div className="mt-2 grid grid-cols-2 gap-2">
+                                        {pendingMode === 'received' ? (
+                                            <>
+                                                <button
+                                                    className="w-full border border-[#cba85d]/50 text-[#cba85d] font-cinzel text-[10px] tracking-wider py-1 hover:bg-[#cba85d]/10 transition-colors"
+                                                    onClick={() => socialStore.acceptFriendRequest(friend.userId)}
+                                                >
+                                                    ACCEPT
+                                                </button>
+                                                <button
+                                                    className="w-full border border-rose-500/40 text-rose-300 font-cinzel text-[10px] tracking-wider py-1 hover:bg-rose-600/10 transition-colors"
+                                                    onClick={() => socialStore.rejectFriendRequest(friend.userId)}
+                                                >
+                                                    DECLINE
+                                                </button>
+                                            </>
+                                        ) : (
                                             <button
-                                                className="w-full border border-[#cba85d]/50 text-[#cba85d] font-cinzel text-[10px] tracking-wider py-1 hover:bg-[#cba85d]/10 transition-colors"
-                                                onClick={() => socialStore.acceptFriendRequest(friend.userId)}
+                                                className="col-span-2 w-full border border-gray-500/40 text-gray-400 font-cinzel text-[10px] tracking-wider py-1 hover:bg-gray-500/10 transition-colors"
+                                                onClick={() => socialStore.cancelFriendRequest(friend.userId)}
                                             >
-                                                ACCEPT
+                                                CANCEL
                                             </button>
-                                            <button
-                                                className="w-full border border-rose-500/40 text-rose-300 font-cinzel text-[10px] tracking-wider py-1 hover:bg-rose-600/10 transition-colors"
-                                                onClick={() => socialStore.rejectFriendRequest(friend.userId)}
-                                            >
-                                                DECLINE
-                                            </button>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
                             ))
                         )}

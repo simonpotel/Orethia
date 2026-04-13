@@ -10,9 +10,9 @@ import {
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
-import { FriendRemoveDto, FriendRequestAcceptDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
+import { FriendRemoveDto, FriendRequestAcceptDto, FriendRequestCancelDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
 import { SocialService } from './social.service';
-import { FriendRemovedEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
+import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
 
 type SocialSocketData = { userId: number };
 type SocialSocket = Socket<any, any, any, SocialSocketData>;
@@ -148,6 +148,22 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
         return { ok: true, event };
     }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_request_cancel')
+    async onFriendRequestCancel(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendRequestCancelDto
+    ): Promise<SocialAck<FriendRequestCanceledEvent>> {
+        const currentUserId = client.data.userId;
+        const event = await this.socialService.cancelFriendRequest(currentUserId, payload.user_id);
+
+        this.server.to(this.userRoom(currentUserId)).emit('friend_request_canceled', event);
+        this.server.to(this.userRoom(payload.user_id)).emit('friend_request_canceled', event);
+
+        return { ok: true, event };
+    }
+
 
     @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
     @SubscribeMessage('friend_remove')

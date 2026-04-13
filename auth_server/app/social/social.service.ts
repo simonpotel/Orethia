@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-import { FriendRemovedEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload } from '../types/social-event.type';
+import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload } from '../types/social-event.type';
 
 @Injectable()
 export class SocialService {
@@ -177,6 +177,31 @@ export class SocialService {
             by_user_id: currentUserId,
             requester_user_id: requesterUserId,
             rejected_at: new Date(),
+        };
+    }
+
+    async cancelFriendRequest(currentUserId: number, targetUserId: number): Promise<FriendRequestCanceledEvent> {
+        if (currentUserId === targetUserId) {
+            throw new BadRequestException('cannot_cancel_self');
+        }
+
+        const friendship = await this.db.findFriendshipBetweenUsers(currentUserId, targetUserId);
+        if (!friendship || friendship.status !== 'pending') {
+            throw new BadRequestException('friend_request_not_pending');
+        }
+        if (friendship.requested_by !== currentUserId) {
+            throw new BadRequestException('cannot_cancel_incoming_request');
+        }
+
+        const removed = await this.db.deleteFriendship(currentUserId, targetUserId);
+        if (!removed) {
+            throw new BadRequestException('friend_request_cancel_failed');
+        }
+
+        return {
+            by_user_id: currentUserId,
+            target_user_id: targetUserId,
+            canceled_at: new Date(),
         };
     }
 
