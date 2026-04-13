@@ -82,6 +82,7 @@ type SocialSyncPayload = {
             created_at: string;
         }>;
     }>;
+    unread_counts: Record<number, number>;
 };
 
 export interface SocialState {
@@ -211,45 +212,32 @@ function createSocialStore() {
         socket.on('disconnect', () => setState({ connection: 'disconnected' }));
         socket.on('social_ready', () => setState({ connection: 'connected' }));
         socket.on('social_sync', (payload: SocialSyncPayload) => {
-            const friends = [...(payload.friends ?? [])]
-                .map((f) => ({
-                    userId: f.user_id,
-                    pseudo: f.pseudo,
-                    status: f.status,
-                    lastEventAt: f.last_event_at,
-                }))
-                .sort((a, b) => b.lastEventAt.localeCompare(a.lastEventAt));
-            const activeFriendId = state.activeFriendId && friends.some((f) => f.userId === state.activeFriendId)
-                ? state.activeFriendId
-                : null;
-            const chats = Object.fromEntries(
-                (payload.messages_by_user_id ?? []).map((group) => [
-                    group.user_id,
-                    [...group.messages]
-                        .sort((a, b) => a.message_id - b.message_id)
-                        .reduce<PrivateChatMessage[]>((acc, msg) => {
-                            if (acc.some((m) => m.id === msg.message_id)) return acc;
-                            acc.push({
-                                id: msg.message_id,
-                                fromUserId: msg.from_user_id,
-                                toUserId: msg.to_user_id,
-                                body: msg.body,
-                                createdAt: msg.created_at,
-                            });
-                            return acc;
-                        }, []),
-                ])
-            ) as Record<number, PrivateChatMessage[]>;
-            const unreadCounts: Record<number, number> = {};
-            const me = authStore.getState().user?.id ?? 0;
-            for (const [friendIdRaw, messages] of Object.entries(chats)) {
-                const friendId = Number(friendIdRaw);
-                const lastRead = lastReadByFriendId[friendId] ?? 0;
-                unreadCounts[friendId] = messages.filter((m) => m.fromUserId !== me && m.id > lastRead).length;
-            }
+            const friends = (payload.friends ?? []).map((f) => ({
+                userId: f.user_id,
+                pseudo: f.pseudo,
+                status: f.status,
+                lastEventAt: f.last_event_at,
+            }));
+
+            const chats = { ...state.chats };
+            (payload.messages_by_user_id ?? []).forEach(({ user_id, messages }) => {
+                chats[user_id] = (messages ?? []).map((m) => ({
+                    id: m.message_id,
+                    fromUserId: m.from_user_id,
+                    toUserId: m.to_user_id,
+                    body: m.body,
+                    createdAt: m.created_at,
+                }));
+            });
+
+            const unreadCounts = { ...payload.unread_counts };
+
+            const onlineUserIds = [...new Set(payload.online_user_ids ?? [])];
+            const activeFriendId = state.activeFriendId;
+
             setState({
                 friends,
-                onlineUserIds: [...new Set(payload.online_user_ids ?? [])],
+                onlineUserIds,
                 chats,
                 unreadCounts,
                 activeFriendId,
@@ -311,8 +299,9 @@ function createSocialStore() {
             if (inserted && isIncoming && !isActive) {
                 unreadCounts[friendId] = (unreadCounts[friendId] ?? 0) + 1;
             } else if (inserted && isIncoming && isActive) {
-                lastReadByFriendId[friendId] = event.message_id;
-                persistLastReadMap(lastReadByFriendId);
+                if (socket && socket.connected) {
+                    socket.emit('friend_mark_as_read', { friend_id: friendId });
+                }
             }
             setState({ chats: { ...state.chats }, friends: [...state.friends], unreadCounts });
         });
@@ -389,19 +378,17 @@ function createSocialStore() {
             }
         },
         setActiveFriend: (friendId: number | null) => {
-            if (friendId === null) {
-                setState({ activeFriendId: null });
-                return;
+            setState({ activeFriendId: friendId });
+            if (friendId) {
+                // decrement or reset unread count when opening chat
+                const unreadCounts = { ...state.unreadCounts };
+                unreadCounts[friendId] = 0;
+                setState({ unreadCounts });
+                // notify server that we read the conversation
+                if (socket && socket.connected) {
+                    socket.emit('friend_mark_as_read', { friend_id: friendId });
+                }
             }
-            const unreadCounts = { ...state.unreadCounts };
-            delete unreadCounts[friendId];
-            const messages = state.chats[friendId] ?? [];
-            const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : 0;
-            if (lastMessageId > 0) {
-                lastReadByFriendId[friendId] = lastMessageId;
-                persistLastReadMap(lastReadByFriendId);
-            }
-            setState({ activeFriendId: friendId, unreadCounts });
         },
         sendFriendRequest: (targetPseudo: string) => {
             if (!socket || socket.disconnected) {

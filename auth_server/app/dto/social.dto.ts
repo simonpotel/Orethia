@@ -44,6 +44,12 @@ export class FriendSearchDto {
     limit?: number;
 }
 
+export class FriendMarkAsReadDto {
+    @IsInt()
+    @Min(1)
+    friend_id: number;
+}
+
 // social: send message dto
 export class SendFriendMessageDto {
     @IsString()

@@ -62,7 +62,28 @@ export class SocialService {
             })
         );
 
-        return { friends, online_user_ids: [], messages_by_user_id: messageGroups };
+        const unreadCounts: Record<number, number> = {};
+        for (const friend of friends) {
+            if (friend.status === 'accepted') {
+                const friendship = await this.db.findFriendshipBetweenUsers(userId, friend.user_id);
+                if (friendship) {
+                    unreadCounts[friend.user_id] = await this.db.countUnreadMessages(friendship.id, userId);
+                }
+            }
+        }
+
+        return { friends, online_user_ids: [], messages_by_user_id: messageGroups, unread_counts: unreadCounts };
+    }
+
+    async markAsRead(userId: number, friendId: number): Promise<void> {
+        const friendship = await this.db.findFriendshipBetweenUsers(userId, friendId);
+        if (!friendship) return;
+
+        // Get the latest message ID in this friendship
+        const messages = await this.db.listFriendshipMessages(friendship.id, { limit: 1 });
+        if (messages.length > 0) {
+            await this.db.upsertReadMarker(friendship.id, userId, messages[0].id);
+        }
     }
 
     async listRelatedUserIds(userId: number): Promise<number[]> {

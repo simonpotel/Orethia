@@ -10,7 +10,7 @@ import {
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
-import { FriendRemoveDto, FriendRequestAcceptDto, FriendRequestCancelDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
+import { FriendMarkAsReadDto, FriendRemoveDto, FriendRequestAcceptDto, FriendRequestCancelDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
 import { SocialService } from './social.service';
 import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
 
@@ -180,6 +180,16 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         await this.broadcastPresence(currentUserId, this.connectedSocketsByUser.has(currentUserId));
 
         return { ok: true, event };
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_mark_as_read')
+    async onFriendMarkAsRead(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendMarkAsReadDto
+    ): Promise<void> {
+        const userId = client.data.userId;
+        await this.socialService.markAsRead(userId, payload.friend_id);
     }
 
     private userRoom(userId: number): string {

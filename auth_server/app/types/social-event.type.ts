@@ -41,6 +41,7 @@ export type SocialSyncPayload = {
             created_at: Date;
         }>;
     }>;
+    unread_counts: Record<number, number>;
 };
 
 export type SocialPresenceEvent = {

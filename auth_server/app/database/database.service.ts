@@ -416,4 +416,39 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         const [rows] = await this.pool.query<RowDataPacket[]>(sql, params);
         return rows as any[];
     }
+
+    // social: get last read message id for a user in a friendship
+    async getReadMarker(friendshipId: number, userId: number): Promise<number> {
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT last_read_message_id FROM friendship_read_markers WHERE friendship_id = ? AND user_id = ?',
+            [friendshipId, userId]
+        );
+        return rows.length > 0 ? Number(rows[0].last_read_message_id) : 0;
+    }
+
+    // social: update last read message id for a user
+    async upsertReadMarker(friendshipId: number, userId: number, lastReadMessageId: number): Promise<void> {
+        await this.pool.execute(
+            `
+            INSERT INTO friendship_read_markers (friendship_id, user_id, last_read_message_id)
+            VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE last_read_message_id = GREATEST(last_read_message_id, ?)
+            `,
+            [friendshipId, userId, lastReadMessageId, lastReadMessageId]
+        );
+    }
+
+    // social: count unread messages for a user in a friendship
+    async countUnreadMessages(friendshipId: number, userId: number): Promise<number> {
+        const lastReadId = await this.getReadMarker(friendshipId, userId);
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            `
+            SELECT COUNT(*) as count
+            FROM friendship_messages
+            WHERE friendship_id = ? AND id > ? AND sender_id <> ?
+            `,
+            [friendshipId, lastReadId, userId]
+        );
+        return Number(rows[0].count);
+    }
 }
