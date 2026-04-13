@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-import { FriendRequestEvent, PrivateMessageEvent, SocialSyncPayload } from '../types/social-event.type';
+import { FriendRequestEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload } from '../types/social-event.type';
 
 @Injectable()
 export class SocialService {
@@ -52,6 +52,13 @@ export class SocialService {
         for (const row of pending.incoming) ids.add(row.from.id);
         for (const row of pending.outgoing) ids.add(row.to.id);
         return [...ids];
+    }
+
+    async searchUsers(fromUserId: number, query: string, limit = 10): Promise<SocialSearchResult[]> {
+        const normalized = query.trim();
+        if (normalized.length < 2) return [];
+        const users = await this.db.searchUsersByPseudo(normalized, { excludeUserId: fromUserId, limit });
+        return users.map((u) => ({ user_id: u.id, pseudo: u.pseudo }));
     }
 
     async createFriendRequest(fromUserId: number, targetPseudo: string): Promise<FriendRequestEvent> {

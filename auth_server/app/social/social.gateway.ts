@@ -10,9 +10,9 @@ import {
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
-import { FriendRequestAcceptDto, FriendRequestDto, PrivateMessageDto } from '../dto/social.dto';
+import { FriendRequestAcceptDto, FriendRequestDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
 import { SocialService } from './social.service';
-import { FriendRequestEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent } from '../types/social-event.type';
+import { FriendRequestEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
 
 type SocialSocketData = { userId: number };
 type SocialSocket = Socket<any, any, any, SocialSocketData>;
@@ -88,6 +88,17 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.server.to(this.userRoom(event.from_user_id)).emit('friend_request', event);
         this.server.to(this.userRoom(event.to_user_id)).emit('friend_request', event);
 
+        return { ok: true, event };
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_search')
+    async onFriendSearch(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendSearchDto
+    ): Promise<SocialAck<SocialSearchResult[]>> {
+        const fromUserId = client.data.userId;
+        const event = await this.socialService.searchUsers(fromUserId, payload.query, payload.limit ?? 10);
         return { ok: true, event };
     }
 

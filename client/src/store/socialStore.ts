@@ -18,6 +18,11 @@ export type PrivateChatMessage = {
     createdAt: string;
 };
 
+export type SocialUserCandidate = {
+    userId: number;
+    pseudo: string;
+};
+
 type FriendRequestEvent = {
     friendship_id: number;
     from_user_id: number;
@@ -55,6 +60,7 @@ export interface SocialState {
     connection: SocialConnectionState;
     friends: SocialFriend[];
     onlineUserIds: number[];
+    searchResults: SocialUserCandidate[];
     activeFriendId: number | null;
     chats: Record<number, PrivateChatMessage[]>;
     lastError: string | null;
@@ -77,6 +83,7 @@ function createSocialStore() {
         connection: 'disconnected',
         friends: [],
         onlineUserIds: [],
+        searchResults: [],
         activeFriendId: null,
         chats: {},
         lastError: null,
@@ -229,7 +236,7 @@ function createSocialStore() {
                     void connectSocket();
                 } else {
                     disconnectSocket();
-                    setState({ friends: [], onlineUserIds: [], chats: {}, activeFriendId: null, lastError: null });
+                    setState({ friends: [], onlineUserIds: [], searchResults: [], chats: {}, activeFriendId: null, lastError: null });
                 }
             });
 
@@ -268,7 +275,29 @@ function createSocialStore() {
                                     : 'pending_in';
 
                     upsertFriend(friendId, status, event.created_at);
-                    setState({ friends: [...state.friends], lastError: null });
+                    setState({ friends: [...state.friends], searchResults: [], lastError: null });
+                }
+            );
+        },
+        searchUsers: (query: string) => {
+            const normalized = query.trim();
+            if (normalized.length < 2) {
+                setState({ searchResults: [] });
+                return;
+            }
+            if (!socket || socket.disconnected) {
+                setState({ lastError: 'Social socket is disconnected' });
+                return;
+            }
+            socket.emit(
+                'friend_search',
+                { query: normalized, limit: 10 },
+                (ack?: SocialAck<Array<{ user_id: number; pseudo: string }>>) => {
+                    const candidates = (ack?.event ?? []).map((user) => ({
+                        userId: user.user_id,
+                        pseudo: user.pseudo,
+                    }));
+                    setState({ searchResults: candidates, lastError: null });
                 }
             );
         },

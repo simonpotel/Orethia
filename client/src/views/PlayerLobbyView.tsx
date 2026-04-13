@@ -3,18 +3,29 @@ import { Avatar } from '@/components/ui/Avatar';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
+import { SocialPage } from '@/components/social/SocialPage';
 import { authStore } from '@/store/authStore';
 import type { SafeUser } from '@/services/authService';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
+    activeMenu?: 'play' | 'social';
+    onOpenPlay?: () => void;
+    onOpenSocial?: () => void;
     onEnterNormal?: () => void;
     onLogout?: () => void;
 }
 
 const MOCK_GOLD = 0;
 
-export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyViewProps) {
+export function PlayerLobbyView({
+    user,
+    activeMenu = 'play',
+    onOpenPlay,
+    onOpenSocial,
+    onEnterNormal,
+    onLogout,
+}: PlayerLobbyViewProps) {
     const [, setAccessToken] = useState<string | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
@@ -47,7 +58,18 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                     />
 
                     <nav className="hidden xl:flex gap-10 ml-8">
-                        <button className="text-[#cba85d] font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 border-[#cba85d] pb-2 text-shadow-sm">PLAY</button>
+                        <button
+                            className={`${activeMenu === 'play' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            onClick={onOpenPlay}
+                        >
+                            PLAY
+                        </button>
+                        <button
+                            className={`${activeMenu === 'social' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            onClick={onOpenSocial}
+                        >
+                            SOCIAL
+                        </button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
@@ -82,6 +104,8 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
             </header>
 
             <main className="flex-1 flex flex-col lg:flex-row relative z-10 px-4 lg:px-10 pb-4 lg:pb-10 pt-4 lg:pt-6 gap-6 lg:gap-8 overflow-y-auto lg:overflow-hidden">
+                {activeMenu === 'play' && (
+                    <>
                 <div
                     className={`relative flex h-auto lg:h-full shrink-0 transition-[width] duration-500 ease-in-out z-30 ${isSidebarOpen ? 'w-full lg:w-[340px]' : 'w-full lg:w-0'}`}
                 >
@@ -131,6 +155,9 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                         />
                     </div>
                 </section>
+                    </>
+                )}
+                {activeMenu === 'social' && <SocialPage />}
             </main>
         </div>
     );

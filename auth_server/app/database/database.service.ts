@@ -79,6 +79,30 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         return this.normalizeUser(rows[0] as RowDataPacket);
     }
 
+    // search users by pseudo prefix for social add flow
+    async searchUsersByPseudo(
+        query: string,
+        {
+            excludeUserId,
+            limit,
+        }: { excludeUserId: number; limit: number }
+    ): Promise<Array<Pick<User, 'id' | 'pseudo'>>> {
+        const q = `${query}%`;
+        const lim = Math.max(1, Math.min(20, Math.floor(limit)));
+        const [rows] = await this.pool.query<RowDataPacket[]>(
+            `
+            SELECT id, pseudo
+            FROM users
+            WHERE id <> ?
+              AND pseudo LIKE ?
+            ORDER BY pseudo ASC
+            LIMIT ?
+            `,
+            [excludeUserId, q, lim]
+        );
+        return (rows as any[]).map((r) => ({ id: Number(r.id), pseudo: String(r.pseudo) }));
+    }
+
     // normalize mysql row (lockout defaults for older drivers)
     private normalizeUser(row: RowDataPacket): User {
         return {

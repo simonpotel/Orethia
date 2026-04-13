@@ -14,6 +14,18 @@ export class FriendRequestAcceptDto {
     user_id: number;
 }
 
+export class FriendSearchDto {
+    @IsString()
+    @MinLength(2)
+    @MaxLength(32)
+    query: string;
+
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    limit?: number;
+}
+
 // social: send message dto
 export class SendFriendMessageDto {
     @IsString()

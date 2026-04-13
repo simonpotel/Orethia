@@ -54,6 +54,14 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
         return socialStore.subscribe(setState);
     }, []);
 
+    useEffect(() => {
+        const query = friendPseudoInput.trim();
+        const timer = window.setTimeout(() => {
+            socialStore.searchUsers(query);
+        }, 300);
+        return () => window.clearTimeout(timer);
+    }, [friendPseudoInput]);
+
     const activeMessages = useMemo(() => {
         if (!state.activeFriendId) return [];
         return state.chats[state.activeFriendId] ?? [];
@@ -113,6 +121,23 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                         ADD
                     </button>
                 </div>
+                {state.searchResults.length > 0 && (
+                    <div className="mt-2 border border-[#3a352a] bg-[#0f0e0c] max-h-28 overflow-auto">
+                        {state.searchResults.map((candidate) => (
+                            <button
+                                key={candidate.userId}
+                                className="w-full text-left px-3 py-2 text-xs font-lato text-[#e0dcd0] border-b border-[#3a352a] last:border-b-0 hover:bg-[#2a2620]/70"
+                                onClick={() => {
+                                    setFriendPseudoInput(candidate.pseudo);
+                                    socialStore.sendFriendRequest(candidate.pseudo);
+                                    setFriendPseudoInput('');
+                                }}
+                            >
+                                {candidate.pseudo}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <div className="flex-1 min-h-0 mb-3 overflow-y-auto scrollbar-hide space-y-1 pr-1">

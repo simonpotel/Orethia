@@ -37,3 +37,8 @@ export type SocialPresenceEvent = {
     user_id: number;
     is_online: boolean;
 };
+
+export type SocialSearchResult = {
+    user_id: number;
+    pseudo: string;
+};

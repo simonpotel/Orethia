@@ -28,7 +28,7 @@ function LandingPage() {
 function GameApp() {
     const gameState = useGameState();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'hub' | 'browser'>('hub');
+    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'browser'>('hub');
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
 
@@ -89,6 +89,21 @@ function GameApp() {
                     return (
                         <PlayerLobbyView
                             user={user}
+                            activeMenu="play"
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
+                }
+                if (viewMode === 'social') {
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            activeMenu="social"
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
