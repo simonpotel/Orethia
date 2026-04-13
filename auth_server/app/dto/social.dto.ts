@@ -2,6 +2,13 @@ import { IsInt, Min, IsString, MinLength, MaxLength, IsOptional } from 'class-va
 
 // social: friend request dto
 export class FriendRequestDto {
+    @IsString()
+    @MinLength(2)
+    @MaxLength(32)
+    pseudo: string;
+}
+
+export class FriendRequestAcceptDto {
     @IsInt()
     @Min(1)
     user_id: number;
@@ -9,6 +16,17 @@ export class FriendRequestDto {
 
 // social: send message dto
 export class SendFriendMessageDto {
+    @IsString()
+    @MinLength(1)
+    @MaxLength(2000)
+    body: string;
+}
+
+export class PrivateMessageDto {
+    @IsInt()
+    @Min(1)
+    to_user_id: number;
+
     @IsString()
     @MinLength(1)
     @MaxLength(2000)

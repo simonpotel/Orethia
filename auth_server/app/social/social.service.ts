@@ -1,0 +1,150 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { FriendRequestEvent, PrivateMessageEvent, SocialSyncPayload } from '../types/social-event.type';
+
+@Injectable()
+export class SocialService {
+    constructor(private readonly db: DatabaseService) { }
+
+    async buildSocialSync(userId: number): Promise<SocialSyncPayload> {
+        const [acceptedFriends, pending] = await Promise.all([
+            this.db.listFriendsForUser(userId),
+            this.db.listPendingFriendRequestsForUser(userId),
+        ]);
+
+        const friends: SocialSyncPayload['friends'] = [];
+        for (const row of acceptedFriends) {
+            friends.push({
+                user_id: row.friend.id,
+                pseudo: row.friend.pseudo,
+                status: 'accepted',
+                last_event_at: row.friendship.updated_at ?? row.friendship.created_at,
+            });
+        }
+        for (const row of pending.incoming) {
+            friends.push({
+                user_id: row.from.id,
+                pseudo: row.from.pseudo,
+                status: 'pending_in',
+                last_event_at: row.friendship.created_at,
+            });
+        }
+        for (const row of pending.outgoing) {
+            friends.push({
+                user_id: row.to.id,
+                pseudo: row.to.pseudo,
+                status: 'pending_out',
+                last_event_at: row.friendship.created_at,
+            });
+        }
+
+        friends.sort((a, b) => b.last_event_at.getTime() - a.last_event_at.getTime());
+        return { friends, online_user_ids: [] };
+    }
+
+    async listRelatedUserIds(userId: number): Promise<number[]> {
+        const [acceptedFriends, pending] = await Promise.all([
+            this.db.listFriendsForUser(userId),
+            this.db.listPendingFriendRequestsForUser(userId),
+        ]);
+        const ids = new Set<number>();
+        for (const row of acceptedFriends) ids.add(row.friend.id);
+        for (const row of pending.incoming) ids.add(row.from.id);
+        for (const row of pending.outgoing) ids.add(row.to.id);
+        return [...ids];
+    }
+
+    async createFriendRequest(fromUserId: number, targetPseudo: string): Promise<FriendRequestEvent> {
+        const normalizedPseudo = targetPseudo.trim();
+        if (!normalizedPseudo) {
+            throw new BadRequestException('target_pseudo_required');
+        }
+
+        const target = await this.db.findUserByPseudo(normalizedPseudo);
+        if (!target) {
+            throw new NotFoundException('target_user_not_found');
+        }
+        const toUserId = target.id;
+
+        if (fromUserId === toUserId) {
+            throw new BadRequestException('cannot_add_self');
+        }
+
+        const existing = await this.db.findFriendshipBetweenUsers(fromUserId, toUserId);
+        if (existing) {
+            if (existing.status === 'accepted') {
+                throw new BadRequestException('already_friends');
+            }
+            if (existing.status === 'blocked') {
+                throw new BadRequestException('friendship_blocked');
+            }
+            throw new BadRequestException('friend_request_already_exists');
+        }
+
+        const friendship = await this.db.createFriendshipRequest(fromUserId, toUserId);
+        return {
+            friendship_id: friendship.id,
+            from_user_id: fromUserId,
+            to_user_id: toUserId,
+            requested_by: friendship.requested_by,
+            status: friendship.status,
+            created_at: friendship.created_at,
+        };
+    }
+
+    async acceptFriendRequest(currentUserId: number, requesterUserId: number): Promise<FriendRequestEvent> {
+        if (currentUserId === requesterUserId) {
+            throw new BadRequestException('cannot_accept_self');
+        }
+
+        const friendship = await this.db.findFriendshipBetweenUsers(currentUserId, requesterUserId);
+        if (!friendship || friendship.status !== 'pending') {
+            throw new BadRequestException('friend_request_not_pending');
+        }
+        if (friendship.requested_by !== requesterUserId) {
+            throw new BadRequestException('cannot_accept_outgoing_request');
+        }
+
+        const accepted = await this.db.acceptFriendship(currentUserId, requesterUserId);
+        if (!accepted) {
+            throw new BadRequestException('friend_request_not_pending');
+        }
+
+        const updated = await this.db.findFriendshipBetweenUsers(currentUserId, requesterUserId);
+        if (!updated) {
+            throw new BadRequestException('friendship_not_found_after_accept');
+        }
+
+        return {
+            friendship_id: updated.id,
+            from_user_id: requesterUserId,
+            to_user_id: currentUserId,
+            requested_by: updated.requested_by,
+            status: updated.status,
+            created_at: updated.updated_at ?? updated.created_at,
+        };
+    }
+
+    async sendPrivateMessage(fromUserId: number, toUserId: number, body: string): Promise<PrivateMessageEvent> {
+        if (fromUserId === toUserId) {
+            throw new BadRequestException('cannot_message_self');
+        }
+
+        const friendship = await this.db.findFriendshipBetweenUsers(fromUserId, toUserId);
+        if (!friendship || friendship.status !== 'accepted') {
+            throw new BadRequestException('friendship_not_accepted');
+        }
+
+        const trimmedBody = body.trim();
+        const message = await this.db.createFriendshipMessage(friendship.id, fromUserId, trimmedBody);
+
+        return {
+            friendship_id: friendship.id,
+            message_id: message.id,
+            from_user_id: fromUserId,
+            to_user_id: toUserId,
+            body: message.body,
+            created_at: message.created_at,
+        };
+    }
+}

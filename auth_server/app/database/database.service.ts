@@ -69,6 +69,16 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         return this.normalizeUser(rows[0] as RowDataPacket);
     }
 
+    // find user by pseudo
+    async findUserByPseudo(pseudo: string): Promise<User | null> {
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT * FROM users WHERE pseudo = ?',
+            [pseudo]
+        );
+        if (rows.length === 0) return null;
+        return this.normalizeUser(rows[0] as RowDataPacket);
+    }
+
     // normalize mysql row (lockout defaults for older drivers)
     private normalizeUser(row: RowDataPacket): User {
         return {

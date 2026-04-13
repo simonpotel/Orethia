@@ -1,0 +1,151 @@
+import {
+    ConnectedSocket,
+    MessageBody,
+    OnGatewayConnection,
+    OnGatewayDisconnect,
+    SubscribeMessage,
+    WebSocketGateway,
+    WebSocketServer,
+} from '@nestjs/websockets';
+import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { Server, Socket } from 'socket.io';
+import { AuthService } from '../auth/auth.service';
+import { FriendRequestAcceptDto, FriendRequestDto, PrivateMessageDto } from '../dto/social.dto';
+import { SocialService } from './social.service';
+import { FriendRequestEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent } from '../types/social-event.type';
+
+type SocialSocketData = { userId: number };
+type SocialSocket = Socket<any, any, any, SocialSocketData>;
+
+@WebSocketGateway({
+    namespace: '/social',
+    cors: { origin: true, credentials: false },
+})
+export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
+    @WebSocketServer()
+    server: Server;
+
+    private readonly connectedSocketsByUser = new Map<number, Set<string>>();
+
+    constructor(
+        private readonly authService: AuthService,
+        private readonly socialService: SocialService
+    ) { }
+
+    async handleConnection(client: SocialSocket): Promise<void> {
+        const token = this.extractToken(client);
+        if (!token) {
+            client.disconnect(true);
+            return;
+        }
+
+        const validated = await this.authService.validate(token);
+        if (!validated.valid) {
+            client.disconnect(true);
+            return;
+        }
+
+        client.data.userId = validated.user_id;
+        const room = this.userRoom(validated.user_id);
+        client.join(room);
+
+        const set = this.connectedSocketsByUser.get(validated.user_id) ?? new Set<string>();
+        set.add(client.id);
+        this.connectedSocketsByUser.set(validated.user_id, set);
+
+        client.emit('social_ready', { user_id: validated.user_id, connected_at: new Date().toISOString() });
+        const sync = await this.socialService.buildSocialSync(validated.user_id);
+        sync.online_user_ids = sync.friends
+            .map((friend) => friend.user_id)
+            .filter((id) => this.connectedSocketsByUser.has(id));
+        client.emit('social_sync', sync);
+        await this.broadcastPresence(validated.user_id, true);
+    }
+
+    async handleDisconnect(client: SocialSocket): Promise<void> {
+        const userId = client.data.userId;
+        if (!userId) return;
+
+        const set = this.connectedSocketsByUser.get(userId);
+        if (!set) return;
+
+        set.delete(client.id);
+        if (set.size === 0) {
+            this.connectedSocketsByUser.delete(userId);
+            await this.broadcastPresence(userId, false);
+        }
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_request')
+    async onFriendRequest(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendRequestDto
+    ): Promise<SocialAck<FriendRequestEvent>> {
+        const fromUserId = client.data.userId;
+        const event = await this.socialService.createFriendRequest(fromUserId, payload.pseudo);
+
+        this.server.to(this.userRoom(event.from_user_id)).emit('friend_request', event);
+        this.server.to(this.userRoom(event.to_user_id)).emit('friend_request', event);
+
+        return { ok: true, event };
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('private_message')
+    async onPrivateMessage(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: PrivateMessageDto
+    ): Promise<SocialAck<PrivateMessageEvent>> {
+        const fromUserId = client.data.userId;
+        const event = await this.socialService.sendPrivateMessage(fromUserId, payload.to_user_id, payload.body);
+
+        this.server.to(this.userRoom(event.from_user_id)).emit('private_message', event);
+        this.server.to(this.userRoom(event.to_user_id)).emit('private_message', event);
+
+        return { ok: true, event };
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('friend_request_accept')
+    async onFriendRequestAccept(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: FriendRequestAcceptDto
+    ): Promise<SocialAck<FriendRequestEvent>> {
+        const currentUserId = client.data.userId;
+        const event = await this.socialService.acceptFriendRequest(currentUserId, payload.user_id);
+
+        this.server.to(this.userRoom(event.from_user_id)).emit('friend_request', event);
+        this.server.to(this.userRoom(event.to_user_id)).emit('friend_request', event);
+
+        return { ok: true, event };
+    }
+
+    private userRoom(userId: number): string {
+        return `social-user-${userId}`;
+    }
+
+    private async broadcastPresence(userId: number, isOnline: boolean): Promise<void> {
+        const relatedUserIds = await this.socialService.listRelatedUserIds(userId);
+        const event: SocialPresenceEvent = { user_id: userId, is_online: isOnline };
+
+        this.server.to(this.userRoom(userId)).emit('social_presence', event);
+        for (const relatedUserId of relatedUserIds) {
+            this.server.to(this.userRoom(relatedUserId)).emit('social_presence', event);
+        }
+    }
+
+    private extractToken(client: SocialSocket): string | null {
+        const authToken = client.handshake.auth?.token;
+        if (typeof authToken === 'string' && authToken.trim().length > 0) {
+            return authToken.trim();
+        }
+
+        const header = client.handshake.headers.authorization;
+        if (typeof header === 'string' && header.startsWith('Bearer ')) {
+            return header.substring(7).trim();
+        }
+
+        return null;
+    }
+}
