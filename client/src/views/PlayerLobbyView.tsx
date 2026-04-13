@@ -143,7 +143,7 @@ export function PlayerLobbyView({
                     </button>
                 </div>
 
-                <section className="w-full max-w-7xl flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">
+                <section className="w-full min-w-0 flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">
                     <FeaturedCard
                         title="NAVAL BATTLE"
                         imageSrc="/warship.png"
