@@ -149,8 +149,8 @@ private:
     int countdownDuration{0};
     int lastBroadcastedCountdown{-1};
     int mapSeed = 1;
-    int mapRadius = 100;
-    int mapWaterPercent = 2;
+    int mapRadius = 53;
+    int mapWaterPercent = 0;
     std::vector<PacketMapTile> generatedMapTiles;
     
     // boucle principale du jeu (60 FPS)

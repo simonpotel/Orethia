@@ -2,6 +2,7 @@
 #include "game/core/Game.hpp"
 #include "game/core/terrain/Terrain.hpp"
 #include "game/camps/types/Basic.hpp"
+#include "game/world/BiomeDecorator.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -248,5 +249,21 @@ void World::loadDefault(Game& game) {
             kTerrainBaseY + static_cast<float>(level) * 0.5f + kCampGroundYOffset - kLobbyModelsGroupY;
         game.addCampTyped<Basic>(x, campY, z, rot);
     }
+
+    // 5. décoration biome-aware : arbres, buissons, fleurs, rochers, props
+    //    placés en fonction de tile.biome (plains / lush / autumn / snow).
+    //    la zone neutre autour des camps est exclue pour ne pas encombrer le gameplay.
+    std::vector<std::pair<int, int>> campAxials;
+    campAxials.reserve(selected.size());
+    for (const auto& c : selected) campAxials.emplace_back(c.q, c.r);
+
+    game::world::BiomeDecorator::decorate(
+        game,
+        tiles,
+        mapRadius,
+        game.getMapSeed(),
+        campAxials,
+        kCampZoneRadiusHex + 1 // marge d'un hex supplémentaire pour laisser respirer les camps
+    );
 }
 
