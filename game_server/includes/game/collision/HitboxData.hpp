@@ -27,6 +27,16 @@ constexpr std::array<AnimHitbox, 1> BOAT_HITBOXES = {{
     { 2.3343784734606743f, 1.004828975925275f, 4.505357313323389f }, // 0: static
 }};
 
+constexpr std::array<AnimHitbox, 7> CHARACTERS_ARCHER_HITBOXES = {{
+    { 0.9383991099860752f, 1.20692882266786f, 0.82280993508606f }, // 0: idle
+    { 0.9383991099860752f, 1.0938492719472444f, 2.0155791153926232f }, // 1: run
+    { 0.9383991099860752f, 1.0938495049531913f, 0.7198190822311362f }, // 2: run_onplace
+    { 0.9383991099860752f, 1.4706034705466062f, 0.9247824066776006f }, // 3: tir
+    { 0.9383991099860752f, 1.3809066104210612f, 0.7919681422499466f }, // 4: vise
+    { 0.9383991099860752f, 1.2118516275664073f, 1.406228172117614f }, // 5: walk
+    { 0.9383991099860752f, 1.2118517913358027f, 0.8108713898955138f }, // 6: walk_onplace
+}};
+
 constexpr std::array<AnimHitbox, 11> CHARACTERS_HEALER_HITBOXES = {{
     { 0.9999999761621734f, 0.9671459221573262f, 0.4455856806952375f }, // 0: Armature.001_Idle.001
     { 0.9999999761621734f, 0.9671459221573262f, 0.4455856806952375f }, // 1: Armature.001_run.001
@@ -103,6 +113,10 @@ inline const AnimHitbox& getHitbox(std::string_view model, int animIndex) {
         if (animIndex < 0 || animIndex >= 1)
             throw std::out_of_range("Boat.glb: anim " + std::to_string(animIndex) + " hors [0,1)");
         return BOAT_HITBOXES[static_cast<size_t>(animIndex)];
+    case 15960740074572332928ULL: // Characters/Archer.glb
+        if (animIndex < 0 || animIndex >= 7)
+            throw std::out_of_range("Characters/Archer.glb: anim " + std::to_string(animIndex) + " hors [0,7)");
+        return CHARACTERS_ARCHER_HITBOXES[static_cast<size_t>(animIndex)];
     case 13683767441989082290ULL: // Characters/Healer.glb
         if (animIndex < 0 || animIndex >= 11)
             throw std::out_of_range("Characters/Healer.glb: anim " + std::to_string(animIndex) + " hors [0,11)");
@@ -139,6 +153,7 @@ inline const AnimHitbox& getHitbox(std::string_view model, int animIndex) {
 inline int getHitboxAnimCount(std::string_view model) {
     switch (fnv1a(model)) {
     case 187959226264539514ULL: return 1;
+    case 15960740074572332928ULL: return 7;
     case 13683767441989082290ULL: return 11;
     case 7832564906406683116ULL: return 9;
     case 8020184341969453917ULL: return 10;

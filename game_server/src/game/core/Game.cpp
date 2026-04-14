@@ -866,25 +866,27 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                                   float scale, int animId, const std::string& model) {
     Entity* entity = createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
     
-    // récupère la hitbox depuis hitbox data
-    try {
-        int targetAnim = (animId < 0) ? 0 : animId;
-        const AnimHitbox& hb = getHitbox(model, targetAnim);
-        entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
-        
-        // calcul de la collision (ignore les objets décoratifs)
-        bool isDecorative = (model.find("Vegetations") != std::string::npos || 
-                             model.find("Flowers") != std::string::npos ||
-                             model.find("Grass") != std::string::npos ||
-                             model.find("Campfire") != std::string::npos ||
-                             model == "Boat.glb" || 
-                             model == "Ship.glb" ||
-                             model.find("lamp") != std::string::npos ||
-                             model.find("KayKit_Medieval") != std::string::npos);
-        
-        entity->setCollision(!isDecorative);
-    } catch (const std::exception& e) {
-        throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
+    // calcul de la collision (ignore les objets décoratifs)
+    bool isDecorative = (model.find("Vegetations") != std::string::npos ||
+                         model.find("Flowers") != std::string::npos ||
+                         model.find("Grass") != std::string::npos ||
+                         model.find("Campfire") != std::string::npos ||
+                         model == "Boat.glb" ||
+                         model == "Ship.glb" ||
+                         model.find("lamp") != std::string::npos ||
+                         model.find("KayKit_Medieval") != std::string::npos);
+
+    entity->setCollision(!isDecorative);
+
+    // récupère la hitbox depuis hitbox data (skip pour les décoratifs sans hitbox)
+    if (!isDecorative) {
+        try {
+            int targetAnim = (animId < 0) ? 0 : animId;
+            const AnimHitbox& hb = getHitbox(model, targetAnim);
+            entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
+        } catch (const std::exception& e) {
+            throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
+        }
     }
     
     return entity;
