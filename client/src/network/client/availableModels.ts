@@ -7543,7 +7543,10 @@ export const AVAILABLE_MODELS = [
     "Workbench Anvil.glb",
     "Workbench.glb",
     "base campfire.glb",
+    "destroyer_boat.glb",
+    "frigates_boat.glb",
     "lamp1.glb",
     "lamp3.glb",
+    "transports_boat.glb",
     "tulip 3.glb"
 ];
