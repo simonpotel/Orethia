@@ -25,14 +25,14 @@ const GOLDEN = {
 };
 
 const NIGHT = {
-    moon: '#b4c7dc',
-    sky: '#0a0a1a',
-    star: '#c4d4e8',
-    deep: '#141428',
-    purple: '#2a1a3a',
-    magic: '#4ecdc4',
-    waterBase: '#02040a',
-    waterLine: '#1a2a3a',
+    moon: '#c5d9ed',
+    sky: '#1a1a2e',
+    star: '#d4e4f8',
+    deep: '#1e1e38',
+    purple: '#3a2a4a',
+    magic: '#6edcd4',
+    waterBase: '#050a14',
+    waterLine: '#2a3a4a',
 };
 
 // interpolation
@@ -80,7 +80,7 @@ export function getCycleColors(timeOfDay: number) {
             hemiGround: new THREE.Color(NIGHT.purple),
             waterBase: new THREE.Color(NIGHT.waterBase),
             waterLine: new THREE.Color(NIGHT.waterLine),
-            sunI: 0.4, ambI: 0.15, fillI: 0.2, shadowI: 0.15, hemiI: 0.2,
+            sunI: 0.7, ambI: 0.3, fillI: 0.4, shadowI: 0.2, hemiI: 0.4,
         };
     }
     if (phase === 'day') {
@@ -108,8 +108,8 @@ export function getCycleColors(timeOfDay: number) {
             hemiGround: lerpColor(NIGHT.purple, new THREE.Color(DAY.ground).multiplyScalar(0.7).getStyle(), ease), // Darker ground
             waterBase: lerpColor(NIGHT.waterBase, DAY.waterBase, t),
             waterLine: lerpColor(NIGHT.waterLine, DAY.waterLine, t),
-            sunI: lerp(0.4, 2.0, ease), ambI: lerp(0.15, 0.5, ease), fillI: lerp(0.2, 0.4, ease),
-            shadowI: lerp(0.15, 0.3, ease), hemiI: lerp(0.2, 0.6, ease),
+            sunI: lerp(0.7, 2.0, ease), ambI: lerp(0.3, 0.5, ease), fillI: lerp(0.4, 0.4, ease),
+            shadowI: lerp(0.2, 0.3, ease), hemiI: lerp(0.4, 0.6, ease),
         };
     }
     // dusk
@@ -141,8 +141,8 @@ export function getCycleColors(timeOfDay: number) {
         hemiGround: lerpColor(GOLDEN.indigo, NIGHT.purple, ease),
         waterBase: lerpColor(GOLDEN.waterBase, NIGHT.waterBase, s),
         waterLine: lerpColor(GOLDEN.waterLine, NIGHT.waterLine, s),
-        sunI: lerp(1.8, 0.4, ease), ambI: lerp(0.35, 0.15, ease), fillI: lerp(0.6, 0.2, ease),
-        shadowI: lerp(0.4, 0.15, ease), hemiI: lerp(0.5, 0.2, ease),
+        sunI: lerp(1.8, 0.7, ease), ambI: lerp(0.35, 0.3, ease), fillI: lerp(0.6, 0.4, ease),
+        shadowI: lerp(0.4, 0.2, ease), hemiI: lerp(0.5, 0.4, ease),
     };
 }
 
@@ -176,7 +176,7 @@ export function Lightning({
                 shadow: new THREE.Color(NIGHT.purple),
                 hemiSky: new THREE.Color(NIGHT.deep),
                 hemiGround: new THREE.Color(NIGHT.purple),
-                sunI: 0.4, ambI: 0.15, fillI: 0.2, shadowI: 0.15, hemiI: 0.2,
+                sunI: 0.7, ambI: 0.3, fillI: 0.4, shadowI: 0.2, hemiI: 0.4,
             };
         }
         if (phase === 'day') {
@@ -199,8 +199,8 @@ export function Lightning({
                 shadow: lerpColor(NIGHT.purple, DAY.shadow, t),
                 hemiSky: lerpColor(NIGHT.deep, DAY.sky, t),
                 hemiGround: lerpColor(NIGHT.purple, DAY.ground, t),
-                sunI: lerp(0.4, 2.0, t), ambI: lerp(0.15, 0.5, t), fillI: lerp(0.2, 0.4, t),
-                shadowI: lerp(0.15, 0.3, t), hemiI: lerp(0.2, 0.6, t),
+                sunI: lerp(0.7, 2.0, t), ambI: lerp(0.3, 0.5, t), fillI: lerp(0.4, 0.4, t),
+                shadowI: lerp(0.2, 0.3, t), hemiI: lerp(0.4, 0.6, t),
             };
         }
         // dusk
@@ -226,8 +226,8 @@ export function Lightning({
             shadow: lerpColor(GOLDEN.violet, NIGHT.purple, s),
             hemiSky: lerpColor(GOLDEN.salmon, NIGHT.deep, s),
             hemiGround: lerpColor(GOLDEN.indigo, NIGHT.purple, s),
-            sunI: lerp(1.8, 0.4, s), ambI: lerp(0.35, 0.15, s), fillI: lerp(0.6, 0.2, s),
-            shadowI: lerp(0.4, 0.15, s), hemiI: lerp(0.5, 0.2, s),
+            sunI: lerp(1.8, 0.7, s), ambI: lerp(0.35, 0.3, s), fillI: lerp(0.6, 0.4, s),
+            shadowI: lerp(0.4, 0.2, s), hemiI: lerp(0.5, 0.4, s),
         };
     }, [phase, blend]);
 
