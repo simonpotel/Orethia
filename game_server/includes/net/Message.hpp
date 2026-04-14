@@ -266,7 +266,7 @@ struct PacketMapTile {
 };
 
 struct PacketGameConfig {
-    int troopPrices[6];     // VIKING, SUPPORT, HEALER, ARCHER, TANK, ANTI_ARMOR
+    int troopPrices[7];     // VIKING..ANTI_ARMOR, MORTER
     int goldPerCamp;
     float incomeInterval;
 };

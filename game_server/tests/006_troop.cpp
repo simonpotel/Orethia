@@ -5,6 +5,7 @@
 #include "../includes/game/entities/troops/Archer.hpp"
 #include "../includes/game/entities/troops/Healer.hpp"
 #include "../includes/game/entities/troops/Support.hpp"
+#include "../includes/game/entities/troops/Morter.hpp"
 #include "../includes/multiplayer/LobbyManager.hpp"
 #include "TestUtils.hpp"
 
@@ -40,6 +41,10 @@ TEST(TroopTest, InitialStats) {
     EXPECT_EQ(support.getHp(), Support::HP);
     EXPECT_EQ(support.getDamage(), Support::DAMAGE);
     EXPECT_EQ(support.getTroopType(), TroopType::SUPPORT);
+
+    Morter morter(5, 0.0f, 0.0f, 0.0f);
+    EXPECT_EQ(morter.getHp(), Morter::HP);
+    EXPECT_EQ(morter.getTroopType(), TroopType::MORTER);
 }
 
 // test 002: vérifie les setters de stats avec validation
@@ -120,6 +125,11 @@ TEST(TroopTest, DefaultAnimations) {
     EXPECT_EQ(support.getAnimIdle(), Support::ANIM_IDLE);
     EXPECT_EQ(support.getAnimWalk(), Support::ANIM_WALK_ONPLACE);
     EXPECT_EQ(support.getAnimRun(), Support::ANIM_RUN_ONPLACE);
+
+    Morter morter(5, 0, 0, 0);
+    EXPECT_EQ(morter.getAnimIdle(), Morter::ANIM_IDLE);
+    EXPECT_EQ(morter.getAnimWalk(), Morter::ANIM_WALK);
+    EXPECT_EQ(morter.getAnimRun(), Morter::ANIM_RUN);
 }
 
 // test 006: vérifie l'assignation aux camps et propriétaires
