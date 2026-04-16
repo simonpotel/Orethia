@@ -11,6 +11,7 @@ if (typeof document === 'undefined') {
     };
 }
 if (typeof window === 'undefined') globalThis.window = globalThis;
+if (typeof (globalThis as any).Image === 'undefined') (globalThis as any).Image = class Image {};
 
 import fs from 'fs';
 import path from 'path';
@@ -19,6 +20,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import draco3d from 'draco3d';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { getUsedModelPaths } from './utils/getUsedModelPaths.js';
 
 const MODELS_ROOT = path.resolve(import.meta.dirname, '../public/models');
@@ -134,6 +136,9 @@ const dracoLoader = new DRACOLoader();
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
+// nécessaire pour charger les GLB compressés avec EXT_meshopt_compression
+await MeshoptDecoder.ready;
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
 // charge un fichier glb depuis le disque
 function loadGLB(filePath: string): Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }> {
