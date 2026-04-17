@@ -164,6 +164,50 @@ void Game::onTick(float deltaTime) {
         t->onTick(*this, deltaTime, cb);
     }
 
+    // séparation de collision entre troupes (évite le chevauchement fantôme)
+    // Rayon un peu au-dessus des half-extents hitbox (~0,32) + marge mesh / désync client
+    constexpr float TROOP_RADIUS = 0.72f;
+    constexpr float MIN_DIST = TROOP_RADIUS * 2.0f;
+    constexpr float MIN_DIST_SQ = MIN_DIST * MIN_DIST;
+    for (int pass = 0; pass < 4; ++pass) {
+        for (size_t i = 0; i < troops.size(); ++i) {
+            for (size_t j = i + 1; j < troops.size(); ++j) {
+                float dx = troops[j]->getState().x - troops[i]->getState().x;
+                float dz = troops[j]->getState().z - troops[i]->getState().z;
+                float distSq = dx * dx + dz * dz;
+                if (distSq >= MIN_DIST_SQ) continue;
+
+                float nx;
+                float nz;
+                float dist;
+                float push;
+                if (distSq <= 1e-8f) {
+                    // même position : direction stable sinon aucune poussée (ancien bug « traverse »)
+                    const unsigned salt = static_cast<unsigned>(troops[i]->getId() * 73856093u
+                        ^ troops[j]->getId() * 19349663u);
+                    const float angle = static_cast<float>(salt & 0xffffu) * (6.2831853f / 65535.0f);
+                    nx = std::cos(angle);
+                    nz = std::sin(angle);
+                    dist = MIN_DIST;
+                    push = MIN_DIST * 0.5f;
+                } else {
+                    dist = std::sqrt(distSq);
+                    push = (MIN_DIST - dist) * 0.5f;
+                    nx = dx / dist;
+                    nz = dz / dist;
+                }
+                troops[i]->setPosition(
+                    troops[i]->getState().x - nx * push,
+                    troops[i]->getState().y,
+                    troops[i]->getState().z - nz * push);
+                troops[j]->setPosition(
+                    troops[j]->getState().x + nx * push,
+                    troops[j]->getState().y,
+                    troops[j]->getState().z + nz * push);
+            }
+        }
+    }
+
     // tick capture des camps (si des troupes ennemies sont présentes)
     bool campChanged = false;
     for (auto& camp : camps) {
@@ -702,9 +746,6 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
     };
 
-    const float targetX = toCamp->getX() + 10.0f;
-    const float targetZ = toCamp->getZ() + 5.0f;
-
     // crée un groupe de transit et un groupe de destination
     TroopGroup* transitGroup = createTroopGroup(playerId, -1);
     TroopGroup* destGroup = createTroopGroup(playerId, toCamp->getCampId());
@@ -723,6 +764,11 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         broadcastTroopState(troop);
 
         troop->setPendingDestinationCamp(toCamp->getCampId());
+        // léger jitter par id : même base que le spawn, évite que toutes les unités visent le même pixel
+        const float jx = static_cast<float>((troop->getId() % 7) - 3) * 0.45f;
+        const float jz = static_cast<float>((troop->getId() % 5) - 2) * 0.4f;
+        const float targetX = toCamp->getX() + 10.0f + jx;
+        const float targetZ = toCamp->getZ() + 5.0f + jz;
         const int destGroupId = destGroup->id;
         const int transitGroupId = transitGroup->id;
         troop->setArriveCallback([this, destGroupId, transitGroupId](Troop* t, int arrivedCampId) {

@@ -82,6 +82,9 @@ public:
     void setPendingDestinationCamp(int campId) { pendingDestinationCampId = campId; }
     int getPendingDestinationCamp() const { return pendingDestinationCampId; }
 
+    // Rayon pour trouver un ennemi à poursuivre (évite la poursuite carte entière).
+    float getCombatSeekRadius() const;
+
 protected:
     TroopType troopType;
     int campId = -1; // -1 = pas de camp
@@ -130,7 +133,9 @@ public:
         }
     }
 
-private:
+    Troop* findNearestEnemy(Game& game, float searchRadius) const;
+    void seekNearestEnemy(Game& game);
+
     float damageMultiplier = 1.0f;
     float hitSpeedMultiplier = 1.0f;
     float buffTimeRemaining = 0.0f;

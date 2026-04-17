@@ -23,6 +23,15 @@ constexpr uint64_t fnv1a(std::string_view s) noexcept {
     return h;
 }
 
+// humanoid characters — half-extents at scale 1.0
+constexpr std::array<AnimHitbox, 1> ARCHER_HITBOXES      = {{ { 0.30f, 0.85f, 0.30f } }};
+constexpr std::array<AnimHitbox, 1> VIKING_HITBOXES       = {{ { 0.32f, 0.88f, 0.32f } }};
+constexpr std::array<AnimHitbox, 1> HEALER_HITBOXES       = {{ { 0.28f, 0.82f, 0.28f } }};
+constexpr std::array<AnimHitbox, 1> SUPPORT_HITBOXES      = {{ { 0.30f, 0.84f, 0.30f } }};
+constexpr std::array<AnimHitbox, 1> MORTER_HITBOXES       = {{ { 0.32f, 0.86f, 0.32f } }};
+constexpr std::array<AnimHitbox, 1> TANK_HITBOXES         = {{ { 0.38f, 0.92f, 0.38f } }};
+constexpr std::array<AnimHitbox, 1> ANTI_ARMOR_HITBOXES   = {{ { 0.30f, 0.85f, 0.30f } }};
+
 constexpr std::array<AnimHitbox, 1> DESTROYER_BOAT_HITBOXES = {{
     { 0.9530332386493683f, 0.7123287916183472f, 0.322896271944046f }, // 0: static
 }};
@@ -37,6 +46,27 @@ constexpr std::array<AnimHitbox, 1> TRANSPORTS_BOAT_HITBOXES = {{
 
 inline const AnimHitbox& getHitbox(std::string_view model, int animIndex) {
     switch (fnv1a(model)) {
+    case 15960740074572332928ULL: // Characters/Archer.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("Archer.glb: anim hors [0,1)");
+        return ARCHER_HITBOXES[static_cast<size_t>(animIndex)];
+    case 8020184341969453917ULL: // Characters/Viking.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("Viking.glb: anim hors [0,1)");
+        return VIKING_HITBOXES[static_cast<size_t>(animIndex)];
+    case 13683767441989082290ULL: // Characters/Healer.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("Healer.glb: anim hors [0,1)");
+        return HEALER_HITBOXES[static_cast<size_t>(animIndex)];
+    case 7832564906406683116ULL: // Characters/Support.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("Support.glb: anim hors [0,1)");
+        return SUPPORT_HITBOXES[static_cast<size_t>(animIndex)];
+    case 11546089206839106022ULL: // Characters/morter.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("morter.glb: anim hors [0,1)");
+        return MORTER_HITBOXES[static_cast<size_t>(animIndex)];
+    case 16713627203485378447ULL: // Characters/tank.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("tank.glb: anim hors [0,1)");
+        return TANK_HITBOXES[static_cast<size_t>(animIndex)];
+    case 10038837496291664265ULL: // Characters/anti-armor.glb
+        if (animIndex < 0 || animIndex >= 1) throw std::out_of_range("anti-armor.glb: anim hors [0,1)");
+        return ANTI_ARMOR_HITBOXES[static_cast<size_t>(animIndex)];
     case 10396200418834158596ULL: // destroyer_boat.glb
         if (animIndex < 0 || animIndex >= 1)
             throw std::out_of_range("destroyer_boat.glb: anim " + std::to_string(animIndex) + " hors [0,1)");
@@ -56,9 +86,16 @@ inline const AnimHitbox& getHitbox(std::string_view model, int animIndex) {
 
 inline int getHitboxAnimCount(std::string_view model) {
     switch (fnv1a(model)) {
-    case 10396200418834158596ULL: return 1;
-    case 18158330749560639422ULL: return 1;
-    case 9498138546084837447ULL: return 1;
+    case 15960740074572332928ULL: return 1; // Characters/Archer.glb
+    case 8020184341969453917ULL:  return 1; // Characters/Viking.glb
+    case 13683767441989082290ULL: return 1; // Characters/Healer.glb
+    case 7832564906406683116ULL:  return 1; // Characters/Support.glb
+    case 11546089206839106022ULL: return 1; // Characters/morter.glb
+    case 16713627203485378447ULL: return 1; // Characters/tank.glb
+    case 10038837496291664265ULL: return 1; // Characters/anti-armor.glb
+    case 10396200418834158596ULL: return 1; // destroyer_boat.glb
+    case 18158330749560639422ULL: return 1; // frigates_boat.glb
+    case 9498138546084837447ULL:  return 1; // transports_boat.glb
     default:
         throw std::invalid_argument("modèle inconnu: " + std::string(model));
     }
