@@ -58,16 +58,23 @@ void Troop::setRange(float value) {
 }
 
 void Troop::onTick(float dt) {
-    bool wasMoving = (state.velX != 0.0f || state.velZ != 0.0f);
     Entity::onTick(dt);
-    bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
+    const bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
 
-    // arrivée à une destination de camp (ordre camp->camp)
-    if (pendingDestinationCampId != -1 && wasMoving && !isMovingNow) {
-        int destCamp = pendingDestinationCampId;
-        pendingDestinationCampId = -1;
-        if (arriveCallback) {
-            arriveCallback(this, destCamp);
+    if (pendingDestinationCampId != -1) {
+        constexpr float kCampArriveSq = 3.5f * 3.5f;
+        float dx = state.destX - state.x;
+        float dz = state.destZ - state.z;
+        if (dx * dx + dz * dz < kCampArriveSq) {
+            if (isMovingNow) {
+                stopMovement();
+            }
+            int destCamp = pendingDestinationCampId;
+            pendingDestinationCampId = -1;
+            if (arriveCallback) {
+                arriveCallback(this, destCamp);
+            }
+            return;
         }
     }
 }
@@ -113,6 +120,10 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         const float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
         attackCooldown = interval;
     } else {
+        if (pendingDestinationCampId == -1) {
+            seekNearestEnemy(game);
+        }
+
         bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
         int nextAnim = isMoving ? getAnimRun() : getAnimIdle();
         int oldAnim = state.animId;
@@ -120,5 +131,55 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         if (state.animId != oldAnim && cb.onAnimChanged) {
             cb.onAnimChanged(this);
         }
+    }
+}
+
+Troop* Troop::findNearestEnemy(Game& game, float searchRadius) const {
+    std::vector<Troop*> allies, enemies;
+    game.queryNearbyTroops(*this, searchRadius, allies, enemies);
+
+    Troop* nearest = nullptr;
+    float minDistSq = searchRadius * searchRadius + 1.0f;
+    for (Troop* e : enemies) {
+        if (!e->isAlive()) continue;
+        float dx = e->getState().x - state.x;
+        float dz = e->getState().z - state.z;
+        float distSq = dx * dx + dz * dz;
+        if (distSq < minDistSq) {
+            minDistSq = distSq;
+            nearest = e;
+        }
+    }
+    return nearest;
+}
+
+float Troop::getCombatSeekRadius() const {
+    const float r = range + 28.0f;
+    if (r < 22.0f) return 22.0f;
+    if (r > 60.0f) return 60.0f;
+    return r;
+}
+
+void Troop::seekNearestEnemy(Game& game) {
+    Troop* target = findNearestEnemy(game, getCombatSeekRadius());
+    if (!target) return;
+
+    float dx = target->getState().x - state.x;
+    float dz = target->getState().z - state.z;
+    float dist = std::sqrt(dx * dx + dz * dz);
+    if (dist < 0.01f) return;
+    float stopDist = getRange() * 0.85f;
+    if (stopDist < 0.5f) stopDist = 0.5f;
+
+    if (dist <= stopDist + 0.5f) {
+        state.velX = 0.0f;
+        state.velZ = 0.0f;
+        state.destX = state.x;
+        state.destZ = state.z;
+        setRotation(0.0f, std::atan2(dx, dz), 0.0f);
+    } else {
+        float tx = target->getState().x - (dx / dist) * stopDist;
+        float tz = target->getState().z - (dz / dist) * stopDist;
+        moveTo(tx, tz, getWalkSpeed(), getAnimRun(), getAnimIdle());
     }
 }
