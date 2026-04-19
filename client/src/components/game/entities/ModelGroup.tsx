@@ -5,97 +5,262 @@ import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import type { EntityState } from '@/network/client/messageTypes';
 import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
-import { FireLight } from '@/components/game/entities/FireLight';
-import { Smoke } from '@/components/game/entities/Smoke';
 import { useFrame, useThree } from '@react-three/fiber';
 import { game } from '@/store/gameStore';
 import type { ThreeEvent } from '@react-three/fiber';
 
-// objets temporaires réutilisés pour éviter les allocations mémoire à chaque frame
-// (garbage collector = lag spikes)
+// module level scratch objects reused across frames to avoid allocations.
+// gc pauses cause visible lag spikes so we keep these around.
 const tempMatrix = new THREE.Matrix4();
 const tempInstanceMatrix = new THREE.Matrix4();
 const tempPosition = new THREE.Vector3();
 const tempRotation = new THREE.Euler();
 const tempQuaternion = new THREE.Quaternion();
 const tempScale = new THREE.Vector3();
-
-//audio
+const tempColor = new THREE.Color();
 const raycaster = new THREE.Raycaster();
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const targetPoint = new THREE.Vector3();
+const screenCenter = new THREE.Vector2(0, 0);
 
-function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
-    const { scene, animations } = useGLTF(`/models/${modelPath}`);
-    const { camera } = useThree();
-    const pathLower = modelPath.toLowerCase();
-    const isCamp = pathLower.includes('camp');
+// recycles skinned clones. cloneSkeleton is expensive so we keep
+// unused clones in a pool keyed by source scene.
+class SkeletonPool {
+    private static readonly MAX = 32;
+    private static readonly pools = new WeakMap<THREE.Group, THREE.Group[]>();
 
-    // audio fire
-    const audioRef = useRef<HTMLAudioElement | null>(null);
-
-    useEffect(() => {
-        if (!isCamp) return;
-
-        const audio = new Audio('/audio/sfx/fire.mp3');
-        audio.loop = true;
-        audio.volume = 0;
-
-        audio.play().catch(() => { });
-        audioRef.current = audio;
-
-        return () => {
-            if (audioRef.current) {
-                audioRef.current.pause();
-                audioRef.current = null;
+    static acquire(scene: THREE.Group): THREE.Group {
+        const pool = SkeletonPool.pools.get(scene);
+        if (pool && pool.length > 0) return pool.pop() as THREE.Group;
+        const clone = cloneSkeleton(scene) as THREE.Group;
+        clone.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+                obj.frustumCulled = false;
+                obj.castShadow = true;
             }
-        };
-    }, [isCamp]);
+        });
+        return clone;
+    }
 
-    useFrame(() => {
-        if (!isCamp || !audioRef.current) return;
+    static release(scene: THREE.Group, clone: THREE.Group): void {
+        let pool = SkeletonPool.pools.get(scene);
+        if (!pool) {
+            pool = [];
+            SkeletonPool.pools.set(scene, pool);
+        }
+        if (pool.length < SkeletonPool.MAX) pool.push(clone);
+    }
+}
 
-        // zoom
-        const currentZoom = (camera as THREE.OrthographicCamera).zoom || 20;
-        const minZoom = 5;
-        const maxZoom = 60;
-        // commence que si le zoom est > 30%
-        const zoomT = Math.max(0, Math.min(1, (currentZoom - minZoom) / (maxZoom - minZoom)));
+// team tag used for instance coloring on camps.
+// 0 = neutral, 1 = self, 2 = enemy.
+type TeamKey = 'neutral' | 'self' | 'enemy';
 
-        // trouve le feu le plus proche
-        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+const COLOR_MAP: Record<TeamKey, string> = {
+    neutral: '#64748b',
+    self: '#22c55e',
+    enemy: '#e11d48',
+};
+
+function teamToKey(team: number): TeamKey {
+    if (team === 1) return 'self';
+    if (team === 2) return 'enemy';
+    return 'neutral';
+}
+
+function entitySignature(e: EntityState): string {
+    return `${e.x}|${e.y}|${e.z}|${e.rotX}|${e.rotY}|${e.rotZ}|${e.scale}`;
+}
+
+// diffed sync of matrices and colors onto an instanced mesh.
+// only writes indices whose signature changed, and skips the gpu upload
+// entirely when nothing changed since the last sync.
+class InstancedSync {
+    private prevSigs: string[] = [];
+    private prevColors: TeamKey[] = [];
+    private prevCount = 0;
+
+    sync(
+        meshes: MeshData[],
+        meshRefs: (THREE.InstancedMesh | undefined)[],
+        entities: EntityState[],
+        entityToTeam: Map<number, number> | null,
+    ): void {
+        const count = entities.length;
+        const meshLen = meshRefs.length;
+
+        const newSigs = new Array<string>(count);
+        const newColors = new Array<TeamKey>(count);
+        const dirtyMatrix: number[] = [];
+        const dirtyColor: number[] = [];
+        const useColor = entityToTeam !== null;
+
+        for (let i = 0; i < count; i++) {
+            const e = entities[i];
+            const sig = entitySignature(e);
+            newSigs[i] = sig;
+            if (this.prevSigs[i] !== sig) dirtyMatrix.push(i);
+
+            if (useColor) {
+                const key = teamToKey(entityToTeam.get(e.id) ?? 0);
+                newColors[i] = key;
+                if (this.prevColors[i] !== key) dirtyColor.push(i);
+            }
+        }
+
+        const countChanged = count !== this.prevCount;
+        const matrixDirty = countChanged || dirtyMatrix.length > 0;
+        const colorDirty = useColor && (countChanged || dirtyColor.length > 0);
+
+        if (!matrixDirty && !colorDirty) return;
+
+        // when count changes, indices have shifted so we rewrite everything.
+        const mIndices = countChanged ? null : dirtyMatrix;
+        const cIndices = countChanged ? null : dirtyColor;
+
+        for (let m = 0; m < meshLen; m++) {
+            const mesh = meshRefs[m];
+            if (!mesh) continue;
+            mesh.count = count;
+            const meshData = meshes[m];
+
+            if (matrixDirty) {
+                const n = mIndices ? mIndices.length : count;
+                for (let k = 0; k < n; k++) {
+                    const i = mIndices ? mIndices[k] : k;
+                    const e = entities[i];
+                    tempPosition.set(e.x, e.y, e.z);
+                    tempRotation.set(e.rotX, e.rotY, e.rotZ);
+                    tempQuaternion.setFromEuler(tempRotation);
+                    tempScale.set(e.scale, e.scale, e.scale);
+                    tempInstanceMatrix.compose(tempPosition, tempQuaternion, tempScale);
+                    tempMatrix.copy(tempInstanceMatrix).multiply(meshData.matrixWorld);
+                    mesh.setMatrixAt(i, tempMatrix);
+                }
+                mesh.instanceMatrix.needsUpdate = true;
+            }
+
+            if (colorDirty) {
+                const n = cIndices ? cIndices.length : count;
+                for (let k = 0; k < n; k++) {
+                    const i = cIndices ? cIndices[k] : k;
+                    tempColor.set(COLOR_MAP[newColors[i]]);
+                    mesh.setColorAt(i, tempColor);
+                }
+                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+            }
+        }
+
+        // recompute bounding sphere whenever positions change, so the
+        // frustum culler can still reject off screen instances correctly.
+        if (count > 0 && matrixDirty) {
+            for (let m = 0; m < meshLen; m++) meshRefs[m]?.computeBoundingSphere();
+        }
+
+        this.prevSigs = newSigs;
+        this.prevColors = newColors;
+        this.prevCount = count;
+    }
+}
+
+// html audio controller for the camp fire loop.
+// volume is recomputed at ~15 hz and skipped entirely when the camera
+// and entity count have not changed since the last tick.
+class FireAudioController {
+    private static readonly THROTTLE_MS = 66;
+    private static readonly MAX_HEAR_DIST = 25;
+    private static readonly MAX_HEAR_DIST_SQ = 25 * 25;
+    private static readonly MIN_ZOOM = 5;
+    private static readonly MAX_ZOOM = 60;
+
+    private audio: HTMLAudioElement | null = null;
+    private lastUpdate = 0;
+    private lastCamSig = '';
+
+    start(): void {
+        if (this.audio) return;
+        const a = new Audio('/audio/sfx/fire.mp3');
+        a.loop = true;
+        a.volume = 0;
+        a.play().catch(() => { });
+        this.audio = a;
+    }
+
+    stop(): void {
+        if (this.audio) {
+            this.audio.pause();
+            this.audio = null;
+        }
+    }
+
+    tick(camera: THREE.Camera, entities: EntityState[]): void {
+        if (!this.audio) return;
+        const now = performance.now();
+        if (now - this.lastUpdate < FireAudioController.THROTTLE_MS) return;
+        this.lastUpdate = now;
+
+        const zoom = (camera as THREE.OrthographicCamera).zoom || 20;
+        const sig = `${camera.position.x.toFixed(1)}|${camera.position.z.toFixed(1)}|${zoom.toFixed(1)}|${entities.length}`;
+        if (sig === this.lastCamSig) return;
+        this.lastCamSig = sig;
+
+        raycaster.setFromCamera(screenCenter, camera);
         raycaster.ray.intersectPlane(groundPlane, targetPoint);
 
         let minDistSq = Infinity;
-        // trouve le feu le plus proche
-        // Ne pas tout vérifier s'il y en a trop ? Généralement acceptable pour les camps (<100)
         for (const e of entities) {
             const dx = e.x - targetPoint.x;
             const dz = e.z - targetPoint.z;
-            const dSq = dx * dx + dz * dz;
-            if (dSq < minDistSq) minDistSq = dSq;
+            const d = dx * dx + dz * dz;
+            if (d < minDistSq) minDistSq = d;
         }
 
-        // diminution de volume avec la distance
-        const maxHearDist = 25;
-        const dist = Math.sqrt(minDistSq);
-        const distFactor = Math.max(0, 1 - (dist / maxHearDist));
+        // out of range, mute and skip the sqrt.
+        if (minDistSq >= FireAudioController.MAX_HEAR_DIST_SQ) {
+            this.audio.volume = 0;
+            return;
+        }
 
-        const volumeZoom = Math.pow(zoomT, 2);
-
+        const { MIN_ZOOM, MAX_ZOOM, MAX_HEAR_DIST } = FireAudioController;
+        const zoomT = Math.max(0, Math.min(1, (zoom - MIN_ZOOM) / (MAX_ZOOM - MIN_ZOOM)));
+        const distFactor = 1 - Math.sqrt(minDistSq) / MAX_HEAR_DIST;
         const globalSfx = game.state.options.sfxVolume / 100;
+        this.audio.volume = Math.min(1, zoomT * zoomT * distFactor * globalSfx * 1.2);
+    }
+}
 
-        audioRef.current.volume = Math.min(1, volumeZoom * distFactor * globalSfx * 1.2);
+// renders all entities that share one modelPath.
+// static entities go through a single instanced mesh (one draw call).
+// animated or moving entities each get a pooled skinned clone.
+function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: ModelGroupProps) {
+    const pathLower = modelPath.toLowerCase();
+    const isCamp = pathLower.includes('camp');
+    const isTilePath = modelPath.includes('/tiles/');
+
+    const cleanModelPath = modelPath.replace('_camp.gltf', '.gltf');
+    const { scene, animations } = useGLTF(`/models/${cleanModelPath}`);
+    const { camera } = useThree();
+
+    // fire audio, one controller per ModelGroup.
+    const audioRef = useRef<FireAudioController>(new FireAudioController());
+    useEffect(() => {
+        if (!isCamp || isTilePath) return;
+        const ctrl = audioRef.current;
+        ctrl.start();
+        return () => ctrl.stop();
+    }, [isCamp, isTilePath]);
+
+    useFrame(() => {
+        if (!isCamp || isTilePath) return;
+        audioRef.current.tick(camera, entities);
     });
 
-    // sépare les entités statiques (instanced) des animées/mouvantes (clonées individuellement)
-
-    // une entité est dynamique si elle a une animation OU une vélocité (mouvement en cours)
+    // split static vs animated. an entity is dynamic if it has an animation
+    // or a non zero velocity (currently moving).
     const { staticEntities, animatedEntities } = useMemo(() => {
         const staticList: EntityState[] = [];
         const animatedList: EntityState[] = [];
-        const len = entities.length;
-        for (let i = 0; i < len; i++) {
+        for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
             const isMoving = e.velX !== 0 || e.velY !== 0 || e.velZ !== 0;
             if (e.animId < 0 && !isMoving) staticList.push(e);
@@ -104,7 +269,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         return { staticEntities: staticList, animatedEntities: animatedList };
     }, [entities]);
 
-    // extrait les meshes du modèle pour créer des instances
+    // extract meshes from the gltf scene once.
     const meshes = useMemo(() => {
         const result: MeshData[] = [];
         scene.updateMatrixWorld(true);
@@ -115,111 +280,70 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
                     name: mesh.name,
                     geometry: mesh.geometry,
                     material: mesh.material,
-                    matrixWorld: mesh.matrixWorld.clone()
+                    matrixWorld: mesh.matrixWorld.clone(),
                 });
             }
         });
         return result;
     }, [scene]);
 
-    const meshRefs = useRef<THREE.InstancedMesh[]>([]);
-    const staticCountRef = useRef(0);
+    const meshRefs = useRef<(THREE.InstancedMesh | undefined)[]>([]);
+    const syncRef = useRef<InstancedSync>(new InstancedSync());
 
     useEffect(() => {
         if (onMeshCount) onMeshCount(modelPath, meshes.length);
-        if (meshes.length > 3) {
-            console.warn(`[Perf] ${modelPath}: ${meshes.length} meshes × ${staticEntities.length} instances = ${meshes.length * Math.max(staticEntities.length, 1)} draw calls`);
-        }
-    }, [modelPath, meshes.length, onMeshCount, staticEntities.length]);
+    }, [modelPath, meshes.length, onMeshCount]);
 
-    // useLayoutEffect pour synchroniser les matrices AVANT le rendu
-    // (évite le flash visuel d'entités mal positionnées)
+    // entity id to team map, only built for camps.
+    // not reactive to the store, but staticEntities already changes when
+    // camps change so this is good enough in practice.
+    const entityToTeam = useMemo<Map<number, number> | null>(() => {
+        if (!isCamp) return null;
+        const m = new Map<number, number>();
+        const camps = game.state.camps;
+        const selfPlayerId = game.state.multiplayer.selfPlayerId;
+        for (const [, camp] of camps) {
+            const team = (camp.ownerId === selfPlayerId && selfPlayerId !== 0)
+                ? 1
+                : camp.ownerId === 0 ? 0 : 2;
+            for (const id of camp.otherIds) m.set(id, team);
+        }
+        return m;
+    }, [isCamp, staticEntities]);
+
+    // useLayoutEffect so matrices are synced before the next paint
+    // and we avoid a flash of wrongly positioned instances.
     useLayoutEffect(() => {
-        const count = staticEntities.length;
-        const meshArr = meshRefs.current;
-        const meshLen = meshArr.length;
+        syncRef.current.sync(meshes, meshRefs.current, staticEntities, entityToTeam);
+    }, [staticEntities, entityToTeam, meshes]);
 
-        for (let m = 0; m < meshLen; m++) {
-            const mesh = meshArr[m];
-            if (!mesh) continue;
-
-            mesh.count = count;
-
-            // met à jour la matrice de chaque instance
-            const meshData = meshes[m];
-            for (let i = 0; i < count; i++) {
-                const e = staticEntities[i];
-                tempPosition.set(e.x, e.y, e.z);
-                tempRotation.set(e.rotX, e.rotY, e.rotZ);
-                tempQuaternion.setFromEuler(tempRotation);
-                tempScale.set(e.scale, e.scale, e.scale);
-                tempInstanceMatrix.compose(tempPosition, tempQuaternion, tempScale);
-                // applique la transformation originale du mesh puis celle de l'instance
-                tempMatrix.copy(tempInstanceMatrix).multiply(meshData.matrixWorld);
-                mesh.setMatrixAt(i, tempMatrix);
-            }
-
-            mesh.instanceMatrix.needsUpdate = true;
-        }
-
-        // recalcule le bounding sphere seulement si le nombre change
-        if (count > 0 && count !== staticCountRef.current) {
-            for (let m = 0; m < meshLen; m++) {
-                meshArr[m]?.computeBoundingSphere();
-            }
-            staticCountRef.current = count;
-        }
-    }, [staticEntities]);
-
-    // maxInstances: capacité max du buffer d'instances (au moins 1)
     const maxInstances = useMemo(() => Math.max(staticEntities.length, 1), [staticEntities.length]);
-    const hasFireLight = pathLower.includes('camp') || pathLower.includes('lamp');
 
-    // handler de clic mémorisé pour éviter de recréer la fonction à chaque render
+    // stable click handler via a ref, so onClick prop identity does not
+    // change every time staticEntities is rebuilt.
+    const staticEntitiesRef = useRef(staticEntities);
+    staticEntitiesRef.current = staticEntities;
     const handleStaticClick = useCallback((e: ThreeEvent<MouseEvent>) => {
         if (!onSelect) return;
         e.stopPropagation();
-        const instanceId = e.instanceId;
-        if (instanceId !== undefined && staticEntities[instanceId]) {
-            onSelect(staticEntities[instanceId].id);
-        }
-    }, [onSelect, staticEntities]);
+        const id = e.instanceId;
+        const list = staticEntitiesRef.current;
+        if (id !== undefined && list[id]) onSelect(list[id].id);
+    }, [onSelect]);
 
     return (
         <group>
-            {hasFireLight && entities.map(entity => (
-                <group key={`effects-${entity.id}`}>
-                    <FireLight
-                        x={entity.x}
-                        y={entity.y}
-                        z={entity.z}
-                        type={pathLower.includes('lamp') ? 'lamp' : 'camp'}
-                    />
-                    {pathLower.includes('camp') && (
-                        <Smoke
-                            x={entity.x}
-                            y={entity.y + 1}
-                            z={entity.z}
-                        />
-                    )}
-                </group>
-            ))}
-
-            {/* instancedMesh = un seul draw call pour toutes les entités statiques du même modèle */}
-            {/* castShadow pour ombres statiques (optimisé car instanced) */}
             {meshes.map((meshData, index) => (
                 <instancedMesh
                     key={index}
-                    ref={(el) => { if (el) meshRefs.current[index] = el; }}
+                    ref={(el) => { meshRefs.current[index] = el ?? undefined; }}
                     args={[meshData.geometry, meshData.material, maxInstances]}
-                    frustumCulled={false}
                     matrixAutoUpdate={false}
                     castShadow
                     onClick={onSelect ? handleStaticClick : undefined}
                 />
             ))}
 
-            {/* les entités animées nécessitent chacune leur propre squelette */}
             {animatedEntities.map((entity) => (
                 <AnimatedInstance
                     key={entity.id}
@@ -240,24 +364,16 @@ interface AnimatedInstanceProps {
     onSelect?: (id: number) => void;
 }
 
-// composant mémorisé pour éviter les re-renders inutiles des entités animées
+// memoized so each animated entity only re renders when its own
+// props change, not when a sibling moves.
 const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animations, onSelect }: AnimatedInstanceProps) {
     const groupRef = useRef<THREE.Group>(null);
     const [localAnimId, setLocalAnimId] = useState(entity.animId);
 
-    // cloneSkeleton: crée une copie du modèle avec son propre squelette
-    // nécessaire car chaque entité animée doit pouvoir jouer des animations indépendamment
-    // on active castShadow pour les ombres dynamiques
-    const clonedScene = useMemo(() => {
-        const clone = cloneSkeleton(scene);
-        clone.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-                obj.frustumCulled = false;
-                obj.castShadow = true;
-            }
-        });
-        return clone;
-    }, [scene]);
+    const clonedScene = useMemo(() => SkeletonPool.acquire(scene), [scene]);
+    useEffect(() => {
+        return () => SkeletonPool.release(scene, clonedScene);
+    }, [scene, clonedScene]);
 
     const { actions, names } = useAnimations(animations, groupRef);
 
@@ -265,7 +381,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         setLocalAnimId(entity.animId);
     }, [entity.animId, entity.destX, entity.destZ]);
 
-    // gestion des animations avec fade in/out pour transitions fluides
+    // animation transitions with fade in and fade out for smooth blending.
     useEffect(() => {
         if (names.length === 0 || localAnimId < 0) return;
         const animName = names[localAnimId] || names[0];
@@ -276,8 +392,8 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         }
     }, [localAnimId, actions, names]);
 
-    const handleArrival = useCallback((finalAnimId: number) => setLocalAnimId(finalAnimId), []);
-    const handleAnimChange = useCallback((newAnimId: number) => setLocalAnimId(newAnimId), []);
+    const handleArrival = useCallback((id: number) => setLocalAnimId(id), []);
+    const handleAnimChange = useCallback((id: number) => setLocalAnimId(id), []);
 
     useEntityInterpolation({ entity, groupRef, onArrival: handleArrival, onAnimChange: handleAnimChange });
 

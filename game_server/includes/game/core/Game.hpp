@@ -61,6 +61,7 @@ public:
     int getMapRadius() const { return mapRadius; }     // rayon de l'hexagone monde
     int getMapWaterPercent() const { return mapWaterPercent; } // ratio indicatif terre/eau
     const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; } // données géométriques
+    std::vector<PacketMapTile>& getGeneratedMapTiles() { return generatedMapTiles; } 
 
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
@@ -196,6 +197,8 @@ private:
 
         T* ptr = entity.get();
         entities[eid] = std::move(entity);
+        
+        // notify initial creation if needed (but usually handled by InitialState broadcast)
         return ptr;
     }
     
