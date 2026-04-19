@@ -80,22 +80,22 @@ export function DebugToolbar({
                         >
                             AR
                         </Button>
-                        <button 
+                        <Button 
                             onClick={() => game.toggleDebugExpansion(false)}
-                            className="ml-2 text-slate-500 hover:text-white text-xs p-1"
+                            className="ml-2 text-slate-500 hover:text-white text-xs p-1 bg-transparent border-none shadow-none min-w-0 h-auto"
                         >
                             ✕
-                        </button>
+                        </Button>
                     </div>
                 )}
                 
                 {!isExpanded && (
-                    <button 
+                    <Button 
                         onClick={() => game.toggleDebugExpansion(true)}
-                        className="text-[10px] text-slate-500 hover:text-white"
+                        className="text-[10px] text-slate-500 hover:text-white bg-transparent border-none shadow-none min-w-0 h-auto"
                     >
                         [+]
-                    </button>
+                    </Button>
                 )}
             </div>
         </div>

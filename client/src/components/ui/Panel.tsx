@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { ui } from './theme';
+import { Button } from './Button';
 
 interface PanelProps {
     title: string;
@@ -46,29 +47,28 @@ export function Panel({
 
     return (
         <div
-            className={`fixed flex flex-col ${ui.panel} z-50 text-xs font-mono text-white overflow-hidden shadow-lg ${width} ${height}`}
+            className={`fixed flex flex-col ${ui.panel} z-50 overflow-hidden ${width} ${height}`}
             style={{ top: position.top, left: position.left }}
         >
-            {/* Title bar - draggable */}
             <div
-                className={`flex items-center justify-between ${ui.panelHeader} text-white px-3 py-2 cursor-move select-none`}
+                className={`flex items-center justify-between ${ui.panelHeader} px-3 py-2.5 cursor-move select-none`}
                 onMouseDown={handleMouseDown}
             >
                 <span className={ui.title}>{title}</span>
                 {onClose && (
-                    <button
+                    <Button
                         onClick={onClose}
-                        className="text-[#64748b] hover:text-white px-2 transition-colors font-bold text-lg"
+                        className="text-[#2a4a7a] hover:text-[#f4eef5] px-2 transition-colors font-extrabold text-xl leading-none bg-transparent border-none shadow-none min-w-0 h-auto"
                     >
                         ✕
-                    </button>
+                    </Button>
                 )}
             </div>
 
-            {/* Scrollable content */}
-            <div className="flex-1 overflow-auto p-3">
+            <div className="flex-1 overflow-auto p-4 text-[#f4eef5]">
                 {children}
             </div>
         </div>
     );
 }
+

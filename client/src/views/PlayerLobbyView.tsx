@@ -7,6 +7,7 @@ import { SocialPage } from '@/components/social/SocialPage';
 import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
+import { Button } from '@/components/ui/Button';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
@@ -67,14 +68,14 @@ export function PlayerLobbyView({
                     />
 
                     <nav className="hidden xl:flex gap-10 ml-8">
-                        <button
-                            className={`${activeMenu === 'play' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                        <Button
+                            className={`bg-transparent border-none shadow-none rounded-none min-h-0 h-auto p-0 ${activeMenu === 'play' ? 'text-[#cba85d] border-b-2 border-[#cba85d] pb-2' : 'text-[#8c8577] border-b-2 border-transparent hover:text-[#e0dcd0] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] transition-colors`}
                             onClick={onOpenPlay}
                         >
                             PLAY
-                        </button>
-                        <button
-                            className={`${activeMenu === 'social' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                        </Button>
+                        <Button
+                            className={`bg-transparent border-none shadow-none rounded-none min-h-0 h-auto p-0 ${activeMenu === 'social' ? 'text-[#cba85d] border-b-2 border-[#cba85d] pb-2' : 'text-[#8c8577] border-b-2 border-transparent hover:text-[#e0dcd0] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] transition-colors`}
                             onClick={onOpenSocial}
                         >
                             SOCIAL
@@ -83,7 +84,7 @@ export function PlayerLobbyView({
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
                                 </span>
                             )}
-                        </button>
+                        </Button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
@@ -106,12 +107,12 @@ export function PlayerLobbyView({
                             className="w-10 h-10 lg:w-14 lg:h-14"
                         />
                         {onLogout && (
-                            <button
+                            <Button
                                 onClick={onLogout}
-                                className="hidden sm:block text-[10px] font-bold text-[#8c8577] hover:text-red-400 uppercase tracking-widest transition-colors"
+                                className="hidden sm:block text-[10px] font-bold text-[#8c8577] hover:text-red-400 uppercase tracking-widest transition-colors bg-transparent border-none shadow-none min-h-0 h-auto p-0"
                             >
                                 Logout
-                            </button>
+                            </Button>
                         )}
                     </div>
                 </div>
@@ -127,9 +128,9 @@ export function PlayerLobbyView({
                         <SocialPanel variant="sidebar" className="h-full min-h-[420px] lg:min-h-0 shadow-2xl" />
                     </aside>
 
-                    <button
+                    <Button
                         onClick={() => setIsSidebarOpen((v) => !v)}
-                        className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#1a1814] border border-[#3a352a] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#cba85d]/20 transition-all z-40 transform -translate-y-1/2"
+                        className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#1a1814] border border-[#3a352a] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#cba85d]/20 transition-all z-40 transform -translate-y-1/2 min-h-0 p-0 shadow-none"
                         aria-label={isSidebarOpen ? 'Close social sidebar' : 'Open social sidebar'}
                     >
                         <svg
@@ -140,7 +141,7 @@ export function PlayerLobbyView({
                         >
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                         </svg>
-                    </button>
+                    </Button>
                 </div>
 
                 <section className="w-full min-w-0 flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">

@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 
-type CardColorScheme = 'gold' | 'blue';
+type CardColorScheme = 'gold' | 'blue' | 'hud-blue';
+
+
+
 
 interface GameModeCardProps {
     title: string;
@@ -16,6 +19,7 @@ interface GameModeCardProps {
 }
 
 const schemeClasses: Record<CardColorScheme, {
+
     border: string;
     hoverBorder: string;
     bg: string;
@@ -46,9 +50,22 @@ const schemeClasses: Record<CardColorScheme, {
         titleHover: 'group-hover:text-[#90cdf4]',
         descriptionColor: 'text-[#4a729e]',
         descriptionHover: 'group-hover:text-[#63b3ed]',
-        bottomLineHover: 'group-hover:via-[#4299e1] shadow-[0_0_10px_rgba(66,153,225,0.5)]',
+        bottomLineHover: 'group-hover:via-[#4299e1]',
     },
+    'hud-blue': {
+        border: 'border-[#0d1726]',
+        hoverBorder: 'hover:border-[#e89a42]',
+        bg: 'bg-[#1a2b4a]',
+        iconBorder: 'border-[#0d1726] group-hover:border-[#e89a42]/50 group-hover:bg-[#e89a42]/10',
+        iconColor: 'text-[#2a4a7a] group-hover:text-[#e5c158]',
+        titleHover: 'group-hover:text-[#f4eef5]',
+        descriptionColor: 'text-[#2a4a7a]',
+        descriptionHover: 'group-hover:text-[#f4eef5]',
+        bottomLineHover: 'group-hover:via-[#e89a42]',
+    },
+
 };
+
 
 export function GameModeCard({
     title,
@@ -75,7 +92,8 @@ export function GameModeCard({
                     alt={title}
                     className={`w-full h-full ${imagePosition} transform scale-100 ${!disabled && 'group-hover:scale-110'} transition-transform duration-[3s] ease-out opacity-60`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1a1814] via-[#1a1814]/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050a14] via-[#050a14]/40 to-transparent" />
+
                 <div className="absolute inset-0 bg-gradient-to-br from-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             </div>
 

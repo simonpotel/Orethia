@@ -4,6 +4,7 @@ import { game } from '@/store/gameStore';
 import { AssetThumbnail } from '@/components/editor/AssetThumbnail';
 
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 
 interface AssetCatalogProps {
     models: readonly string[];
@@ -68,13 +69,13 @@ export function AssetCatalog({ models, loading, loadedAsset, onSelectAsset }: As
             {/* Breadcrumb path navigation */}
             {!search && (
                 <div className="px-3 py-1.5 bg-black/40 flex items-center text-[10px] text-gray-400 gap-1 border-b border-white/5 overflow-x-auto whitespace-nowrap">
-                    <button onClick={() => setCurrentPath('')} className="hover:text-white transition-colors">Root</button>
+                    <Button onClick={() => setCurrentPath('')} className="bg-transparent border-none shadow-none min-w-0 h-auto p-0 hover:text-white transition-colors">Root</Button>
                     {currentPath.split('/').filter(Boolean).map((part, i, arr) => {
                         const path = arr.slice(0, i + 1).join('/') + '/';
                         return (
                             <div key={path} className="flex items-center gap-1">
                                 <span className="text-gray-600">/</span>
-                                <button onClick={() => setCurrentPath(path)} className="hover:text-white transition-colors">{part}</button>
+                                <Button onClick={() => setCurrentPath(path)} className="bg-transparent border-none shadow-none min-w-0 h-auto p-0 hover:text-white transition-colors">{part}</Button>
                             </div>
                         );
                     })}

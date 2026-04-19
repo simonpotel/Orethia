@@ -27,18 +27,18 @@ export function InterpolationPanel({ onClose }: InterpolationPanelProps) {
                     <Section title="Entities">
                         <div className="space-y-1">
                             {entities.map(e => (
-                                <button
+                                <Button
                                     key={e.id}
                                     onClick={() => setSelectedId(e.id)}
-                                    className={`w-full text-left px-2 py-1 rounded text-xs transition-colors ${
+                                    className={`w-full text-left px-2 py-1 rounded text-xs transition-colors shadow-none border-none min-h-0 h-auto ${
                                         selectedId === e.id ? 'bg-blue-600' : 'bg-gray-800 hover:bg-gray-700'
                                     }`}
                                 >
-                                    <div className="flex justify-between">
+                                    <div className="flex justify-between w-full">
                                         <span className="truncate">{e.name} (#{e.id})</span>
                                         <span className="text-gray-400">{e.count}</span>
                                     </div>
-                                </button>
+                                </Button>
                             ))}
                             {entities.length === 0 && (
                                 <div className="text-xs text-gray-500 text-center py-2">no data</div>

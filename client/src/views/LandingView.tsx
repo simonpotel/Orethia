@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { MarketHeader } from '@/components/market/MarketHeader';
 import { MarketFooter } from '@/components/market/MarketFooter';
+import { Button } from '@/components/ui/Button';
 
 interface LandingViewProps {
     onEnterGame: () => void;
@@ -101,15 +102,15 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                         </h2>
                     </div>
 
-                    <button
+                    <Button
                         onClick={onEnterGame}
-                        className="relative group overflow-hidden px-10 py-4 bg-gradient-to-b from-[#dfbe73] to-[#b38e40] text-black font-cinzel font-bold tracking-widest uppercase hover:brightness-110 transition-all duration-300 border border-[#f0d494] animate-fade-in-up delay-500"
+                        className="relative group overflow-hidden px-10 py-4 bg-gradient-to-b from-[#dfbe73] to-[#b38e40] text-black font-cinzel font-bold tracking-widest uppercase hover:brightness-110 border border-[#f0d494] animate-fade-in-up delay-500 shadow-none rounded-none [text-shadow:none]"
                     >
                         <span className="relative z-10 flex items-center justify-center">
                             Try Experience
                         </span>
                         <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-                    </button>
+                    </Button>
                 </div>
 
                 <div className="relative z-10 mt-24 flex flex-col items-center gap-2 animate-fade-in-up delay-700">

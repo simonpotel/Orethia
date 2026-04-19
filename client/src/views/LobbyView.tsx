@@ -20,7 +20,7 @@ import { Text as DreiText } from '@react-three/drei';
 import { XR, useXR, XROrigin } from '@react-three/xr';
 import { xrStore as store } from '@/store/xrStore';
 import { Button } from '@/components/ui/Button';
-import { CampPanel } from '@/components/game/CampPanel';
+import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
 import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import { game } from '@/store/gameStore';
@@ -338,40 +338,45 @@ export function LobbyView() {
     const showStartMessage = useGameState(s => s.showStartMessage);
     const winnerId = useGameState(s => s.winnerId);
     const lobbyCountdown = useGameState(s => s.lobbyCountdown);
-    const selectedCampId = useGameState(s => s.selectedCampId);
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
-
     const arMode = useGameState(s => s.arMode);
-    /* arMode is now global */
-    /* GameMenu is now handled globally in App.tsx */
 
     if (!arMode) {
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
                 <GameHUD />
                 {lobbyCountdown !== null && !showStartMessage && (
-                    <div className="absolute top-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
-                        <div className="bg-black/70 px-8 py-4 rounded-xl border border-white/20 text-center">
-                            <div className="text-white/60 text-sm uppercase tracking-widest mb-1">Game starting in</div>
-                            <div className="text-white text-5xl font-bold tabular-nums">{lobbyCountdown}</div>
+                    <div className="absolute top-12 left-1/2 -translate-x-1/2 z-[100] pointer-events-none animate-in fade-in slide-in-from-top-4 duration-700">
+                        <div className={`${ui.panel} px-10 py-6 text-center border-t-4 border-t-[#e89a42] shadow-[0_20px_50px_rgba(0,0,0,0.8)]`}>
+                            <div className="text-[#2a2a35] text-[10px] font-black uppercase tracking-[0.4em] mb-2">Synchronization in Progress</div>
+                            <div className="text-[#e5c158] text-6xl font-black tabular-nums tracking-tighter drop-shadow-[0_0_20px_rgba(232,154,66,0.3)]">{lobbyCountdown}</div>
                         </div>
                     </div>
                 )}
                 {showStartMessage && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none bg-black/20 backdrop-blur-sm transition-all duration-1000">
-                        <div className="text-white text-8xl font-black uppercase tracking-tighter animate-bounce drop-shadow-[0_0_30px_rgba(255,255,255,0.5)]">
-                            Begin!
+                    <div className="absolute inset-0 z-[200] flex items-center justify-center pointer-events-none bg-black/40 backdrop-blur-md animate-in fade-in duration-1000">
+                        <div className="flex flex-col items-center">
+                            <div className="text-[#e5c158] text-[12vw] font-black uppercase tracking-tighter animate-in zoom-in-50 duration-500 [text-shadow:0_0_50px_rgba(232,154,66,0.5)] italic">
+                                ENGAGE
+                            </div>
+                            <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#e5c158] to-transparent mt-4 scale-x-0 animate-in slide-in-from-left duration-1000 delay-300" />
                         </div>
                     </div>
                 )}
                 {winnerId !== null && (
-                    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
-                        <div className="text-white text-4xl font-bold text-center">
-                            <div>Game Over!</div>
-                            <div className="text-2xl mt-2">Winner: Player {winnerId}</div>
-                            <Button onClick={() => game.returnToLobby()} className="mt-6 pointer-events-auto">
-                                Return to Lobby
+                    <div className="absolute inset-0 z-[300] flex items-center justify-center bg-[#050507]/90 backdrop-blur-xl animate-in fade-in duration-1000">
+                        <div className={`${ui.panel} p-12 text-center max-w-lg border-t-8 border-t-[#e89a42] shadow-[0_0_100px_rgba(232,154,66,0.1)]`}>
+                            <div className="text-[#e5c158] text-[10px] font-black uppercase tracking-[0.6em] mb-6">Operation Concluded</div>
+                            <h2 className="text-white text-5xl font-black mb-2 uppercase tracking-tight">VICTORY</h2>
+                            <div className="text-[#60a5fa] text-xl font-bold mb-10 tracking-widest uppercase">
+                                COMMANDER {winnerId} TRIUMPHANT
+                            </div>
+                            <Button 
+                                onClick={() => game.returnToLobby()} 
+                                className="w-full py-4 text-sm tracking-[0.3em]"
+                            >
+                                DEPLOY TO BASE
                             </Button>
                         </div>
                     </div>
@@ -392,17 +397,6 @@ export function LobbyView() {
                         />
                     </Canvas>
                 </div>
-
-                {/* Camp Selection Panel */}
-                {selectedCampId !== null && camps.has(selectedCampId) && (
-                    <CampPanel
-                        campId={selectedCampId}
-                        campData={camps.get(selectedCampId)!}
-                        allCamps={camps}
-                        selfPlayerId={selfPlayerId}
-                        onClose={() => game.selectCamp(null)}
-                    />
-                )}
             </div>
         );
     }
@@ -436,3 +430,4 @@ export function LobbyView() {
         </div>
     );
 }
+

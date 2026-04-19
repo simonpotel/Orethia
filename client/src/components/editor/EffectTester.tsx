@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { game } from '@/store/gameStore';
 import { EffectType } from '@/network/client/messageTypes';
+import { Button } from '@/components/ui/Button';
 
 const EFFECTS = [
     { id: EffectType.HEAL, name: 'Heal' },
@@ -33,13 +34,13 @@ export function EffectTester({ selectedEntityId }: { selectedEntityId: number | 
             {!isCollapsed && (
                 <div className="grid grid-cols-1 gap-1 mt-1">
                     {EFFECTS.map(eff => (
-                        <button
+                        <Button
                             key={eff.id}
                             onClick={() => handleTrigger(eff.id)}
-                            className="px-3 py-1.5 text-[11px] bg-white/5 hover:bg-white/10 border border-white/10 rounded-md transition-all text-left flex items-center gap-3 active:scale-95"
+                            className="px-3 py-1.5 text-[11px] bg-white/5 hover:bg-white/10 border border-white/10 rounded-md transition-all text-left flex items-center gap-3 active:scale-95 shadow-none min-h-0 h-auto"
                         >
                             {eff.name}
-                        </button>
+                        </Button>
                     ))}
                 </div>
             )}

@@ -1,105 +1,120 @@
 import { Panel } from '@/components/ui/Panel';
-import { StatCard } from '@/components/ui/StatCard';
-import { Section } from '@/components/ui/Section';
-import { InfoBox } from '@/components/ui/InfoBox';
-import { InfoRow } from '@/components/ui/InfoRow';
-import { List } from '@/components/ui/List';
-import { Button } from '@/components/ui/Button';
+import { ui } from '@/components/ui/theme';
 import { useRenderStats, useRenderActions } from '@/hooks/useRenderDebug';
+import { Button } from '@/components/ui/Button';
 
 interface RenderPanelProps {
     onClose: () => void;
 }
 
-// panneau de debug pour le rendu 3d
 export function RenderPanel({ onClose }: RenderPanelProps) {
     const stats = useRenderStats();
     const { toggleModelVisibility, toggleAll } = useRenderActions();
 
-    // calcul des draw calls estimés depuis les modèles
     const estimatedModelDrawCalls = stats.modelDetails.reduce((sum, d) => sum + d.meshCount, 0);
-
-    // calcul si tout est masqué ou non (approximation)
     const allHidden = stats.modelDetails.length > 0 && stats.hiddenModels.size >= stats.modelDetails.length;
+
+    const StatCard = ({ label, value, color }: { label: string, value: string | number, color: string }) => (
+        <div className="bg-[#050507] border-2 border-[#0d0d0f] p-4 rounded-sm flex flex-col gap-1">
+            <div className="flex items-center gap-2 opacity-30">
+                <span className="text-[9px] font-black uppercase tracking-wider">{label}</span>
+            </div>
+            <div className={`text-xl font-black tabular-nums`} style={{ color }}>{value}</div>
+        </div>
+    );
 
     return (
         <Panel
-            title="3D Render Stats"
+            title="Graphics Telemetry"
             onClose={onClose}
             initialPosition={{ top: 50, left: 420 }}
-            width="w-80"
+            width="w-[400px]"
         >
-            <div className="space-y-3">
-                {/* stats principales */}
-                <div className="grid grid-cols-2 gap-2">
-                    <StatCard label="Models" value={stats.modelsLoaded} color="cyan" />
-                    <StatCard label="Instances" value={stats.totalInstances} color="white" />
+            <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-2 gap-3">
+                    <StatCard label="Live Models" value={stats.modelsLoaded} color="#60a5fa" />
+                    <StatCard label="Instances" value={stats.totalInstances} color="#f4eef5" />
                 </div>
 
-                <StatCard label="Entities in State" value={stats.entityCount} color="emerald" size="normal" />
-
-                {/* gpu stats temps réel */}
-                <Section title="GPU Stats">
-                    <div className="grid grid-cols-2 gap-2">
-                        <StatCard label="Draw Calls" value={stats.gpuStats.drawCalls} color="amber" />
-                        <StatCard label="Triangles" value={stats.gpuStats.triangles.toLocaleString()} color="cyan" />
-                    </div>
-                    <InfoBox>
-                        <InfoRow label="Model Draw Calls" value={estimatedModelDrawCalls.toString()} valueColor="amber" />
-                        <InfoRow label="Textures" value={stats.gpuStats.textures.toString()} valueColor="white" />
-                        <InfoRow label="Geometries" value={stats.gpuStats.geometries.toString()} valueColor="white" />
-                        <InfoRow label="GPU Instancing" value="Active" valueColor="emerald" />
-                    </InfoBox>
-                </Section>
-
-                {/* détails par modèle avec mesh count */}
-                {stats.modelDetails.length > 0 && (
-                    <Section title="Models Detail">
-                        <div className="flex justify-end mb-1">
-                            <Button
-                                onClick={() => toggleAll(allHidden)}
-                                variant="secondary"
-                                className="text-[10px] px-2 py-0.5 h-auto"
-                            >
-                                {allHidden ? 'Show All' : 'Hide All'}
-                            </Button>
+                <div className="bg-[#050507] border-2 border-[#0d0d0f] p-4 rounded-sm">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                            <span className={ui.label}>GPU Pipeline</span>
                         </div>
-                        <List isEmpty={stats.modelDetails.length === 0}>
-                            {stats.modelDetails.map((detail, i) => {
-                                const isHidden = stats.hiddenModels.has(detail.modelPath);
-                                return (
-                                    <div
-                                        key={i}
-                                        className={`flex justify-between items-center text-xs bg-[#252830] border border-[#353942] px-2 py-1.5 transition-opacity ${isHidden ? 'opacity-40' : 'opacity-100'}`}
-                                    >
-                                        <div className="flex items-center gap-2 truncate flex-1">
-                                            <Button
-                                                onClick={() => toggleModelVisibility(detail.modelPath)}
-                                                variant={isHidden ? 'danger' : 'primary'}
-                                                className={`w-4 h-4 p-0 flex items-center justify-center border-0 border-b-0 min-w-0 ${isHidden ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'}`}
-                                                title={isHidden ? "Show" : "Hide"}
-                                            >
-                                                {isHidden ? '✕' : '👁'}
-                                            </Button>
-                                            <span className="text-[#e2e8f0] truncate text-xs" title={detail.modelPath}>
-                                                {detail.modelPath}
-                                            </span>
-                                        </div>
-                                        <div className="flex gap-2 ml-2">
-                                            <span className="text-[#eab308] font-mono">
-                                                {detail.meshCount}m
-                                            </span>
-                                            <span className="text-[#3b82f6] font-mono">
-                                                ×{detail.instanceCount}
-                                            </span>
+                        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#4ade80]/10 border border-[#4ade80]/30 rounded-full">
+                            <span className="text-[8px] font-black text-[#4ade80] tracking-widest">REALTIME</span>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6 mb-4">
+                        <div className="space-y-1">
+                            <span className="text-[10px] font-black text-[#2a2a35] uppercase tracking-wider">Draw Calls</span>
+                            <div className="text-2xl font-black text-[#e89a42] tabular-nums">{stats.gpuStats.drawCalls}</div>
+                        </div>
+                        <div className="space-y-1">
+                            <span className="text-[10px] font-black text-[#2a2a35] uppercase tracking-wider">Triangles</span>
+                            <div className="text-2xl font-black text-[#60a5fa] tabular-nums">{stats.gpuStats.triangles.toLocaleString()}</div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2 pt-4 border-t border-[#0d0d0f]">
+                        {[
+                            { label: 'Estimated Mesh Calls', value: estimatedModelDrawCalls, color: '#e89a42' },
+                            { label: 'Textures in Memory', value: stats.gpuStats.textures, color: '#f4eef5' },
+                            { label: 'Geometries', value: stats.gpuStats.geometries, color: '#f4eef5' }
+                        ].map((row, i) => (
+                            <div key={i} className="flex justify-between items-center text-[10px] font-black">
+                                <span className="text-[#2a2a35] uppercase tracking-widest">{row.label}</span>
+                                <span className="tabular-nums" style={{ color: row.color }}>{row.value}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="bg-[#050507] border-2 border-[#0d0d0f] p-4 rounded-sm flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className={ui.label}>Asset Visibility</span>
+                        </div>
+                        <Button
+                            onClick={() => toggleAll(allHidden)}
+                            className="text-[9px] font-black text-[#e5c158] hover:text-white transition-colors border-b border-[#e5c158]/30 bg-transparent border-none shadow-none min-w-0 h-auto p-0"
+                        >
+                            {allHidden ? 'REVEAL ALL' : 'CONCEAL ALL'}
+                        </Button>
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto chat-scrollbar pr-1 space-y-2">
+                        {stats.modelDetails.map((detail, i) => {
+                            const isHidden = stats.hiddenModels.has(detail.modelPath);
+                            return (
+                                <div
+                                    key={i}
+                                    className={`flex items-center justify-between p-2.5 bg-[#0d0d0f] border-2 transition-all rounded-sm ${isHidden ? 'border-[#d94848]/20 opacity-40' : 'border-[#1e1e24]'}`}
+                                >
+                                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                                        <Button
+                                            onClick={() => toggleModelVisibility(detail.modelPath)}
+                                            className={`px-2 py-1 rounded-sm text-[10px] font-black transition-all border-none shadow-none h-auto min-h-0 ${isHidden ? 'bg-[#d94848]/10 text-[#d94848] hover:bg-[#d94848]/20' : 'bg-[#4ade80]/10 text-[#4ade80] hover:bg-[#4ade80]/20'}`}
+                                        >
+                                            {isHidden ? 'HIDDEN' : 'VISIBLE'}
+                                        </Button>
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="text-[11px] font-black text-[#f4eef5] truncate tracking-tight">{detail.modelPath}</span>
+                                            <div className="flex gap-2">
+                                                <span className="text-[9px] font-black text-[#e89a42] uppercase">{detail.meshCount} MESH</span>
+                                                <span className="text-[9px] font-black text-[#60a5fa] uppercase">{detail.instanceCount} INST</span>
+                                            </div>
                                         </div>
                                     </div>
-                                );
-                            })}
-                        </List>
-                    </Section>
-                )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
         </Panel>
     );
 }
+
+

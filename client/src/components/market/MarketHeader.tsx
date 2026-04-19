@@ -39,8 +39,8 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
 
             <div className="max-w-7xl mx-auto px-6 flex md:hidden justify-between items-center">
                 <img src="/Logo_O_orethia.svg" alt="Orethia" className="h-8 w-auto" style={{ filter: 'drop-shadow(0 0 8px rgba(203,168,93,0.4))' }} />
-                <button
-                    className="text-[#cba85d]"
+                <Button
+                    className="text-[#cba85d] bg-transparent border-none shadow-none min-w-0"
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -49,7 +49,7 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
                             : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                         }
                     </svg>
-                </button>
+                </Button>
             </div>
 
             {mobileMenuOpen && (

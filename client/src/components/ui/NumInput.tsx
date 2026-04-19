@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ui } from './theme';
+import { Input } from './Input';
 
 interface NumInputProps {
     value: number;
@@ -22,14 +22,14 @@ export function NumInput({ value, onChange, className = '' }: NumInputProps) {
     };
 
     return (
-        <input
+        <Input
             type="number"
             step="any"
             value={local}
             onChange={e => setLocal(e.target.value)}
             onBlur={submit}
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            className={`w-full text-center ${ui.input} ${className}`}
+            className={`w-full text-center ${className}`}
         />
     );
 }

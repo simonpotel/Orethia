@@ -1,7 +1,7 @@
-// écran de connexion / inscription
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ui } from '@/components/ui/theme';
 
 type Mode = 'login' | 'register';
 
@@ -38,109 +38,113 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
     };
 
     return (
-        <div className="relative min-h-screen text-white">
-            <div className="absolute inset-0">
+        <div className="relative min-h-screen flex items-center justify-center p-6 bg-[#050507]">
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
                 <img
                     src="/wallpaper_orethia_loading.png"
                     alt=""
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover opacity-40 scale-110 blur-sm"
                 />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/70 to-black/80" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-transparent to-[#050507]" />
             </div>
 
-            <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-10">
-                <div className="w-full max-w-md p-6 sm:p-8 bg-[#1a1c21]/85 border border-[#353942] rounded-lg shadow-2xl backdrop-blur-md">
-                    <h1 className="sr-only">Orethia</h1>
+            <div className={`relative z-10 w-full max-w-md ${ui.panel} p-8 shadow-2xl animate-in zoom-in-95 duration-500`}>
+                <div className="flex flex-col items-center mb-8">
+                    <div className="w-16 h-16 rounded-sm bg-[#e89a42]/5 border-2 border-[#e89a42]/40 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(232,154,66,0.1)]">
+                        <div className="w-8 h-8 border-4 border-[#e89a42]" />
+                    </div>
+                    <h1 className="text-2xl font-black text-[#f4eef5] tracking-[0.2em] uppercase">Orethia</h1>
+                    <p className="text-[10px] font-black text-[#2a2a35] tracking-[0.3em] uppercase mt-2">Centralized Access Point</p>
+                </div>
 
-                    {/* onglets login / register */}
-                    <div className="flex mb-6 border border-[#353942] rounded overflow-hidden">
-                        <button
-                            type="button"
-                            onClick={() => switchMode('login')}
-                            className={`flex-1 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors ${
-                                mode === 'login'
-                                    ? 'bg-[#cba85d] text-[#111]'
-                                    : 'bg-transparent text-slate-400 hover:text-slate-200'
-                            }`}
-                        >
-                            Sign in
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => switchMode('register')}
-                            className={`flex-1 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors ${
-                                mode === 'register'
-                                    ? 'bg-[#cba85d] text-[#111]'
-                                    : 'bg-transparent text-slate-400 hover:text-slate-200'
-                            }`}
-                        >
-                            Sign up
-                        </button>
+                <div className="flex p-1 bg-[#0d0d0f] rounded-sm mb-8 border-2 border-[#0d0d0f]">
+                    <Button
+                        type="button"
+                        onClick={() => switchMode('login')}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all rounded-sm border-none shadow-none min-h-0 h-auto ${
+                            mode === 'login'
+                                ? 'bg-[#1e1e24] text-[#e5c158]'
+                                : 'bg-transparent text-[#2a2a35] hover:text-[#f4eef5]'
+                        }`}
+                    >
+                        SIGN IN
+                    </Button>
+                    <Button
+                        type="button"
+                        onClick={() => switchMode('register')}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all rounded-sm border-none shadow-none min-h-0 h-auto ${
+                            mode === 'register'
+                                ? 'bg-[#1e1e24] text-[#e5c158]'
+                                : 'bg-transparent text-[#2a2a35] hover:text-[#f4eef5]'
+                        }`}
+                    >
+                        REGISTER
+                    </Button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="space-y-2">
+                        <label className={ui.label}>EMAIL ADDRESS</label>
+                        <Input
+                            type="email"
+                            value={email}
+                            onChange={(e) => { setEmail(e.target.value); onClearError(); }}
+                            disabled={isLoading}
+                            placeholder="OPERATOR_MAIL@SECURE.NET"
+                            required
+                            className="h-11"
+                        />
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Email</label>
+                    {mode === 'register' && (
+                        <div className="space-y-2 animate-in slide-in-from-top-2 duration-300">
+                            <label className={ui.label}>CODENAME</label>
                             <Input
-                                type="email"
-                                value={email}
-                                onChange={(e) => { setEmail(e.target.value); onClearError(); }}
+                                type="text"
+                                value={pseudo}
+                                onChange={(e) => { setPseudo(e.target.value); onClearError(); }}
                                 disabled={isLoading}
-                                placeholder="example@mail.com"
-                                className="bg-[#0f1115]/80 border-[#2d3a4b]"
+                                placeholder="3-100 CHARACTERS"
+                                minLength={3}
+                                maxLength={100}
                                 required
+                                className="h-11"
                             />
-                        </div>
-
-                        {mode === 'register' && (
-                            <div>
-                                <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Username</label>
-                                <Input
-                                    type="text"
-                                    value={pseudo}
-                                    onChange={(e) => { setPseudo(e.target.value); onClearError(); }}
-                                    disabled={isLoading}
-                                    placeholder="3 to 100 characters"
-                                    className="bg-[#0f1115]/80 border-[#2d3a4b]"
-                                    minLength={3}
-                                    maxLength={100}
-                                    required
-                                />
-                            </div>
-                        )}
-
-                        <div>
-                            <label className="block text-xs font-bold text-slate-400 uppercase mb-1">Password</label>
-                            <Input
-                                type="password"
-                                value={password}
-                                onChange={(e) => { setPassword(e.target.value); onClearError(); }}
-                                disabled={isLoading}
-                                placeholder={mode === 'register' ? 'Min. 8 chars: upper, lower, number' : '••••••••'}
-                                className="bg-[#0f1115]/80 border-[#2d3a4b]"
-                                minLength={mode === 'register' ? 8 : undefined}
-                                required
-                            />
-                        </div>
-
-                        <Button
-                            variant="primary"
-                            className="w-full justify-center"
-                            disabled={isLoading}
-                        >
-                            {isLoading
-                                ? 'Loading...'
-                                : mode === 'login' ? 'Sign in' : 'Sign up'}
-                        </Button>
-                    </form>
-
-                    {error && (
-                        <div className="mt-4 text-xs text-red-400 text-center font-bold uppercase animate-pulse">
-                            {error}
                         </div>
                     )}
-                </div>
+
+                    <div className="space-y-2">
+                        <label className={ui.label}>ACCESS CORE</label>
+                        <Input
+                            type="password"
+                            value={password}
+                            onChange={(e) => { setPassword(e.target.value); onClearError(); }}
+                            disabled={isLoading}
+                            placeholder="••••••••••••"
+                            minLength={mode === 'register' ? 8 : undefined}
+                            required
+                            className="h-11"
+                        />
+                    </div>
+
+                    <Button
+                        variant="primary"
+                        className="w-full h-12 text-[11px] font-black tracking-[0.2em] shadow-[0_4px_15px_rgba(232,154,66,0.15)]"
+                        disabled={isLoading}
+                    >
+                        {isLoading
+                            ? 'ESTABLISHING CONNECTION...'
+                            : mode === 'login' ? 'INITIALIZE AUTHENTICATION' : 'CREATE CORE IDENTITY'}
+                    </Button>
+                </form>
+
+                {error && (
+                    <div className="mt-6 p-3 bg-[#d94848]/10 border border-[#d94848]/50 rounded-sm text-[10px] text-[#fca5a5] text-center font-black uppercase tracking-widest animate-pulse">
+                        ERROR: {error}
+                    </div>
+                )}
             </div>
         </div>
     );
 }
+
