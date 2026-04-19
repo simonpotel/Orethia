@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui/Avatar';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
@@ -37,6 +38,7 @@ export function PlayerLobbyView({
     onEnterNormal,
     onLogout,
 }: PlayerLobbyViewProps) {
+    const { t } = useTranslation();
     const [, setAccessToken] = useState<string | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
@@ -89,13 +91,13 @@ export function PlayerLobbyView({
                             className={`bg-transparent border-none cursor-pointer ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenPlay}
                         >
-                            PLAY
+                            {t('lobby.play')}
                         </button>
                         <button
                             className={`bg-transparent border-none cursor-pointer inline-flex items-center ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenSocial}
                         >
-                            SOCIAL
+                            {t('lobby.social')}
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
@@ -106,19 +108,19 @@ export function PlayerLobbyView({
                             className={`${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
                             onClick={onOpenLobby}
                         >
-                            LOBBY
+                            {t('lobby.lobby')}
                         </button>
                         <button
                             className={`${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
                             onClick={onOpenLeaderboard}
                         >
-                            LEADERBOARD
+                            {t('lobby.leaderboard')}
                         </button>
                         <button
                             className={`${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
                             onClick={onOpenProfile}
                         >
-                            PROFILE
+                            {t('lobby.profile')}
                         </button>
                     </nav>
                 </div>
@@ -148,7 +150,7 @@ export function PlayerLobbyView({
                                 onClick={onLogout}
                                 className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer"
                             >
-                                Logout
+                                {t('lobby.logout')}
                             </button>
                         )}
                     </div>
@@ -189,7 +191,7 @@ export function PlayerLobbyView({
                             imageSrc="/warship.webp"
                             label="LIMITED EVENT"
                             disabled
-                            className="lg:flex-none lg:h-[260px]"
+                            className="lg:flex-none lg:h-[280px]"
                         />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 lg:h-[260px]">
                             <GameModeCard

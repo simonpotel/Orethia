@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -13,6 +14,7 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearError }: LoginScreenProps) {
+    const { t } = useTranslation();
     const [mode, setMode] = useState<Mode>('login');
     const [email, setEmail] = useState('');
     const [pseudo, setPseudo] = useState('');
@@ -71,7 +73,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                         className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'login' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'
                             }`}
                     >
-                        SIGN IN
+                        {t('auth.sign_in')}
                     </button>
                     <button
                         type="button"
@@ -79,13 +81,13 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                         className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'register' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'
                             }`}
                     >
-                        REGISTER
+                        {t('auth.sign_up')}
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Email</label>
+                        <label className="text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.email')}</label>
                         <Input
                             type="email"
                             value={email}
@@ -99,7 +101,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
 
                     {mode === 'register' && (
                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Pseudo</label>
+                            <label className="text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.username')}</label>
                             <Input
                                 type="text"
                                 value={pseudo}
@@ -107,13 +109,15 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                                 disabled={isLoading}
                                 placeholder="Your username"
                                 required
+                                minLength={3}
+                                maxLength={100}
                                 className="h-12 bg-black/30 border-[#263335] text-white"
                             />
                         </div>
                     )}
 
                     <div className="space-y-2">
-                        <label className="text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Password</label>
+                        <label className="text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.password')}</label>
                         <Input
                             type="password"
                             value={password}
@@ -121,6 +125,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             disabled={isLoading}
                             placeholder="••••••••"
                             required
+                            minLength={mode === 'register' ? 8 : undefined}
                             className="h-12 bg-black/30 border-[#263335] text-white"
                         />
                     </div>
@@ -132,8 +137,8 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             disabled={isLoading}
                         >
                             {isLoading
-                                ? 'PROCESSING...'
-                                : mode === 'login' ? 'SIGN IN' : 'REGISTER'}
+                                ? t('common.loading')
+                                : mode === 'login' ? t('auth.sign_in') : t('auth.sign_up')}
                         </Button>
                     </div>
                 </form>

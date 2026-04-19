@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useGameState } from '@/hooks/useGameState';
 import { Debug } from '@/components/debug/Debug';
 import { useAuth } from '@/hooks/useAuth';
@@ -26,13 +27,14 @@ function LandingPage() {
 }
 
 function GameApp() {
+    const { t } = useTranslation();
     const status = useGameState(s => s.status);
     const gameStarted = useGameState(s => s.gameStarted);
     const multiplayerLobbies = useGameState(s => s.multiplayer.lobbies);
     const multiplayerLobbyId = useGameState(s => s.multiplayer.lobbyId);
     const colorBlindMode = useGameState(s => s.options?.colorBlindMode);
     const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
-    
+
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser' | 'profile' | 'leaderboard'>('hub');
 
@@ -97,7 +99,7 @@ function GameApp() {
     if (isLoading && !isAuthenticated) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-[#111] text-slate-400 text-sm uppercase tracking-widest">
-                Loading...
+                {t('common.loading')}
             </div>
         );
     }
@@ -117,7 +119,7 @@ function GameApp() {
     const renderGameView = () => {
         switch (status) {
             case AppStatus.DISCONNECTED:
-                return <LoadingView message="Connecting to game server..." />;
+                return <LoadingView message={t('status.connecting')} />;
 
             case AppStatus.CONNECTED:
                 if (viewMode === 'hub') {
@@ -205,7 +207,7 @@ function GameApp() {
                 );
 
             case AppStatus.WAITING_JOINT:
-                return <LoadingView message="Joining lobby..." />;
+                return <LoadingView message={t('status.joining')} />;
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
@@ -242,7 +244,7 @@ function GameApp() {
                 return <GameEndView />;
 
             default:
-                return <div>Unknown State</div>;
+                return <div>{t('status.unknown')}</div>;
         }
     };
 

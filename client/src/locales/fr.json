@@ -1,0 +1,92 @@
+{
+  "common": {
+    "loading": "Chargement...",
+    "done": "Terminé",
+    "back": "Retour",
+    "options": "Options",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
+  },
+  "menu": {
+    "title": "MENU DU JEU",
+    "back_to_game": "Retour au jeu",
+    "options": "Options",
+    "disconnect": "Déconnexion",
+    "graphics_accessibility": "Graphismes & Accessibilité",
+    "audio": "Audio"
+  },
+  "auth": {
+    "sign_in": "Connexion",
+    "sign_up": "Inscription",
+    "email": "Email",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "email_placeholder": "exemple@mail.com",
+    "username_placeholder": "3 à 100 caractères",
+    "password_placeholder_register": "Min. 8 caractères : majuscule, minuscule, chiffre",
+    "password_placeholder_login": "••••••••"
+  },
+  "settings": {
+    "color_correction": "Correction des couleurs",
+    "colorblind_mode": "Mode daltonisme",
+    "intensity": "Intensité",
+    "preview": "Aperçu de la correction des couleurs",
+    "preview_hint": "Utilisez cette image pour calibrer le mode daltonisme et l'intensité selon votre vision.",
+    "volume_settings": "Réglages du volume",
+    "music_volume": "Volume de la musique",
+    "sfx_volume": "Volume des effets sonores",
+    "modes": {
+      "none": "Désactivé",
+      "deuteranopia": "Deutéranopie",
+      "protanopia": "Protanopie",
+      "tritanopie": "Tritanopie",
+      "achromatopsie": "Achromatopsie"
+    }
+  },
+  "status": {
+    "connecting": "Connexion au serveur de jeu...",
+    "joining": "Rejoint le salon...",
+    "unknown": "État inconnu"
+  },
+  "game": {
+    "starting_in": "Début dans",
+    "begin": "Commencez !",
+    "over": "Partie terminée !",
+    "winner": "Gagnant : Joueur {{id}}",
+    "return_to_lobby": "Retour au salon",
+    "desktop_view": "Bureau"
+  },
+  "header": {
+    "news": "Nouvelles",
+    "game": "Jeu",
+    "community": "Communauté",
+    "play_now": "Jouer"
+  },
+  "landing": {
+    "subtitle": "SEASONS OF WAR",
+    "try_experience": "Essayer l'expérience",
+    "scroll_to_explore": "Défiler pour explorer",
+    "latest_news": "Dernières Nouvelles",
+    "development": "Développement",
+    "ar_vr_title": "Apporter Orethia en AR & VR",
+    "in_development": "En cours de développement",
+    "ar_vr_description": "Nous développons activement le support de la réalité augmentée et de la réalité virtuelle pour Orethia. Entrez directement sur le champ de bataille, commandez vos troupes avec vos mains et vivez les saisons de la guerre comme jamais auparavant. Notre équipe construit des expériences AR et VR immersives qui redéfiniront votre façon de jouer aux jeux de stratégie."
+  },
+  "lobby": {
+    "browser_title": "Liste des Salons",
+    "no_lobbies": "Aucun salon trouvé",
+    "lobby_number": "Salon #{{id}}",
+    "players_count": "{{count}} / {{max}} joueurs",
+    "join": "Rejoindre",
+    "open_editor": "Ouvrir l'éditeur",
+    "play": "JOUER",
+    "logout": "Déconnexion",
+    "new_event": "NOUVEL ÉVÉNEMENT",
+    "naval_battle": "BATAILLE NAVALE",
+    "normal": "NORMAL",
+    "ranked": "CLASSÉ"
+  },
+  "footer": {
+    "rights": "Tous droits réservés."
+  }
+}

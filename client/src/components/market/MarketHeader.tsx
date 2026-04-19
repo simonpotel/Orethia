@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 
 interface MarketHeaderProps {
@@ -6,6 +7,7 @@ interface MarketHeaderProps {
 }
 
 export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
+    const { t } = useTranslation();
     const [isScrolled, setIsScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -26,13 +28,13 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
             <div className="max-w-7xl mx-auto px-6 hidden md:grid md:grid-cols-3 items-center">
                 <div />
                 <nav className="flex justify-center items-center space-x-12 text-sm uppercase tracking-[0.25em]">
-                    <a href="#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">News</a>
-                    <a href="#game" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">Game</a>
-                    <a href="#community" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">Community</a>
+                    <a href="#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('header.news')}</a>
+                    <a href="#game" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('header.game')}</a>
+                    <a href="#community" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('header.community')}</a>
                 </nav>
                 <div className="flex justify-end">
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
-                        Play Now
+                        {t('header.play_now')}
                     </Button>
                 </div>
             </div>
@@ -54,11 +56,11 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
 
             {mobileMenuOpen && (
                 <div className="md:hidden absolute top-full left-0 w-full bg-[#080c0e] border-b border-[#F5D76E]/20 py-4 px-6 flex flex-col items-center space-y-4 text-center">
-                    <a href="#news" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">News</a>
-                    <a href="#game" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">Game</a>
-                    <a href="#community" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">Community</a>
+                    <a href="#news" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">{t('header.news')}</a>
+                    <a href="#game" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">{t('header.game')}</a>
+                    <a href="#community" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">{t('header.community')}</a>
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
-                        Play Now
+                        {t('header.play_now')}
                     </Button>
                 </div>
             )}

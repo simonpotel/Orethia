@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
@@ -343,6 +344,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
 
 export function LobbyView() {
+    const { t } = useTranslation();
     // On n'utilise plus gameState entier pour éviter de tout re-rendre quand un effet pop
     const entities = useGameState(s => s.entities);
     const camps = useGameState(s => s.camps);
@@ -362,7 +364,7 @@ export function LobbyView() {
                 {lobbyCountdown !== null && !showStartMessage && (
                     <div className="absolute top-12 left-1/2 -translate-x-1/2 z-[100] pointer-events-none animate-in fade-in slide-in-from-top-4 duration-700">
                         <div className={`${ui.panel} px-10 py-6 text-center border-t-2 border-t-[#F5D76E] shadow-[0_20px_50px_rgba(0,0,0,0.8)]`}>
-                            <div className="text-[#8b9ba0] text-[10px] font-bold uppercase tracking-[0.4em] mb-2">Synchronization in Progress</div>
+                            <div className="text-[#8b9ba0] text-[10px] font-bold uppercase tracking-[0.4em] mb-2">{t('game.starting_in')}</div>
                             <div className="text-[#F5D76E] text-6xl font-black tabular-nums tracking-tighter drop-shadow-[0_0_20px_rgba(245,215,110,0.4)]">{lobbyCountdown}</div>
                         </div>
                     </div>
@@ -371,7 +373,7 @@ export function LobbyView() {
                     <div className="absolute inset-0 z-[200] flex items-center justify-center pointer-events-none bg-black/40 backdrop-blur-md animate-in fade-in duration-1000">
                         <div className="flex flex-col items-center">
                             <div className="text-[#F5D76E] text-[12vw] font-black uppercase tracking-tighter animate-in zoom-in-50 duration-500 [text-shadow:0_0_50px_rgba(245,215,110,0.5)] italic">
-                                ENGAGE
+                                {t('game.begin')}
                             </div>
                             <div className="h-1 w-full bg-gradient-to-r from-transparent via-[#F5D76E] to-transparent mt-4 scale-x-0 animate-in slide-in-from-left duration-1000 delay-300" />
                         </div>
@@ -380,15 +382,15 @@ export function LobbyView() {
                 {winnerId !== null && (
                     <div className="absolute inset-0 z-[300] flex items-center justify-center bg-[#080c0e]/90 backdrop-blur-xl animate-in fade-in duration-1000">
                         <div className={`${ui.panel} p-12 text-center max-w-lg border-t-4 border-t-[#F5D76E] shadow-[0_0_100px_rgba(245,215,110,0.1)]`}>
-                            <div className="text-[#F5D76E] text-[10px] font-bold uppercase tracking-[0.6em] mb-6">Operation Concluded</div>
+                            <div className="text-[#F5D76E] text-[10px] font-bold uppercase tracking-[0.6em] mb-6">{t('game.over')}</div>
                             <h2 className="text-[#f4eef5] text-5xl font-black mb-2 uppercase tracking-tight">VICTORY</h2>
                             <div className="text-[#60a5fa] text-xl font-bold mb-10 tracking-widest uppercase">
-                                COMMANDER {winnerId} TRIUMPHANT
+                                {t('game.winner', { id: winnerId })}
                             </div>
                             <div className="flex justify-center">
                                 <ParticlesWrapper theme="gold" density={35}>
                                     <Button variant="gold" onClick={() => game.returnToLobby()}>
-                                        DEPLOY TO BASE
+                                        {t('game.return_to_lobby')}
                                     </Button>
                                 </ParticlesWrapper>
                             </div>
@@ -418,9 +420,12 @@ export function LobbyView() {
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
-                <Button onClick={() => game.toggleAr(false)} variant="danger">
-                    Desktop
-                </Button>
+                <button
+                    onClick={() => game.toggleAr(false)}
+                    className="bg-red-500/80 hover:bg-red-500 text-white px-4 py-2 rounded font-bold uppercase tracking-widest transition-all"
+                >
+                    {t('game.desktop_view')}
+                </button>
             </div>
             <div className="absolute inset-0">
                 <Canvas

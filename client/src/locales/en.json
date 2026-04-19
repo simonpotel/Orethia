@@ -1,0 +1,92 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "done": "Done",
+    "back": "Back",
+    "options": "Options",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "menu": {
+    "title": "GAME MENU",
+    "back_to_game": "Back to Game",
+    "options": "Options",
+    "disconnect": "Disconnect",
+    "graphics_accessibility": "Graphics & Accessibility",
+    "audio": "Audio"
+  },
+  "auth": {
+    "sign_in": "Sign in",
+    "sign_up": "Sign up",
+    "email": "Email",
+    "username": "Username",
+    "password": "Password",
+    "email_placeholder": "example@mail.com",
+    "username_placeholder": "3 to 100 characters",
+    "password_placeholder_register": "Min. 8 chars: upper, lower, number",
+    "password_placeholder_login": "••••••••"
+  },
+  "settings": {
+    "color_correction": "Color Correction",
+    "colorblind_mode": "Colorblind Mode",
+    "intensity": "Intensity",
+    "preview": "Color Correction Preview",
+    "preview_hint": "Use this image to calibrate the colorblind mode and intensity to your vision.",
+    "volume_settings": "Volume Settings",
+    "music_volume": "Music Volume",
+    "sfx_volume": "SFX Volume",
+    "modes": {
+      "none": "Off",
+      "deuteranopia": "Deuteranopia",
+      "protanopia": "Protanopia",
+      "tritanopia": "Tritanopia",
+      "achromatopsia": "Achromatopsia"
+    }
+  },
+  "status": {
+    "connecting": "Connecting to game server...",
+    "joining": "Joining lobby...",
+    "unknown": "Unknown State"
+  },
+  "game": {
+    "starting_in": "Game starting in",
+    "begin": "Begin!",
+    "over": "Game Over!",
+    "winner": "Winner: Player {{id}}",
+    "return_to_lobby": "Return to Lobby",
+    "desktop_view": "Desktop"
+  },
+  "header": {
+    "news": "News",
+    "game": "Game",
+    "community": "Community",
+    "play_now": "Play Now"
+  },
+  "landing": {
+    "subtitle": "SEASONS OF WAR",
+    "try_experience": "Try Experience",
+    "scroll_to_explore": "Scroll to explore",
+    "latest_news": "Latest News",
+    "development": "Development",
+    "ar_vr_title": "Bringing Orethia to AR & VR",
+    "in_development": "In Development",
+    "ar_vr_description": "We are actively developing augmented reality and virtual reality support for Orethia. Step directly into the battlefield, command your troops with your hands, and experience the seasons of war like never before. Our team is building immersive AR and VR experiences that will redefine how you play strategy games."
+  },
+  "lobby": {
+    "browser_title": "Lobby Browser",
+    "no_lobbies": "No lobbies found",
+    "lobby_number": "Lobby #{{id}}",
+    "players_count": "{{count}} / {{max}} players",
+    "join": "Join",
+    "open_editor": "Open Editor",
+    "play": "PLAY",
+    "logout": "Logout",
+    "new_event": "NEW EVENT",
+    "naval_battle": "NAVAL BATTLE",
+    "normal": "NORMAL",
+    "ranked": "RANKED"
+  },
+  "footer": {
+    "rights": "All rights reserved."
+  }
+}
