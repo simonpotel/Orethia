@@ -82,6 +82,6 @@ void Basic::initialize() {
 
 void Basic::onInteract(int actionType, int troopType) {
     if (actionType == 1) {
-        game.spawnTroop(x + 10.0f, y, z + 5.0f, troopType);
+        game.spawnTroop(x + 2.0f, y, z + 2.0f, troopType);
     }
 }

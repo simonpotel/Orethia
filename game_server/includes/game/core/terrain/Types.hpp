@@ -122,6 +122,7 @@ struct GeneratorContext {
 
 // valeurs numériques fixes utilisées dans tout le module
 namespace cst {
+    static constexpr float kHexSize = 1.12f;      // taille visuelle d'un hexagone
     static constexpr int LEVELS     = 5;          // nombre d'étages de relief
     static constexpr int T_GRASS    = 0;          // index de la tuile grass
     static constexpr int T_WATER    = 1;          // index de la tuile water

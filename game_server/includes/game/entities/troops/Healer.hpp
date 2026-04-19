@@ -29,7 +29,7 @@ public:
     static constexpr int DAMAGE = 3;
     static constexpr float HIT_SPEED = 0.3f;
     static constexpr float BUILD_TIME = 6.0f;
-    static constexpr float WALK_SPEED = 12.5f;
+    static constexpr float WALK_SPEED = 12.5f / 3.0f;
     static constexpr float RANGE = 10.0f;
 
 protected:

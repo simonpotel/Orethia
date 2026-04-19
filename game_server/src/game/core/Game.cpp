@@ -13,6 +13,7 @@
 #include <cstring>
 #include <iostream>
 #include <cstdlib>
+#include <cstring>
 #include <queue>
 
 
@@ -38,6 +39,12 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
       time([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
       }) {
+    if (const char* ff = std::getenv("CLIMATIC_SAME_OWNER_COMBAT")) {
+        allowSameOwnerCombat_ = (ff[0] == '1' && ff[1] == '\0')
+            || (std::strcmp(ff, "true") == 0)
+            || (std::strcmp(ff, "yes") == 0);
+    }
+
     const auto now = (long long)std::chrono::steady_clock::now().time_since_epoch().count();
     // génération d'une seed déterministe par lobby
     mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
@@ -119,6 +126,17 @@ void Game::onTick(float deltaTime) {
         pair.second->onTick(deltaTime);
     }
 
+    for (auto& pair : entities) {
+        Troop* troop = dynamic_cast<Troop*>(pair.second.get());
+        if (!troop || !troop->isAlive()) continue;
+        EntityState st = troop->getState();
+        float x = st.x;
+        float z = st.z;
+        if (!isPositionWater(x, z)) continue;
+        snapPositionToLand(x, z);
+        troop->freezeAt(x, st.y, z);
+    }
+
     // tick logique des troupes (attaque/soin/etc géré par les classes de troupes)
     std::vector<Troop*> troops;
     troops.reserve(entities.size());
@@ -165,7 +183,6 @@ void Game::onTick(float deltaTime) {
     }
 
     // séparation de collision entre troupes (évite le chevauchement fantôme)
-    // Rayon un peu au-dessus des half-extents hitbox (~0,32) + marge mesh / désync client
     constexpr float TROOP_RADIUS = 0.72f;
     constexpr float MIN_DIST = TROOP_RADIUS * 2.0f;
     constexpr float MIN_DIST_SQ = MIN_DIST * MIN_DIST;
@@ -182,7 +199,6 @@ void Game::onTick(float deltaTime) {
                 float dist;
                 float push;
                 if (distSq <= 1e-8f) {
-                    // même position : direction stable sinon aucune poussée (ancien bug « traverse »)
                     const unsigned salt = static_cast<unsigned>(troops[i]->getId() * 73856093u
                         ^ troops[j]->getId() * 19349663u);
                     const float angle = static_cast<float>(salt & 0xffffu) * (6.2831853f / 65535.0f);
@@ -319,6 +335,14 @@ void Game::handleIncome(float deltaTime) {
     }
 }
 
+Camp* Game::getCampById(int campId) const {
+    if (campId < 0) return nullptr;
+    for (const auto& c : camps) {
+        if (c->getCampId() == campId) return c.get();
+    }
+    return nullptr;
+}
+
 void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const {
     outAllies.clear();
     outEnemies.clear();
@@ -342,8 +366,14 @@ void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*
         const float distSq = dx * dx + dz * dz;
         if (distSq > rSq) continue;
 
-        if (other->getOwnerId() == owner) outAllies.push_back(other);
-        else outEnemies.push_back(other);
+        if (other->getOwnerId() == owner) {
+            outAllies.push_back(other);
+            if (allowSameOwnerCombat_) {
+                outEnemies.push_back(other);
+            }
+        } else {
+            outEnemies.push_back(other);
+        }
     }
 }
 
@@ -764,11 +794,12 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         broadcastTroopState(troop);
 
         troop->setPendingDestinationCamp(toCamp->getCampId());
-        // léger jitter par id : même base que le spawn, évite que toutes les unités visent le même pixel
         const float jx = static_cast<float>((troop->getId() % 7) - 3) * 0.45f;
         const float jz = static_cast<float>((troop->getId() % 5) - 2) * 0.4f;
-        const float targetX = toCamp->getX() + 10.0f + jx;
-        const float targetZ = toCamp->getZ() + 5.0f + jz;
+        float targetX = toCamp->getX() + 10.0f + jx;
+        float targetZ = toCamp->getZ() + 5.0f + jz;
+        snapPositionToLand(targetX, targetZ);
+        troop->setCampMarchRally(targetX, targetZ);
         const int destGroupId = destGroup->id;
         const int transitGroupId = transitGroup->id;
         troop->setArriveCallback([this, destGroupId, transitGroupId](Troop* t, int arrivedCampId) {
@@ -875,6 +906,8 @@ void Game::removeTroopFromGroup(Troop* troop) {
 }
 
 Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
+    snapPositionToLand(x, z);
+
     switch (static_cast<TroopType>(troopType)) {
         case TroopType::VIKING:
             return createMovingEntity<Viking>(x, y, z);
@@ -892,6 +925,60 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
             return createMovingEntity<Morter>(x, y, z);
         default:
             return createMovingEntity<Viking>(x, y, z);
+    }
+}
+
+bool Game::isPositionWater(float x, float z) const {
+    using namespace terrain::cst;
+    
+    float r_f = z / (kHexSize * 1.5f);
+    float q_f = (x / (kHexSize * std::sqrt(3.0f))) - r_f * 0.5f;
+    
+    float x_c = q_f;
+    float z_c = r_f;
+    float y_c = -x_c - z_c;
+    
+    int rx = static_cast<int>(std::round(x_c));
+    int ry = static_cast<int>(std::round(y_c));
+    int rz = static_cast<int>(std::round(z_c));
+    
+    float dx = std::abs(static_cast<float>(rx) - x_c);
+    float dy = std::abs(static_cast<float>(ry) - y_c);
+    float dz = std::abs(static_cast<float>(rz) - z_c);
+    
+    if (dx > dy && dx > dz) rx = -ry - rz;
+    else if (dy > dz) ry = -rx - rz;
+    else rz = -rx - ry;
+    
+    int q = rx;
+    int r = rz;
+    
+    // 3. Recherche de la tuile correspondante
+    for (const auto& t : generatedMapTiles) {
+        if (t.q == q && t.r == r) {
+            std::string name = t.mesh;
+            return name.find("water") != std::string::npos ||
+                   name.find("coast") != std::string::npos ||
+                   name.find("river") != std::string::npos;
+        }
+    }
+    
+    return true; 
+}
+
+void Game::snapPositionToLand(float& x, float& z) const {
+    if (!isPositionWater(x, z)) return;
+    bool found = false;
+    for (float radius = 1.0f; radius <= 5.0f && !found; radius += 1.0f) {
+        for (float angle = 0.0f; angle < 6.28f && !found; angle += 0.78f) {
+            float tx = x + std::cos(angle) * radius;
+            float tz = z + std::sin(angle) * radius;
+            if (!isPositionWater(tx, tz)) {
+                x = tx;
+                z = tz;
+                found = true;
+            }
+        }
     }
 }
 

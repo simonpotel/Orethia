@@ -10,7 +10,7 @@ Healer::Healer(int id, float x, float y, float z)
 
 bool Healer::performCombatActions(Game& game, float /*dt*/, const CombatCallbacks& cb, std::vector<int>& outAnimIds) {
     std::vector<Troop*> allies, enemies;
-    game.queryNearbyTroops(*this, getRange(), allies, enemies);
+    game.queryNearbyTroops(*this, hitRadius(), allies, enemies);
 
     if (allies.empty()) {
         return false;

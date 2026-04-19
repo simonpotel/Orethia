@@ -10,14 +10,15 @@ Support::Support(int id, float x, float y, float z)
 
 bool Support::performCombatActions(Game& game, float /*dt*/, const CombatCallbacks& /*cb*/, std::vector<int>& outAnimIds) {
     std::vector<Troop*> allies, enemies;
-    game.queryNearbyTroops(*this, getRange(), allies, enemies);
+    game.queryNearbyTroops(*this, hitRadius(), allies, enemies);
 
     if (allies.empty()) {
         return false;
     }
 
     Troop* target = nullptr;
-    float minDistSq = getRange() * getRange() + 1.0f;
+    const float hr = hitRadius();
+    float minDistSq = hr * hr + 1.0f;
     for (Troop* a : allies) {
         if (!a->isAlive()) continue;
         float dx = a->getState().x - state.x;

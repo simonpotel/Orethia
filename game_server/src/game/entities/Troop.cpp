@@ -57,20 +57,32 @@ void Troop::setRange(float value) {
     if (range < 0.0f) range = 0.0f;
 }
 
+float Troop::hitRadius() const {
+    if (range <= 0.01f) return 2.5f;
+    return range + 0.5f;
+}
+
+void Troop::setCampMarchRally(float rallyX, float rallyZ) {
+    pendingCampRallyX = rallyX;
+    pendingCampRallyZ = rallyZ;
+    marchRallyActive_ = true;
+}
+
 void Troop::onTick(float dt) {
     Entity::onTick(dt);
     const bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
 
-    if (pendingDestinationCampId != -1) {
+    if (pendingDestinationCampId != -1 && marchRallyActive_) {
         constexpr float kCampArriveSq = 3.5f * 3.5f;
-        float dx = state.destX - state.x;
-        float dz = state.destZ - state.z;
+        float dx = pendingCampRallyX - state.x;
+        float dz = pendingCampRallyZ - state.z;
         if (dx * dx + dz * dz < kCampArriveSq) {
             if (isMovingNow) {
                 stopMovement();
             }
             int destCamp = pendingDestinationCampId;
             pendingDestinationCampId = -1;
+            marchRallyActive_ = false;
             if (arriveCallback) {
                 arriveCallback(this, destCamp);
             }
@@ -120,8 +132,33 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         const float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
         attackCooldown = interval;
     } else {
-        if (pendingDestinationCampId == -1) {
-            seekNearestEnemy(game);
+        if (pendingDestinationCampId != -1 && marchRallyActive_) {
+            Troop* enemy = findNearestEnemy(game, getCombatSeekRadius());
+            if (enemy) {
+                resetPatrolState();
+                seekNearestEnemy(game, enemy);
+            } else {
+                constexpr float kCampResumeSq = 3.5f * 3.5f;
+                constexpr float kDestTolSq = 0.35f * 0.35f;
+                float rdx = pendingCampRallyX - state.x;
+                float rdz = pendingCampRallyZ - state.z;
+                const float distRallySq = rdx * rdx + rdz * rdz;
+                if (distRallySq > kCampResumeSq) {
+                    float ddx = state.destX - pendingCampRallyX;
+                    float ddz = state.destZ - pendingCampRallyZ;
+                    if (ddx * ddx + ddz * ddz > kDestTolSq) {
+                        moveTo(pendingCampRallyX, pendingCampRallyZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                    }
+                }
+            }
+        } else if (pendingDestinationCampId == -1) {
+            Troop* enemy = findNearestEnemy(game, getCombatSeekRadius());
+            if (enemy) {
+                resetPatrolState();
+                seekNearestEnemy(game, enemy);
+            } else {
+                wanderNearCamp(game, dt);
+            }
         }
 
         bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
@@ -160,15 +197,15 @@ float Troop::getCombatSeekRadius() const {
     return r;
 }
 
-void Troop::seekNearestEnemy(Game& game) {
-    Troop* target = findNearestEnemy(game, getCombatSeekRadius());
+void Troop::seekNearestEnemy(Game& game, Troop* knownTarget) {
+    Troop* target = knownTarget ? knownTarget : findNearestEnemy(game, getCombatSeekRadius());
     if (!target) return;
 
     float dx = target->getState().x - state.x;
     float dz = target->getState().z - state.z;
     float dist = std::sqrt(dx * dx + dz * dz);
     if (dist < 0.01f) return;
-    float stopDist = getRange() * 0.85f;
+    float stopDist = hitRadius() * 0.85f;
     if (stopDist < 0.5f) stopDist = 0.5f;
 
     if (dist <= stopDist + 0.5f) {
@@ -180,6 +217,47 @@ void Troop::seekNearestEnemy(Game& game) {
     } else {
         float tx = target->getState().x - (dx / dist) * stopDist;
         float tz = target->getState().z - (dz / dist) * stopDist;
+        game.snapPositionToLand(tx, tz);
         moveTo(tx, tz, getWalkSpeed(), getAnimRun(), getAnimIdle());
     }
+}
+
+void Troop::resetPatrolState() {
+    patrolMoving_ = false;
+    patrolPause_ = 0.f;
+}
+
+void Troop::wanderNearCamp(Game& game, float dt) {
+    float centerX = spawnX;
+    float centerZ = spawnZ;
+    if (campId >= 0) {
+        if (Camp* c = game.getCampById(campId)) {
+            centerX = c->getX();
+            centerZ = c->getZ();
+        }
+    }
+
+    const bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
+
+    if (patrolMoving_) {
+        if (isMoving) return;
+        patrolMoving_ = false;
+        patrolPause_ = 2.0f + ((rand() % 3000) / 1000.0f);
+        return;
+    }
+
+    if (patrolPause_ > 0.0f) {
+        patrolPause_ -= dt;
+        return;
+    }
+
+    const float angle = (static_cast<float>(rand() % 10000) / 10000.0f) * 6.2831853f;
+    const float u = static_cast<float>(rand() % 10000) / 10000.0f;
+    const float radius = std::sqrt(u) * patrolRadius;
+    float tx = centerX + std::cos(angle) * radius;
+    float tz = centerZ + std::sin(angle) * radius;
+    game.snapPositionToLand(tx, tz);
+
+    moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
+    patrolMoving_ = true;
 }

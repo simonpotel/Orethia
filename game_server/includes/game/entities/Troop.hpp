@@ -43,6 +43,8 @@ public:
     float getBuildTime() const { return buildTime; }
     float getWalkSpeed() const { return walkSpeed; }
     float getRange() const { return range; }
+    /// portée effective pour détecter / frapper (marge vs collision + mêlée si range=0)
+    float hitRadius() const;
 
     // setter pour rattacher la troupe à un camp
     void setCampId(int id) { campId = id; }
@@ -81,8 +83,8 @@ public:
 
     void setPendingDestinationCamp(int campId) { pendingDestinationCampId = campId; }
     int getPendingDestinationCamp() const { return pendingDestinationCampId; }
+    void setCampMarchRally(float rallyX, float rallyZ);
 
-    // Rayon pour trouver un ennemi à poursuivre (évite la poursuite carte entière).
     float getCombatSeekRadius() const;
 
 protected:
@@ -103,11 +105,16 @@ protected:
     float spawnX = 0.0f, spawnZ = 0.0f;
     float patrolRadius = 10.0f;
     float waitTime = 0.0f;
+    bool patrolMoving_ = false;
+    float patrolPause_ = 0.f;
 
     static constexpr float WAIT_DURATION = 3.0f;
     static constexpr float DEFAULT_SCALE = 1.0f;
 
     int pendingDestinationCampId = -1;
+    float pendingCampRallyX = 0.f;
+    float pendingCampRallyZ = 0.f;
+    bool marchRallyActive_ = false;
     ArriveCallback arriveCallback;
 
     float attackCooldown = 0.0f;
@@ -134,13 +141,16 @@ public:
     }
 
     Troop* findNearestEnemy(Game& game, float searchRadius) const;
-    void seekNearestEnemy(Game& game);
+    void seekNearestEnemy(Game& game, Troop* knownTarget = nullptr);
 
     float damageMultiplier = 1.0f;
     float hitSpeedMultiplier = 1.0f;
     float buffTimeRemaining = 0.0f;
 
 protected:
+    void resetPatrolState();
+    void wanderNearCamp(Game& game, float dt);
+
     // actions spécifiques à la troupe (attaque/soin/buff, etc.).
     // poussez toutes les animations d'action dans outAnimIds (peut être multiple).
     // retourne true si au moins une action a été effectuée (démarre le cooldown).

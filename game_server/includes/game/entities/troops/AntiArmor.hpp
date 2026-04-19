@@ -23,7 +23,7 @@ public:
     static constexpr int DAMAGE = 30; //mettre une valeur spéciale contre le tank
     static constexpr float HIT_SPEED = 1.5f;
     static constexpr float BUILD_TIME = 4.0f;
-    static constexpr float WALK_SPEED = 15.0f;
+    static constexpr float WALK_SPEED = 15.0f / 3.0f;
     static constexpr float RANGE = 20.0f;
 
 protected:

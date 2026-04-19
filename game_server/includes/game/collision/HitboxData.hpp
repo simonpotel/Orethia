@@ -28,7 +28,14 @@ constexpr std::array<AnimHitbox, 1> ARCHER_HITBOXES      = {{ { 0.30f, 0.85f, 0.
 constexpr std::array<AnimHitbox, 1> VIKING_HITBOXES       = {{ { 0.32f, 0.88f, 0.32f } }};
 constexpr std::array<AnimHitbox, 1> HEALER_HITBOXES       = {{ { 0.28f, 0.82f, 0.28f } }};
 constexpr std::array<AnimHitbox, 1> SUPPORT_HITBOXES      = {{ { 0.30f, 0.84f, 0.30f } }};
-constexpr std::array<AnimHitbox, 1> MORTER_HITBOXES       = {{ { 0.32f, 0.86f, 0.32f } }};
+constexpr float MORTER_GLTF_BOUNDING_HEIGHT = 18.1213f;
+constexpr std::array<AnimHitbox, 1> MORTER_HITBOXES = {{
+    {
+        VIKING_HITBOXES[0].halfX * (MORTER_GLTF_BOUNDING_HEIGHT / 2.0f),
+        VIKING_HITBOXES[0].halfY * (MORTER_GLTF_BOUNDING_HEIGHT / 2.0f),
+        VIKING_HITBOXES[0].halfZ * (MORTER_GLTF_BOUNDING_HEIGHT / 2.0f),
+    },
+}};
 constexpr std::array<AnimHitbox, 1> TANK_HITBOXES         = {{ { 0.38f, 0.92f, 0.38f } }};
 constexpr std::array<AnimHitbox, 1> ANTI_ARMOR_HITBOXES   = {{ { 0.30f, 0.85f, 0.30f } }};
 

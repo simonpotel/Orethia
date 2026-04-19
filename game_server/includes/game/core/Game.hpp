@@ -74,6 +74,7 @@ public:
     // accès aux camps
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
     size_t getCampCount() const { return camps.size(); }
+    Camp* getCampById(int campId) const;
     
     Entity* createStaticEntity(float x, float y, float z, 
                                 float rotX, float rotY, float rotZ, 
@@ -103,6 +104,9 @@ public:
     // crée une troupe du type demandé
     Entity* spawnTroop(float x, float y, float z, int troopType);
     void removeEntity(Entity* entity);
+
+    bool isPositionWater(float x, float z) const;
+    void snapPositionToLand(float& x, float& z) const;
 
 private:
     LobbyManager* manager;
@@ -152,6 +156,7 @@ private:
     int mapRadius = 53;
     int mapWaterPercent = 0;
     std::vector<PacketMapTile> generatedMapTiles;
+    bool allowSameOwnerCombat_ = false;
     
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();

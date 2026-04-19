@@ -10,14 +10,15 @@ Archer::Archer(int id, float x, float y, float z)
 
 bool Archer::performCombatActions(Game& game, float /*dt*/, const CombatCallbacks& cb, std::vector<int>& outAnimIds) {
     std::vector<Troop*> allies, enemies;
-    game.queryNearbyTroops(*this, getRange(), allies, enemies);
+    game.queryNearbyTroops(*this, hitRadius(), allies, enemies);
 
     if (enemies.empty()) {
         return false;
     }
 
     Troop* target = nullptr;
-    float minDistSq = getRange() * getRange() + 1.0f;
+    const float hr = hitRadius();
+    float minDistSq = hr * hr + 1.0f;
     for (Troop* e : enemies) {
         if (!e->isAlive()) continue;
         float dx = e->getState().x - state.x;
