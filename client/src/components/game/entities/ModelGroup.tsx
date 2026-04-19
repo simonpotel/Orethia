@@ -8,6 +8,7 @@ import type { ModelGroupProps, MeshData } from '@/components/game/entities/model
 import { useFrame, useThree } from '@react-three/fiber';
 import { game } from '@/store/gameStore';
 import type { ThreeEvent } from '@react-three/fiber';
+import { Smoke } from '@/components/game/entities/Smoke';
 
 // module level scratch objects reused across frames to avoid allocations.
 // gc pauses cause visible lag spikes so we keep these around.
@@ -236,6 +237,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
     const pathLower = modelPath.toLowerCase();
     const isCamp = pathLower.includes('camp');
     const isTilePath = modelPath.includes('/tiles/');
+    const isCampfire = pathLower.includes('campfire') || pathLower.includes('camp fire');
 
     const cleanModelPath = modelPath.replace('_camp.gltf', '.gltf');
     const { scene, animations } = useGLTF(`/models/${cleanModelPath}`);
@@ -351,6 +353,17 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
                     scene={scene}
                     animations={animations}
                     onSelect={onSelect}
+                />
+            ))}
+
+            {isCampfire && staticEntities.map((e) => (
+                <Smoke
+                    key={`smoke-${e.id}`}
+                    x={e.x}
+                    y={e.y + 0.3}
+                    z={e.z}
+                    count={24}
+                    maxHeight={6}
                 />
             ))}
         </group>

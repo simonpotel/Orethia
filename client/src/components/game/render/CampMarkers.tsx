@@ -146,7 +146,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                                     <meshBasicMaterial
                                         color={color}
                                         transparent
-                                        opacity={0.18}
+                                        opacity={0.1}
                                         depthWrite={false}
                                         depthTest={false}
                                     />

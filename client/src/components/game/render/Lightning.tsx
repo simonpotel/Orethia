@@ -1,261 +1,353 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-// palettes de couleurs
-const DAY = {
-    sun: '#fffaf0',
-    sky: '#87ceeb',
-    ground: '#8fbc8f',
-    shadow: '#6a7b8c',
-    rim: '#fff5e6',
-    waterBase: '#1a5f8a',
-    waterLine: '#ffffff',
-};
-
-const GOLDEN = {
-    sun: '#ff8c42',
-    glow: '#ffb366',
-    salmon: '#ff9e7a',
-    violet: '#6b4c9a',
-    indigo: '#4a3a6e',
-    magenta: '#e84a8a',
-    sky: '#2d1b4e',
-    waterBase: '#2a3b55',
-    waterLine: '#ffccaa',
-};
-
 const NIGHT = {
-    moon: '#c5d9ed',
-    sky: '#1a1a2e',
-    star: '#d4e4f8',
-    deep: '#1e1e38',
-    purple: '#3a2a4a',
-    magic: '#6edcd4',
-    waterBase: '#050a14',
-    waterLine: '#2a3a4a',
+    sky: '#050912',
+    deep: '#0a1426',
+    moon: '#b8c8e0',
+    star: '#7fa8d4',
+    aurora: '#3fe0a8',
+    rim: '#2a4a6e',
+    ground: '#0a1a2a',
+    waterBase: '#020610',
+    waterLine: '#1a2f4a',
 };
 
-// interpolation
+const DAWN = {
+    sky: '#2a3850',
+    low: '#b85c3a',
+    sun: '#f0a060',
+    rim: '#d4704a',
+    ground: '#3a4a58',
+    mist: '#5a6878',
+    waterBase: '#1a2838',
+    waterLine: '#d4906a',
+};
+
+const DAY = {
+    sky: '#8fa8b8',
+    sun: '#fff4d8',
+    rim: '#d8e0e8',
+    ground: '#4a5a4e',
+    shadow: '#3a4858',
+    mist: '#a8b8c4',
+    waterBase: '#2a4860',
+    waterLine: '#d8e4ec',
+};
+
+const DUSK = {
+    sky: '#2a2a40',
+    fire: '#6a4a68',
+    blood: '#5a3a5a',
+    sun: '#d48a6a',
+    violet: '#2a2038',
+    indigo: '#181428',
+    rim: '#b87050',
+    ground: '#1a1822',
+    waterBase: '#101020',
+    waterLine: '#8a6878',
+};
+
+const c = (hex: string) => new THREE.Color(hex);
+
 function lerpColor(a: string, b: string, t: number): THREE.Color {
-    return new THREE.Color(a).lerp(new THREE.Color(b), t);
+    return c(a).lerp(c(b), t);
 }
 
 function lerp(a: number, b: number, t: number): number {
     return a + (b - a) * t;
 }
 
-const NIGHT_TOTAL_RATIO = 30 / 150;
-const NIGHT_EDGE_RATIO = NIGHT_TOTAL_RATIO / 2;
-const TRANSITION_RATIO = 15 / 150;
-const DAWN_END = NIGHT_EDGE_RATIO + TRANSITION_RATIO;
-const DUSK_START = 1 - NIGHT_EDGE_RATIO - TRANSITION_RATIO;
-const NIGHT_START = 1 - NIGHT_EDGE_RATIO;
+function smoothstep(e0: number, e1: number, x: number): number {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+}
 
-// phases du cycle
-function getPhase(t: number): { phase: 'night' | 'dawn' | 'day' | 'dusk', blend: number } {
-    // 150s total: 30s night, 15s dawn, 90s day, 15s dusk
-    if (t < NIGHT_EDGE_RATIO || t >= NIGHT_START) return { phase: 'night', blend: 0 };
-    if (t < DAWN_END) return { phase: 'dawn', blend: (t - NIGHT_EDGE_RATIO) / TRANSITION_RATIO };
+const NIGHT_RATIO = 30 / 150;
+const EDGE = NIGHT_RATIO / 2;
+const TRANS = 15 / 150;
+const DAWN_END = EDGE + TRANS;
+const DUSK_START = 1 - EDGE - TRANS;
+const NIGHT_START = 1 - EDGE;
+
+export function getCelestialPosition(t: number): THREE.Vector3 {
+    const a = t * Math.PI * 2 - Math.PI / 2;
+    const h = Math.abs(Math.sin(a)) * 45 + 35;
+    return new THREE.Vector3(Math.cos(a) * 120, Math.max(h, 30), Math.sin(a * 0.5) * 60 - 40);
+}
+
+function getPhase(t: number): { phase: 'night' | 'dawn' | 'day' | 'dusk'; blend: number } {
+    if (t < EDGE || t >= NIGHT_START) return { phase: 'night', blend: 0 };
+    if (t < DAWN_END) return { phase: 'dawn', blend: (t - EDGE) / TRANS };
     if (t < DUSK_START) return { phase: 'day', blend: 0 };
-    return { phase: 'dusk', blend: (t - DUSK_START) / TRANSITION_RATIO };
+    return { phase: 'dusk', blend: (t - DUSK_START) / TRANS };
 }
 
-export function getCelestialPosition(timeOfDay: number): THREE.Vector3 {
-    const angle = timeOfDay * Math.PI * 2 - Math.PI / 2;
-    const h = Math.abs(Math.sin(angle)) * 40 + 60;
-    // on garde une hauteur minimale de sécurité
-    return new THREE.Vector3(Math.cos(angle) * 100, Math.max(h, 50), -60);
+export interface CycleColors {
+    ambient: THREE.Color;
+    sun: THREE.Color;
+    fill: THREE.Color;
+    shadow: THREE.Color;
+    hemiSky: THREE.Color;
+    hemiGround: THREE.Color;
+    fog: THREE.Color;
+    rim: THREE.Color;
+    waterBase: THREE.Color;
+    waterLine: THREE.Color;
+    sunI: number;
+    ambI: number;
+    fillI: number;
+    shadowI: number;
+    hemiI: number;
+    rimI: number;
+    fogDensity: number;
+    auroraI: number;
 }
 
-export function getCycleColors(timeOfDay: number) {
-    const { phase, blend } = getPhase(timeOfDay);
-
-    if (phase === 'night') {
-        return {
-            ambient: new THREE.Color(NIGHT.sky),
-            sun: new THREE.Color(NIGHT.moon),
-            fill: new THREE.Color(NIGHT.star),
-            shadow: new THREE.Color(NIGHT.purple),
-            hemiSky: new THREE.Color(NIGHT.deep),
-            hemiGround: new THREE.Color(NIGHT.purple),
-            waterBase: new THREE.Color(NIGHT.waterBase),
-            waterLine: new THREE.Color(NIGHT.waterLine),
-            sunI: 0.7, ambI: 0.3, fillI: 0.4, shadowI: 0.2, hemiI: 0.4,
-        };
-    }
-    if (phase === 'day') {
-        return {
-            ambient: new THREE.Color(DAY.sky),
-            sun: new THREE.Color(DAY.sun),
-            fill: new THREE.Color(DAY.rim),
-            shadow: new THREE.Color(DAY.shadow),
-            hemiSky: new THREE.Color(DAY.sky),
-            hemiGround: new THREE.Color(DAY.ground),
-            waterBase: new THREE.Color(DAY.waterBase),
-            waterLine: new THREE.Color(DAY.waterLine),
-            sunI: 2.0, ambI: 0.5, fillI: 0.4, shadowI: 0.3, hemiI: 0.6,
-        };
-    }
-    if (phase === 'dawn') {
-        const t = blend;
-        const ease = t * t; // Stay darker longer
-        return {
-            ambient: lerpColor(NIGHT.sky, DAY.sky, ease),
-            sun: lerpColor(NIGHT.moon, DAY.sun, ease),
-            fill: lerpColor(NIGHT.star, DAY.rim, ease),
-            shadow: lerpColor(NIGHT.purple, DAY.shadow, ease),
-            hemiSky: lerpColor(NIGHT.deep, DAY.sky, ease),
-            hemiGround: lerpColor(NIGHT.purple, new THREE.Color(DAY.ground).multiplyScalar(0.7).getStyle(), ease), // Darker ground
-            waterBase: lerpColor(NIGHT.waterBase, DAY.waterBase, t),
-            waterLine: lerpColor(NIGHT.waterLine, DAY.waterLine, t),
-            sunI: lerp(0.7, 2.0, ease), ambI: lerp(0.3, 0.5, ease), fillI: lerp(0.4, 0.4, ease),
-            shadowI: lerp(0.2, 0.3, ease), hemiI: lerp(0.4, 0.6, ease),
-        };
-    }
-    // dusk
-    const t = blend;
-    if (t < 0.5) {
-        const s = t * 2;
-        const ease = s * s;
-        return {
-            ambient: lerpColor(DAY.sky, GOLDEN.sky, ease),
-            sun: lerpColor(DAY.sun, GOLDEN.sun, ease),
-            fill: lerpColor(DAY.rim, GOLDEN.glow, ease),
-            shadow: lerpColor(DAY.shadow, GOLDEN.violet, ease),
-            hemiSky: lerpColor(DAY.sky, GOLDEN.salmon, ease),
-            hemiGround: lerpColor(DAY.ground, GOLDEN.indigo, ease),
-            waterBase: lerpColor(DAY.waterBase, GOLDEN.waterBase, s),
-            waterLine: lerpColor(DAY.waterLine, GOLDEN.waterLine, s),
-            sunI: lerp(2.0, 1.8, ease), ambI: lerp(0.5, 0.35, ease), fillI: lerp(0.4, 0.6, ease),
-            shadowI: lerp(0.3, 0.4, ease), hemiI: lerp(0.6, 0.5, ease),
-        };
-    }
-    const s = (t - 0.5) * 2;
-    const ease = s * s;
+function nightColors(): CycleColors {
     return {
-        ambient: lerpColor(GOLDEN.sky, NIGHT.sky, ease),
-        sun: lerpColor(GOLDEN.sun, NIGHT.moon, ease),
-        fill: lerpColor(GOLDEN.glow, NIGHT.star, ease),
-        shadow: lerpColor(GOLDEN.violet, NIGHT.purple, ease),
-        hemiSky: lerpColor(GOLDEN.salmon, NIGHT.deep, ease),
-        hemiGround: lerpColor(GOLDEN.indigo, NIGHT.purple, ease),
-        waterBase: lerpColor(GOLDEN.waterBase, NIGHT.waterBase, s),
-        waterLine: lerpColor(GOLDEN.waterLine, NIGHT.waterLine, s),
-        sunI: lerp(1.8, 0.7, ease), ambI: lerp(0.35, 0.3, ease), fillI: lerp(0.6, 0.4, ease),
-        shadowI: lerp(0.4, 0.2, ease), hemiI: lerp(0.5, 0.4, ease),
+        ambient: c(NIGHT.deep),
+        sun: c(NIGHT.moon),
+        fill: c(NIGHT.star),
+        shadow: c(NIGHT.rim),
+        hemiSky: c(NIGHT.sky),
+        hemiGround: c(NIGHT.ground),
+        fog: c(NIGHT.deep),
+        rim: c(NIGHT.aurora),
+        waterBase: c(NIGHT.waterBase),
+        waterLine: c(NIGHT.waterLine),
+        sunI: 0.35, ambI: 0.22, fillI: 0.18, shadowI: 0.12, hemiI: 0.35, rimI: 0.45, fogDensity: 0.009, auroraI: 1.0,
     };
+}
+
+function dayColors(): CycleColors {
+    return {
+        ambient: c(DAY.sky),
+        sun: c(DAY.sun),
+        fill: c(DAY.rim),
+        shadow: c(DAY.shadow),
+        hemiSky: c(DAY.sky),
+        hemiGround: c(DAY.ground),
+        fog: c(DAY.mist),
+        rim: c(DAY.rim),
+        waterBase: c(DAY.waterBase),
+        waterLine: c(DAY.waterLine),
+        sunI: 1.6, ambI: 0.42, fillI: 0.32, shadowI: 0.22, hemiI: 0.55, rimI: 0.18, fogDensity: 0.004, auroraI: 0.0,
+    };
+}
+
+function dawnColors(blend: number): CycleColors {
+    const e = smoothstep(0, 1, blend);
+    return {
+        ambient: lerpColor(NIGHT.deep, DAWN.sky, e),
+        sun: lerpColor(NIGHT.moon, DAWN.sun, e),
+        fill: lerpColor(NIGHT.star, DAWN.rim, e),
+        shadow: lerpColor(NIGHT.rim, DAY.shadow, e),
+        hemiSky: lerpColor(NIGHT.sky, DAWN.low, e),
+        hemiGround: lerpColor(NIGHT.ground, DAWN.ground, e),
+        fog: lerpColor(NIGHT.deep, DAWN.mist, e),
+        rim: lerpColor(NIGHT.aurora, DAWN.rim, e),
+        waterBase: lerpColor(NIGHT.waterBase, DAWN.waterBase, e),
+        waterLine: lerpColor(NIGHT.waterLine, DAWN.waterLine, e),
+        sunI: lerp(0.35, 1.4, e),
+        ambI: lerp(0.22, 0.4, e),
+        fillI: lerp(0.18, 0.34, e),
+        shadowI: lerp(0.12, 0.22, e),
+        hemiI: lerp(0.35, 0.5, e),
+        rimI: lerp(0.45, 0.55, e),
+        fogDensity: lerp(0.009, 0.006, e),
+        auroraI: lerp(1.0, 0.0, e),
+    };
+}
+
+function duskColors(blend: number): CycleColors {
+    if (blend < 0.55) {
+        const s = blend / 0.55;
+        const e = smoothstep(0, 1, s);
+        return {
+            ambient: lerpColor(DAY.sky, DUSK.fire, e),
+            sun: lerpColor(DAY.sun, DUSK.sun, e),
+            fill: lerpColor(DAY.rim, DUSK.rim, e),
+            shadow: lerpColor(DAY.shadow, DUSK.violet, e),
+            hemiSky: lerpColor(DAY.sky, DUSK.blood, e),
+            hemiGround: lerpColor(DAY.ground, DUSK.indigo, e),
+            fog: lerpColor(DAY.mist, DUSK.fire, e * 0.7),
+            rim: lerpColor(DAY.rim, DUSK.rim, e),
+            waterBase: lerpColor(DAY.waterBase, DUSK.waterBase, s),
+            waterLine: lerpColor(DAY.waterLine, DUSK.waterLine, s),
+            sunI: lerp(1.6, 1.3, e),
+            ambI: lerp(0.42, 0.32, e),
+            fillI: lerp(0.32, 0.38, e),
+            shadowI: lerp(0.22, 0.28, e),
+            hemiI: lerp(0.55, 0.38, e),
+            rimI: lerp(0.18, 0.45, e),
+            fogDensity: lerp(0.004, 0.010, e),
+            auroraI: 0.0,
+        };
+    }
+    const s = (blend - 0.55) / 0.45;
+    const e = smoothstep(0, 1, s);
+    return {
+        ambient: lerpColor(DUSK.fire, NIGHT.deep, e),
+        sun: lerpColor(DUSK.sun, NIGHT.moon, e),
+        fill: lerpColor(DUSK.rim, NIGHT.star, e),
+        shadow: lerpColor(DUSK.violet, NIGHT.rim, e),
+        hemiSky: lerpColor(DUSK.blood, NIGHT.sky, e),
+        hemiGround: lerpColor(DUSK.indigo, NIGHT.ground, e),
+        fog: lerpColor(DUSK.fire, NIGHT.deep, e),
+        rim: lerpColor(DUSK.rim, NIGHT.aurora, e),
+        waterBase: lerpColor(DUSK.waterBase, NIGHT.waterBase, e),
+        waterLine: lerpColor(DUSK.waterLine, NIGHT.waterLine, e),
+        sunI: lerp(1.3, 0.35, e),
+        ambI: lerp(0.32, 0.22, e),
+        fillI: lerp(0.55, 0.18, e),
+        shadowI: lerp(0.3, 0.12, e),
+        hemiI: lerp(0.42, 0.35, e),
+        rimI: lerp(0.9, 0.45, e),
+        fogDensity: lerp(0.012, 0.009, e),
+        auroraI: lerp(0.0, 1.0, e),
+    };
+}
+
+export function getCycleColors(timeOfDay: number): CycleColors {
+    const { phase, blend } = getPhase(timeOfDay);
+    if (phase === 'night') return nightColors();
+    if (phase === 'day') return dayColors();
+    if (phase === 'dawn') return dawnColors(blend);
+    return duskColors(blend);
 }
 
 interface Props {
     timeOfDay?: number;
     intensity?: number;
     shadowMapSize?: number;
+    enableFog?: boolean;
 }
 
 export function Lightning({
     timeOfDay = 0.75,
     intensity = 1,
     shadowMapSize = 2048,
+    enableFog = true,
 }: Props) {
-    const { phase, blend } = getPhase(timeOfDay);
+    const quantT = Math.round(timeOfDay * 600) / 600;
+    const colors = useMemo(() => getCycleColors(quantT), [quantT]);
+    const celestial = useMemo(() => {
+        const p = getCelestialPosition(quantT);
+        return [p.x, p.y, p.z] as [number, number, number];
+    }, [quantT]);
 
-    // position soleil/lune
-    const celestialPos = useMemo(() => {
-        const angle = timeOfDay * Math.PI * 2 - Math.PI / 2;
-        const h = Math.abs(Math.sin(angle)) * 40 + 60;
-        // on garde une hauteur minimale de sécurité
-        return [Math.cos(angle) * 100, Math.max(h, 50), -60] as [number, number, number];
-    }, [timeOfDay]);
+    const groupRef = useRef<THREE.Group>(null);
+    const ambientRef = useRef<THREE.AmbientLight>(null);
+    const sunRef = useRef<THREE.DirectionalLight>(null);
+    const fillRef = useRef<THREE.DirectionalLight>(null);
+    const shadowRef = useRef<THREE.DirectionalLight>(null);
+    const hemiRef = useRef<THREE.HemisphereLight>(null);
+    const rimRef = useRef<THREE.DirectionalLight>(null);
+    const fogRef = useRef<THREE.FogExp2 | null>(null);
+    const sceneFogBoundRef = useRef<THREE.Scene | null>(null);
+    const auroraPulse = useRef(0);
 
-    const c = useMemo(() => {
-        if (phase === 'night') {
-            return {
-                ambient: new THREE.Color(NIGHT.sky),
-                sun: new THREE.Color(NIGHT.moon),
-                fill: new THREE.Color(NIGHT.star),
-                shadow: new THREE.Color(NIGHT.purple),
-                hemiSky: new THREE.Color(NIGHT.deep),
-                hemiGround: new THREE.Color(NIGHT.purple),
-                sunI: 0.7, ambI: 0.3, fillI: 0.4, shadowI: 0.2, hemiI: 0.4,
-            };
+    useFrame((state, delta) => {
+        const s = 6 * delta;
+        auroraPulse.current += delta;
+
+        if (ambientRef.current) {
+            ambientRef.current.color.lerp(colors.ambient, s);
+            ambientRef.current.intensity = lerp(ambientRef.current.intensity, colors.ambI * intensity, s);
         }
-        if (phase === 'day') {
-            return {
-                ambient: new THREE.Color(DAY.sky),
-                sun: new THREE.Color(DAY.sun),
-                fill: new THREE.Color(DAY.rim),
-                shadow: new THREE.Color(DAY.shadow),
-                hemiSky: new THREE.Color(DAY.sky),
-                hemiGround: new THREE.Color(DAY.ground),
-                sunI: 2.0, ambI: 0.5, fillI: 0.4, shadowI: 0.3, hemiI: 0.6,
-            };
+        if (sunRef.current) {
+            sunRef.current.color.lerp(colors.sun, s);
+            sunRef.current.intensity = lerp(sunRef.current.intensity, colors.sunI * intensity, s);
         }
-        if (phase === 'dawn') {
-            const t = blend;
-            return {
-                ambient: lerpColor(NIGHT.sky, DAY.sky, t),
-                sun: lerpColor(NIGHT.moon, DAY.sun, t),
-                fill: lerpColor(NIGHT.star, DAY.rim, t),
-                shadow: lerpColor(NIGHT.purple, DAY.shadow, t),
-                hemiSky: lerpColor(NIGHT.deep, DAY.sky, t),
-                hemiGround: lerpColor(NIGHT.purple, DAY.ground, t),
-                sunI: lerp(0.7, 2.0, t), ambI: lerp(0.3, 0.5, t), fillI: lerp(0.4, 0.4, t),
-                shadowI: lerp(0.2, 0.3, t), hemiI: lerp(0.4, 0.6, t),
-            };
+        if (fillRef.current) {
+            fillRef.current.color.lerp(colors.fill, s);
+            fillRef.current.intensity = lerp(fillRef.current.intensity, colors.fillI * intensity, s);
         }
-        // dusk
-        const t = blend;
-        if (t < 0.5) {
-            const s = t * 2;
-            return {
-                ambient: lerpColor(DAY.sky, GOLDEN.sky, s),
-                sun: lerpColor(DAY.sun, GOLDEN.sun, s),
-                fill: lerpColor(DAY.rim, GOLDEN.glow, s),
-                shadow: lerpColor(DAY.shadow, GOLDEN.violet, s),
-                hemiSky: lerpColor(DAY.sky, GOLDEN.salmon, s),
-                hemiGround: lerpColor(DAY.ground, GOLDEN.indigo, s),
-                sunI: lerp(2.0, 1.8, s), ambI: lerp(0.5, 0.35, s), fillI: lerp(0.4, 0.6, s),
-                shadowI: lerp(0.3, 0.4, s), hemiI: lerp(0.6, 0.5, s),
-            };
+        if (shadowRef.current) {
+            shadowRef.current.color.lerp(colors.shadow, s);
+            shadowRef.current.intensity = lerp(shadowRef.current.intensity, colors.shadowI * intensity, s);
         }
-        const s = (t - 0.5) * 2;
-        return {
-            ambient: lerpColor(GOLDEN.sky, NIGHT.sky, s),
-            sun: lerpColor(GOLDEN.sun, NIGHT.moon, s),
-            fill: lerpColor(GOLDEN.glow, NIGHT.star, s),
-            shadow: lerpColor(GOLDEN.violet, NIGHT.purple, s),
-            hemiSky: lerpColor(GOLDEN.salmon, NIGHT.deep, s),
-            hemiGround: lerpColor(GOLDEN.indigo, NIGHT.purple, s),
-            sunI: lerp(1.8, 0.7, s), ambI: lerp(0.35, 0.3, s), fillI: lerp(0.6, 0.4, s),
-            shadowI: lerp(0.4, 0.2, s), hemiI: lerp(0.5, 0.4, s),
-        };
-    }, [phase, blend]);
+        if (hemiRef.current) {
+            hemiRef.current.color.lerp(colors.hemiSky, s);
+            hemiRef.current.groundColor.lerp(colors.hemiGround, s);
+            hemiRef.current.intensity = lerp(hemiRef.current.intensity, colors.hemiI * intensity, s);
+        }
+        if (rimRef.current) {
+            rimRef.current.color.lerp(colors.rim, s);
+            const auroraFlicker = 1 + Math.sin(auroraPulse.current * 0.8) * 0.15 + Math.sin(auroraPulse.current * 2.3) * 0.08;
+            const pulse = colors.auroraI > 0.01 ? auroraFlicker : 1;
+            rimRef.current.intensity = lerp(rimRef.current.intensity, colors.rimI * intensity * pulse, s);
+        }
+
+        if (enableFog) {
+            const scene = state.scene;
+            if (sceneFogBoundRef.current !== scene) {
+                if (!(scene.fog instanceof THREE.FogExp2)) {
+                    scene.fog = new THREE.FogExp2(colors.fog.getHex(), colors.fogDensity);
+                }
+                fogRef.current = scene.fog as THREE.FogExp2;
+                sceneFogBoundRef.current = scene;
+            }
+            const f = fogRef.current;
+            if (f) {
+                f.color.lerp(colors.fog, s);
+                f.density = lerp(f.density, colors.fogDensity, s);
+            }
+        }
+    });
 
     return (
-        <group name="day-cycle-lighting">
-            <ambientLight color={c.ambient} intensity={c.ambI * intensity} />
+        <group ref={groupRef} name="viking-day-cycle">
+            <ambientLight ref={ambientRef} color={colors.ambient} intensity={colors.ambI * intensity} />
 
             <directionalLight
-                position={celestialPos}
-                color={c.sun}
-                intensity={c.sunI * intensity}
+                ref={sunRef}
+                position={celestial}
+                color={colors.sun}
+                intensity={colors.sunI * intensity}
                 castShadow
                 shadow-mapSize-width={shadowMapSize}
                 shadow-mapSize-height={shadowMapSize}
                 shadow-camera-near={0.5}
-                shadow-camera-far={500}
-                shadow-camera-left={-200}
-                shadow-camera-right={200}
-                shadow-camera-top={200}
-                shadow-camera-bottom={-200}
-                shadow-bias={-0.0003}
-                shadow-normalBias={0.02}
-                shadow-radius={4}
+                shadow-camera-far={600}
+                shadow-camera-left={-220}
+                shadow-camera-right={220}
+                shadow-camera-top={220}
+                shadow-camera-bottom={-220}
+                shadow-bias={-0.00025}
+                shadow-normalBias={0.035}
+                shadow-radius={6}
             />
 
-            <directionalLight position={[60, 50, -40]} color={c.fill} intensity={c.fillI * intensity} />
-            <directionalLight position={[-80, 40, 60]} color={c.shadow} intensity={c.shadowI * intensity} />
-            <hemisphereLight color={c.hemiSky} groundColor={c.hemiGround} intensity={c.hemiI * intensity} />
+            <directionalLight
+                ref={fillRef}
+                position={[80, 40, -50]}
+                color={colors.fill}
+                intensity={colors.fillI * intensity}
+            />
+
+            <directionalLight
+                ref={shadowRef}
+                position={[-90, 35, 70]}
+                color={colors.shadow}
+                intensity={colors.shadowI * intensity}
+            />
+
+            <directionalLight
+                ref={rimRef}
+                position={[-20, 70, 110]}
+                color={colors.rim}
+                intensity={colors.rimI * intensity}
+            />
+
+            <hemisphereLight
+                ref={hemiRef}
+                color={colors.hemiSky}
+                groundColor={colors.hemiGround}
+                intensity={colors.hemiI * intensity}
+            />
         </group>
     );
 }

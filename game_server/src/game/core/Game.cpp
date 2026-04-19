@@ -871,6 +871,8 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                          model.find("Flowers") != std::string::npos ||
                          model.find("Grass") != std::string::npos ||
                          model.find("Campfire") != std::string::npos ||
+                         model.find("Camp fire") != std::string::npos ||
+                         model.find("campfire") != std::string::npos ||
                          model == "Boat.glb" ||
                          model == "Ship.glb" ||
                          model.find("lamp") != std::string::npos ||

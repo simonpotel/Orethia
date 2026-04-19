@@ -154,9 +154,7 @@ const fragmentShader = `
     float sparkle = clamp((causticVal - uWaterBrightness) * (uWaterContrast * 0.6), 0.0, 1.0);
     vec3 waterSparkleColor = vec3(sparkle);
     
-    // Fade out caustics when zoomed out
-    float zoomFade = smoothstep(10.0, 16.0, uZoom);
-    float totalSparkleAlpha = sparkle * uWaterOpacity * zoomFade;
+    float totalSparkleAlpha = sparkle * uWaterOpacity;
 
     // ---- Waves ----
     float gradSample = isOutOfBounds ? 1.0 : texture2D(uCoastMask, coastUV).r;

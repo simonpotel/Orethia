@@ -76,8 +76,9 @@ void Basic::initialize() {
     placeProp(this, game, x, y, z, gridRotY, -0.75f * S, kPropY, -0.55f * S, 0.05f, jRot(cid, 4, 5.35f), 0.04f, 1.25f * S, props + "barrel.gltf");
     placeProp(this, game, x, y, z, gridRotY, 0.45f * S, kPropY, 0.95f * S, 0.0f, jRot(cid, 5, 1.15f), 0.0f, 1.2f * S, props + "crate_long_C.gltf");
     placeProp(this, game, x, y, z, gridRotY, -0.15f * S, kPropY, 0.2f * S, 0.0f, jRot(cid, 6, 3.55f), 0.0f, 1.0f * S, props + "tent.gltf");
-    placeProp(this, game, x, y, z, gridRotY, -1.35f * S, kPropY, -1.15f * S, 0.0f, jRot(cid, 7, 0.25f), 0.0f, 1.45f * S, nature + "tree_single_A.gltf");
-    placeProp(this, game, x, y, z, gridRotY, 1.15f * S, kPropY, -1.25f * S, 0.0f, jRot(cid, 8, 4.65f), 0.0f, 1.55f * S, buildingPath);
+    placeProp(this, game, x, y, z, gridRotY, -0.95f * S, kPropY, -0.85f * S, 0.0f, jRot(cid, 7, 0.25f), 0.0f, 1.35f * S, nature + "tree_single_A.gltf");
+    placeProp(this, game, x, y, z, gridRotY, 0.75f * S, kPropY, -0.95f * S, 0.0f, jRot(cid, 8, 4.65f), 0.0f, 1.45f * S, buildingPath);
+    placeProp(this, game, x, y, z, gridRotY, 0.20f * S, kPropY, -0.15f * S, 0.0f, jRot(cid, 9, 2.85f), 0.0f, 1.10f * S, "Campfire.glb");
 }
 
 void Basic::onInteract(int actionType, int troopType) {
