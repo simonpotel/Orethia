@@ -2,23 +2,45 @@ import { useState, useEffect } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
+import { SocialPanel } from '@/components/social/SocialPanel';
+import { SocialPage } from '@/components/social/SocialPage';
 import { authStore } from '@/store/authStore';
+import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
+    activeMenu?: 'play' | 'social';
+    onOpenPlay?: () => void;
+    onOpenSocial?: () => void;
     onEnterNormal?: () => void;
     onLogout?: () => void;
 }
 
 const MOCK_GOLD = 0;
 
-export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyViewProps) {
+export function PlayerLobbyView({
+    user,
+    activeMenu = 'play',
+    onOpenPlay,
+    onOpenSocial,
+    onEnterNormal,
+    onLogout,
+}: PlayerLobbyViewProps) {
     const [, setAccessToken] = useState<string | null>(null);
+    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
 
     useEffect(() => {
         authStore.getValidAccessToken().then(setAccessToken);
     }, []);
+
+    useEffect(() => {
+        socialStore.init();
+        return socialStore.subscribe(setSocialState);
+    }, []);
+
+    const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
 
     return (
         <div className="min-h-screen bg-[#141311] text-[#e0dcd0] font-sans flex flex-col relative w-full h-screen overflow-hidden">
@@ -45,7 +67,23 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                     />
 
                     <nav className="hidden xl:flex gap-10 ml-8">
-                        <button className="text-[#cba85d] font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 border-[#cba85d] pb-2 text-shadow-sm">PLAY</button>
+                        <button
+                            className={`${activeMenu === 'play' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            onClick={onOpenPlay}
+                        >
+                            PLAY
+                        </button>
+                        <button
+                            className={`${activeMenu === 'social' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            onClick={onOpenSocial}
+                        >
+                            SOCIAL
+                            {pendingIncomingCount > 0 && (
+                                <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-red-600 text-white text-[10px] leading-none font-bold">
+                                    {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
+                                </span>
+                            )}
+                        </button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
@@ -79,8 +117,33 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                 </div>
             </header>
 
-            <main className="flex-1 flex flex-col items-center relative z-10 px-4 lg:px-10 pb-4 lg:pb-10 pt-4 lg:pt-6 gap-6 lg:gap-8 overflow-y-auto lg:overflow-hidden">
-                <section className="w-full max-w-7xl flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">
+            <main className="flex-1 flex flex-col lg:flex-row relative z-10 px-4 lg:px-10 pb-4 lg:pb-10 pt-4 lg:pt-6 gap-6 lg:gap-8 overflow-y-auto lg:overflow-hidden">
+                {activeMenu === 'play' && (
+                    <>
+                <div
+                    className={`relative flex h-auto lg:h-full shrink-0 transition-[width] duration-500 ease-in-out z-30 ${isSidebarOpen ? 'w-full lg:w-[340px]' : 'w-full lg:w-0'}`}
+                >
+                    <aside className={`w-full lg:w-[340px] h-full transition-all duration-500 ease-in-out ${!isSidebarOpen ? 'lg:opacity-0 lg:invisible' : ''}`}>
+                        <SocialPanel variant="sidebar" className="h-full min-h-[420px] lg:min-h-0 shadow-2xl" />
+                    </aside>
+
+                    <button
+                        onClick={() => setIsSidebarOpen((v) => !v)}
+                        className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#1a1814] border border-[#3a352a] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#cba85d]/20 transition-all z-40 transform -translate-y-1/2"
+                        aria-label={isSidebarOpen ? 'Close social sidebar' : 'Open social sidebar'}
+                    >
+                        <svg
+                            className={`w-4 h-4 text-[#8c8577] transition-transform duration-500 ${!isSidebarOpen ? 'rotate-180' : ''}`}
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+                </div>
+
+                <section className="w-full min-w-0 flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">
                     <FeaturedCard
                         title="NAVAL BATTLE"
                         imageSrc="/warship.png"
@@ -106,6 +169,9 @@ export function PlayerLobbyView({ user, onEnterNormal, onLogout }: PlayerLobbyVi
                         />
                     </div>
                 </section>
+                    </>
+                )}
+                {activeMenu === 'social' && <SocialPage />}
             </main>
         </div>
     );

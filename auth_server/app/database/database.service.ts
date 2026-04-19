@@ -69,6 +69,43 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         return this.normalizeUser(rows[0] as RowDataPacket);
     }
 
+    // find user by pseudo
+    async findUserByPseudo(pseudo: string): Promise<User | null> {
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT * FROM users WHERE pseudo = ?',
+            [pseudo]
+        );
+        if (rows.length === 0) return null;
+        return this.normalizeUser(rows[0] as RowDataPacket);
+    }
+
+    // search users by pseudo prefix for social add flow
+    async searchUsersByPseudo(
+        query: string,
+        {
+            excludeUserId,
+            limit,
+        }: { excludeUserId: number; limit: number }
+    ): Promise<Array<Pick<User, 'id' | 'pseudo'>>> {
+        const lim = Math.max(1, Math.min(20, Math.floor(limit || 10)));
+        const searchPattern = `%${query}%`;
+        
+        // We use .query and inject lim directly because LIMIT ? is problematic in some mysql versions
+        const [rows] = await this.pool.query<RowDataPacket[]>(
+            `
+            SELECT id, pseudo
+            FROM users
+            WHERE id <> ?
+              AND pseudo LIKE ?
+            ORDER BY pseudo ASC
+            LIMIT ${lim}
+            `,
+            [excludeUserId, searchPattern]
+        );
+
+        return (rows as any[]).map((r) => ({ id: Number(r.id), pseudo: String(r.pseudo) }));
+    }
+
     // normalize mysql row (lockout defaults for older drivers)
     private normalizeUser(row: RowDataPacket): User {
         return {
@@ -381,5 +418,40 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         // mysql: certains drivers sont sensibles à LIMIT ? en prepared statements
         const [rows] = await this.pool.query<RowDataPacket[]>(sql, params);
         return rows as any[];
+    }
+
+    // social: get last read message id for a user in a friendship
+    async getReadMarker(friendshipId: number, userId: number): Promise<number> {
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            'SELECT last_read_message_id FROM friendship_read_markers WHERE friendship_id = ? AND user_id = ?',
+            [friendshipId, userId]
+        );
+        return rows.length > 0 ? Number(rows[0].last_read_message_id) : 0;
+    }
+
+    // social: update last read message id for a user
+    async upsertReadMarker(friendshipId: number, userId: number, lastReadMessageId: number): Promise<void> {
+        await this.pool.execute(
+            `
+            INSERT INTO friendship_read_markers (friendship_id, user_id, last_read_message_id)
+            VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE last_read_message_id = GREATEST(last_read_message_id, ?)
+            `,
+            [friendshipId, userId, lastReadMessageId, lastReadMessageId]
+        );
+    }
+
+    // social: count unread messages for a user in a friendship
+    async countUnreadMessages(friendshipId: number, userId: number): Promise<number> {
+        const lastReadId = await this.getReadMarker(friendshipId, userId);
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            `
+            SELECT COUNT(*) as count
+            FROM friendship_messages
+            WHERE friendship_id = ? AND id > ? AND sender_id <> ?
+            `,
+            [friendshipId, lastReadId, userId]
+        );
+        return Number(rows[0].count);
     }
 }

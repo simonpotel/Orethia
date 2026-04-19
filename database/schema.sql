@@ -46,6 +46,16 @@ CREATE TABLE IF NOT EXISTS friendship_messages (
   INDEX idx_friendship_messages_sender (sender_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS friendship_read_markers (
+  friendship_id BIGINT NOT NULL,
+  user_id INT NOT NULL,
+  last_read_message_id BIGINT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (friendship_id, user_id),
+  FOREIGN KEY (friendship_id) REFERENCES friendships(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS matches (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   type ENUM('ranked', 'unranked') NOT NULL,
