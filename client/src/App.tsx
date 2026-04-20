@@ -12,6 +12,7 @@ import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { LandingView } from '@/views/LandingView';
+import { GoogleTranslate } from '@/components/ui/GoogleTranslate';
 
 // Lazy load non-critical views for better performance
 const LobbyBrowserView = lazy(() => import('@/views/LobbyBrowserView').then(m => ({ default: m.LobbyBrowserView })));
@@ -260,6 +261,7 @@ function GameApp() {
     return (
         <Suspense fallback={<LoadingView message="Loading component..." />}>
             <div style={filterStyle} className="min-h-screen w-full">
+                <GoogleTranslate />
                 <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
                 <BackgroundMusic />
                 {renderGameView()}

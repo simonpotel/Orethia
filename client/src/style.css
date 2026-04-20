@@ -56,7 +56,6 @@
   .chat-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #F5D76E;
   }
-
   @keyframes float-particle {
     0% { transform: translateY(0) scale(0.5); opacity: 0; }
     30% { opacity: 0.8; transform: translateY(-5px) scale(1.2); }
@@ -103,3 +102,38 @@ html.lenis body {
 .lenis.lenis-scrolling iframe {
   pointer-events: none;
 }
+
+/* Google Translate Hiding Styles */
+.goog-te-banner-frame.skiptranslate,
+.goog-te-gadget-icon {
+  display: none !important;
+}
+
+body {
+  top: 0px !important;
+}
+
+.goog-te-menu-value {
+  display: none !important;
+}
+
+#google_translate_element {
+  display: none !important;
+}
+
+.skiptranslate iframe {
+  display: none !important;
+}
+
+.goog-tooltip {
+  display: none !important;
+}
+
+.goog-tooltip:hover {
+  display: none !important;
+}
+
+.goog-text-highlight {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
