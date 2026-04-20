@@ -26,7 +26,13 @@ function LandingPage() {
 }
 
 function GameApp() {
-    const gameState = useGameState();
+    const status = useGameState(s => s.status);
+    const gameStarted = useGameState(s => s.gameStarted);
+    const multiplayerLobbies = useGameState(s => s.multiplayer.lobbies);
+    const multiplayerLobbyId = useGameState(s => s.multiplayer.lobbyId);
+    const colorBlindMode = useGameState(s => s.options?.colorBlindMode);
+    const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
+    
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser'>('hub');
 
@@ -49,7 +55,7 @@ function GameApp() {
 
     const authState = useAuth();
     useEffect(() => {
-        if (authState.isAuthenticated && gameState.status === AppStatus.DISCONNECTED && authState.user) {
+        if (authState.isAuthenticated && status === AppStatus.DISCONNECTED && authState.user) {
             const state = authStore.getState();
             if (state.gameServer) {
                 game.worker.postMessage({
@@ -61,7 +67,14 @@ function GameApp() {
                 });
             }
         }
-    }, [authState.isAuthenticated, gameState.status, authState.user, authState.accessToken]);
+    }, [authState.isAuthenticated, status, authState.user, authState.accessToken]);
+
+    // Basculer automatiquement sur l'onglet LOBBY quand on rejoint un lobby
+    useEffect(() => {
+        if (status === AppStatus.IN_LOBBY && !gameStarted) {
+            setViewMode('lobby');
+        }
+    }, [status, gameStarted]);
 
     // validation du token en cours au démarrage
     if (isLoading && !isAuthenticated) {
@@ -85,7 +98,7 @@ function GameApp() {
     }
 
     const renderGameView = () => {
-        switch (gameState.status) {
+        switch (status) {
             case AppStatus.DISCONNECTED:
                 return <LoadingView message="Connecting to game server..." />;
 
@@ -131,7 +144,7 @@ function GameApp() {
                 }
                 return (
                     <LobbyBrowserView
-                        lobbies={gameState.multiplayer.lobbies}
+                        lobbies={multiplayerLobbies}
                         onJoin={(id) => game.joinLobby(id)}
                         onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
                         onEnterEditor={() => game.updateState(s => { s.status = AppStatus.EDITOR; s.entities = new Map(); })}
@@ -142,12 +155,19 @@ function GameApp() {
                 return <LoadingView message="Joining lobby..." />;
 
             case AppStatus.IN_LOBBY:
-                if (gameState.multiplayer.lobbyId === null) return null;
-                if (viewMode === 'lobby') {
+                if (multiplayerLobbyId === null) return null;
+                
+                // Si la partie a commencé, on affiche toujours la vue 3D
+                if (gameStarted) {
+                    return <LobbyView />;
+                }
+
+                // Sinon, si on est dans un menu (lobby, hub, social), on affiche le PlayerLobbyView
+                if (viewMode === 'lobby' || viewMode === 'hub' || viewMode === 'social') {
                     return (
                         <PlayerLobbyView
                             user={user}
-                            activeMenu="lobby"
+                            activeMenu={viewMode === 'social' ? 'social' : (viewMode === 'hub' ? 'play' : 'lobby')}
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
                             onOpenLobby={() => setViewMode('lobby')}
@@ -156,6 +176,8 @@ function GameApp() {
                         />
                     );
                 }
+                
+                // Par défaut (mode browser ou autre), on affiche la vue 3D du lobby
                 return <LobbyView />;
 
             case AppStatus.EDITOR:
@@ -171,17 +193,18 @@ function GameApp() {
 
     const isDev = import.meta.env.DEV;
     const showDebug = isDev
-        ? (gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR)
-        : (gameState.status === AppStatus.EDITOR);
+        ? (status === AppStatus.IN_LOBBY || status === AppStatus.EDITOR)
+        : (status === AppStatus.EDITOR);
 
-    const filterStyle = gameState.options?.colorBlindMode && gameState.options.colorBlindMode !== 'none'
-        ? { filter: `url(#${gameState.options.colorBlindMode})` }
+    const filterStyle = colorBlindMode && colorBlindMode !== 'none'
+        ? { filter: `url(#${colorBlindMode})` }
         : undefined;
 
     return (
         <Suspense fallback={<LoadingView message="Loading component..." />}>
             <div style={filterStyle} className="min-h-screen w-full">
-                <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
+                <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
+                <BackgroundMusic />
                 {renderGameView()}
                 {isMenuOpen && (
                     <GameMenu

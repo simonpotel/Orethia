@@ -57,6 +57,8 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_CAMP_SEND_TROOPS, std::bind(&Server::onCampSendTroops, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_CREATE, std::bind(&Server::onLobbyCreate, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_JOIN_CODE, std::bind(&Server::onLobbyJoinCode, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_START, std::bind(&Server::onLobbyStart, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_LEAVE, std::bind(&Server::onLobbyLeave, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -222,7 +224,10 @@ void Server::sendMessage(int clientSocket, MessageType type, const void* data, i
 void Server::removeClient(int clientSocket) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
+        int gameId = game->getId();
         game->removePlayer(clientSocket);
+        game.reset(); // libère le shared_ptr avant de potentiellement supprimer le lobby
+        lobbyManager.deleteDynamicGameIfEmpty(gameId);
     }
 
     clients.erase(
@@ -240,19 +245,16 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGame(packet->lobbyId);
     
     if (game) {
-        if (game->addPlayer(clientSocket)) {
-        } else {
-            PacketLobbyJoined response;
-            response.lobbyId = packet->lobbyId;
-            response.success = false;
-            response.playerId = -1;
-            sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        if (!game->addPlayer(clientSocket)) {
+            // addPlayer sends its own failure packet with specific reason
         }
     } else {
         PacketLobbyJoined response;
         response.lobbyId = packet->lobbyId;
         response.success = false;
         response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3; // not found
         sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
     }
 }
@@ -276,6 +278,7 @@ void Server::sendLobbyList(int clientSocket) {
     
     for (const auto& game : games) {
         if (packet.count >= 10) break;
+        if (game->isStarted()) continue;
         
         packet.lobbies[packet.count].id = game->getId();
         packet.lobbies[packet.count].playerCount = game->getPlayerCount();
@@ -352,17 +355,33 @@ void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameByCode(code);
     if (game) {
         if (!game->addPlayer(clientSocket)) {
-            PacketLobbyJoined response;
-            response.lobbyId = game->getId();
-            response.success = false;
-            response.playerId = -1;
-            sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+            // addPlayer sends its own failure packet
         }
     } else {
         PacketLobbyJoined response;
         response.lobbyId = -1;
         response.success = false;
         response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3; // not found
         sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
     }
 }
+
+void Server::onLobbyStart(int clientSocket, void* data, int size) {
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (!game) return;
+    
+    // Seul le joueur 1 (créateur) peut lancer la partie
+    if (game->getPlayerId(clientSocket) == 1) {
+        game->startGame();
+    }
+}
+
+void Server::onLobbyLeave(int clientSocket, void* data, int size) {
+    removeClient(clientSocket);
+    
+    // On envoie une liste de lobbies vide pour que le client revienne au browser
+    sendLobbyList(clientSocket);
+}
+

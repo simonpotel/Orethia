@@ -69,9 +69,13 @@ public:
     void onCampInteract(int clientSocket, PacketCampInteract* packet);
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
 
+    bool isStarted() const { return gameStarted; }
+    
     // helper pour l'IA des troupes: gather nearby troops, split allies/enemies.
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
     
+    void startGame();
+
     // accès aux camps
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
     size_t getCampCount() const { return camps.size(); }
@@ -211,7 +215,6 @@ private:
     // vérifie si la partie est terminée
     int checkGameEnd();
     void checkAutoStart();
-    void startGame();
     void onGameStarted();
     void updateCountdown();
     void broadcastPlayerList();

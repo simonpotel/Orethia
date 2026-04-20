@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/Button';
 import { game } from '@/store/gameStore';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { useGameState } from '@/hooks/useGameState';
-import { AppStatus } from '@/store/stateTypes';
+
 
 interface CustomLobbyPageViewProps {
     onOpenPlay: () => void;
@@ -16,10 +16,14 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const [waterPercent, setWaterPercent] = useState<number>(30);
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
 
-    const appStatus = useGameState(s => s.status);
+
     const lobbyId = useGameState(s => s.multiplayer.lobbyId);
     const lobbyCode = useGameState(s => s.multiplayer.lobbyCode);
     const players = useGameState(s => s.multiplayer.players);
+    const lobbyMaxPlayers = useGameState(s => s.multiplayer.maxPlayers) || 4;
+
+    const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
+    const isHost = selfPlayerId === 1;
 
     const handleCreate = () => {
         game.createLobby(seed, radius, waterPercent, maxPlayers);
@@ -75,11 +79,11 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         </div>
                                         <div className="text-left">
                                             <div className="text-[#e0dcd0] font-bold text-sm leading-tight">{p.pseudo}</div>
-                                            <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">PLAYER #{p.id}</div>
+                                            <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">{p.id === 1 ? 'HOST' : `PLAYER #${p.id}`}</div>
                                         </div>
                                     </div>
                                 ))}
-                                {Array.from({ length: Math.max(0, 4 - players.length) }).map((_, i) => (
+                                {Array.from({ length: Math.max(0, lobbyMaxPlayers - players.length) }).map((_, i) => (
                                     <div key={`empty-${i}`} className="border border-[#3a352a]/30 border-dashed px-4 py-3 rounded-sm flex items-center gap-3 min-w-[160px] opacity-40">
                                         <div className="w-8 h-8 rounded-sm border border-[#3a352a] flex items-center justify-center text-[#3a352a] font-cinzel text-xs">
                                             ?
@@ -93,26 +97,44 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                         </div>
 
                         <div className="flex flex-col items-center gap-4">
-                            <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
-                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                                <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">WAITING FOR FRIENDS...</span>
-                            </div>
-                            
-                            <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
-                                The match will start as soon as it's full or when you manually launch from the game world.
-                            </p>
+                            {isHost ? (
+                                <>
+                                    <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
+                                        <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                                        <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">YOU ARE THE HOST</span>
+                                    </div>
+                                    
+                                    <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
+                                        As the host, you can launch the mission for all participants when everyone is ready.
+                                    </p>
 
-                            <Button 
-                                onClick={() => {
-                                    // Change viewMode to 'browser' or similar to trigger 3D view in App.tsx
-                                    // but we need a way to tell App.tsx to switch.
-                                    // Let's assume onOpenPlay(true) means switch to 3D.
-                                    window.dispatchEvent(new CustomEvent('switch-to-3d'));
-                                }} 
-                                variant="primary" 
-                                className="mt-8 px-12 py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
+                                    <Button 
+                                        onClick={() => game.startLobby()} 
+                                        variant="primary" 
+                                        className="mt-4 px-12 py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
+                                        disabled={players.length < 2}
+                                    >
+                                        ACTIVATE PORTAL (START GAME)
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
+                                        <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse" />
+                                        <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">WAITING FOR HOST...</span>
+                                    </div>
+                                    <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
+                                        The mission will begin once the creator activates the portal.
+                                    </p>
+                                </>
+                            )}
+                            
+                            <Button
+                                onClick={() => game.leaveLobby()}
+                                variant="secondary"
+                                className="mt-2 border-rose-900/50 text-rose-400 hover:bg-rose-900/20 px-8"
                             >
-                                LAUNCH MISSION
+                                LEAVE EXPEDITION
                             </Button>
                         </div>
                     </div>
@@ -190,8 +212,11 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                 <div className="mt-2 text-center">
                     <button 
                         onClick={() => {
-                            if (lobbyId !== null) game.worker.postMessage({ type: 'DISCONNECT' });
-                            onOpenPlay();
+                            if (lobbyId !== null) {
+                                game.leaveLobby();
+                            } else {
+                                onOpenPlay();
+                            }
                         }} 
                         className="text-[#8c8577] hover:text-[#cba85d] text-[10px] font-cinzel tracking-[0.2em] transition-colors"
                     >

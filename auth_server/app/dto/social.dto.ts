@@ -95,5 +95,10 @@ export class LobbyInviteDto {
     @MinLength(6)
     @MaxLength(6)
     lobby_code?: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(500)
+    message?: string;
 }
 

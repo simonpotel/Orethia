@@ -207,7 +207,7 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
 
         // Persist as a message for history
-        const inviteBody = `[LOBBY_INVITE]:${payload.lobby_id}:${payload.lobby_code || ''}`;
+        const inviteBody = `[LOBBY_INVITE]:${payload.lobby_id}:${payload.lobby_code || ''}${payload.message ? `:${payload.message}` : ''}`;
         const msgEvent = await this.socialService.sendPrivateMessage(fromUserId, payload.to_user_id, inviteBody);
 
         const event = {

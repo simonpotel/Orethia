@@ -24,7 +24,12 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
     const appStatus = useGameState(s => s.status);
     const lobbyId = useGameState(s => s.multiplayer.lobbyId);
     const lobbyCode = useGameState(s => s.multiplayer.lobbyCode);
+    const inactiveLobbies = useGameState(s => s.multiplayer.inactiveLobbies);
     const isInLobby = appStatus === AppStatus.IN_LOBBY && lobbyId !== null;
+
+    const me = authStore.getState().user?.id;
+    const [inviteMessage, setInviteMessage] = useState('');
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
     useEffect(() => {
         socialStore.init();
@@ -52,7 +57,6 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
         [acceptedFriends, state.onlineUserIds]
     );
 
-    const me = authStore.getState().user?.id ?? 0;
     const chatFriend = useMemo(
         () => (chatFriendId ? acceptedFriends.find((friend) => friend.userId === chatFriendId) ?? null : null),
         [chatFriendId, acceptedFriends]
@@ -238,26 +242,32 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                         {msg.body.startsWith('[LOBBY_INVITE]:') ? (
                                                             <div className="mt-2 p-3 bg-[#F5D76E]/10 border border-[#F5D76E]/30 rounded-sm">
                                                                 <div className="font-cinzel text-[#F5D76E] text-[10px] font-bold tracking-widest mb-1">LOBBY INVITATION</div>
-                                                                {msg.body.split(':')[2] && (
-                                                                    <div className="text-[#8c8577] text-[10px] italic mb-2">"{msg.body.split(':')[2]}"</div>
+                                                                {msg.body.split(':')[3] && (
+                                                                    <div className="text-[#8c8577] text-[10px] italic mb-2">"{msg.body.split(':')[3]}"</div>
                                                                 )}
-                                                                <Button 
-                                                                    variant="gold" 
-                                                                    className="w-full py-1.5 text-[10px] bg-[#F5D76E]/20 hover:bg-[#F5D76E]/30 border-[#F5D76E]/50"
-                                                                    onClick={() => {
-                                                                        const parts = msg.body.split(':');
-                                                                        const lId = parseInt(parts[1]);
-                                                                        const lCode = parts[2];
-                                                                        
-                                                                        if (lCode && lCode.trim()) {
-                                                                            game.joinLobbyByCode(lCode.trim());
-                                                                        } else if (!isNaN(lId)) {
-                                                                            game.joinLobby(lId);
-                                                                        }
-                                                                    }}
-                                                                >
-                                                                    JOIN LOBBY
-                                                                </Button>
+                                                                {(() => {
+                                                                    const parts = msg.body.split(':');
+                                                                    const lId = parseInt(parts[1]);
+                                                                    const lCode = parts[2];
+                                                                    const isInactive = inactiveLobbies.has(lId);
+
+                                                                    return (
+                                                                        <Button 
+                                                                            variant="gold" 
+                                                                            disabled={isInactive}
+                                                                            className={`w-full py-1.5 text-[10px] ${isInactive ? 'grayscale opacity-50' : 'bg-[#F5D76E]/20 hover:bg-[#F5D76E]/30 border-[#F5D76E]/50'}`}
+                                                                            onClick={() => {
+                                                                                if (lCode && lCode.trim()) {
+                                                                                    game.joinLobbyByCode(lCode.trim());
+                                                                                } else if (!isNaN(lId)) {
+                                                                                    game.joinLobby(lId);
+                                                                                }
+                                                                            }}
+                                                                        >
+                                                                            {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
+                                                                        </Button>
+                                                                    );
+                                                                })()}
                                                             </div>
                                                         ) : (
                                                             msg.body

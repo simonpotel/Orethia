@@ -389,9 +389,22 @@ void Game::queueMove(Entity* entity) {
 
 bool Game::addPlayer(int clientSocket) {
     int playerId;
+    PacketLobbyJoined failPacket;
+    failPacket.lobbyId = id;
+    failPacket.success = false;
+    failPacket.playerId = -1;
+    failPacket.maxPlayers = maxPlayers;
+
     {
         std::lock_guard<std::mutex> lock(mutex);
         
+        // vérifie que la partie n'a pas commencé
+        if (gameStarted) {
+            failPacket.reason = 2; // started
+            Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
+            return false;
+        }
+
         // vérifie que le joueur n'est pas déjà connecté
         if (players.hasPlayer(clientSocket)) {
             return false;
@@ -399,6 +412,8 @@ bool Game::addPlayer(int clientSocket) {
         
         // vérifie qu'il reste de la place
         if ((int)clients.size() >= maxPlayers) {
+            failPacket.reason = 1; // full
+            Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
             return false;
         }
         
@@ -415,6 +430,8 @@ bool Game::addPlayer(int clientSocket) {
     packet.lobbyId = id;
     packet.success = true;
     packet.playerId = playerId;
+    packet.maxPlayers = maxPlayers;
+    packet.reason = 0;
     Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &packet, sizeof(packet));
 
     PacketMapConfig mapCfg;
@@ -453,8 +470,8 @@ bool Game::addPlayer(int clientSocket) {
 
     Message::send(clientSocket, MessageType::S2C_START_END, nullptr, 0);
     
-    // démarre la partie si tous les joueurs sont là
-    checkAutoStart();
+    // démarre la partie si tous les joueurs sont là (désactivé pour lancement manuel par le créateur)
+    // checkAutoStart();
     
     // broadcaste la liste des joueurs
     broadcastPlayerList();

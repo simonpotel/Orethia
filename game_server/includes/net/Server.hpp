@@ -45,6 +45,8 @@ private:
     void onCampSendTroops(int clientSocket, void* data, int size);
     void onLobbyCreate(int clientSocket, void* data, int size);
     void onLobbyJoinCode(int clientSocket, void* data, int size);
+    void onLobbyStart(int clientSocket, void* data, int size);
+    void onLobbyLeave(int clientSocket, void* data, int size);
     void sendLobbyList(int clientSocket);
 
 public:

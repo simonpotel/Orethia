@@ -198,6 +198,13 @@ function createSocialStore() {
         }
 
         setState({ connection: 'connecting', lastError: null });
+
+        // Si on a déjà un socket (déconnecté mais persistant), on le ferme
+        if (socket) {
+            socket.disconnect();
+            socket.removeAllListeners();
+        }
+
         socket = io(`${getAuthBaseUrl()}/social`, {
             transports: ['websocket'],
             reconnection: true,
@@ -352,30 +359,10 @@ function createSocialStore() {
             setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
         });
 
-        socket.on('lobby_invite', (event: { from_user_id: number; target_user_id: number; lobby_id: number; message?: string }) => {
-            const me = authStore.getState().user?.id;
-            if (!me) return;
-
-            const isFromMe = event.from_user_id === me;
-            const friendId = isFromMe ? event.target_user_id : event.from_user_id;
-            
-            const inviteBody = `[LOBBY_INVITE]:${event.lobby_id}${event.message ? `:${event.message}` : ''}`;
-            
-            const inserted = pushMessage(friendId, {
-                id: Date.now(), // Social invitations don't have a DB id in the message table context usually
-                fromUserId: event.from_user_id,
-                toUserId: event.target_user_id,
-                body: inviteBody,
-                createdAt: new Date().toISOString(),
-            });
-
-            if (inserted && !isFromMe && state.activeFriendId !== friendId) {
-                const unreadCounts = { ...state.unreadCounts };
-                unreadCounts[friendId] = (unreadCounts[friendId] ?? 0) + 1;
-                setState({ unreadCounts });
-            }
-            
-            setState({ chats: { ...state.chats } });
+        socket.on('lobby_invite', (event: { from_user_id: number; to_user_id: number; lobby_id: number; message?: string }) => {
+            // We NO LONGER increment unread count here.
+            // The server sends BOTH a 'lobby_invite' event AND a 'private_message' event.
+            // The 'private_message' listener will handle the unread count increment.
         });
     };
 
@@ -576,7 +563,11 @@ function createSocialStore() {
                 setState({ lastError: 'Social socket is disconnected' });
                 return;
             }
-            socket.emit('lobby_invite', { target_user_id: targetUserId, lobby_id: lobbyId, lobby_code: lobbyCode, message });
+            const payload: any = { to_user_id: targetUserId, lobby_id: lobbyId };
+            if (lobbyCode && lobbyCode.trim().length === 6) payload.lobby_code = lobbyCode.trim();
+            if (message) payload.message = message;
+            
+            socket.emit('lobby_invite', payload);
         },
     };
 }

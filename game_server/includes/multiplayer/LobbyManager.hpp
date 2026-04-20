@@ -33,6 +33,8 @@ public:
     int createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers);
     std::shared_ptr<Game> getGameByCode(const std::string& code);
     std::string getCodeForGame(int gameId);
+    // Supprime un lobby dynamique (créé par code) s'il est vide
+    void deleteDynamicGameIfEmpty(int gameId);
 
 private:
     Server* server;

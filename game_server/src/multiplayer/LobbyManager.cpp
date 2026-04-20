@@ -132,3 +132,25 @@ std::string LobbyManager::getCodeForGame(int gameId) {
     return "";
 }
 
+void LobbyManager::deleteDynamicGameIfEmpty(int gameId) {
+    std::unique_lock<std::shared_mutex> lock(mutex);
+    
+    auto it = std::find_if(games.begin(), games.end(),
+        [gameId](const std::shared_ptr<Game>& g) { return g->getId() == gameId; });
+    
+    if (it == games.end()) return;
+    
+    // Ne supprime que les lobbies dynamiques (ceux qui ont un code) avec 0 joueurs
+    auto codeIt = gameToCode.find(gameId);
+    if (codeIt == gameToCode.end()) return; // lobby statique, on ne touche pas
+    
+    if ((*it)->getPlayerCount() > 0) return; // encore des joueurs dedans
+    
+    // Supprime les entrées dans les maps de codes
+    const std::string& code = codeIt->second;
+    lobbyCodes.erase(code);
+    gameToCode.erase(codeIt);
+    
+    // Supprime le lobby
+    games.erase(it);
+}
