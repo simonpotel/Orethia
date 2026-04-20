@@ -6,19 +6,19 @@ import { LoginScreen } from '@/components/auth/LoginScreen';
 import { AppStatus } from '@/store/stateTypes';
 import { game } from '@/store/gameStore';
 import { authStore } from '@/store/authStore';
-import { LobbyBrowserView } from '@/views/LobbyBrowserView';
-import { LoadingView } from '@/views/LoadingView';
-import { LobbyView } from '@/views/LobbyView';
-import { EditorView } from '@/views/EditorView';
-import { GameEndView } from '@/views/GameEndView';
-import { LandingView } from '@/views/LandingView';
-import { PlayerLobbyView } from '@/views/PlayerLobbyView';
-
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
-
 import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { LandingView } from '@/views/LandingView';
+
+// Lazy load non-critical views for better performance
+const LobbyBrowserView = lazy(() => import('@/views/LobbyBrowserView').then(m => ({ default: m.LobbyBrowserView })));
+const LoadingView = lazy(() => import('@/views/LoadingView').then(m => ({ default: m.LoadingView })));
+const LobbyView = lazy(() => import('@/views/LobbyView').then(m => ({ default: m.LobbyView })));
+const EditorView = lazy(() => import('@/views/EditorView').then(m => ({ default: m.EditorView })));
+const GameEndView = lazy(() => import('@/views/GameEndView').then(m => ({ default: m.GameEndView })));
+const PlayerLobbyView = lazy(() => import('@/views/PlayerLobbyView').then(m => ({ default: m.PlayerLobbyView })));
 
 function LandingPage() {
     const navigate = useNavigate();
@@ -146,18 +146,20 @@ function GameApp() {
         : undefined;
 
     return (
-        <div style={filterStyle} className="min-h-screen w-full">
-            <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
-            <BackgroundMusic />
-            {renderGameView()}
-            {isMenuOpen && (
-                <GameMenu
-                    onClose={() => setIsMenuOpen(false)}
-                    onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
-                />
-            )}
-            {showDebug && <Debug />}
-        </div>
+        <Suspense fallback={<LoadingView message="Loading component..." />}>
+            <div style={filterStyle} className="min-h-screen w-full">
+                <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
+                <BackgroundMusic />
+                {renderGameView()}
+                {isMenuOpen && (
+                    <GameMenu
+                        onClose={() => setIsMenuOpen(false)}
+                        onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                    />
+                )}
+                {showDebug && <Debug />}
+            </div>
+        </Suspense>
     );
 }
 
