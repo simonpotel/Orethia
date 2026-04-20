@@ -2,6 +2,7 @@
 #include <memory>
 #include "../includes/game/core/Game.hpp"
 #include "../includes/game/entities/troops/Archer.hpp"
+#include "../includes/game/entities/vehicles/SailShip.hpp"
 #include "../includes/game/collision/HitboxData.hpp"
 #include "../includes/multiplayer/LobbyManager.hpp"
 #include "TestUtils.hpp"
@@ -85,4 +86,28 @@ TEST(HitboxTest, BroadcastOnAnimChange) {
     EXPECT_NEAR(p->state.bbHalfX, expectedHb.halfX, 0.001f);
     EXPECT_NEAR(p->state.bbHalfY, expectedHb.halfY, 0.001f);
     EXPECT_NEAR(p->state.bbHalfZ, expectedHb.halfZ, 0.001f);
+}
+
+// test 003: vérifie que les bateaux utilisent bien les hitboxes générées
+TEST(HitboxTest, SailShipBoatHitboxesLoaded) {
+    const std::vector<std::string> boatModels = {
+        "destroyer_boat.glb",
+        "frigates_boat.glb",
+        "transports_boat.glb"
+    };
+
+    for (const auto& model : boatModels) {
+        SailShip boat(1, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1, model);
+
+        EXPECT_TRUE(boat.getState().collision) << "collision should be enabled for " << model;
+
+        const auto& hb = getHitbox(model, 0);
+        EXPECT_NEAR(boat.getState().bbHalfX, hb.halfX, 0.001f) << model;
+        EXPECT_NEAR(boat.getState().bbHalfY, hb.halfY, 0.001f) << model;
+        EXPECT_NEAR(boat.getState().bbHalfZ, hb.halfZ, 0.001f) << model;
+
+        EXPECT_GT(boat.getState().bbHalfX, 0.0f) << model;
+        EXPECT_GT(boat.getState().bbHalfY, 0.0f) << model;
+        EXPECT_GT(boat.getState().bbHalfZ, 0.0f) << model;
+    }
 }

@@ -28,7 +28,7 @@ public:
     static constexpr int DAMAGE = 30;
     static constexpr float HIT_SPEED = 1.0f;
     static constexpr float BUILD_TIME = 3.0f;
-    static constexpr float WALK_SPEED = 15.0f;
+    static constexpr float WALK_SPEED = 15.0f / 3.0f;
     static constexpr float RANGE = 1.5f;
 
 protected:

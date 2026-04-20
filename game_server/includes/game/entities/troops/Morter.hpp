@@ -1,6 +1,7 @@
 #ifndef MORTER_HPP
 #define MORTER_HPP
 
+#include "game/collision/HitboxData.hpp"
 #include "game/entities/Troop.hpp"
 
 // artilleur / mortier (portée longue, dégâts de zone logiques côté gameplay)
@@ -24,8 +25,9 @@ public:
     static constexpr int DAMAGE = 14;
     static constexpr float HIT_SPEED = 0.55f;
     static constexpr float BUILD_TIME = 4.5f;
-    static constexpr float WALK_SPEED = 11.0f;
-    static constexpr float RANGE = 55.0f;
+    static constexpr float WALK_SPEED = 11.0f / 3.0f;
+    static constexpr float RANGE = 36.0f;
+    static constexpr float MODEL_SCALE = 2.0f / MORTER_GLTF_BOUNDING_HEIGHT;
 
 protected:
     bool performCombatActions(

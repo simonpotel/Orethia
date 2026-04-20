@@ -139,6 +139,20 @@ void Entity::stopMovement() {
     if (onMove) onMove(this);
 }
 
+void Entity::freezeAt(float x, float y, float z) {
+    state.x = x;
+    state.y = y;
+    state.z = z;
+    state.destX = x;
+    state.destY = y;
+    state.destZ = z;
+    state.velX = 0.0f;
+    state.velY = 0.0f;
+    state.velZ = 0.0f;
+    state.animId = state.finalAnimId;
+    if (onMove) onMove(this);
+}
+
 void Entity::triggerEffect(int effectId, float duration) {
     if (effectCallback) {
         effectCallback(state.id, effectId, state.x, state.y, state.z, duration);

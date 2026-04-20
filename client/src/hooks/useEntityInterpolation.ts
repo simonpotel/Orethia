@@ -6,6 +6,7 @@ import type { EntityState } from '@/network/client/messageTypes';
 // constantes pour l'interpolation
 const LERP_FACTOR = 0.15;
 const SNAP_THRESHOLD_SQ = 0.01;
+const AUTH_JUMP_SNAP_SQ = 0.12 * 0.12;
 
 interface InterpolationOptions {
     entity: EntityState;
@@ -22,6 +23,7 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
     const quat = useRef(new THREE.Quaternion());
     const euler = useRef(new THREE.Euler());
     const lastDest = useRef({ x: entity.destX, y: entity.destY, z: entity.destZ });
+    const lastAuth = useRef({ x: entity.x, y: entity.y, z: entity.z });
     const lastAnimId = useRef(entity.animId);
     const arrived = useRef(false);
 
@@ -41,7 +43,22 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
             lastDest.current.y = entity.destY;
             lastDest.current.z = entity.destZ;
             pos.current.set(entity.x, entity.y, entity.z);
+            lastAuth.current = { x: entity.x, y: entity.y, z: entity.z };
             arrived.current = false;
+        }
+
+        {
+            const ax = entity.x;
+            const ay = entity.y;
+            const az = entity.z;
+            const dax = ax - lastAuth.current.x;
+            const day = ay - lastAuth.current.y;
+            const daz = az - lastAuth.current.z;
+            const authStepSq = dax * dax + day * day + daz * daz;
+            lastAuth.current = { x: ax, y: ay, z: az };
+            if (authStepSq > AUTH_JUMP_SNAP_SQ) {
+                pos.current.set(ax, ay, az);
+            }
         }
 
         // interpolation de position

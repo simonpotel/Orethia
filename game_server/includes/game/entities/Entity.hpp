@@ -45,6 +45,9 @@ public:
 
     void moveTo(float destX, float destZ, float speed, int moveAnimId, int finalAnimId);
 
+    /// arrête la vélocité et aligne dest sur la position (ex: après correction hors-eau)
+    void freezeAt(float x, float y, float z);
+
 protected:
     EntityState state;
     Callback onMove;
