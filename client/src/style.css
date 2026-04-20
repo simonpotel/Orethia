@@ -54,6 +54,52 @@
     background: #1e1e24;
   }
   .chat-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #e5c158;
+    background: #F5D76E;
   }
+
+  @keyframes float-particle {
+    0% { transform: translateY(0) scale(0.5); opacity: 0; }
+    30% { opacity: 0.8; transform: translateY(-5px) scale(1.2); }
+    100% { transform: translateY(-15px) scale(0); opacity: 0; }
+  }
+
+  .animate-float {
+    animation-name: float-particle;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
+  }
+
+  .clip-border-hex {
+    clip-path: polygon(var(--angle-width) 0%, calc(100% - var(--angle-width)) 0%, 100% 50%, calc(100% - var(--angle-width)) 100%, var(--angle-width) 100%, 0% 50%);
+  }
+
+  .clip-inner-hex {
+    clip-path: polygon(calc(var(--angle-width) - 0.5px) 0%, calc(100% - var(--angle-width) + 0.5px) 0%, 100% 50%, calc(100% - var(--angle-width) + 0.5px) 100%, calc(var(--angle-width) - 0.5px) 100%, 0% 50%);
+  }
+
+  .clip-dot-hex {
+    clip-path: polygon(0% 15%, 40% 0%, 65% 40%, 100% 25%, 85% 100%, 20% 80%);
+  }
+}
+
+/* Lenis smooth scrolling base styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
 }

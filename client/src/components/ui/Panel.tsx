@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
 import type { ReactNode, MouseEvent } from 'react';
 import { ui } from './theme';
-import { Button } from './Button';
 
 interface PanelProps {
     title: string;
@@ -56,12 +55,12 @@ export function Panel({
             >
                 <span className={ui.title}>{title}</span>
                 {onClose && (
-                    <Button
+                    <button
                         onClick={onClose}
-                        className="text-[#2a4a7a] hover:text-[#f4eef5] px-2 transition-colors font-extrabold text-xl leading-none bg-transparent border-none shadow-none min-w-0 h-auto"
+                        className="text-[#8b9ba0] hover:text-[#F5D76E] px-2 transition-colors font-bold text-xl leading-none bg-transparent border-none cursor-pointer"
                     >
                         ✕
-                    </Button>
+                    </button>
                 )}
             </div>
 
@@ -71,4 +70,3 @@ export function Panel({
         </div>
     );
 }
-

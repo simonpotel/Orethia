@@ -1,47 +1,50 @@
-import { useMemo } from 'react';
 import { MarketHeader } from '@/components/market/MarketHeader';
 import { MarketFooter } from '@/components/market/MarketFooter';
 import { Button } from '@/components/ui/Button';
+import { ParticlesWrapper } from '@/components/ui/UIParticle';
+import { SmoothScroll } from '@/components/ui/SmoothScroll';
 
 interface LandingViewProps {
     onEnterGame: () => void;
 }
 
-export function LandingView({ onEnterGame }: LandingViewProps) {
-    const embers = useMemo(() => {
-        return Array.from({ length: 40 }).map((_, i) => {
-            const size = Math.random() * 4 + 2;
-            const left = Math.random() * 100;
-            const duration = Math.random() * 5 + 4;
-            const delay = Math.random() * 5;
+interface ImageTextSectionProps {
+    imageSrc: string;
+    eyebrow: string;
+    title: string;
+    body: string;
+}
 
-            return (
-                <div
-                    key={i}
-                    className="ember"
-                    style={{
-                        left: `${left}%`,
-                        width: `${size}px`,
-                        height: `${size}px`,
-                        animationDuration: `${duration}s`,
-                        animationDelay: `${delay}s`
-                    }}
-                />
-            );
-        });
-    }, []);
-
+function ImageTextSection({ imageSrc, eyebrow, title, body }: ImageTextSectionProps) {
     return (
-        <div className="min-h-screen bg-[#141311] text-[#e0dcd0] font-sans selection:bg-[#cba85d] selection:text-black overflow-x-hidden">
+        <section className="relative w-full h-screen overflow-hidden flex items-center justify-center">
+            <div className="absolute inset-0 z-0">
+                <img src={imageSrc} alt="" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-[#080c0e]/40" />
+                <div className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(to bottom, #080c0e 0%, rgba(8,12,14,0.85) 8%, rgba(8,12,14,0.5) 20%, rgba(8,12,14,0.2) 32%, rgba(8,12,14,0) 45%, rgba(8,12,14,0) 55%, rgba(8,12,14,0.2) 68%, rgba(8,12,14,0.5) 80%, rgba(8,12,14,0.85) 92%, #080c0e 100%)' }} />
+            </div>
+
+            <div className="relative z-20 max-w-4xl px-6 sm:px-10 text-center py-24 sm:py-32">
+                <div className="text-[#F5D76E] text-[10px] sm:text-xs font-bold tracking-[0.5em] uppercase mb-5 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
+                    {eyebrow}
+                </div>
+                <h2 className="text-3xl md:text-4xl font-bold tracking-[0.2em] uppercase text-[#f4eef5] leading-[1.15] mb-6 [text-shadow:0_4px_20px_rgba(0,0,0,0.9)]">
+                    {title}
+                </h2>
+                <p className="text-sm sm:text-base text-[#f4eef5]/90 max-w-2xl mx-auto leading-relaxed [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">
+                    {body}
+                </p>
+            </div>
+        </section>
+    );
+}
+
+export function LandingView({ onEnterGame }: LandingViewProps) {
+    return (
+        <SmoothScroll>
+            <div className="min-h-screen bg-[#080c0e] text-[#f4eef5] font-sans selection:bg-[#F5D76E] selection:text-black overflow-x-hidden">
             <style dangerouslySetInnerHTML={{
                 __html: `
-                @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Lato:wght@300;400;700&display=swap');
-                .font-cinzel { font-family: 'Cinzel', serif; }
-                .font-lato { font-family: 'Lato', sans-serif; }
-                .bg-parchment {
-                    background-color: #eaddca;
-                    background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
-                }
                 @keyframes fadeInUp {
                     from { opacity: 0; transform: translateY(30px); }
                     to { opacity: 1; transform: translateY(0); }
@@ -54,22 +57,6 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 .delay-300 { animation-delay: 300ms; }
                 .delay-500 { animation-delay: 500ms; }
                 .delay-700 { animation-delay: 700ms; }
-
-                @keyframes floatUp {
-                    0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
-                    10% { opacity: 1; }
-                    90% { opacity: 1; }
-                    100% { transform: translateY(-100vh) translateX(20px) scale(0.5); opacity: 0; }
-                }
-                .ember {
-                    position: absolute;
-                    bottom: -20px;
-                    background: radial-gradient(circle, #ffaa00 0%, #ff5500 50%, rgba(255,85,0,0) 100%);
-                    border-radius: 50%;
-                    pointer-events: none;
-                    animation: floatUp linear infinite;
-                    opacity: 0;
-                }
             `}} />
 
             <MarketHeader onEnterGame={onEnterGame} />
@@ -77,95 +64,113 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
             <section className="relative min-h-screen flex flex-col items-center justify-center pt-20">
                 <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                     <img
-                        src="/Background.png"
+                        src="/photos/Lake.png"
                         alt=""
-                        className="w-full h-full object-cover object-center opacity-40 blur-[2px]"
+                        className="w-full h-full object-cover object-center"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#141311] via-[#141311]/60 to-transparent" />
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#141311]/80 via-transparent to-transparent" />
-                    {embers}
+                    <div className="absolute inset-0 bg-[#080c0e]/20" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080c0e] via-[#080c0e]/20 to-transparent" />
                 </div>
 
                 <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl px-4">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#cba85d]/10 rounded-full blur-[100px] pointer-events-none" />
-
                     <img
                         src="/Logo_title_orethia.svg"
                         alt="Orethia"
                         className="w-full max-w-2xl mb-8 transform hover:scale-105 transition-transform duration-700 animate-fade-in-up delay-100"
-                        style={{ filter: 'drop-shadow(0 0 15px rgba(203,168,93,0.3))' }}
+                        style={{ filter: 'drop-shadow(0 0 15px rgba(245,215,110,0.3))' }}
                     />
 
                     <div className="flex items-center justify-center w-full mb-12 animate-fade-in-up delay-300">
-                        <h2 className="text-2xl md:text-3xl font-cinzel text-white tracking-[0.4em] font-semibold text-center">
-                            SEASONS OF WAR
+                        <h2 className="text-2xl md:text-3xl text-[#f4eef5] tracking-[0.4em] font-semibold text-center uppercase">
+                            Coming First June
                         </h2>
                     </div>
 
-                    <Button
-                        onClick={onEnterGame}
-                        className="relative group overflow-hidden px-10 py-4 bg-gradient-to-b from-[#dfbe73] to-[#b38e40] text-black font-cinzel font-bold tracking-widest uppercase hover:brightness-110 border border-[#f0d494] animate-fade-in-up delay-500 shadow-none rounded-none [text-shadow:none]"
-                    >
-                        <span className="relative z-10 flex items-center justify-center">
-                            Try Experience
-                        </span>
-                        <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-                    </Button>
+                    <div className="animate-fade-in-up delay-500">
+                        <ParticlesWrapper theme="white" density={30} alwaysOn>
+                            <Button variant="cyber" size="lg" onClick={onEnterGame}>
+                                Free to Play
+                            </Button>
+                        </ParticlesWrapper>
+                    </div>
                 </div>
 
                 <div className="relative z-10 mt-24 flex flex-col items-center gap-2 animate-fade-in-up delay-700">
-                    <span className="text-[#6a6557] text-xs font-lato tracking-widest uppercase">Scroll to explore</span>
-                    <svg className="w-4 h-4 text-[#6a6557] animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <span className="text-[#8b9ba0] text-xs tracking-widest uppercase">Scroll to explore</span>
+                    <svg className="w-4 h-4 text-[#8b9ba0] animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                 </div>
             </section>
 
-            <section id="news" className="bg-parchment text-[#2a2620] py-24 relative">
-                <div className="max-w-6xl mx-auto px-6">
+            <ImageTextSection
+                imageSrc="/photos/Mysterious.png"
+                eyebrow="The Realm Awaits"
+                title="Unveil the Mysteries of Orethia"
+                body="Beyond the veil of forgotten ages, a world steeped in secrets whispers your name. Every shadow conceals a forgotten truth, every stone hides the echo of an ancient war. Prepare to uncover what lies beneath."
+            />
+
+            <ImageTextSection
+                imageSrc="/photos/Stone.png"
+                eyebrow="Forge Your Legend"
+                title="A Universe Like No Other"
+                body="From the sunlit shores to the frostbound peaks, Orethia is a living world carved by strategy, seasons, and stories that change with every battle. Command armies, shape kingdoms, and leave a mark that time itself cannot erase."
+            />
+
+            <section id="news" className="relative text-[#f4eef5] py-24 overflow-hidden">
+                <div className="absolute inset-0 z-0">
+                    <img src="/photos/Lake2.png" alt="" className="w-full h-full object-cover opacity-60" />
+                    <div className="absolute inset-0 bg-[#080c0e]/35" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#080c0e] via-transparent to-[#080c0e]" />
+                </div>
+
+                <div className="relative z-10 max-w-6xl mx-auto px-6">
                     <div className="flex items-center justify-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-cinzel font-bold tracking-widest uppercase text-[#1a1815]">
+                        <h2 className="text-3xl md:text-4xl font-bold tracking-[0.3em] uppercase text-[#f4eef5]">
                             Latest News
                         </h2>
                     </div>
 
-                    <article className="bg-[#1a1814] text-[#dcd7c6] group border border-[#3a352a] hover:border-[#cba85d] transition-all duration-500 shadow-2xl relative overflow-hidden max-w-3xl mx-auto">
-                        <div className="relative overflow-hidden border-b border-[#3a352a]">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
-                                <img
-                                    src="/photos/ARRender.png"
-                                    alt="AR Render"
-                                    className="w-full h-48 sm:h-64 object-cover group-hover:scale-105 transition-transform duration-700"
-                                />
-                                <img
-                                    src="/photos/ARVR.png"
-                                    alt="AR VR"
-                                    className="w-full h-48 sm:h-64 object-cover group-hover:scale-105 transition-transform duration-700"
-                                />
+                    <article className="group relative max-w-3xl mx-auto rounded-sm p-[1px] bg-gradient-to-b from-white/50 to-white/10 hover:from-white/90 hover:to-white/30 transition-all duration-500 shadow-2xl">
+                        <div className="bg-[#263335]/90 backdrop-blur-sm text-[#f4eef5] rounded-sm overflow-hidden relative">
+                            <div className="relative overflow-hidden border-b border-white/10">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
+                                    <img
+                                        src="/photos/ARRender.png"
+                                        alt="AR Render"
+                                        className="w-full h-auto object-contain group-hover:scale-[1.02] transition-transform duration-700"
+                                    />
+                                    <img
+                                        src="/photos/ARVR.png"
+                                        alt="AR VR"
+                                        className="w-full h-auto object-contain group-hover:scale-[1.02] transition-transform duration-700"
+                                    />
+                                </div>
+                                <div className="absolute bottom-0 left-0 bg-[#F5D76E] text-[#1a1500] font-bold text-xs uppercase tracking-wider px-3 py-1 m-4">
+                                    Development
+                                </div>
                             </div>
-                            <div className="absolute bottom-0 left-0 bg-[#cba85d] text-black font-cinzel font-bold text-xs uppercase tracking-wider px-3 py-1 m-4">
-                                Development
+                            <div className="p-6 sm:p-8 flex flex-col">
+                                <h3 className="text-xl sm:text-2xl font-semibold text-[#f4eef5] mb-3 group-hover:text-[#F5D76E] transition-colors uppercase tracking-[0.15em]">
+                                    Bringing Orethia to AR & VR
+                                </h3>
+                                <p className="text-[#8b9ba0] text-sm mb-4 uppercase tracking-widest">
+                                    In Development
+                                </p>
+                                <p className="text-sm leading-relaxed text-[#b5bfc2]">
+                                    We are actively developing augmented reality and virtual reality support for Orethia.
+                                    Step directly into the battlefield, command your troops with your hands, and experience
+                                    the seasons of war like never before. Our team is building immersive AR and VR
+                                    experiences that will redefine how you play strategy games.
+                                </p>
                             </div>
-                        </div>
-                        <div className="p-6 sm:p-8 flex flex-col">
-                            <h3 className="text-xl sm:text-2xl font-cinzel font-semibold text-white mb-3 group-hover:text-[#cba85d] transition-colors">
-                                Bringing Orethia to AR & VR
-                            </h3>
-                            <p className="text-[#8c8577] text-sm mb-4 font-cinzel">
-                                In Development
-                            </p>
-                            <p className="text-sm leading-relaxed text-[#b5af9f]">
-                                We are actively developing augmented reality and virtual reality support for Orethia.
-                                Step directly into the battlefield, command your troops with your hands, and experience
-                                the seasons of war like never before. Our team is building immersive AR and VR
-                                experiences that will redefine how you play strategy games.
-                            </p>
                         </div>
                     </article>
                 </div>
             </section>
 
             <MarketFooter />
-        </div>
+            </div>
+        </SmoothScroll>
     );
 }

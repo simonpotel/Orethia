@@ -10,7 +10,7 @@ export function Slider({ className = '', ...props }: SliderProps) {
         <Input
             type="range"
             {...props}
-            className={`cursor-pointer bg-[#353942] rounded-full appearance-none h-1 focus:outline-none focus:bg-[#4a5d75] ${className}`}
+            className={`cursor-pointer bg-[#1a2325] rounded-full appearance-none h-1 focus:outline-none accent-[#F5D76E] focus:bg-[#314245] ${className}`}
         />
     );
 }

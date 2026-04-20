@@ -9,7 +9,7 @@ interface SectionProps {
 export function Section({ title, children }: SectionProps) {
     return (
         <div>
-            <div className={`${ui.label} mb-2 border-b border-[#353942] pb-1`}>{title}</div>
+            <div className={`${ui.label} mb-2 border-b border-[#314245] pb-1`}>{title}</div>
             {children}
         </div>
     );

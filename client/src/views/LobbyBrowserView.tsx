@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import type { LobbyInfo } from '@/network/client/messageTypes';
 import { LobbyScene } from '@/components/lobby/LobbyScene';
 
@@ -13,13 +14,13 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
     return (
         <LobbyScene>
             <div className="flex flex-col gap-6 w-full max-w-lg">
-                <div className="backdrop-blur-md bg-black/40 rounded-2xl p-6 border border-white/10 shadow-2xl">
-                    <h2 className="text-2xl font-bold mb-4 text-center text-white/90 tracking-wide">
+                <div className="backdrop-blur-md bg-[#080c0e]/60 rounded-sm p-6 border border-[#314245] shadow-2xl">
+                    <h2 className="text-2xl font-bold mb-4 text-center text-[#F5D76E] uppercase tracking-[0.3em]">
                         Lobby Browser
                     </h2>
 
                     {lobbies.length === 0 ? (
-                        <div className="bg-white/5 backdrop-blur p-4 rounded-xl text-center text-gray-400 border border-white/5">
+                        <div className="bg-[#263335]/60 backdrop-blur p-4 rounded-sm text-center text-[#8b9ba0] border border-[#314245] uppercase tracking-widest text-sm">
                             No lobbies found
                         </div>
                     ) : (
@@ -27,20 +28,19 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                             {lobbies.map(lobby => (
                                 <div
                                     key={lobby.id}
-                                    className="bg-white/5 backdrop-blur p-4 rounded-xl flex justify-between items-center hover:bg-white/10 transition-all duration-300 border border-white/5 hover:border-white/20"
+                                    className="bg-[#263335]/60 backdrop-blur p-4 rounded-sm flex justify-between items-center hover:bg-[#314245]/80 transition-all duration-300 border border-[#1a2325] hover:border-[#F5D76E]/50"
                                 >
                                     <div>
-                                        <div className="font-bold text-white/90">Lobby #{lobby.id}</div>
-                                        <div className="text-sm text-gray-400">
+                                        <div className="font-bold text-[#f4eef5] uppercase tracking-wider">Lobby #{lobby.id}</div>
+                                        <div className="text-sm text-[#8b9ba0]">
                                             {lobby.playerCount} / {lobby.maxPlayers} players
                                         </div>
                                     </div>
-                                    <Button
-                                        onClick={() => onJoin(lobby.id)}
-                                        variant="primary"
-                                    >
-                                        Join
-                                    </Button>
+                                    <ParticlesWrapper theme="gold" density={20}>
+                                        <Button variant="gold" onClick={() => onJoin(lobby.id)}>
+                                            Join
+                                        </Button>
+                                    </ParticlesWrapper>
                                 </div>
                             ))}
                         </div>
@@ -48,16 +48,10 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                 </div>
 
                 <div className="flex gap-4 w-full justify-center">
-                    <Button
-                        onClick={onEnterEditor}
-                        variant="secondary"
-                    >
+                    <Button onClick={onEnterEditor} variant="cyber">
                         Open Editor
                     </Button>
-                    <Button
-                        onClick={onDisconnect}
-                        variant="danger"
-                    >
+                    <Button onClick={onDisconnect} variant="danger">
                         Disconnect
                     </Button>
                 </div>

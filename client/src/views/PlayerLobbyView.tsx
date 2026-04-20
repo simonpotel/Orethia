@@ -7,7 +7,7 @@ import { SocialPage } from '@/components/social/SocialPage';
 import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
-import { Button } from '@/components/ui/Button';
+import { Particles } from '@/components/ui/UIParticle';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
@@ -44,7 +44,7 @@ export function PlayerLobbyView({
     const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
 
     return (
-        <div className="min-h-screen bg-[#141311] text-[#e0dcd0] font-sans flex flex-col relative w-full h-screen overflow-hidden">
+        <div className="min-h-screen bg-[#080c0e] text-[#f4eef5] font-sans flex flex-col relative w-full h-screen overflow-hidden">
             <style dangerouslySetInnerHTML={{
                 __html: `
                 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Lato:wght@300;400;700&display=swap');
@@ -54,11 +54,14 @@ export function PlayerLobbyView({
 
             <div className="absolute inset-0 pointer-events-none z-0">
                 <img src="/Background.png" className="w-full h-full object-cover opacity-10 blur-[8px]" alt="" />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#141311] via-[#141311]/80 to-[#141311]" />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-transparent via-[#141311]/80 to-[#141311]" />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#080c0e] via-[#080c0e]/80 to-[#080c0e]" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-transparent via-[#080c0e]/80 to-[#080c0e]" />
             </div>
 
-            <header className="h-20 lg:h-24 shrink-0 border-b border-[#3a352a]/40 bg-gradient-to-b from-[#141311] to-transparent flex items-center justify-between px-4 lg:px-10 relative z-20">
+            <header className="h-20 lg:h-24 shrink-0 border-b border-[#314245]/40 bg-gradient-to-b from-[#080c0e] to-transparent flex items-center justify-between px-4 lg:px-10 relative z-20">
+                <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-60">
+                    <Particles theme="white" density={12} />
+                </div>
                 <div className="flex items-center gap-4 lg:gap-10">
                     <img
                         src="/Logo_title_orethia.svg"
@@ -68,35 +71,35 @@ export function PlayerLobbyView({
                     />
 
                     <nav className="hidden xl:flex gap-10 ml-8">
-                        <Button
-                            className={`bg-transparent border-none shadow-none rounded-none min-h-0 h-auto p-0 ${activeMenu === 'play' ? 'text-[#cba85d] border-b-2 border-[#cba85d] pb-2' : 'text-[#8c8577] border-b-2 border-transparent hover:text-[#e0dcd0] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] transition-colors`}
+                        <button
+                            className={`bg-transparent border-none cursor-pointer ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenPlay}
                         >
                             PLAY
-                        </Button>
-                        <Button
-                            className={`bg-transparent border-none shadow-none rounded-none min-h-0 h-auto p-0 ${activeMenu === 'social' ? 'text-[#cba85d] border-b-2 border-[#cba85d] pb-2' : 'text-[#8c8577] border-b-2 border-transparent hover:text-[#e0dcd0] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] transition-colors`}
+                        </button>
+                        <button
+                            className={`bg-transparent border-none cursor-pointer inline-flex items-center ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenSocial}
                         >
                             SOCIAL
                             {pendingIncomingCount > 0 && (
-                                <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-red-600 text-white text-[10px] leading-none font-bold">
+                                <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
                                 </span>
                             )}
-                        </Button>
+                        </button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
-                    <div className="hidden sm:flex items-center gap-2 lg:gap-3 bg-[#1a1814] px-3 lg:px-4 py-1 lg:py-2 border border-[#3a352a] rounded-sm group cursor-pointer hover:border-[#cba85d]/50 transition-colors">
+                    <div className="hidden sm:flex items-center gap-2 lg:gap-3 bg-[#263335] px-3 lg:px-4 py-1 lg:py-2 border border-[#314245] rounded-sm group cursor-pointer hover:border-[#F5D76E]/50 transition-colors">
                         <img src="/Gold.png" alt="Gold" className="w-5 h-5 lg:w-6 lg:h-6 rounded-full group-hover:scale-110 transition-transform" />
-                        <span className="font-cinzel font-bold text-[#e0dcd0] text-sm lg:text-lg">{MOCK_GOLD.toLocaleString()}</span>
-                        <div className="w-[1px] h-4 lg:h-6 bg-[#3a352a] mx-1 lg:mx-2" />
-                        <span className="text-lg lg:text-xl text-[#cba85d] font-bold pb-1">+</span>
+                        <span className="font-cinzel font-bold text-[#f4eef5] text-sm lg:text-lg">{MOCK_GOLD.toLocaleString()}</span>
+                        <div className="w-[1px] h-4 lg:h-6 bg-[#314245] mx-1 lg:mx-2" />
+                        <span className="text-lg lg:text-xl text-[#F5D76E] font-bold pb-1">+</span>
                     </div>
                     <div className="flex items-center gap-3 lg:gap-4">
                         {user && (
-                            <span className="hidden sm:block font-lato text-sm text-[#8c8577]">{user.pseudo}</span>
+                            <span className="hidden sm:block font-lato text-sm text-[#8b9ba0]">{user.pseudo}</span>
                         )}
                         <Avatar
                             src="/avatars/healer.png"
@@ -107,12 +110,12 @@ export function PlayerLobbyView({
                             className="w-10 h-10 lg:w-14 lg:h-14"
                         />
                         {onLogout && (
-                            <Button
+                            <button
                                 onClick={onLogout}
-                                className="hidden sm:block text-[10px] font-bold text-[#8c8577] hover:text-red-400 uppercase tracking-widest transition-colors bg-transparent border-none shadow-none min-h-0 h-auto p-0"
+                                className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer"
                             >
                                 Logout
-                            </Button>
+                            </button>
                         )}
                     </div>
                 </div>
@@ -128,20 +131,20 @@ export function PlayerLobbyView({
                         <SocialPanel variant="sidebar" className="h-full min-h-[420px] lg:min-h-0 shadow-2xl" />
                     </aside>
 
-                    <Button
+                    <button
                         onClick={() => setIsSidebarOpen((v) => !v)}
-                        className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#1a1814] border border-[#3a352a] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#cba85d]/20 transition-all z-40 transform -translate-y-1/2 min-h-0 p-0 shadow-none"
+                        className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#263335] border border-[#314245] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#F5D76E]/20 transition-all z-40 transform -translate-y-1/2"
                         aria-label={isSidebarOpen ? 'Close social sidebar' : 'Open social sidebar'}
                     >
                         <svg
-                            className={`w-4 h-4 text-[#8c8577] transition-transform duration-500 ${!isSidebarOpen ? 'rotate-180' : ''}`}
+                            className={`w-4 h-4 text-[#8b9ba0] transition-transform duration-500 ${!isSidebarOpen ? 'rotate-180' : ''}`}
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
                         >
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                         </svg>
-                    </Button>
+                    </button>
                 </div>
 
                 <section className="w-full min-w-0 flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">

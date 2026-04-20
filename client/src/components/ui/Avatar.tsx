@@ -13,9 +13,8 @@ interface AvatarProps {
 
 const statusDotClasses: Record<AvatarStatus, string> = {
     online: 'bg-[#4ade80] shadow-[0_0_10px_rgba(74,222,128,0.5)]',
-    'in-match': 'bg-[#eab308]',
-    offline: 'bg-[#2a4a7a]',
-
+    'in-match': 'bg-[#F5D76E] shadow-[0_0_10px_rgba(245,215,110,0.5)]',
+    offline: 'bg-[#5a6c70]',
 };
 
 export function Avatar({
@@ -27,13 +26,13 @@ export function Avatar({
     hoverScale = false,
     className = '',
 }: AvatarProps) {
-    const rounded = shape === 'circle' ? 'rounded-full' : 'rounded-[6px]';
-    const bg = 'bg-[#0a1220]';
+    const rounded = shape === 'circle' ? 'rounded-full' : 'rounded-sm';
+    const bg = 'bg-[#0d1417]';
 
     const border =
         borderVariant === 'gold'
-            ? 'border-[3px] border-[#e89a42] shadow-[0_0_15px_rgba(232,154,66,0.3)]'
-            : 'border-2 border-[#0d1726]';
+            ? 'border-[2px] border-[#F5D76E] shadow-[0_0_15px_rgba(245,215,110,0.35)]'
+            : 'border border-[#1a2325]';
 
 
     return (
@@ -47,7 +46,7 @@ export function Avatar({
             </div>
             {status && (
                 <div
-                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 lg:w-3.5 lg:h-3.5 rounded-full border-2 border-[#0d1726] ${statusDotClasses[status]}`}
+                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 lg:w-3.5 lg:h-3.5 rounded-full border-2 border-[#080c0e] ${statusDotClasses[status]}`}
 
                 />
             )}

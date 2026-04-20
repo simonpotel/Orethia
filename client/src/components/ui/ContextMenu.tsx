@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { Button } from '@/components/ui/Button';
 import { ui } from './theme';
 
 interface ContextMenuProps {
@@ -9,10 +8,8 @@ interface ContextMenuProps {
     onClose: () => void;
 }
 
-// menu contextuel générique (clic droit)
 export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
     useEffect(() => {
-        // on ferme le menu si on clique n'importe où ailleurs
         const handleClick = () => onClose();
         window.addEventListener('click', handleClick);
         return () => window.removeEventListener('click', handleClick);
@@ -20,18 +17,21 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
 
     return (
         <div
-            className={`fixed ${ui.window} z-50 py-1 text-xs`}
+            className={`fixed ${ui.window} z-50 py-1 text-xs min-w-[140px]`}
             style={{ left: x, top: y }}
         >
             {items.map((item, i) => (
-                <Button
+                <button
                     key={i}
                     onClick={item.onClick}
-                    variant={item.danger ? 'danger' : 'secondary'}
-                    className="w-full justify-start border-0 border-b-0 px-3 py-1.5 h-auto text-xs normal-case font-normal"
+                    className={`w-full text-left px-3 py-1.5 text-xs uppercase tracking-wider transition-colors cursor-pointer bg-transparent border-none ${
+                        item.danger
+                            ? 'text-[#ff9b9b] hover:bg-[#3a1a1a] hover:text-[#ff6b6b]'
+                            : 'text-[#f4eef5] hover:bg-[#314245] hover:text-[#F5D76E]'
+                    }`}
                 >
                     {item.label}
-                </Button>
+                </button>
             ))}
         </div>
     );
