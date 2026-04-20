@@ -149,7 +149,6 @@ function GameApp() {
         <Suspense fallback={<LoadingView message="Loading component..." />}>
             <div style={filterStyle} className="min-h-screen w-full">
                 <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
-                <BackgroundMusic />
                 {renderGameView()}
                 {isMenuOpen && (
                     <GameMenu
@@ -166,6 +165,7 @@ function GameApp() {
 export function App() {
     return (
         <BrowserRouter>
+            <BackgroundMusic />
             <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/game" element={<GameApp />} />
