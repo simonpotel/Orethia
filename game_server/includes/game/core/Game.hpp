@@ -153,8 +153,8 @@ private:
     std::chrono::steady_clock::time_point countdownStart;
     int countdownDuration{0};
     int lastBroadcastedCountdown{-1};
-    int mapSeed = 1;
-    int mapRadius = 53;
+    int mapSeed = 1337;
+    int mapRadius = 80;
     int mapWaterPercent = 0;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
