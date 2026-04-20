@@ -51,7 +51,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                 {lobbyId !== null ? (
                     <div className="bg-[#1a1814]/60 border border-[#cba85d]/30 p-8 lg:p-12 backdrop-blur-md relative overflow-hidden flex flex-col items-center text-center">
                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#cba85d] to-transparent" />
-                        
+
                         <div className="mb-8">
                             <h2 className="font-cinzel text-3xl text-[#cba85d] font-bold tracking-[0.3em] mb-2 uppercase">Your Room is Ready</h2>
                             <p className="text-[#8c8577] font-lato text-sm">Share the code below with your friends or invite them via the social panel.</p>
@@ -64,7 +64,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                     {lobbyCode || '......'}
                                 </div>
                                 {lobbyCode && (
-                                    <button 
+                                    <button
                                         onClick={() => {
                                             const link = `${window.location.origin}/join/${lobbyCode}`;
                                             navigator.clipboard.writeText(link);
@@ -79,13 +79,13 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                         </div>
 
                         <div className="w-full max-w-2xl mb-10">
-                             <div className="flex items-center gap-4 mb-4">
+                            <div className="flex items-center gap-4 mb-4">
                                 <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#3a352a]" />
                                 <h3 className="font-cinzel text-xs text-[#8c8577] tracking-[0.2em] uppercase">Current Participants ({players.length})</h3>
                                 <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#3a352a]" />
-                             </div>
-                             
-                             <div className="flex flex-wrap justify-center gap-4">
+                            </div>
+
+                            <div className="flex flex-wrap justify-center gap-4">
                                 {players.map(p => (
                                     <div key={p.id} className="bg-[#2a2620]/40 border border-[#3a352a] px-4 py-3 rounded-sm flex items-center gap-3 min-w-[160px] animate-in fade-in slide-in-from-bottom-2 duration-500">
                                         <div className="w-8 h-8 rounded-sm bg-[#cba85d]/10 border border-[#cba85d]/30 flex items-center justify-center text-[#cba85d] font-cinzel text-xs font-bold">
@@ -107,7 +107,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         </div>
                                     </div>
                                 ))}
-                             </div>
+                            </div>
                         </div>
 
                         <div className="flex flex-col items-center gap-4">
@@ -117,18 +117,18 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
                                         <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">YOU ARE THE HOST</span>
                                     </div>
-                                    
+
                                     <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
                                         As the host, you can launch the mission for all participants when everyone is ready.
                                     </p>
 
-                                    <Button 
-                                        onClick={() => game.startLobby()} 
-                                        variant="primary" 
+                                    <Button
+                                        onClick={() => game.startLobby()}
+                                        variant="primary"
                                         className="mt-4 px-12 py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
                                         disabled={players.length < 2}
                                     >
-                                        ACTIVATE PORTAL (START GAME)
+                                        START GAME
                                     </Button>
                                 </>
                             ) : (
@@ -142,7 +142,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                     </p>
                                 </>
                             )}
-                            
+
                             <Button
                                 onClick={() => game.leaveLobby()}
                                 variant="secondary"
@@ -155,14 +155,14 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                 ) : (
                     <div className="bg-[#1a1814]/40 border border-[#3a352a]/50 p-6 lg:p-8 backdrop-blur-sm relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#cba85d]/30 to-transparent" />
-                        
+
                         <h2 className="font-cinzel text-xl text-[#cba85d] font-bold tracking-[0.2em] mb-6">CUSTOM LOBBY</h2>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             {/* CREATE SECTION */}
                             <div className="space-y-6">
                                 <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">HOST A GAME</h3>
-                                
+
                                 <div className="space-y-4">
                                     <div>
                                         <label className={labelClass}>Seed (-1 for random)</label>
@@ -185,7 +185,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         </div>
                                         <input type="range" className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
                                     </div>
-                                    
+
                                     <Button onClick={handleCreate} variant="primary" className="w-full py-4 bg-[#cba85d]/10 border-[#cba85d]/40 text-[#cba85d] hover:bg-[#cba85d]/20 font-bold mt-2">
                                         CREATE PRIVATE ROOM
                                     </Button>
@@ -195,12 +195,12 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                             {/* JOIN SECTION */}
                             <div className="space-y-6">
                                 <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">JOIN BY CODE</h3>
-                                
+
                                 <div className="space-y-4 pt-2">
                                     <p className="text-[#8c8577] text-xs font-lato leading-relaxed">
                                         If a friend shared a room code with you, enter it below to join their custom session.
                                     </p>
-                                    <input 
+                                    <input
                                         className="w-full bg-[#0a0908] border-2 border-[#3a352a] text-[#cba85d] text-2xl font-cinzel text-center tracking-[0.5em] px-4 py-4 focus:outline-none focus:border-[#cba85d] transition-all uppercase placeholder:text-[#3a352a] placeholder:tracking-normal"
                                         placeholder="ENTER CODE"
                                         value={joinCode}
@@ -224,14 +224,14 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                 )}
 
                 <div className="mt-2 text-center">
-                    <button 
+                    <button
                         onClick={() => {
                             if (lobbyId !== null) {
                                 game.leaveLobby();
                             } else {
                                 onOpenPlay();
                             }
-                        }} 
+                        }}
                         className="text-[#8c8577] hover:text-[#cba85d] text-[10px] font-cinzel tracking-[0.2em] transition-colors"
                     >
                         {lobbyId !== null ? '← LEAVE ROOM AND RETURN TO HUB' : '← RETURN TO HUB'}
