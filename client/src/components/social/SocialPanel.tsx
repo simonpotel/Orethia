@@ -51,15 +51,27 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
     );
 
     const containerStyle = variant === 'sidebar'
-        ? `${ui.panel} h-full p-4 flex flex-col overflow-hidden ${className}`
-        : `fixed bottom-4 right-4 z-40 w-[360px] ${ui.panel} p-4 flex flex-col shadow-2xl backdrop-blur-md ${className}`;
+        ? `relative h-full p-4 flex flex-col overflow-hidden bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${className}`
+        : `fixed bottom-4 right-4 z-40 w-[360px] relative p-4 flex flex-col bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-2xl ${className}`;
 
     return (
         <>
             <aside className={containerStyle}>
+                <div className="absolute top-0 left-0 w-8 h-8 pointer-events-none">
+                    <div className="absolute top-0 left-0 w-full h-[1px] bg-[#F5D76E]/50" />
+                    <div className="absolute top-0 left-0 w-[1px] h-full bg-[#F5D76E]/50" />
+                </div>
+                <div className="absolute top-0 right-0 w-8 h-8 pointer-events-none">
+                    <div className="absolute top-0 right-0 w-full h-[1px] bg-[#F5D76E]/50" />
+                    <div className="absolute top-0 right-0 w-[1px] h-full bg-[#F5D76E]/50" />
+                </div>
+
                 <div className="flex items-center justify-between mb-4 border-b border-[#314245] pb-3">
-                    <h3 className={ui.label}>Social Network</h3>
-                    <span className="text-[10px] font-bold text-[#4ade80] tracking-wider">{onlineCount} ONLINE</span>
+                    <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Social Network</h3>
+                    <span className="text-[9px] font-bold text-[#4ade80] tracking-[0.25em] flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] shadow-[0_0_6px_rgba(74,222,128,0.6)]" />
+                        {onlineCount} ONLINE
+                    </span>
                 </div>
 
                 <div className="relative mb-4">
@@ -148,7 +160,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
             {chatFriend && (
                 <div className={`fixed bottom-4 right-[400px] z-50 w-[380px] ${ui.panel} flex flex-col shadow-2xl animate-in fade-in slide-in-from-right-4 duration-300`}>
                     <div className="flex items-center justify-between px-4 py-3 bg-[#1a2325]/60 border-b border-[#314245]">
-                        <h4 className={ui.title + " text-[11px]"}>{chatFriend.pseudo.toUpperCase()}</h4>
+                        <h4 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{chatFriend.pseudo.toUpperCase()}</h4>
                         <button
                             className="text-[#8b9ba0] hover:text-[#F5D76E] transition-colors font-bold text-xl bg-transparent border-none cursor-pointer"
                             onClick={() => {

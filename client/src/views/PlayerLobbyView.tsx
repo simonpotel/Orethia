@@ -52,10 +52,15 @@ export function PlayerLobbyView({
                 .font-lato { font-family: 'Lato', sans-serif; }
             `}} />
 
-            <div className="absolute inset-0 pointer-events-none z-0">
-                <img src="/Background.png" className="w-full h-full object-cover opacity-10 blur-[8px]" alt="" />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#080c0e] via-[#080c0e]/80 to-[#080c0e]" />
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-transparent via-[#080c0e]/80 to-[#080c0e]" />
+            <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(245,215,110,0.04)_0%,_transparent_60%)]" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(96,165,250,0.05)_0%,_transparent_55%)]" />
+                <div className="absolute inset-0 opacity-70">
+                    <Particles theme="white" density={80} />
+                </div>
+                <div className="absolute inset-0 opacity-50">
+                    <Particles theme="gold" density={35} />
+                </div>
             </div>
 
             <header className="h-20 lg:h-24 shrink-0 border-b border-[#314245]/40 bg-gradient-to-b from-[#080c0e] to-transparent flex items-center justify-between px-4 lg:px-10 relative z-20">
@@ -147,30 +152,37 @@ export function PlayerLobbyView({
                     </button>
                 </div>
 
-                <section className="w-full min-w-0 flex-1 flex flex-col gap-6 lg:gap-8 h-auto lg:h-full relative z-20">
-                    <FeaturedCard
-                        title="NAVAL BATTLE"
-                        imageSrc="/warship.png"
-                        label="NEW EVENT"
-                        disabled
-                        className="lg:flex-none lg:h-[280px]"
-                    />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:flex-1 lg:min-h-0">
-                        <GameModeCard
-                            title="NORMAL"
-                            imageSrc="/normal.png"
-                            onClick={onEnterNormal}
-                            colorScheme="gold"
-                            className="h-full"
-                        />
-
-                        <GameModeCard
-                            title="RANKED"
-                            imageSrc="/ranked.png"
-                            colorScheme="gold"
+                <section className="w-full min-w-0 flex-1 flex flex-col justify-center items-center gap-5 lg:gap-6 h-auto lg:h-full relative z-20 py-2">
+                    <div className="w-full max-w-[1100px] flex flex-col gap-5 lg:gap-6">
+                        <FeaturedCard
+                            title="NAVAL BATTLE"
+                            description="Command your fleet across mist-shrouded waters. Outmaneuver rival captains, claim contested territories, and rise as the sovereign of the tides."
+                            imageSrc="/warship.png"
+                            label="LIMITED EVENT"
                             disabled
-                            className="h-full"
+                            className="lg:flex-none lg:h-[260px]"
                         />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 lg:h-[260px]">
+                            <GameModeCard
+                                title="NORMAL"
+                                subtitle="Standard Match"
+                                description="Casual skirmishes without rank stakes. Refine your strategy, test new builds, and play at your own pace."
+                                imageSrc="/normal.png"
+                                onClick={onEnterNormal}
+                                colorScheme="gold"
+                                className="h-full"
+                            />
+
+                            <GameModeCard
+                                title="RANKED"
+                                subtitle="Competitive Ladder"
+                                description="Climb the leaderboard through seasonal tiers. Earn exclusive rewards and prove your worth among the elite."
+                                imageSrc="/ranked.png"
+                                colorScheme="ranked"
+                                disabled
+                                className="h-full"
+                            />
+                        </div>
                     </div>
                 </section>
                     </>

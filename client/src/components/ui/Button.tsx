@@ -78,7 +78,7 @@ export function Button({
             <div className={`clip-dot-hex absolute w-[5px] h-[3px] z-[2] pointer-events-none ${tone.dot} -bottom-[1px] left-[calc(var(--angle-width)-2px)] scale-y-[-1]`} />
             <div className={`clip-dot-hex absolute w-[5px] h-[3px] z-[2] pointer-events-none ${tone.dot} -bottom-[1px] right-[calc(var(--angle-width)-2px)] scale-x-[-1] scale-y-[-1]`} />
 
-            <div className={`relative flex items-center justify-center gap-3 h-[calc(var(--btn-height)-2px)] m-[1px] ${SIZE_PADDING[size]} font-medium tracking-[0.15em] uppercase clip-inner-hex transition-all duration-150 ${tone.inner}`}>
+            <div className={`relative flex items-center justify-center gap-3 w-full h-[calc(var(--btn-height)-2px)] m-[1px] ${SIZE_PADDING[size]} font-medium tracking-[0.15em] uppercase clip-inner-hex transition-all duration-150 ${tone.inner}`}>
                 {children}
             </div>
         </button>

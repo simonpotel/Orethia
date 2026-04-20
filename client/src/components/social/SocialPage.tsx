@@ -61,8 +61,8 @@ export function SocialPage() {
         <section className="w-full flex-1 grid grid-cols-1 2xl:grid-cols-[400px_1fr_380px] xl:grid-cols-[360px_1fr_340px] gap-6 h-full relative z-20">
             <div className="flex flex-col gap-6">
                 <div className={`${ui.panel} p-5`}>
-                    <div className="flex items-center gap-2 mb-4">
-                        <h3 className={ui.label}>Add Friends</h3>
+                    <div className="mb-4 pb-3 border-b border-[#314245]">
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Add Friends</h3>
                     </div>
                     <div className="flex gap-2 mb-2 items-center">
                         <Input
@@ -115,8 +115,9 @@ export function SocialPage() {
                 </div>
 
                 <div className={`${ui.panel} p-5 flex-1 flex flex-col overflow-hidden`}>
-                    <div className="flex items-center gap-2 mb-4">
-                        <h3 className={ui.label}>Friends List</h3>
+                    <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-[#314245]">
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Friends List</h3>
+                        <span className="text-[9px] font-bold text-[#8b9ba0] tracking-[0.25em]">{acceptedFriends.length}</span>
                     </div>
                     <div className="relative mb-4">
                         <Input
@@ -187,7 +188,7 @@ export function SocialPage() {
 
             <div className={`${ui.panel} flex flex-col overflow-hidden`}>
                 <div className="px-6 py-4 bg-[#1a2325]/60 border-b border-[#314245] flex items-center justify-between">
-                    <h3 className={ui.title + " text-sm"}>Private Communications</h3>
+                    <h3 className="font-cinzel text-sm font-bold uppercase tracking-[0.25em] text-[#F5D76E] [text-shadow:0_0_14px_rgba(245,215,110,0.5)]">Private Communications</h3>
                     {state.activeFriendId && (
                         <Badge variant="blue" pulse>ENCRYPTED</Badge>
                     )}
@@ -282,8 +283,8 @@ export function SocialPage() {
 
             <div className="flex flex-col gap-6">
                 <div className={`${ui.panel} p-5`}>
-                    <div className="flex items-center gap-2 mb-4">
-                        <h3 className={ui.label}>Overview</h3>
+                    <div className="mb-4 pb-3 border-b border-[#314245]">
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Overview</h3>
                     </div>
                     <div className="grid grid-cols-2 gap-3 mt-4">
                         <div className="bg-[#0d1417] border border-[#1a2325] p-3 rounded-sm">
@@ -298,8 +299,8 @@ export function SocialPage() {
                 </div>
 
                 <div className={`${ui.panel} p-5 flex-1 flex flex-col overflow-hidden`}>
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className={ui.label}>Requests</h3>
+                    <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#314245]">
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Requests</h3>
                         <Badge variant={pendingIncoming.length > 0 ? 'gold' : 'neutral'}>
                             {pendingIncoming.length + pendingOutgoing.length}
                         </Badge>
