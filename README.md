@@ -26,6 +26,13 @@
 ![Blender](https://img.shields.io/badge/blender-%23F5792A.svg?style=for-the-badge&logo=blender&logoColor=white)
 ![GLTF](https://img.shields.io/badge/GLTF-FF3100.svg?style=for-the-badge&logo=khronosgroup&logoColor=white)
 
+## Artwork
+
+| | |
+|:---:|:---:|
+| ![Lake](./client/public/photos/Lake.png) | ![Lake2](./client/public/photos/Lake2.png) |
+| ![Mysterious](./client/public/photos/Mysterious.png) | ![Stone](./client/public/photos/Stone.png) |
+
 ## Documentation
 
 
