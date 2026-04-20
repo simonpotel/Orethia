@@ -11,7 +11,7 @@ public:
     
     Time(BroadcastFunc broadcast) : broadcast(broadcast) {}
     
-    void tick(float deltaTime);
+    void tick(float deltaTime, bool gameStarted);
     float getTimeOfDay() const { return timeOfDay; }
     
 private:

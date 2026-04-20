@@ -20,7 +20,7 @@ TEST(TimeTest, Progression) {
 
     // fait avancer le temps de quelques ticks
     for (int i = 0; i < 10; i++) {
-        time.tick(dt);
+        time.tick(dt, true);
     }
 
     float after = time.getTimeOfDay();
@@ -39,7 +39,7 @@ TEST(TimeTest, WrapAround) {
     // avec TIME_SPEED=0.008 et dt=1.0, chaque tick avance de 0.008
     // depuis 0.75, il faut ~32 ticks de dt=1.0 pour dépasser 1.0
     for (int i = 0; i < 40; i++) {
-        time.tick(1.0f);
+        time.tick(1.0f, true);
     }
 
     float t = time.getTimeOfDay();
@@ -55,7 +55,7 @@ TEST(TimeTest, FullCycleDuration) {
     const float initial = time.getTimeOfDay();
 
     for (int i = 0; i < 150; i++) {
-        time.tick(1.0f);
+        time.tick(1.0f, true);
     }
 
     EXPECT_NEAR(time.getTimeOfDay(), initial, 0.0001f);
@@ -73,7 +73,7 @@ TEST(TimeTest, BroadcastInterval) {
     // fait avancer le temps pendant plus d'1 seconde (BROADCAST_INTERVAL)
     // chaque tick = 0.016s, donc ~63 ticks = 1s
     for (int i = 0; i < 100; i++) {
-        time.tick(0.016f);
+        time.tick(0.016f, true);
     }
 
     // on doit avoir reçu au moins un broadcast
@@ -96,8 +96,25 @@ TEST(TimeTest, NoBroadcastBeforeInterval) {
 
     // simule moins d'une seconde
     for (int i = 0; i < 30; i++) {
-        time.tick(0.016f); // 30 * 0.016 = 0.48s
+        time.tick(0.016f, true); // 30 * 0.016 = 0.48s
     }
 
     EXPECT_EQ(broadcastCount, 0);
 }
+
+// test 006: vérifie que le temps ne change pas si la partie n'a pas commencé
+TEST(TimeTest, NoChangeIfGameNotStarted) {
+    int broadcastCount = 0;
+    Time time([&](MessageType type, const void*, int) {
+        if (type == MessageType::S2C_TIME_UPDATE) {
+            broadcastCount++;
+        }
+    });
+
+    for (int i = 0; i < 1000; i++) {
+        time.tick(1.0f, false);
+    }
+    EXPECT_FLOAT_EQ(time.getTimeOfDay(), 0.75f);
+    EXPECT_EQ(broadcastCount, 0);
+}
+

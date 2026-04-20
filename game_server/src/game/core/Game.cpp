@@ -105,8 +105,8 @@ void Game::runAuthoritativeLoop() {
             }
             
             // met à jour la météo et le temps
-            weather.tick();
-            time.tick(deltaTime);
+            weather.tick(gameStarted);
+            time.tick(deltaTime, gameStarted);
             
             // attend 16ms pour maintenir 60 FPS
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
@@ -434,6 +434,18 @@ bool Game::addPlayer(int clientSocket) {
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
+
+    // envoie la météo actuelle
+    PacketWeatherChange wp;
+    memset(&wp, 0, sizeof(wp));
+    wp.weatherId = weather.getCurrentWeather();
+    Message::send(clientSocket, MessageType::S2C_WEATHER_CHANGE, &wp, sizeof(wp));
+
+    // envoie le temps actuel
+    PacketTimeUpdate tp;
+    tp.timeOfDay = time.getTimeOfDay();
+    Message::send(clientSocket, MessageType::S2C_TIME_UPDATE, &tp, sizeof(tp));
+
     Message::send(clientSocket, MessageType::S2C_START_END, nullptr, 0);
     
     // démarre la partie si tous les joueurs sont là

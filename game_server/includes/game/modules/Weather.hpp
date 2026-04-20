@@ -11,7 +11,7 @@ public:
     
     Weather(BroadcastFunc broadcast) : broadcast(broadcast) {}
     
-    void tick();
+    void tick(bool gameStarted);
     int getCurrentWeather() const { return currentWeather; }
     
 private:
