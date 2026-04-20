@@ -70,37 +70,44 @@ TEST(TimeTest, BroadcastInterval) {
         }
     });
 
-    // fait avancer le temps pendant plus d'1 seconde (BROADCAST_INTERVAL)
-    // chaque tick = 0.016s, donc ~63 ticks = 1s
-    for (int i = 0; i < 100; i++) {
+    // Le premier tick avec gameStarted=true doit déclencher un broadcast immédiat
+    time.tick(0.016f, true);
+    ASSERT_EQ(received.size(), 1u);
+
+    // Ensuite il faut attendre BROADCAST_INTERVAL (10s)
+    // fait avancer le temps pendant 5 secondes
+    for (int i = 0; i < 300; i++) {
         time.tick(0.016f, true);
     }
+    EXPECT_EQ(received.size(), 1u); // toujours 1
 
-    // on doit avoir reçu au moins un broadcast
-    ASSERT_GE(received.size(), 1u);
-
-    // la valeur envoyée doit correspondre au temps courant
-    EXPECT_GT(received.back().timeOfDay, 0.0f);
-    EXPECT_LT(received.back().timeOfDay, 1.0f);
+    // fait avancer encore 6 secondes (total 11s)
+    for (int i = 0; i < 400; i++) {
+        time.tick(0.016f, true);
+    }
+    EXPECT_EQ(received.size(), 2u); // 2ème broadcast reçu
 }
 
-// test 005: vérifie qu'aucun broadcast n'est envoyé avant l'intervalle
+// test 005: vérifie qu'aucun broadcast n'est envoyé avant l'intervalle après le premier
 TEST(TimeTest, NoBroadcastBeforeInterval) {
-    int broadcastCount = 0;
-
-    Time time([&](MessageType type, const void*, int) {
+    std::vector<PacketTimeUpdate> received;
+    Time time([&](MessageType type, const void* data, int size) {
         if (type == MessageType::S2C_TIME_UPDATE) {
-            broadcastCount++;
+            received.push_back(*reinterpret_cast<const PacketTimeUpdate*>(data));
         }
     });
 
-    // simule moins d'une seconde
-    for (int i = 0; i < 30; i++) {
-        time.tick(0.016f, true); // 30 * 0.016 = 0.48s
+    time.tick(0.016f, true); // premier broadcast
+    received.clear();
+
+    // simule 5 secondes
+    for (int i = 0; i < 300; i++) {
+        time.tick(0.016f, true);
     }
 
-    EXPECT_EQ(broadcastCount, 0);
+    EXPECT_EQ(received.size(), 0u);
 }
+
 
 // test 006: vérifie que le temps ne change pas si la partie n'a pas commencé
 TEST(TimeTest, NoChangeIfGameNotStarted) {

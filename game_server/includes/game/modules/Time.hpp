@@ -21,7 +21,7 @@ private:
     static constexpr float NIGHT_DURATION_SECONDS = 30.0f;
     static constexpr float CYCLE_DURATION_SECONDS = DAY_DURATION_SECONDS + NIGHT_DURATION_SECONDS;
     static constexpr float TIME_SPEED = 1.0f / CYCLE_DURATION_SECONDS; // 1 cycle complet = 2 min de jour + 30 s de nuit
-    static constexpr float BROADCAST_INTERVAL = 1.0f; // toutes les 1s
+    static constexpr float BROADCAST_INTERVAL = 10.0f; // toutes les 10s
     
     BroadcastFunc broadcast;
 };
