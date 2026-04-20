@@ -1,6 +1,26 @@
 @import "tailwindcss";
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+@layer base {
+  body {
+    @apply font-sans;
+  }
+}
+
 @layer components {
+  .font-orbitron {
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .font-inter {
+    font-family: 'Inter', sans-serif;
+  }
+
+  .glass-card {
+    @apply backdrop-blur-3xl bg-black/40 border border-white/10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.6)];
+  }
+
   .custom-scrollbar::-webkit-scrollbar {
     width: 4px;
   }

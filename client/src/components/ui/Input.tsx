@@ -3,13 +3,14 @@ import { ui } from './theme';
 
 interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
     className?: string;
+    isModern?: boolean;
 }
 
-export function Input({ className = '', ...props }: InputProps) {
+export function Input({ className = '', isModern = false, ...props }: InputProps) {
     return (
         <input
             {...props}
-            className={`${ui.input} ${className}`}
+            className={`${isModern ? ui.inputModern : ui.input} ${className}`}
         />
     );
 }

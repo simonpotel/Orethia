@@ -39,32 +39,27 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
 
     return (
         <div className="relative min-h-screen flex items-center justify-center p-6 bg-[#050507]">
-            <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <img
-                    src="/wallpaper_orethia_loading.png"
-                    alt=""
-                    className="h-full w-full object-cover opacity-40 scale-110 blur-sm"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050507] via-transparent to-[#050507]" />
-            </div>
-
-            <div className={`relative z-10 w-full max-w-md ${ui.panel} p-8 shadow-2xl animate-in zoom-in-95 duration-500`}>
-                <div className="flex flex-col items-center mb-8">
-                    <div className="w-16 h-16 rounded-sm bg-[#e89a42]/5 border-2 border-[#e89a42]/40 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(232,154,66,0.1)]">
-                        <div className="w-8 h-8 border-4 border-[#e89a42]" />
+            <div className={`relative z-10 w-full max-w-[420px] ${ui.panel} p-8 shadow-2xl animate-in zoom-in-95 duration-500`}>
+                <div className="flex flex-col items-center mb-10">
+                    <img 
+                        src="/Logo_title_orethia.svg" 
+                        alt="Orethia" 
+                        className="w-full max-w-[280px] mb-3 drop-shadow-[0_0_15px_rgba(232,154,66,0.2)]" 
+                    />
+                    <div className="flex items-center gap-2">
+                        <div className="h-[2px] w-4 bg-[#e89a42]/30" />
+                        <p className="text-[10px] font-black text-[#e89a42]/50 tracking-[0.3em] uppercase">Join the Game</p>
+                        <div className="h-[2px] w-4 bg-[#e89a42]/30" />
                     </div>
-                    <h1 className="text-2xl font-black text-[#f4eef5] tracking-[0.2em] uppercase">Orethia</h1>
-                    <p className="text-[10px] font-black text-[#2a2a35] tracking-[0.3em] uppercase mt-2">Centralized Access Point</p>
                 </div>
 
                 <div className="flex p-1 bg-[#0d0d0f] rounded-sm mb-8 border-2 border-[#0d0d0f]">
                     <Button
                         type="button"
                         onClick={() => switchMode('login')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all rounded-sm border-none shadow-none min-h-0 h-auto ${
-                            mode === 'login'
-                                ? 'bg-[#1e1e24] text-[#e5c158]'
-                                : 'bg-transparent text-[#2a2a35] hover:text-[#f4eef5]'
+                        variant={mode === 'login' ? 'primary' : 'secondary'}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] uppercase tracking-widest transition-all rounded-sm border-none shadow-none min-h-0 h-auto ${
+                            mode !== 'login' ? 'bg-transparent text-[#2a2a35] hover:text-[#f4eef5]' : ''
                         }`}
                     >
                         SIGN IN
@@ -72,10 +67,9 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                     <Button
                         type="button"
                         onClick={() => switchMode('register')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all rounded-sm border-none shadow-none min-h-0 h-auto ${
-                            mode === 'register'
-                                ? 'bg-[#1e1e24] text-[#e5c158]'
-                                : 'bg-transparent text-[#2a2a35] hover:text-[#f4eef5]'
+                        variant={mode === 'register' ? 'primary' : 'secondary'}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] uppercase tracking-widest transition-all rounded-sm border-none shadow-none min-h-0 h-auto ${
+                            mode !== 'register' ? 'bg-transparent text-[#2a2a35] hover:text-[#f4eef5]' : ''
                         }`}
                     >
                         REGISTER
@@ -90,31 +84,31 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             value={email}
                             onChange={(e) => { setEmail(e.target.value); onClearError(); }}
                             disabled={isLoading}
-                            placeholder="OPERATOR_MAIL@SECURE.NET"
+                            placeholder="mail@example.com"
                             required
-                            className="h-11"
+                            className="h-12"
                         />
                     </div>
 
                     {mode === 'register' && (
                         <div className="space-y-2 animate-in slide-in-from-top-2 duration-300">
-                            <label className={ui.label}>CODENAME</label>
+                            <label className={ui.label}>PSEUDO</label>
                             <Input
                                 type="text"
                                 value={pseudo}
                                 onChange={(e) => { setPseudo(e.target.value); onClearError(); }}
                                 disabled={isLoading}
-                                placeholder="3-100 CHARACTERS"
+                                placeholder="Your username"
                                 minLength={3}
-                                maxLength={100}
+                                maxLength={24}
                                 required
-                                className="h-11"
+                                className="h-12"
                             />
                         </div>
                     )}
 
                     <div className="space-y-2">
-                        <label className={ui.label}>ACCESS CORE</label>
+                        <label className={ui.label}>PASSWORD</label>
                         <Input
                             type="password"
                             value={password}
@@ -123,28 +117,29 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             placeholder="••••••••••••"
                             minLength={mode === 'register' ? 8 : undefined}
                             required
-                            className="h-11"
+                            className="h-12"
                         />
                     </div>
 
-                    <Button
-                        variant="primary"
-                        className="w-full h-12 text-[11px] font-black tracking-[0.2em] shadow-[0_4px_15px_rgba(232,154,66,0.15)]"
-                        disabled={isLoading}
-                    >
-                        {isLoading
-                            ? 'ESTABLISHING CONNECTION...'
-                            : mode === 'login' ? 'INITIALIZE AUTHENTICATION' : 'CREATE CORE IDENTITY'}
-                    </Button>
+                    <div className="pt-4">
+                        <Button
+                            variant="primary"
+                            className="w-full h-14 text-[11px] tracking-[0.2em]"
+                            disabled={isLoading}
+                        >
+                            {isLoading
+                                ? 'LOADING...'
+                                : mode === 'login' ? 'SIGN IN' : 'REGISTER'}
+                        </Button>
+                    </div>
                 </form>
 
                 {error && (
-                    <div className="mt-6 p-3 bg-[#d94848]/10 border border-[#d94848]/50 rounded-sm text-[10px] text-[#fca5a5] text-center font-black uppercase tracking-widest animate-pulse">
-                        ERROR: {error}
+                    <div className="mt-8 p-4 bg-[#d94848]/10 border-2 border-[#d94848]/40 rounded-sm text-[10px] text-[#fca5a5] text-center font-black uppercase tracking-widest animate-pulse">
+                        FAULT DETECTED: {error}
                     </div>
                 )}
             </div>
         </div>
     );
 }
-
