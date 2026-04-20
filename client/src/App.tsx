@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useGameState } from '@/hooks/useGameState';
 import { Debug } from '@/components/debug/Debug';
 import { useAuth } from '@/hooks/useAuth';
@@ -37,6 +37,8 @@ function GameApp() {
     const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser'>('hub');
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
+    const { code: urlLobbyCode } = useParams<{ code: string }>();
+    const [hasAttemptedUrlJoin, setHasAttemptedUrlJoin] = useState(false);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -75,6 +77,14 @@ function GameApp() {
             setViewMode('lobby');
         }
     }, [status, gameStarted]);
+
+    // Tentative de rejoindre via URL si on est connecté et que le socket est prêt
+    useEffect(() => {
+        if (isAuthenticated && status === AppStatus.CONNECTED && urlLobbyCode && !hasAttemptedUrlJoin) {
+            setHasAttemptedUrlJoin(true);
+            game.joinLobbyByCode(urlLobbyCode);
+        }
+    }, [isAuthenticated, status, urlLobbyCode, hasAttemptedUrlJoin]);
 
     // validation du token en cours au démarrage
     if (isLoading && !isAuthenticated) {
@@ -225,6 +235,7 @@ export function App() {
             <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/game" element={<GameApp />} />
+                <Route path="/join/:code" element={<GameApp />} />
                 <Route path="/player" element={<PlayerLobbyView />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

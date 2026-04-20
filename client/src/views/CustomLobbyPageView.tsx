@@ -59,8 +59,22 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
 
                         <div className="bg-black/40 border border-[#3a352a] p-8 rounded-sm mb-10 w-full max-w-md">
                             <label className="block text-[#8c8577] text-[10px] font-cinzel mb-4 tracking-[0.2em] uppercase">Room Entry Code</label>
-                            <div className="text-6xl font-cinzel text-white tracking-[0.2em] font-bold select-all cursor-pointer hover:text-[#cba85d] transition-colors">
-                                {lobbyCode || '......'}
+                            <div className="flex flex-col items-center gap-3">
+                                <div className="text-6xl font-cinzel text-white tracking-[0.2em] font-bold select-all cursor-pointer hover:text-[#cba85d] transition-colors">
+                                    {lobbyCode || '......'}
+                                </div>
+                                {lobbyCode && (
+                                    <button 
+                                        onClick={() => {
+                                            const link = `${window.location.origin}/join/${lobbyCode}`;
+                                            navigator.clipboard.writeText(link);
+                                            alert('Joining link copied to clipboard!');
+                                        }}
+                                        className="text-[10px] font-cinzel text-[#cba85d] hover:text-white transition-colors tracking-widest uppercase border-b border-[#cba85d]/30 pb-0.5"
+                                    >
+                                        Copy Direct Invite Link
+                                    </button>
+                                )}
                             </div>
                         </div>
 

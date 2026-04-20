@@ -59,6 +59,7 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_LOBBY_JOIN_CODE, std::bind(&Server::onLobbyJoinCode, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_START, std::bind(&Server::onLobbyStart, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_LEAVE, std::bind(&Server::onLobbyLeave, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_CHECK, std::bind(&Server::onLobbyCheck, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -383,5 +384,19 @@ void Server::onLobbyLeave(int clientSocket, void* data, int size) {
     
     // On envoie une liste de lobbies vide pour que le client revienne au browser
     sendLobbyList(clientSocket);
+}
+
+void Server::onLobbyCheck(int clientSocket, void* data, int size) {
+    if (size < sizeof(PacketLobbyCheck)) return;
+    
+    PacketLobbyCheck* packet = (PacketLobbyCheck*)data;
+    auto game = lobbyManager.getGame(packet->lobbyId);
+    
+    PacketLobbyStatus response;
+    response.lobbyId = packet->lobbyId;
+    response.exists = (game != nullptr);
+    response.started = game ? game->isStarted() : false;
+    
+    sendMessage(clientSocket, MessageType::S2C_LOBBY_STATUS, &response, sizeof(response));
 }
 

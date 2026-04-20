@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -164,6 +164,11 @@ export class Game {
                                 if (payload.reason === 2 || payload.reason === 3) {
                                     s.multiplayer.inactiveLobbies.add(payload.lobbyId);
                                 }
+                            }
+                            break;
+                        case MessageType.S2C_LOBBY_STATUS:
+                            if (!payload.exists || payload.started) {
+                                s.multiplayer.inactiveLobbies.add(payload.lobbyId);
                             }
                             break;
                         case MessageType.S2C_START_LOAD:
@@ -364,6 +369,12 @@ export class Game {
 
     public startLobby() {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_START, data: new ArrayBuffer(0) });
+    }
+
+    public checkLobby(lobbyId: number) {
+        if (lobbyId < 0) return;
+        const buffer = encodeLobbyCheck(lobbyId);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CHECK, data: buffer }, [buffer]);
     }
 
     public leaveLobby() {

@@ -62,6 +62,20 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
         [chatFriendId, acceptedFriends]
     );
 
+    // Auto-check lobby status for invitations in current chat
+    useEffect(() => {
+        if (!activeMessages.length) return;
+        activeMessages.forEach(msg => {
+            if (msg.body.startsWith('[LOBBY_INVITE]:')) {
+                const parts = msg.body.split(':');
+                const lId = parseInt(parts[1]);
+                if (!isNaN(lId) && !inactiveLobbies.has(lId)) {
+                    game.checkLobby(lId);
+                }
+            }
+        });
+    }, [activeMessages.length, inactiveLobbies.size]);
+
     const containerStyle = variant === 'sidebar'
         ? `relative h-full p-4 flex flex-col overflow-hidden bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${className}`
         : `fixed bottom-4 right-4 z-40 w-[360px] relative p-4 flex flex-col bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-2xl ${className}`;
@@ -252,6 +266,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                     const isInactive = inactiveLobbies.has(lId);
 
                                                                     return (
+                                                                        <>
                                                                         <Button 
                                                                             variant="gold" 
                                                                             disabled={isInactive}
@@ -266,7 +281,21 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                         >
                                                                             {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
                                                                         </Button>
-                                                                    );
+                                                                        {!isInactive && lCode && (
+                                                                            <button 
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    const link = `${window.location.origin}/join/${lCode}`;
+                                                                                    navigator.clipboard.writeText(link);
+                                                                                    alert('Joining link copied!');
+                                                                                }}
+                                                                                className="mt-1.5 w-full text-center text-[9px] font-cinzel text-[#8c8577] hover:text-[#cba85d] transition-colors tracking-widest uppercase"
+                                                                            >
+                                                                                Copy Join Link
+                                                                            </button>
+                                                                        )}
+                                                                    </>
+                                                                );
                                                                 })()}
                                                             </div>
                                                         ) : (

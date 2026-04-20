@@ -470,6 +470,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { code: parseS2CLobbyCode(data) };
             case MessageType.S2C_LOBBY_PLAYERS:
                 return { players: parseS2CLobbyPlayers(data) };
+            case MessageType.S2C_LOBBY_STATUS:
+                return parseS2CLobbyStatus(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
@@ -510,4 +512,19 @@ export function parseS2CLobbyPlayers(buffer: ArrayBuffer): { id: number, pseudo:
         players.push({ id, pseudo });
     }
     return players;
+}
+
+export function encodeLobbyCheck(lobbyId: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(4);
+    new DataView(buffer).setInt32(0, lobbyId, true);
+    return buffer;
+}
+
+export function parseS2CLobbyStatus(buffer: ArrayBuffer): PacketLobbyStatus {
+    const view = new DataView(buffer);
+    return {
+        lobbyId: view.getInt32(0, true),
+        exists: view.getUint8(4) !== 0,
+        started: view.getUint8(5) !== 0,
+    };
 }

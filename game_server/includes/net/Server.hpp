@@ -47,6 +47,7 @@ private:
     void onLobbyJoinCode(int clientSocket, void* data, int size);
     void onLobbyStart(int clientSocket, void* data, int size);
     void onLobbyLeave(int clientSocket, void* data, int size);
+    void onLobbyCheck(int clientSocket, void* data, int size);
     void sendLobbyList(int clientSocket);
 
 public:
