@@ -42,7 +42,7 @@ class Game {
     friend class World;  // permet à World de créer les entités directement
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8);
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -214,6 +214,7 @@ private:
     void startGame();
     void onGameStarted();
     void updateCountdown();
+    void broadcastPlayerList();
     void endGameWithReason(int winnerId, int reason);
 };
 

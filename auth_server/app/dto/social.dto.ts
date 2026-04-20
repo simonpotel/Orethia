@@ -81,3 +81,19 @@ export class ListMessagesQueryDto {
     before_id?: number;
 }
 
+export class LobbyInviteDto {
+    @IsInt()
+    @Min(1)
+    to_user_id: number;
+
+    @IsInt()
+    @Min(0)
+    lobby_id: number;
+
+    @IsOptional()
+    @IsString()
+    @MinLength(6)
+    @MaxLength(6)
+    lobby_code?: string;
+}
+

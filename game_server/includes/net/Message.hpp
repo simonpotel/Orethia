@@ -47,7 +47,34 @@ enum class MessageType : int {
     S2C_MAP_CONFIG = 0x23,
     S2C_MAP_TILE = 0x24,
     S2C_LOBBY_COUNTDOWN = 0x25,
-    S2C_GAME_CONFIG = 0x26
+    S2C_GAME_CONFIG = 0x26,
+    C2S_LOBBY_CREATE = 0x27,
+    C2S_LOBBY_JOIN_CODE = 0x28,
+    S2C_LOBBY_CODE = 0x29,
+    S2C_LOBBY_PLAYERS = 0x2A
+};
+
+struct PacketLobbyPlayers {
+    int count;
+    struct PlayerEntry {
+        int id;
+        char pseudo[32];
+    } players[10];
+};
+
+struct PacketLobbyJoinCode {
+    char code[8];
+};
+
+struct PacketLobbyCode {
+    char code[8];
+};
+
+struct PacketLobbyCreate {
+    int seed;
+    int radius;
+    int waterPercent;
+    int maxPlayers;
 };
 
 struct PacketAuthenticate {

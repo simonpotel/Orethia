@@ -2,7 +2,7 @@
 #include "game/core/Game.hpp"
 #include <algorithm>
 
-LobbyManager::LobbyManager() {
+LobbyManager::LobbyManager(Server* server) : server(server) {
     recreationThread = std::thread(&LobbyManager::recreationLoop, this);
 }
 
@@ -90,5 +90,45 @@ void LobbyManager::onGameEnd(int gameId, int winnerId) {
         pendingRecreations.push(gameId);
     }
     recreationCV.notify_one();
+}
+
+int LobbyManager::createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers) {
+    std::unique_lock<std::shared_mutex> lock(mutex);
+    int nextId = 0;
+    for (const auto& g : games) {
+        if (g->getId() >= nextId) nextId = g->getId() + 1;
+    }
+    auto game = std::make_shared<Game>(this, nextId, maxPlayers, seed, radius, waterPercent);
+    games.push_back(game);
+
+    // Génération d'un code unique
+    static const char charset[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    std::string code = "";
+    for (int i = 0; i < 6; i++) {
+        code += charset[rand() % (sizeof(charset) - 1)];
+    }
+    
+    lobbyCodes[code] = nextId;
+    gameToCode[nextId] = code;
+
+    return nextId;
+}
+
+std::shared_ptr<Game> LobbyManager::getGameByCode(const std::string& code) {
+    std::shared_lock<std::shared_mutex> lock(mutex);
+    auto it = lobbyCodes.find(code);
+    if (it != lobbyCodes.end()) {
+        return getGame(it->second);
+    }
+    return nullptr;
+}
+
+std::string LobbyManager::getCodeForGame(int gameId) {
+    std::shared_lock<std::shared_mutex> lock(mutex);
+    auto it = gameToCode.find(gameId);
+    if (it != gameToCode.end()) {
+        return it->second;
+    }
+    return "";
 }
 

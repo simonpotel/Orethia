@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { game } from '@/store/gameStore';
+import { SocialPanel } from '@/components/social/SocialPanel';
+import { useGameState } from '@/hooks/useGameState';
+import { AppStatus } from '@/store/stateTypes';
+
+interface CustomLobbyPageViewProps {
+    onOpenPlay: () => void;
+}
+
+export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
+    const [joinCode, setJoinCode] = useState('');
+    const [seed, setSeed] = useState<number>(-1);
+    const [radius, setRadius] = useState<number>(50);
+    const [waterPercent, setWaterPercent] = useState<number>(30);
+    const [maxPlayers, setMaxPlayers] = useState<number>(4);
+
+    const appStatus = useGameState(s => s.status);
+    const lobbyId = useGameState(s => s.multiplayer.lobbyId);
+    const lobbyCode = useGameState(s => s.multiplayer.lobbyCode);
+    const players = useGameState(s => s.multiplayer.players);
+
+    const handleCreate = () => {
+        game.createLobby(seed, radius, waterPercent, maxPlayers);
+    };
+
+    const handleJoin = () => {
+        if (!joinCode.trim()) return;
+        game.joinLobbyByCode(joinCode.trim());
+    };
+
+    const inputClass = "w-full bg-[#0a0908] border border-[#3a352a] text-[#e0dcd0] text-sm font-lato px-3 py-2 focus:outline-none focus:border-[#cba85d]/50 transition-colors rounded-sm";
+    const labelClass = "block text-[#8c8577] text-[10px] font-cinzel mb-1 tracking-widest uppercase";
+
+    return (
+        <div className="flex-1 flex flex-col lg:flex-row gap-6 lg:gap-8 min-h-0">
+            {/* Left: Social sidebar for invitations */}
+            <aside className="w-full lg:w-[340px] flex flex-col h-auto lg:h-full z-30">
+                <div className="flex-1 bg-[#1a1814]/80 border border-[#3a352a] backdrop-blur-md overflow-hidden relative group">
+                    <SocialPanel variant="sidebar" className="h-full border-none shadow-none" />
+                </div>
+            </aside>
+
+            {/* Middle: Creation and Join or Active Lobby */}
+            <section className="flex-1 flex flex-col gap-6 overflow-y-auto pr-2">
+                {lobbyId !== null ? (
+                    <div className="bg-[#1a1814]/60 border border-[#cba85d]/30 p-8 lg:p-12 backdrop-blur-md relative overflow-hidden flex flex-col items-center text-center">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#cba85d] to-transparent" />
+                        
+                        <div className="mb-8">
+                            <h2 className="font-cinzel text-3xl text-[#cba85d] font-bold tracking-[0.3em] mb-2 uppercase">Your Room is Ready</h2>
+                            <p className="text-[#8c8577] font-lato text-sm">Share the code below with your friends or invite them via the social panel.</p>
+                        </div>
+
+                        <div className="bg-black/40 border border-[#3a352a] p-8 rounded-sm mb-10 w-full max-w-md">
+                            <label className="block text-[#8c8577] text-[10px] font-cinzel mb-4 tracking-[0.2em] uppercase">Room Entry Code</label>
+                            <div className="text-6xl font-cinzel text-white tracking-[0.2em] font-bold select-all cursor-pointer hover:text-[#cba85d] transition-colors">
+                                {lobbyCode || '......'}
+                            </div>
+                        </div>
+
+                        <div className="w-full max-w-2xl mb-10">
+                             <div className="flex items-center gap-4 mb-4">
+                                <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#3a352a]" />
+                                <h3 className="font-cinzel text-xs text-[#8c8577] tracking-[0.2em] uppercase">Current Participants ({players.length})</h3>
+                                <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#3a352a]" />
+                             </div>
+                             
+                             <div className="flex flex-wrap justify-center gap-4">
+                                {players.map(p => (
+                                    <div key={p.id} className="bg-[#2a2620]/40 border border-[#3a352a] px-4 py-3 rounded-sm flex items-center gap-3 min-w-[160px] animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                        <div className="w-8 h-8 rounded-sm bg-[#cba85d]/10 border border-[#cba85d]/30 flex items-center justify-center text-[#cba85d] font-cinzel text-xs font-bold">
+                                            {p.pseudo.slice(0, 2).toUpperCase()}
+                                        </div>
+                                        <div className="text-left">
+                                            <div className="text-[#e0dcd0] font-bold text-sm leading-tight">{p.pseudo}</div>
+                                            <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">PLAYER #{p.id}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                                {Array.from({ length: Math.max(0, 4 - players.length) }).map((_, i) => (
+                                    <div key={`empty-${i}`} className="border border-[#3a352a]/30 border-dashed px-4 py-3 rounded-sm flex items-center gap-3 min-w-[160px] opacity-40">
+                                        <div className="w-8 h-8 rounded-sm border border-[#3a352a] flex items-center justify-center text-[#3a352a] font-cinzel text-xs">
+                                            ?
+                                        </div>
+                                        <div className="text-left">
+                                            <div className="text-[#3a352a] font-bold text-sm leading-tight italic">Waiting...</div>
+                                        </div>
+                                    </div>
+                                ))}
+                             </div>
+                        </div>
+
+                        <div className="flex flex-col items-center gap-4">
+                            <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
+                                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                                <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">WAITING FOR FRIENDS...</span>
+                            </div>
+                            
+                            <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
+                                The match will start as soon as it's full or when you manually launch from the game world.
+                            </p>
+
+                            <Button 
+                                onClick={() => {
+                                    // Change viewMode to 'browser' or similar to trigger 3D view in App.tsx
+                                    // but we need a way to tell App.tsx to switch.
+                                    // Let's assume onOpenPlay(true) means switch to 3D.
+                                    window.dispatchEvent(new CustomEvent('switch-to-3d'));
+                                }} 
+                                variant="primary" 
+                                className="mt-8 px-12 py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
+                            >
+                                LAUNCH MISSION
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="bg-[#1a1814]/40 border border-[#3a352a]/50 p-6 lg:p-8 backdrop-blur-sm relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#cba85d]/30 to-transparent" />
+                        
+                        <h2 className="font-cinzel text-xl text-[#cba85d] font-bold tracking-[0.2em] mb-6">CUSTOM LOBBY</h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {/* CREATE SECTION */}
+                            <div className="space-y-6">
+                                <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">HOST A GAME</h3>
+                                
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className={labelClass}>Seed (-1 for random)</label>
+                                        <input type="number" className={inputClass} value={seed} onChange={e => setSeed(parseInt(e.target.value) || -1)} />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className={labelClass}>Radius</label>
+                                            <input type="number" className={inputClass} value={radius} min={20} max={200} onChange={e => setRadius(parseInt(e.target.value) || 50)} />
+                                        </div>
+                                        <div>
+                                            <label className={labelClass}>Max Players</label>
+                                            <input type="number" className={inputClass} value={maxPlayers} min={1} max={10} onChange={e => setMaxPlayers(parseInt(e.target.value) || 4)} />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between items-end mb-1">
+                                            <label className={labelClass + " mb-0"}>Water</label>
+                                            <span className="text-[#cba85d] text-xs font-lato">{waterPercent}%</span>
+                                        </div>
+                                        <input type="range" className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
+                                    </div>
+                                    
+                                    <Button onClick={handleCreate} variant="primary" className="w-full py-4 bg-[#cba85d]/10 border-[#cba85d]/40 text-[#cba85d] hover:bg-[#cba85d]/20 font-bold mt-2">
+                                        CREATE PRIVATE ROOM
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {/* JOIN SECTION */}
+                            <div className="space-y-6">
+                                <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">JOIN BY CODE</h3>
+                                
+                                <div className="space-y-4 pt-2">
+                                    <p className="text-[#8c8577] text-xs font-lato leading-relaxed">
+                                        If a friend shared a room code with you, enter it below to join their custom session.
+                                    </p>
+                                    <input 
+                                        className="w-full bg-[#0a0908] border-2 border-[#3a352a] text-[#cba85d] text-2xl font-cinzel text-center tracking-[0.5em] px-4 py-4 focus:outline-none focus:border-[#cba85d] transition-all uppercase placeholder:text-[#3a352a] placeholder:tracking-normal"
+                                        placeholder="ENTER CODE"
+                                        value={joinCode}
+                                        maxLength={6}
+                                        onChange={e => setJoinCode(e.target.value.toUpperCase())}
+                                    />
+                                    <Button onClick={handleJoin} variant="secondary" className="w-full py-4 border-[#3a352a] text-[#8c8577] hover:bg-[#2a2620]">
+                                        CONNECT TO ROOM
+                                    </Button>
+                                </div>
+
+                                <div className="mt-12 p-4 bg-orange-900/10 border border-orange-900/20 rounded-sm">
+                                    <h4 className="font-cinzel text-[10px] text-orange-400 tracking-widest uppercase mb-1">PRO TIP</h4>
+                                    <p className="text-[11px] text-[#8c8577] font-lato italic">
+                                        You can also join directly from the chat by clicking the invitation link sent by your friends.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                <div className="mt-2 text-center">
+                    <button 
+                        onClick={() => {
+                            if (lobbyId !== null) game.worker.postMessage({ type: 'DISCONNECT' });
+                            onOpenPlay();
+                        }} 
+                        className="text-[#8c8577] hover:text-[#cba85d] text-[10px] font-cinzel tracking-[0.2em] transition-colors"
+                    >
+                        {lobbyId !== null ? '← LEAVE ROOM AND RETURN TO HUB' : '← RETURN TO HUB'}
+                    </button>
+                </div>
+            </section>
+        </div>
+    );
+}

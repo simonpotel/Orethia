@@ -136,12 +136,19 @@ export class AuthService {
     async validate(accessToken: string): Promise<ValidateResult> {
         const token = await this.db.findToken(accessToken);
         if (!token || token.type !== 'access') {
-            return { valid: false, user_id: 0, session_id: 0, type: '', expires_at: new Date(0) };
+            return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
         }
+        
+        const user = await this.db.findUserById(token.user_id);
+        if (!user) {
+            return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
+        }
+
         await this.db.touchSession(token.session_id);
         return {
             valid: true,
             user_id: token.user_id,
+            pseudo: user.pseudo,
             session_id: token.session_id,
             type: token.type,
             expires_at: token.expires_at,

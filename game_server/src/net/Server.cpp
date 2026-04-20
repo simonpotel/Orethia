@@ -13,7 +13,7 @@
     #include <unistd.h>
 #endif
 
-Server::Server(int port) : port(port), running(false), auth(this) {
+Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(this) {
 // code différent sur windows par rapport à linux due au système de sockets différent
 #ifdef _WIN32
     // initialisation de winsock sur windows
@@ -55,6 +55,8 @@ Server::Server(int port) : port(port), running(false), auth(this) {
     dispatcher.registerHandler(MessageType::C2S_VR_POSITION, std::bind(&Server::onVRPosition, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CAMP_INTERACT, std::bind(&Server::onCampInteract, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CAMP_SEND_TROOPS, std::bind(&Server::onCampSendTroops, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_CREATE, std::bind(&Server::onLobbyCreate, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_JOIN_CODE, std::bind(&Server::onLobbyJoinCode, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -314,5 +316,53 @@ void Server::onCampSendTroops(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->onCampSendTroops(clientSocket, packet);
+    }
+}
+
+void Server::onLobbyCreate(int clientSocket, void* data, int size) {
+    if (data == nullptr || size < (int)sizeof(PacketLobbyCreate)) return;
+
+    PacketLobbyCreate* packet = (PacketLobbyCreate*)data;
+    
+    // crée le lobby dynamique
+    int lobbyId = lobbyManager.createDynamicGame(packet->seed, packet->radius, packet->waterPercent, packet->maxPlayers);
+    
+    // fait rejoindre le créateur automatiquement
+    auto game = lobbyManager.getGame(lobbyId);
+    if (game) {
+        if (game->addPlayer(clientSocket)) {
+            // envoye le code au créateur
+            std::string code = lobbyManager.getCodeForGame(lobbyId);
+            if (!code.empty()) {
+                PacketLobbyCode codePacket;
+                strncpy(codePacket.code, code.c_str(), 7);
+                codePacket.code[7] = '\0';
+                sendMessage(clientSocket, MessageType::S2C_LOBBY_CODE, &codePacket, sizeof(codePacket));
+            }
+        }
+    }
+}
+
+void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
+    if (data == nullptr || size < (int)sizeof(PacketLobbyJoinCode)) return;
+
+    PacketLobbyJoinCode* packet = (PacketLobbyJoinCode*)data;
+    std::string code(packet->code);
+    
+    auto game = lobbyManager.getGameByCode(code);
+    if (game) {
+        if (!game->addPlayer(clientSocket)) {
+            PacketLobbyJoined response;
+            response.lobbyId = game->getId();
+            response.success = false;
+            response.playerId = -1;
+            sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        }
+    } else {
+        PacketLobbyJoined response;
+        response.lobbyId = -1;
+        response.success = false;
+        response.playerId = -1;
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
     }
 }

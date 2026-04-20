@@ -28,7 +28,7 @@ function LandingPage() {
 function GameApp() {
     const gameState = useGameState();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'browser'>('hub');
+    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser'>('hub');
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
 
@@ -38,8 +38,13 @@ function GameApp() {
                 setIsMenuOpen(prev => !prev);
             }
         };
+        const handleSwitchTo3D = () => setViewMode('browser');
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        window.addEventListener('switch-to-3d', handleSwitchTo3D);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('switch-to-3d', handleSwitchTo3D);
+        };
     }, []);
 
     const authState = useAuth();
@@ -92,6 +97,7 @@ function GameApp() {
                             activeMenu="play"
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -104,6 +110,20 @@ function GameApp() {
                             activeMenu="social"
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
+                }
+                if (viewMode === 'lobby') {
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            activeMenu="lobby"
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -123,6 +143,19 @@ function GameApp() {
 
             case AppStatus.IN_LOBBY:
                 if (gameState.multiplayer.lobbyId === null) return null;
+                if (viewMode === 'lobby') {
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            activeMenu="lobby"
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
+                }
                 return <LobbyView />;
 
             case AppStatus.EDITOR:

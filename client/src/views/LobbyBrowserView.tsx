@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import type { LobbyInfo } from '@/network/client/messageTypes';
 import { LobbyScene } from '@/components/lobby/LobbyScene';
+import { CreateLobbyModal } from '@/components/lobby/CreateLobbyModal';
 
 interface LobbyBrowserViewProps {
     lobbies: LobbyInfo[];
@@ -11,8 +13,11 @@ interface LobbyBrowserViewProps {
 }
 
 export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor }: LobbyBrowserViewProps) {
+    const [showCreateModal, setShowCreateModal] = useState(false);
+
     return (
         <LobbyScene>
+            {showCreateModal && <CreateLobbyModal onClose={() => setShowCreateModal(false)} />}
             <div className="flex flex-col gap-6 w-full max-w-lg">
                 <div className="backdrop-blur-md bg-[#080c0e]/60 rounded-sm p-6 border border-[#314245] shadow-2xl">
                     <h2 className="text-2xl font-bold mb-4 text-center text-[#F5D76E] uppercase tracking-[0.3em]">
@@ -48,6 +53,12 @@ export function LobbyBrowserView({ lobbies, onJoin, onDisconnect, onEnterEditor 
                 </div>
 
                 <div className="flex gap-4 w-full justify-center">
+                    <Button
+                        onClick={() => setShowCreateModal(true)}
+                        variant="gold"
+                    >
+                        Create Lobby
+                    </Button>
                     <Button onClick={onEnterEditor} variant="cyber">
                         Open Editor
                     </Button>

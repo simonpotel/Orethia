@@ -21,9 +21,15 @@ int Auth::getUserId(int clientSocket) {
     return (it != authenticatedClients.end()) ? it->second : 0;
 }
 
+std::string Auth::getPseudo(int clientSocket) {
+    auto it = clientPseudos.find(clientSocket);
+    return (it != clientPseudos.end()) ? it->second : "Unknown";
+}
+
 // supprime les données d'un client à sa déconnexion
 void Auth::removeClient(int clientSocket) {
     authenticatedClients.erase(clientSocket);
+    clientPseudos.erase(clientSocket);
 }
 
 // vérifie si le client a le droit d'envoyer ce type de message
@@ -63,6 +69,7 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
     if (envMode && std::string(envMode) == "dev") {
         std::cout << "[AUTH] DEV mode: skipping auth validation for client " << clientSocket << std::endl;
         authenticatedClients[clientSocket] = 1;
+        clientPseudos[clientSocket] = "DevPlayer";
         PacketAuthResult response;
         response.success = true;
         response.userId = 1;
@@ -112,6 +119,14 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
             size_t pos = readBuffer.find("\"user_id\":");
             if (pos != std::string::npos) {
                 userId = std::stoi(readBuffer.substr(pos + 10));
+            }
+            size_t ppos = readBuffer.find("\"pseudo\":\"");
+            if (ppos != std::string::npos) {
+                size_t start = ppos + 10;
+                size_t end = readBuffer.find("\"", start);
+                if (end != std::string::npos) {
+                    clientPseudos[clientSocket] = readBuffer.substr(start, end - start);
+                }
             }
         }
     } else {

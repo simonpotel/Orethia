@@ -8,7 +8,7 @@
 #include "game/entities/troops/Healer.hpp"
 #include "game/entities/TroopGroup.hpp"
 #include "game/collision/HitboxData.hpp"
-#include "multiplayer/LobbyManager.hpp"
+#include "net/Server.hpp"
 #include <algorithm>
 #include <cstring>
 #include <iostream>
@@ -17,8 +17,9 @@
 #include <queue>
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent)
     : manager(manager), id(id), maxPlayers(maxPlayers),
+      mapRadius(radius), mapWaterPercent(waterPercent),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
       network(clients),
@@ -45,9 +46,13 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers)
             || (std::strcmp(ff, "yes") == 0);
     }
 
-    const auto now = (long long)std::chrono::steady_clock::now().time_since_epoch().count();
-    // génération d'une seed déterministe par lobby
-    mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
+    if (seed == -1) {
+        const auto now = (long long)std::chrono::steady_clock::now().time_since_epoch().count();
+        // génération d'une seed déterministe par lobby
+        mapSeed = static_cast<int>((now ^ (static_cast<long long>(id) * 0x9e3779b97f4a7c15ULL)) & 0x7fffffff);
+    } else {
+        mapSeed = seed;
+    }
     if (mapSeed == 0) mapSeed = 1;
 
     // instancie le générateur de terrain avec les réglages de la partie
@@ -451,6 +456,9 @@ bool Game::addPlayer(int clientSocket) {
     // démarre la partie si tous les joueurs sont là
     checkAutoStart();
     
+    // broadcaste la liste des joueurs
+    broadcastPlayerList();
+
     return true;
 }
 
@@ -512,6 +520,9 @@ void Game::removePlayer(int clientSocket) {
                     }
                 }
             }
+            
+            // broadcaste la liste des joueurs mise à jour
+            broadcastPlayerList();
         }
     }
 }
@@ -1089,3 +1100,19 @@ int Game::checkGameEnd() {
     return -1;
 }
 
+void Game::broadcastPlayerList() {
+    PacketLobbyPlayers packet;
+    int count = 0;
+    
+    for (int socket : clients) {
+        if (count >= 10) break;
+        packet.players[count].id = players.getPlayerId(socket);
+        std::string pseudo = manager->getServer()->getAuth()->getPseudo(socket);
+        std::strncpy(packet.players[count].pseudo, pseudo.c_str(), 31);
+        packet.players[count].pseudo[31] = '\0';
+        count++;
+    }
+    
+    packet.count = count;
+    network.broadcast(MessageType::S2C_LOBBY_PLAYERS, &packet, 4 + (count * 36));
+}

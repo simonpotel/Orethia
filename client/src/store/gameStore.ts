@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -270,6 +270,12 @@ export class Game {
                             });
                             break;
                         }
+                        case MessageType.S2C_LOBBY_CODE:
+                            s.multiplayer.lobbyCode = payload.code;
+                            break;
+                        case MessageType.S2C_LOBBY_PLAYERS:
+                            s.multiplayer.players = payload.players;
+                            break;
                     }
                 }
             });
@@ -314,6 +320,18 @@ export class Game {
     public sendChat(message: string) {
         const buffer = encodeChatSend(message);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
+    }
+
+    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number) {
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; });
+        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
+    }
+
+    public joinLobbyByCode(code: string) {
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; });
+        const buffer = encodeLobbyJoinCode(code);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_JOIN_CODE, data: buffer }, [buffer]);
     }
 
     public sendVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean) {

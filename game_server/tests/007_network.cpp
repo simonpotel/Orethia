@@ -41,7 +41,7 @@ TEST(NetworkTest, WebSocketEmptyFrame) {
 
 // test 003: vérifie l'envoi et la réception d'un paquet via socket (S2C_ENTITY_UPDATE)
 TEST(NetworkTest, SendAndReceivePacket) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
@@ -76,7 +76,7 @@ TEST(NetworkTest, SendAndReceivePacket) {
 
 // test 004: vérifie que plusieurs clients reçoivent le même broadcast
 TEST(NetworkTest, MultiClientBroadcast) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);

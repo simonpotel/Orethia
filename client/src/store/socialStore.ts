@@ -351,6 +351,32 @@ function createSocialStore() {
             const activeFriendId = state.activeFriendId === otherUserId ? null : state.activeFriendId;
             setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
         });
+
+        socket.on('lobby_invite', (event: { from_user_id: number; target_user_id: number; lobby_id: number; message?: string }) => {
+            const me = authStore.getState().user?.id;
+            if (!me) return;
+
+            const isFromMe = event.from_user_id === me;
+            const friendId = isFromMe ? event.target_user_id : event.from_user_id;
+            
+            const inviteBody = `[LOBBY_INVITE]:${event.lobby_id}${event.message ? `:${event.message}` : ''}`;
+            
+            const inserted = pushMessage(friendId, {
+                id: Date.now(), // Social invitations don't have a DB id in the message table context usually
+                fromUserId: event.from_user_id,
+                toUserId: event.target_user_id,
+                body: inviteBody,
+                createdAt: new Date().toISOString(),
+            });
+
+            if (inserted && !isFromMe && state.activeFriendId !== friendId) {
+                const unreadCounts = { ...state.unreadCounts };
+                unreadCounts[friendId] = (unreadCounts[friendId] ?? 0) + 1;
+                setState({ unreadCounts });
+            }
+            
+            setState({ chats: { ...state.chats } });
+        });
     };
 
     return {
@@ -544,6 +570,13 @@ function createSocialStore() {
                     setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
                 }
             );
+        },
+        inviteToLobby: (targetUserId: number, lobbyId: number, lobbyCode: string, message?: string) => {
+            if (!socket || socket.disconnected) {
+                setState({ lastError: 'Social socket is disconnected' });
+                return;
+            }
+            socket.emit('lobby_invite', { target_user_id: targetUserId, lobby_id: lobbyId, lobby_code: lobbyCode, message });
         },
     };
 }
