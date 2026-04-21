@@ -43,6 +43,11 @@ private:
     void onVRPosition(int clientSocket, void* data, int size);
     void onCampInteract(int clientSocket, void* data, int size);
     void onCampSendTroops(int clientSocket, void* data, int size);
+    void onLobbyCreate(int clientSocket, void* data, int size);
+    void onLobbyJoinCode(int clientSocket, void* data, int size);
+    void onLobbyStart(int clientSocket, void* data, int size);
+    void onLobbyLeave(int clientSocket, void* data, int size);
+    void onLobbyCheck(int clientSocket, void* data, int size);
     void sendLobbyList(int clientSocket);
 
 public:
@@ -57,6 +62,7 @@ public:
 
     // méthodes pour l'envoi vers les clients (utilisées par Auth)
     void sendMessage(int clientSocket, MessageType type, const void* data, int size);
+    Auth* getAuth() { return &auth; }
 };
 
 #endif

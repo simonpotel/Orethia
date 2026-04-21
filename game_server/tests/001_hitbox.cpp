@@ -10,7 +10,7 @@
 // test 001: vérifie la création d'entité et le changement de hitbox
 TEST(HitboxTest, ArcherCreationAndAnimChange) {
     // initialisation de la game
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
@@ -57,7 +57,7 @@ TEST(HitboxTest, ArcherCreationAndAnimChange) {
 // test 002: vérifie que le serveur envoie bien un paquet de mise à jour quand la hitbox change
 TEST(HitboxTest, BroadcastOnAnimChange) {
     // initialisation de la game
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);

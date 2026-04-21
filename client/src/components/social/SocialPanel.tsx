@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Input } from '@/components/ui/Input';
 import { ui } from '@/components/ui/theme';
+import { useGameState } from '@/hooks/useGameState';
+import { game } from '@/store/gameStore';
+import { AppStatus } from '@/store/stateTypes';
 
 export interface SocialPanelProps {
     variant?: 'floating' | 'sidebar';
@@ -17,6 +20,16 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
     const [messageInput, setMessageInput] = useState('');
     const [chatFriendId, setChatFriendId] = useState<number | null>(null);
     const [menuFriendId, setMenuFriendId] = useState<number | null>(null);
+
+    const appStatus = useGameState(s => s.status);
+    const lobbyId = useGameState(s => s.multiplayer.lobbyId);
+    const lobbyCode = useGameState(s => s.multiplayer.lobbyCode);
+    const inactiveLobbies = useGameState(s => s.multiplayer.inactiveLobbies);
+    const isInLobby = appStatus === AppStatus.IN_LOBBY && lobbyId !== null;
+
+    const me = authStore.getState().user?.id;
+    const [inviteMessage, setInviteMessage] = useState('');
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
     useEffect(() => {
         socialStore.init();
@@ -44,11 +57,24 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
         [acceptedFriends, state.onlineUserIds]
     );
 
-    const me = authStore.getState().user?.id ?? 0;
     const chatFriend = useMemo(
         () => (chatFriendId ? acceptedFriends.find((friend) => friend.userId === chatFriendId) ?? null : null),
         [chatFriendId, acceptedFriends]
     );
+
+    // Auto-check lobby status for invitations in current chat
+    useEffect(() => {
+        if (!activeMessages.length) return;
+        activeMessages.forEach(msg => {
+            if (msg.body.startsWith('[LOBBY_INVITE]:')) {
+                const parts = msg.body.split(':');
+                const lId = parseInt(parts[1]);
+                if (!isNaN(lId) && !inactiveLobbies.has(lId)) {
+                    game.checkLobby(lId);
+                }
+            }
+        });
+    }, [activeMessages.length, inactiveLobbies.size]);
 
     const containerStyle = variant === 'sidebar'
         ? `relative h-full p-4 flex flex-col overflow-hidden bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${className}`
@@ -131,6 +157,19 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                     </div>
                                     {menuFriendId === friend.userId && (
                                         <div className="mt-2 pt-2 border-t border-[#1a2325] flex justify-center">
+                                            {isInLobby && (
+                                                <Button
+                                                    variant="gold"
+                                                    size="sm"
+                                                    className="mr-2"
+                                                    onClick={() => {
+                                                        socialStore.inviteToLobby(friend.userId, lobbyId!, lobbyCode || '', "Join my game!");
+                                                        setMenuFriendId(null);
+                                                    }}
+                                                >
+                                                    INVITE
+                                                </Button>
+                                            )}
                                             <Button
                                                 variant="danger"
                                                 size="sm"
@@ -214,7 +253,54 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                     <p className={`max-w-[85%] text-[11px] font-medium leading-relaxed break-words px-3 py-2 border rounded-sm ${
                                                         isMe ? 'bg-[#F5D76E]/5 border-[#F5D76E]/20 text-[#f4eef5]' : 'bg-[#263335] border-[#1a2325] text-[#f4eef5]/80'
                                                     }`}>
-                                                        {msg.body}
+                                                        {msg.body.startsWith('[LOBBY_INVITE]:') ? (
+                                                            <div className="mt-2 p-3 bg-[#F5D76E]/10 border border-[#F5D76E]/30 rounded-sm">
+                                                                <div className="font-cinzel text-[#F5D76E] text-[10px] font-bold tracking-widest mb-1">LOBBY INVITATION</div>
+                                                                {msg.body.split(':')[3] && (
+                                                                    <div className="text-[#8c8577] text-[10px] italic mb-2">"{msg.body.split(':')[3]}"</div>
+                                                                )}
+                                                                {(() => {
+                                                                    const parts = msg.body.split(':');
+                                                                    const lId = parseInt(parts[1]);
+                                                                    const lCode = parts[2];
+                                                                    const isInactive = inactiveLobbies.has(lId);
+
+                                                                    return (
+                                                                        <>
+                                                                        <Button 
+                                                                            variant="gold" 
+                                                                            disabled={isInactive}
+                                                                            className={`w-full py-1.5 text-[10px] ${isInactive ? 'grayscale opacity-50' : 'bg-[#F5D76E]/20 hover:bg-[#F5D76E]/30 border-[#F5D76E]/50'}`}
+                                                                            onClick={() => {
+                                                                                if (lCode && lCode.trim()) {
+                                                                                    game.joinLobbyByCode(lCode.trim());
+                                                                                } else if (!isNaN(lId)) {
+                                                                                    game.joinLobby(lId);
+                                                                                }
+                                                                            }}
+                                                                        >
+                                                                            {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
+                                                                        </Button>
+                                                                        {!isInactive && lCode && (
+                                                                            <button 
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    const link = `${window.location.origin}/join/${lCode}`;
+                                                                                    navigator.clipboard.writeText(link);
+                                                                                    alert('Joining link copied!');
+                                                                                }}
+                                                                                className="mt-1.5 w-full text-center text-[9px] font-cinzel text-[#8c8577] hover:text-[#cba85d] transition-colors tracking-widest uppercase"
+                                                                            >
+                                                                                Copy Join Link
+                                                                            </button>
+                                                                        )}
+                                                                    </>
+                                                                );
+                                                                })()}
+                                                            </div>
+                                                        ) : (
+                                                            msg.body
+                                                        )}
                                                     </p>
                                                 </div>
                                             );

@@ -2,7 +2,7 @@
 #include "game/core/Game.hpp"
 #include <algorithm>
 
-LobbyManager::LobbyManager() {
+LobbyManager::LobbyManager(Server* server) : server(server) {
     recreationThread = std::thread(&LobbyManager::recreationLoop, this);
 }
 
@@ -92,3 +92,65 @@ void LobbyManager::onGameEnd(int gameId, int winnerId) {
     recreationCV.notify_one();
 }
 
+int LobbyManager::createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers) {
+    std::unique_lock<std::shared_mutex> lock(mutex);
+    int nextId = 0;
+    for (const auto& g : games) {
+        if (g->getId() >= nextId) nextId = g->getId() + 1;
+    }
+    auto game = std::make_shared<Game>(this, nextId, maxPlayers, seed, radius, waterPercent);
+    games.push_back(game);
+
+    // Génération d'un code unique
+    static const char charset[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    std::string code = "";
+    for (int i = 0; i < 6; i++) {
+        code += charset[rand() % (sizeof(charset) - 1)];
+    }
+    
+    lobbyCodes[code] = nextId;
+    gameToCode[nextId] = code;
+
+    return nextId;
+}
+
+std::shared_ptr<Game> LobbyManager::getGameByCode(const std::string& code) {
+    std::shared_lock<std::shared_mutex> lock(mutex);
+    auto it = lobbyCodes.find(code);
+    if (it != lobbyCodes.end()) {
+        return getGame(it->second);
+    }
+    return nullptr;
+}
+
+std::string LobbyManager::getCodeForGame(int gameId) {
+    std::shared_lock<std::shared_mutex> lock(mutex);
+    auto it = gameToCode.find(gameId);
+    if (it != gameToCode.end()) {
+        return it->second;
+    }
+    return "";
+}
+
+void LobbyManager::deleteDynamicGameIfEmpty(int gameId) {
+    std::unique_lock<std::shared_mutex> lock(mutex);
+    
+    auto it = std::find_if(games.begin(), games.end(),
+        [gameId](const std::shared_ptr<Game>& g) { return g->getId() == gameId; });
+    
+    if (it == games.end()) return;
+    
+    // Ne supprime que les lobbies dynamiques (ceux qui ont un code) avec 0 joueurs
+    auto codeIt = gameToCode.find(gameId);
+    if (codeIt == gameToCode.end()) return; // lobby statique, on ne touche pas
+    
+    if ((*it)->getPlayerCount() > 0) return; // encore des joueurs dedans
+    
+    // Supprime les entrées dans les maps de codes
+    const std::string& code = codeIt->second;
+    lobbyCodes.erase(code);
+    gameToCode.erase(codeIt);
+    
+    // Supprime le lobby
+    games.erase(it);
+}

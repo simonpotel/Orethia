@@ -40,7 +40,15 @@ export const MessageType = {
     S2C_MAP_CONFIG: 0x23,
     S2C_MAP_TILE: 0x24,
     S2C_LOBBY_COUNTDOWN: 0x25,
-    S2C_GAME_CONFIG: 0x26
+    S2C_GAME_CONFIG: 0x26,
+    C2S_LOBBY_CREATE: 0x27,
+    C2S_LOBBY_JOIN_CODE: 0x28,
+    S2C_LOBBY_CODE: 0x29,
+    S2C_LOBBY_PLAYERS: 0x2A,
+    C2S_LOBBY_START: 0x2B,
+    C2S_LOBBY_LEAVE: 0x2C,
+    C2S_LOBBY_CHECK: 0x2D,
+    S2C_LOBBY_STATUS: 0x2E
 } as const;
 
 export interface PacketAuthenticate {
@@ -91,6 +99,8 @@ export interface PacketLobbyJoined {
     lobbyId: number;
     success: boolean;
     playerId: number;
+    maxPlayers: number;
+    reason: number; // 0=ok, 1=full, 2=started, 3=not_found
 }
 
 export interface EntityState {
@@ -288,4 +298,14 @@ export interface PacketGameConfig {
     troopPrices: number[];
     goldPerCamp: number;
     incomeInterval: number;
+}
+
+export interface PacketLobbyCheck {
+    lobbyId: number;
+}
+
+export interface PacketLobbyStatus {
+    lobbyId: number;
+    exists: boolean;
+    started: boolean;
 }

@@ -10,7 +10,7 @@ import {
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
-import { FriendMarkAsReadDto, FriendRemoveDto, FriendRequestAcceptDto, FriendRequestCancelDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, PrivateMessageDto } from '../dto/social.dto';
+import { FriendMarkAsReadDto, FriendRemoveDto, FriendRequestAcceptDto, FriendRequestCancelDto, FriendRequestDto, FriendRequestRejectDto, FriendSearchDto, LobbyInviteDto, PrivateMessageDto } from '../dto/social.dto';
 import { SocialService } from './social.service';
 import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialAck, SocialPresenceEvent, SocialSearchResult } from '../types/social-event.type';
 
@@ -190,6 +190,43 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
     ): Promise<void> {
         const userId = client.data.userId;
         await this.socialService.markAsRead(userId, payload.friend_id);
+    }
+
+    @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
+    @SubscribeMessage('lobby_invite')
+    async onLobbyInvite(
+        @ConnectedSocket() client: SocialSocket,
+        @MessageBody() payload: LobbyInviteDto
+    ): Promise<SocialAck<any>> {
+        const fromUserId = client.data.userId;
+        
+        // On vérifie si ils sont amis
+        const isFriend = await this.socialService.areFriends(fromUserId, payload.to_user_id);
+        if (!isFriend) {
+            return { ok: false, error: 'Not friends' };
+        }
+
+        // Persist as a message for history
+        const inviteBody = `[LOBBY_INVITE]:${payload.lobby_id}:${payload.lobby_code || ''}${payload.message ? `:${payload.message}` : ''}`;
+        const msgEvent = await this.socialService.sendPrivateMessage(fromUserId, payload.to_user_id, inviteBody);
+
+        const event = {
+            ...msgEvent,
+            lobby_id: payload.lobby_id,
+            from_user_id: fromUserId,
+            to_user_id: payload.to_user_id,
+            timestamp: msgEvent.created_at
+        };
+
+        // Emit specialized event
+        this.server.to(this.userRoom(payload.to_user_id)).emit('lobby_invite', event);
+        this.server.to(this.userRoom(fromUserId)).emit('lobby_invite', event);
+
+        // Also emit as a regular private message so it appears in chat immediately
+        this.server.to(this.userRoom(payload.to_user_id)).emit('private_message', msgEvent);
+        this.server.to(this.userRoom(fromUserId)).emit('private_message', msgEvent);
+
+        return { ok: true, event };
     }
 
     private userRoom(userId: number): string {

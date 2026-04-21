@@ -74,7 +74,8 @@ export function parseLobbyJoinedAligned(buffer: ArrayBuffer): PacketLobbyJoined 
     return {
         lobbyId: view.getInt32(0, true),
         success: view.getUint8(4) !== 0,
-        playerId: view.getInt32(5, true)
+        playerId: view.getInt32(5, true),
+        maxPlayers: view.getInt32(9, true)
     };
 }
 
@@ -298,6 +299,16 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
+export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(16);
+    const view = new DataView(buffer);
+    view.setInt32(0, seed, true);
+    view.setInt32(4, radius, true);
+    view.setInt32(8, waterPercent, true);
+    view.setInt32(12, maxPlayers, true);
+    return buffer;
+}
+
 export function parseAuthResult(buffer: ArrayBuffer): { success: boolean; userId: number } {
     const view = new DataView(buffer);
     return {
@@ -455,6 +466,12 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseAuthResult(data);
             case MessageType.S2C_GAME_CONFIG:
                 return parseGameConfig(data);
+            case MessageType.S2C_LOBBY_CODE:
+                return { code: parseS2CLobbyCode(data) };
+            case MessageType.S2C_LOBBY_PLAYERS:
+                return { players: parseS2CLobbyPlayers(data) };
+            case MessageType.S2C_LOBBY_STATUS:
+                return parseS2CLobbyStatus(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
@@ -462,4 +479,52 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
     } catch {
         return "Error decoding packet";
     }
+}
+
+export function encodeLobbyJoinCode(code: string): ArrayBuffer {
+    const buffer = new ArrayBuffer(8); // 6 chars + null terminator
+    const view = new Uint8Array(buffer);
+    const encoder = new TextEncoder();
+    const bytes = encoder.encode(code.toUpperCase());
+    view.set(bytes.slice(0, 7));
+    return buffer;
+}
+
+export function parseS2CLobbyCode(buffer: ArrayBuffer): string {
+    const view = new Uint8Array(buffer);
+    let len = 0;
+    while (len < view.length && view[len] !== 0) len++;
+    return new TextDecoder().decode(view.subarray(0, len));
+}
+export function parseS2CLobbyPlayers(buffer: ArrayBuffer): { id: number, pseudo: string }[] {
+    const view = new DataView(buffer);
+    const count = view.getInt32(0, true);
+    const players: { id: number, pseudo: string }[] = [];
+    const decoder = new TextDecoder();
+    
+    for (let i = 0; i < count; i++) {
+        const offset = 4 + (i * 36);
+        const id = view.getInt32(offset, true);
+        const pseudoArray = new Uint8Array(buffer, offset + 4, 32);
+        let plen = 0;
+        while (plen < 32 && pseudoArray[plen] !== 0) plen++;
+        const pseudo = decoder.decode(pseudoArray.subarray(0, plen));
+        players.push({ id, pseudo });
+    }
+    return players;
+}
+
+export function encodeLobbyCheck(lobbyId: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(4);
+    new DataView(buffer).setInt32(0, lobbyId, true);
+    return buffer;
+}
+
+export function parseS2CLobbyStatus(buffer: ArrayBuffer): PacketLobbyStatus {
+    const view = new DataView(buffer);
+    return {
+        lobbyId: view.getInt32(0, true),
+        exists: view.getUint8(4) !== 0,
+        started: view.getUint8(5) !== 0,
+    };
 }

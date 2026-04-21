@@ -23,6 +23,7 @@ export interface CreateTokenInput {
 export interface ValidateResult {
     valid: boolean;
     user_id: number;
+    pseudo: string;
     session_id: number;
     type: string;
     expires_at: Date;

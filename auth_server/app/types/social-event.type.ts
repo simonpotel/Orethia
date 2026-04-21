@@ -16,10 +16,9 @@ export type PrivateMessageEvent = {
     created_at: Date;
 };
 
-export type SocialAck<TPayload> = {
-    ok: true;
-    event: TPayload;
-};
+export type SocialAck<TPayload> = 
+    | { ok: true; event: TPayload }
+    | { ok: false; error: string };
 
 export type SocialSyncFriend = {
     user_id: number;

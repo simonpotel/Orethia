@@ -32,7 +32,7 @@ TEST(ChatTest, StoreInHistory) {
 
 // test 002: vérifie l'envoi réseau du chat via TestNetworkClient
 TEST(ChatTest, BroadcastToClients) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);

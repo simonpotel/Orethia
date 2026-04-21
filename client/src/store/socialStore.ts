@@ -198,6 +198,13 @@ function createSocialStore() {
         }
 
         setState({ connection: 'connecting', lastError: null });
+
+        // Si on a déjà un socket (déconnecté mais persistant), on le ferme
+        if (socket) {
+            socket.disconnect();
+            socket.removeAllListeners();
+        }
+
         socket = io(`${getAuthBaseUrl()}/social`, {
             transports: ['websocket'],
             reconnection: true,
@@ -350,6 +357,12 @@ function createSocialStore() {
             delete chats[otherUserId];
             const activeFriendId = state.activeFriendId === otherUserId ? null : state.activeFriendId;
             setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
+        });
+
+        socket.on('lobby_invite', (event: { from_user_id: number; to_user_id: number; lobby_id: number; message?: string }) => {
+            // We NO LONGER increment unread count here.
+            // The server sends BOTH a 'lobby_invite' event AND a 'private_message' event.
+            // The 'private_message' listener will handle the unread count increment.
         });
     };
 
@@ -544,6 +557,17 @@ function createSocialStore() {
                     setState({ friends, onlineUserIds, unreadCounts, chats, activeFriendId, lastError: null });
                 }
             );
+        },
+        inviteToLobby: (targetUserId: number, lobbyId: number, lobbyCode: string, message?: string) => {
+            if (!socket || socket.disconnected) {
+                setState({ lastError: 'Social socket is disconnected' });
+                return;
+            }
+            const payload: any = { to_user_id: targetUserId, lobby_id: lobbyId };
+            if (lobbyCode && lobbyCode.trim().length === 6) payload.lobby_code = lobbyCode.trim();
+            if (message) payload.message = message;
+            
+            socket.emit('lobby_invite', payload);
         },
     };
 }

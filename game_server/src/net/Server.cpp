@@ -13,7 +13,7 @@
     #include <unistd.h>
 #endif
 
-Server::Server(int port) : port(port), running(false), auth(this) {
+Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(this) {
 // code différent sur windows par rapport à linux due au système de sockets différent
 #ifdef _WIN32
     // initialisation de winsock sur windows
@@ -55,6 +55,11 @@ Server::Server(int port) : port(port), running(false), auth(this) {
     dispatcher.registerHandler(MessageType::C2S_VR_POSITION, std::bind(&Server::onVRPosition, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CAMP_INTERACT, std::bind(&Server::onCampInteract, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_CAMP_SEND_TROOPS, std::bind(&Server::onCampSendTroops, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_CREATE, std::bind(&Server::onLobbyCreate, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_JOIN_CODE, std::bind(&Server::onLobbyJoinCode, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_START, std::bind(&Server::onLobbyStart, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_LEAVE, std::bind(&Server::onLobbyLeave, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_LOBBY_CHECK, std::bind(&Server::onLobbyCheck, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -220,7 +225,10 @@ void Server::sendMessage(int clientSocket, MessageType type, const void* data, i
 void Server::removeClient(int clientSocket) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
+        int gameId = game->getId();
         game->removePlayer(clientSocket);
+        game.reset(); // libère le shared_ptr avant de potentiellement supprimer le lobby
+        lobbyManager.deleteDynamicGameIfEmpty(gameId);
     }
 
     clients.erase(
@@ -238,19 +246,16 @@ void Server::onJoinLobby(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGame(packet->lobbyId);
     
     if (game) {
-        if (game->addPlayer(clientSocket)) {
-        } else {
-            PacketLobbyJoined response;
-            response.lobbyId = packet->lobbyId;
-            response.success = false;
-            response.playerId = -1;
-            sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        if (!game->addPlayer(clientSocket)) {
+            // addPlayer sends its own failure packet with specific reason
         }
     } else {
         PacketLobbyJoined response;
         response.lobbyId = packet->lobbyId;
         response.success = false;
         response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3; // not found
         sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
     }
 }
@@ -274,6 +279,7 @@ void Server::sendLobbyList(int clientSocket) {
     
     for (const auto& game : games) {
         if (packet.count >= 10) break;
+        if (game->isStarted()) continue;
         
         packet.lobbies[packet.count].id = game->getId();
         packet.lobbies[packet.count].playerCount = game->getPlayerCount();
@@ -316,3 +322,81 @@ void Server::onCampSendTroops(int clientSocket, void* data, int size) {
         game->onCampSendTroops(clientSocket, packet);
     }
 }
+
+void Server::onLobbyCreate(int clientSocket, void* data, int size) {
+    if (data == nullptr || size < (int)sizeof(PacketLobbyCreate)) return;
+
+    PacketLobbyCreate* packet = (PacketLobbyCreate*)data;
+    
+    // crée le lobby dynamique
+    int lobbyId = lobbyManager.createDynamicGame(packet->seed, packet->radius, packet->waterPercent, packet->maxPlayers);
+    
+    // fait rejoindre le créateur automatiquement
+    auto game = lobbyManager.getGame(lobbyId);
+    if (game) {
+        if (game->addPlayer(clientSocket)) {
+            // envoye le code au créateur
+            std::string code = lobbyManager.getCodeForGame(lobbyId);
+            if (!code.empty()) {
+                PacketLobbyCode codePacket;
+                strncpy(codePacket.code, code.c_str(), 7);
+                codePacket.code[7] = '\0';
+                sendMessage(clientSocket, MessageType::S2C_LOBBY_CODE, &codePacket, sizeof(codePacket));
+            }
+        }
+    }
+}
+
+void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
+    if (data == nullptr || size < (int)sizeof(PacketLobbyJoinCode)) return;
+
+    PacketLobbyJoinCode* packet = (PacketLobbyJoinCode*)data;
+    std::string code(packet->code);
+    
+    auto game = lobbyManager.getGameByCode(code);
+    if (game) {
+        if (!game->addPlayer(clientSocket)) {
+            // addPlayer sends its own failure packet
+        }
+    } else {
+        PacketLobbyJoined response;
+        response.lobbyId = -1;
+        response.success = false;
+        response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3; // not found
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+    }
+}
+
+void Server::onLobbyStart(int clientSocket, void* data, int size) {
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (!game) return;
+    
+    // Seul le joueur 1 (créateur) peut lancer la partie
+    if (game->getPlayerId(clientSocket) == 1) {
+        game->startGame();
+    }
+}
+
+void Server::onLobbyLeave(int clientSocket, void* data, int size) {
+    removeClient(clientSocket);
+    
+    // On envoie une liste de lobbies vide pour que le client revienne au browser
+    sendLobbyList(clientSocket);
+}
+
+void Server::onLobbyCheck(int clientSocket, void* data, int size) {
+    if (size < sizeof(PacketLobbyCheck)) return;
+    
+    PacketLobbyCheck* packet = (PacketLobbyCheck*)data;
+    auto game = lobbyManager.getGame(packet->lobbyId);
+    
+    PacketLobbyStatus response;
+    response.lobbyId = packet->lobbyId;
+    response.exists = (game != nullptr);
+    response.started = game ? game->isStarted() : false;
+    
+    sendMessage(clientSocket, MessageType::S2C_LOBBY_STATUS, &response, sizeof(response));
+}
+

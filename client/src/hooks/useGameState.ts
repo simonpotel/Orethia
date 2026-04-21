@@ -11,7 +11,22 @@ export function useGameState<T = GameState>(selector?: (state: GameState) => T):
     useEffect(() => {
         return game.subscribe((newState) => {
             const nextValue = selector ? selector(newState) : (newState as unknown as T);
-            setSelectedState(nextValue);
+            setSelectedState(prev => {
+                // Si la nouvelle valeur est strictement égale (ex: primitive), on ne change pas l'état
+                if (prev === nextValue) return prev;
+                // Si c'est un tableau et qu'ils ont le même contenu, on évite le re-render
+                if (Array.isArray(prev) && Array.isArray(nextValue) && prev.length === nextValue.length) {
+                    let isSame = true;
+                    for (let i = 0; i < prev.length; i++) {
+                        if (prev[i] !== nextValue[i]) {
+                            isSame = false;
+                            break;
+                        }
+                    }
+                    if (isSame) return prev;
+                }
+                return nextValue;
+            });
         });
     }, [selector]);
 

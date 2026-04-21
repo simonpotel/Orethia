@@ -12,6 +12,7 @@ class Auth {
 private:
     Server* server;
     std::map<int, int> authenticatedClients; // socket -> userId
+    std::map<int, std::string> clientPseudos; // socket -> pseudo
 
 public:
     Auth(Server* server);
@@ -22,6 +23,7 @@ public:
     
     // récupère l'id de l'utilisateur pour une socket
     int getUserId(int clientSocket);
+    std::string getPseudo(int clientSocket);
     
     // vérifie si un message est autorisé pour ce client (sécurité)
     bool checkSecurity(int clientSocket, MessageType type);

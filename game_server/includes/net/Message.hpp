@@ -47,7 +47,38 @@ enum class MessageType : int {
     S2C_MAP_CONFIG = 0x23,
     S2C_MAP_TILE = 0x24,
     S2C_LOBBY_COUNTDOWN = 0x25,
-    S2C_GAME_CONFIG = 0x26
+    S2C_GAME_CONFIG = 0x26,
+    C2S_LOBBY_CREATE = 0x27,
+    C2S_LOBBY_JOIN_CODE = 0x28,
+    S2C_LOBBY_CODE = 0x29,
+    S2C_LOBBY_PLAYERS = 0x2A,
+    C2S_LOBBY_START = 0x2B,
+    C2S_LOBBY_LEAVE = 0x2C,
+    C2S_LOBBY_CHECK = 0x2D,
+    S2C_LOBBY_STATUS = 0x2E
+};
+
+struct PacketLobbyPlayers {
+    int count;
+    struct PlayerEntry {
+        int id;
+        char pseudo[32];
+    } players[10];
+};
+
+struct PacketLobbyJoinCode {
+    char code[8];
+};
+
+struct PacketLobbyCode {
+    char code[8];
+};
+
+struct PacketLobbyCreate {
+    int seed;
+    int radius;
+    int waterPercent;
+    int maxPlayers;
 };
 
 struct PacketAuthenticate {
@@ -85,6 +116,8 @@ struct PacketLobbyJoined {
     int lobbyId;
     bool success;
     int playerId;
+    int maxPlayers;
+    int reason; // 0=ok, 1=full, 2=started, 3=not_found
 };
 
 struct EntityState {
@@ -283,6 +316,16 @@ struct BatchHeader {
     int count;
     int packetSize; // taille de chaque packet individuel
 };
+struct PacketLobbyCheck {
+    int lobbyId;
+};
+
+struct PacketLobbyStatus {
+    int lobbyId;
+    bool exists;
+    bool started;
+};
+
 #pragma pack(pop)
 
 

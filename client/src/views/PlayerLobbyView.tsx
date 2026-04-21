@@ -4,6 +4,7 @@ import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { SocialPage } from '@/components/social/SocialPage';
+import { CustomLobbyPageView } from '@/views/CustomLobbyPageView';
 import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
@@ -11,9 +12,10 @@ import { Particles } from '@/components/ui/UIParticle';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
-    activeMenu?: 'play' | 'social';
+    activeMenu?: 'play' | 'social' | 'lobby';
     onOpenPlay?: () => void;
     onOpenSocial?: () => void;
+    onOpenLobby?: () => void;
     onEnterNormal?: () => void;
     onLogout?: () => void;
 }
@@ -25,6 +27,7 @@ export function PlayerLobbyView({
     activeMenu = 'play',
     onOpenPlay,
     onOpenSocial,
+    onOpenLobby,
     onEnterNormal,
     onLogout,
 }: PlayerLobbyViewProps) {
@@ -92,6 +95,12 @@ export function PlayerLobbyView({
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
                                 </span>
                             )}
+                        </button>
+                        <button
+                            className={`${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            onClick={onOpenLobby}
+                        >
+                            LOBBY
                         </button>
                     </nav>
                 </div>
@@ -188,6 +197,7 @@ export function PlayerLobbyView({
                     </>
                 )}
                 {activeMenu === 'social' && <SocialPage />}
+                {activeMenu === 'lobby' && <CustomLobbyPageView onOpenPlay={onOpenPlay!} />}
             </main>
         </div>
     );

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useGameState } from '@/hooks/useGameState';
 import { Debug } from '@/components/debug/Debug';
 import { useAuth } from '@/hooks/useAuth';
@@ -26,11 +26,19 @@ function LandingPage() {
 }
 
 function GameApp() {
-    const gameState = useGameState();
+    const status = useGameState(s => s.status);
+    const gameStarted = useGameState(s => s.gameStarted);
+    const multiplayerLobbies = useGameState(s => s.multiplayer.lobbies);
+    const multiplayerLobbyId = useGameState(s => s.multiplayer.lobbyId);
+    const colorBlindMode = useGameState(s => s.options?.colorBlindMode);
+    const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
+    
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'browser'>('hub');
+    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser'>('hub');
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
+    const { code: urlLobbyCode } = useParams<{ code: string }>();
+    const [hasAttemptedUrlJoin, setHasAttemptedUrlJoin] = useState(false);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,13 +46,18 @@ function GameApp() {
                 setIsMenuOpen(prev => !prev);
             }
         };
+        const handleSwitchTo3D = () => setViewMode('browser');
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        window.addEventListener('switch-to-3d', handleSwitchTo3D);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('switch-to-3d', handleSwitchTo3D);
+        };
     }, []);
 
     const authState = useAuth();
     useEffect(() => {
-        if (authState.isAuthenticated && gameState.status === AppStatus.DISCONNECTED && authState.user) {
+        if (authState.isAuthenticated && status === AppStatus.DISCONNECTED && authState.user) {
             const state = authStore.getState();
             if (state.gameServer) {
                 game.worker.postMessage({
@@ -56,7 +69,22 @@ function GameApp() {
                 });
             }
         }
-    }, [authState.isAuthenticated, gameState.status, authState.user, authState.accessToken]);
+    }, [authState.isAuthenticated, status, authState.user, authState.accessToken]);
+
+    // Basculer automatiquement sur l'onglet LOBBY quand on rejoint un lobby
+    useEffect(() => {
+        if (status === AppStatus.IN_LOBBY && !gameStarted) {
+            setViewMode('lobby');
+        }
+    }, [status, gameStarted]);
+
+    // Tentative de rejoindre via URL si on est connecté et que le socket est prêt
+    useEffect(() => {
+        if (isAuthenticated && status === AppStatus.CONNECTED && urlLobbyCode && !hasAttemptedUrlJoin) {
+            setHasAttemptedUrlJoin(true);
+            game.joinLobbyByCode(urlLobbyCode);
+        }
+    }, [isAuthenticated, status, urlLobbyCode, hasAttemptedUrlJoin]);
 
     // validation du token en cours au démarrage
     if (isLoading && !isAuthenticated) {
@@ -80,7 +108,7 @@ function GameApp() {
     }
 
     const renderGameView = () => {
-        switch (gameState.status) {
+        switch (status) {
             case AppStatus.DISCONNECTED:
                 return <LoadingView message="Connecting to game server..." />;
 
@@ -92,6 +120,7 @@ function GameApp() {
                             activeMenu="play"
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -104,6 +133,20 @@ function GameApp() {
                             activeMenu="social"
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
+                }
+                if (viewMode === 'lobby') {
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            activeMenu="lobby"
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -111,7 +154,7 @@ function GameApp() {
                 }
                 return (
                     <LobbyBrowserView
-                        lobbies={gameState.multiplayer.lobbies}
+                        lobbies={multiplayerLobbies}
                         onJoin={(id) => game.joinLobby(id)}
                         onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
                         onEnterEditor={() => game.updateState(s => { s.status = AppStatus.EDITOR; s.entities = new Map(); })}
@@ -122,7 +165,29 @@ function GameApp() {
                 return <LoadingView message="Joining lobby..." />;
 
             case AppStatus.IN_LOBBY:
-                if (gameState.multiplayer.lobbyId === null) return null;
+                if (multiplayerLobbyId === null) return null;
+                
+                // Si la partie a commencé, on affiche toujours la vue 3D
+                if (gameStarted) {
+                    return <LobbyView />;
+                }
+
+                // Sinon, si on est dans un menu (lobby, hub, social), on affiche le PlayerLobbyView
+                if (viewMode === 'lobby' || viewMode === 'hub' || viewMode === 'social') {
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            activeMenu={viewMode === 'social' ? 'social' : (viewMode === 'hub' ? 'play' : 'lobby')}
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
+                }
+                
+                // Par défaut (mode browser ou autre), on affiche la vue 3D du lobby
                 return <LobbyView />;
 
             case AppStatus.EDITOR:
@@ -138,17 +203,18 @@ function GameApp() {
 
     const isDev = import.meta.env.DEV;
     const showDebug = isDev
-        ? (gameState.status === AppStatus.IN_LOBBY || gameState.status === AppStatus.EDITOR)
-        : (gameState.status === AppStatus.EDITOR);
+        ? (status === AppStatus.IN_LOBBY || status === AppStatus.EDITOR)
+        : (status === AppStatus.EDITOR);
 
-    const filterStyle = gameState.options?.colorBlindMode && gameState.options.colorBlindMode !== 'none'
-        ? { filter: `url(#${gameState.options.colorBlindMode})` }
+    const filterStyle = colorBlindMode && colorBlindMode !== 'none'
+        ? { filter: `url(#${colorBlindMode})` }
         : undefined;
 
     return (
         <Suspense fallback={<LoadingView message="Loading component..." />}>
             <div style={filterStyle} className="min-h-screen w-full">
-                <ColorBlindFilters intensity={gameState.options?.colorBlindIntensity ?? 100} />
+                <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
+                <BackgroundMusic />
                 {renderGameView()}
                 {isMenuOpen && (
                     <GameMenu
@@ -169,6 +235,7 @@ export function App() {
             <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/game" element={<GameApp />} />
+                <Route path="/join/:code" element={<GameApp />} />
                 <Route path="/player" element={<PlayerLobbyView />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

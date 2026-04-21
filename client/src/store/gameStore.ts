@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -15,6 +15,7 @@ export class Game {
     public state: GameState;
     private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
+    private joinTimeout: ReturnType<typeof setTimeout> | null = null;
 
     // buffer de tiles en attente de spawn progressif
     private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
@@ -146,10 +147,28 @@ export class Game {
                             s.multiplayer.lobbies = payload;
                             break;
                         case MessageType.S2C_LOBBY_JOINED:
+                            // On a une réponse du serveur, on annule le timeout de join
+                            if (this.joinTimeout) { clearTimeout(this.joinTimeout); this.joinTimeout = null; }
                             if (payload.success) {
                                 s.status = AppStatus.IN_LOBBY;
                                 s.multiplayer.lobbyId = payload.lobbyId;
                                 s.multiplayer.selfPlayerId = payload.playerId;
+                                s.multiplayer.maxPlayers = payload.maxPlayers;
+                                s.multiplayer.lobbyJoinError = null;
+                            } else {
+                                s.status = AppStatus.CONNECTED;
+                                const reasons = ["Lobby full", "Game already started", "Lobby not found"];
+                                s.multiplayer.lobbyJoinError = reasons[payload.reason - 1] || "Failed to join lobby";
+                                
+                                // Si le lobby est fermé ou inexistant, on le marque inactif pour griser le bouton
+                                if (payload.reason === 2 || payload.reason === 3) {
+                                    s.multiplayer.inactiveLobbies.add(payload.lobbyId);
+                                }
+                            }
+                            break;
+                        case MessageType.S2C_LOBBY_STATUS:
+                            if (!payload.exists || payload.started) {
+                                s.multiplayer.inactiveLobbies.add(payload.lobbyId);
                             }
                             break;
                         case MessageType.S2C_START_LOAD:
@@ -270,6 +289,12 @@ export class Game {
                             });
                             break;
                         }
+                        case MessageType.S2C_LOBBY_CODE:
+                            s.multiplayer.lobbyCode = payload.code;
+                            break;
+                        case MessageType.S2C_LOBBY_PLAYERS:
+                            s.multiplayer.players = payload.players;
+                            break;
                     }
                 }
             });
@@ -305,7 +330,7 @@ export class Game {
 
     // envoi de données (via le worker)
     public joinLobby(lobbyId: number) {
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; });
+        this.startJoinWithTimeout();
         const buffer = new ArrayBuffer(4);
         new DataView(buffer).setInt32(0, lobbyId, true);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.JOIN_LOBBY, data: buffer }, [buffer]);
@@ -314,6 +339,47 @@ export class Game {
     public sendChat(message: string) {
         const buffer = encodeChatSend(message);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
+    }
+
+    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number) {
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; });
+        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
+    }
+
+    public joinLobbyByCode(code: string) {
+        this.startJoinWithTimeout();
+        const buffer = encodeLobbyJoinCode(code);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_JOIN_CODE, data: buffer }, [buffer]);
+    }
+
+    private startJoinWithTimeout() {
+        if (this.joinTimeout) clearTimeout(this.joinTimeout);
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; });
+        // Si le serveur ne répond pas en 5s, on reset l'état
+        this.joinTimeout = setTimeout(() => {
+            if (this.state.status === AppStatus.WAITING_JOINT) {
+                this.updateState(s => {
+                    s.status = AppStatus.CONNECTED;
+                    s.multiplayer.lobbyJoinError = 'Lobby not found or unavailable';
+                });
+            }
+        }, 5000);
+    }
+
+    public startLobby() {
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_START, data: new ArrayBuffer(0) });
+    }
+
+    public checkLobby(lobbyId: number) {
+        if (lobbyId < 0) return;
+        const buffer = encodeLobbyCheck(lobbyId);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CHECK, data: buffer }, [buffer]);
+    }
+
+    public leaveLobby() {
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_LEAVE, data: new ArrayBuffer(0) });
+        this.returnToLobby();
     }
 
     public sendVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean) {
@@ -357,7 +423,11 @@ export class Game {
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
             ...this.state,
-            multiplayer: { ...this.state.multiplayer, lobbies: [...this.state.multiplayer.lobbies] },
+            multiplayer: { 
+                ...this.state.multiplayer, 
+                lobbies: [...this.state.multiplayer.lobbies],
+                inactiveLobbies: new Set(this.state.multiplayer.inactiveLobbies)
+            },
             map: { ...this.state.map },
             entities: new Map(this.state.entities),
             troops: new Map(this.state.troops),

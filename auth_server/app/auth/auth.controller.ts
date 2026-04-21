@@ -65,7 +65,7 @@ export class AuthController {
     @Get('validate')
     async validate(@Headers('authorization') auth: string): Promise<ValidateResult> {
         if (!auth || !auth.startsWith('Bearer ')) {
-            return { valid: false, user_id: 0, session_id: 0, type: '', expires_at: new Date(0) };
+            return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
         }
         const token = auth.substring(7);
         return this.authService.validate(token);

@@ -273,4 +273,9 @@ export class SocialService {
             created_at: message.created_at,
         };
     }
+
+    async areFriends(user1Id: number, user2Id: number): Promise<boolean> {
+        const friendship = await this.db.findFriendshipBetweenUsers(user1Id, user2Id);
+        return !!friendship && friendship.status === 'accepted';
+    }
 }

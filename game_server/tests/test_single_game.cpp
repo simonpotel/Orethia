@@ -8,7 +8,7 @@
 
 // test de base: vérifie qu'une seule game fonctionne correctement
 TEST(SingleGameTest, BasicFunctionality) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     
     auto game = manager.getGame(0);
@@ -38,7 +38,7 @@ TEST(SingleGameTest, BasicFunctionality) {
 
 // test de gestion des joueurs
 TEST(SingleGameTest, PlayerManagement) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     
     auto game = manager.getGame(0);

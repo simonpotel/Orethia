@@ -6,7 +6,7 @@
 
 // test 001: vérifie la création et l'état initial d'une entité statique
 TEST(EntityTest, StaticCreation) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
@@ -30,7 +30,7 @@ TEST(EntityTest, StaticCreation) {
 
 // test 002: vérifie les setters de position et rotation
 TEST(EntityTest, SetPositionAndRotation) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
@@ -52,7 +52,7 @@ TEST(EntityTest, SetPositionAndRotation) {
 
 // test 004: vérifie le changement d'animation et le broadcast réseau
 TEST(EntityTest, AnimChangeAndBroadcast) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);
@@ -79,7 +79,7 @@ TEST(EntityTest, AnimChangeAndBroadcast) {
 
 // test 005: vérifie le scale et la collision
 TEST(EntityTest, ScaleAndCollision) {
-    LobbyManager manager;
+    LobbyManager manager(nullptr);
     manager.init();
     auto game = manager.getGame(0);
     ASSERT_NE(game, nullptr);

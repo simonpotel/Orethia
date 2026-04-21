@@ -14,8 +14,13 @@ export type AppStatus = typeof AppStatus[keyof typeof AppStatus];
 // interface pour l'état du multiplayer
 export interface MultiplayerState {
     lobbyId: number | null;
+    lobbyCode: string | null;
+    players: { id: number, pseudo: string }[];
     lobbies: LobbyInfo[];
     selfPlayerId: number | null;
+    maxPlayers: number;
+    inactiveLobbies: Set<number>; // lobbies known to be started or deleted
+    lobbyJoinError: string | null;
 }
 
 // interface pour l'état de l'éditeur
@@ -84,8 +89,13 @@ export const initialGameState: GameState = {
     status: AppStatus.DISCONNECTED,
     multiplayer: {
         lobbyId: null,
+        lobbyCode: null,
+        players: [],
         lobbies: [],
-        selfPlayerId: null
+        selfPlayerId: null,
+        maxPlayers: 0,
+        inactiveLobbies: new Set(),
+        lobbyJoinError: null
     },
     entities: new Map(),
     troops: new Map(),
