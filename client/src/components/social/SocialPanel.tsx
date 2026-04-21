@@ -28,8 +28,6 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
     const isInLobby = appStatus === AppStatus.IN_LOBBY && lobbyId !== null;
 
     const me = authStore.getState().user?.id;
-    const [inviteMessage, setInviteMessage] = useState('');
-    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
     useEffect(() => {
         socialStore.init();

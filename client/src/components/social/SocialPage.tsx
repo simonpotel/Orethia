@@ -7,27 +7,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { useGameState } from '@/hooks/useGameState';
-import { AppStatus } from '@/store/stateTypes';
 import { game } from '@/store/gameStore';
-
-function statusLabel(status: SocialState['friends'][number]['status']): string {
-    switch (status) {
-        case 'pending_in':
-            return 'Incoming request';
-        case 'pending_out':
-            return 'Request sent';
-        case 'blocked':
-            return 'Blocked';
-        default:
-            return 'Friend';
-    }
-}
-
-function initialsFromPseudo(pseudo: string): string {
-    const clean = pseudo.trim();
-    if (!clean) return '?';
-    return clean.slice(0, 2).toUpperCase();
-}
 
 export function SocialPage() {
     const [state, setState] = useState<SocialState>(() => socialStore.getState());
