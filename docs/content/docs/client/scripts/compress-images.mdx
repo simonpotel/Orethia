@@ -1,0 +1,42 @@
+---
+title: 'Script: Compress Images'
+---
+
+<References>
+  <Reference path="client/scripts/compress-images.ts" type="typescript" />
+</References>
+
+# Script: Compress Images
+
+Converts PNG/JPG images to WebP format to optimize loading times and reduce asset size. It also automatically updates references in the source code.
+
+---
+
+## Usage
+
+```bash
+cd client
+
+# Recommended
+npm run compress-images
+```
+
+---
+
+## How it works
+
+1. **Scan**: Recursively scans the project for image files (`.png`, `.jpg`, `.jpeg`).
+2. **Convert**: For each image found, it creates a `.webp` version using `sharp` (quality 75, maximum effort).
+3. **Cleanup**: Deletes the original image file to avoid duplicates.
+4. **Refactor**: Searches through all source files (`.ts`, `.tsx`, `.js`, `.html`, `.css`, etc.) and replaces instances of the old filename with the new `.webp` version.
+
+### Excluded Directories
+- `node_modules`, `dist`, `.git`, `.gemini`, `scripts`
+- `public/models` (these are handled by the [Draco script](./draco))
+
+---
+
+## Prerequisites
+
+- **sharp**: Image processing library.
+- **tsx**: Required to execute the TypeScript script.

@@ -1,0 +1,34 @@
+---
+title: 'Script: Update Models'
+---
+
+<References>
+  <Reference path="client/scripts/findModels.cjs" type="javascript" />
+</References>
+
+# Script: Update Models
+
+Automatically indexes all 3D models available in `public/models` and generates a TypeScript file with the list of paths. This is essential for the client to know which models can be dynamically loaded.
+
+---
+
+## Usage
+
+```bash
+cd client
+npm run update-models
+```
+
+> [!NOTE]
+> This script is automatically called as a pre-step for `npm run dev` and `npm run build`.
+
+---
+
+## How it works
+
+- **Scan**: Recursively walks through `public/models` looking for `.glb` and `.gltf` files.
+- **Normalize**: Converts paths to a URL-friendly format (using `/` regardless of OS).
+- **Generate**: Writes `src/network/client/availableModels.ts`.
+- **Output**: Exports a constant `AVAILABLE_MODELS` containing the array of relative paths.
+
+This allows the client code to iterate over all available assets (e.g., in the Editor or for preloading) without manual maintenance of the list.
