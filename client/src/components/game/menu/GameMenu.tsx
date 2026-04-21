@@ -75,7 +75,7 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                         <span className={ui.label}>Preview</span>
                                         <div className="relative rounded-sm overflow-hidden border-4 border-[#0d1726] shadow-2xl">
                                             <img
-                                                src="/colorblind_test.png"
+                                                src="/colorblind_test.webp"
                                                 alt="Colorblind Test"
                                                 className="max-w-[300px] object-cover"
                                             />

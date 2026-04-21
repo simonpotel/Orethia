@@ -97,7 +97,7 @@ export function PlayerLobbyView({
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
                     <div className="hidden sm:flex items-center gap-2 lg:gap-3 bg-[#263335] px-3 lg:px-4 py-1 lg:py-2 border border-[#314245] rounded-sm group cursor-pointer hover:border-[#F5D76E]/50 transition-colors">
-                        <img src="/Gold.png" alt="Gold" className="w-5 h-5 lg:w-6 lg:h-6 rounded-full group-hover:scale-110 transition-transform" />
+                        <img src="/Gold.webp" alt="Gold" className="w-5 h-5 lg:w-6 lg:h-6 rounded-full group-hover:scale-110 transition-transform" />
                         <span className="font-cinzel font-bold text-[#f4eef5] text-sm lg:text-lg">{MOCK_GOLD.toLocaleString()}</span>
                         <div className="w-[1px] h-4 lg:h-6 bg-[#314245] mx-1 lg:mx-2" />
                         <span className="text-lg lg:text-xl text-[#F5D76E] font-bold pb-1">+</span>
@@ -107,7 +107,7 @@ export function PlayerLobbyView({
                             <span className="hidden sm:block font-lato text-sm text-[#8b9ba0]">{user.pseudo}</span>
                         )}
                         <Avatar
-                            src="/avatars/healer.png"
+                            src="/avatars/healer.webp"
                             alt="Avatar"
                             shape="circle"
                             borderVariant="gold"
@@ -157,7 +157,7 @@ export function PlayerLobbyView({
                         <FeaturedCard
                             title="NAVAL BATTLE"
                             description="Command your fleet across mist-shrouded waters. Outmaneuver rival captains, claim contested territories, and rise as the sovereign of the tides."
-                            imageSrc="/warship.png"
+                            imageSrc="/warship.webp"
                             label="LIMITED EVENT"
                             disabled
                             className="lg:flex-none lg:h-[260px]"
@@ -167,7 +167,7 @@ export function PlayerLobbyView({
                                 title="NORMAL"
                                 subtitle="Standard Match"
                                 description="Casual skirmishes without rank stakes. Refine your strategy, test new builds, and play at your own pace."
-                                imageSrc="/normal.png"
+                                imageSrc="/normal.webp"
                                 onClick={onEnterNormal}
                                 colorScheme="gold"
                                 className="h-full"
@@ -177,7 +177,7 @@ export function PlayerLobbyView({
                                 title="RANKED"
                                 subtitle="Competitive Ladder"
                                 description="Climb the leaderboard through seasonal tiers. Earn exclusive rewards and prove your worth among the elite."
-                                imageSrc="/ranked.png"
+                                imageSrc="/ranked.webp"
                                 colorScheme="ranked"
                                 disabled
                                 className="h-full"

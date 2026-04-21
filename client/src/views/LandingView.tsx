@@ -74,7 +74,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 <section className="relative min-h-screen flex flex-col items-center justify-center pt-20">
                     <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                         <img
-                            src="/photos/Lake.png"
+                            src="/photos/Lake.webp"
                             alt="Mist-covered lake in the realm of Orethia"
                             className="w-full h-full object-cover object-center"
                             loading="eager"
@@ -119,7 +119,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 </section>
 
                 <ImageTextSection
-                    imageSrc="/photos/Mysterious.png"
+                    imageSrc="/photos/Mysterious.webp"
                     eyebrow="The Realm Awaits"
                     title="Unveil the Mysteries of Orethia"
                     body="Beyond the veil of forgotten ages, a world steeped in secrets whispers your name. Every shadow conceals a forgotten truth, every stone hides the echo of an ancient war. Prepare to uncover what lies beneath."
@@ -128,7 +128,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 />
 
                 <ImageTextSection
-                    imageSrc="/photos/Stone.png"
+                    imageSrc="/photos/Stone.webp"
                     eyebrow="Forge Your Legend"
                     title="A Universe Like No Other"
                     body="From the sunlit shores to the frostbound peaks, Orethia is a living world carved by strategy, seasons, and stories that change with every battle. Command armies, shape kingdoms, and leave a mark that time itself cannot erase."
@@ -139,7 +139,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 <section id="news" className="relative text-[#f4eef5] py-24 overflow-hidden">
                     <div className="absolute inset-0 z-0">
                         <img 
-                            src="/photos/Lake2.png" 
+                            src="/photos/Lake2.webp" 
                             alt="Moonlit landscape of Orethia" 
                             className="w-full h-full object-cover opacity-60" 
                             loading="lazy"
@@ -162,7 +162,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                                 <div className="relative overflow-hidden border-b border-white/10">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
                                         <img
-                                            src="/photos/ARRender.png"
+                                            src="/photos/ARRender.webp"
                                             alt="AR Render showing battlefield"
                                             className="w-full h-auto object-contain group-hover:scale-[1.02] transition-transform duration-700"
                                             loading="lazy"
@@ -170,7 +170,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                                             height={1152}
                                         />
                                         <img
-                                            src="/photos/ARVR.png"
+                                            src="/photos/ARVR.webp"
                                             alt="VR experience of Orethia"
                                             className="w-full h-auto object-contain group-hover:scale-[1.02] transition-transform duration-700"
                                             loading="lazy"

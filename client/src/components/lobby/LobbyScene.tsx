@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react';
 
 const BACKGROUND_IMAGES = [
-    '/photos/Lake.png',
-    '/photos/Lake2.png',
-    '/photos/Mysterious.png',
-    '/photos/Stone.png'
+    '/photos/Lake.webp',
+    '/photos/Lake2.webp',
+    '/photos/Mysterious.webp',
+    '/photos/Stone.webp'
 ];
 
 function LoadingIndicator() {

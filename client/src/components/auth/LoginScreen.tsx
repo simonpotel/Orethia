@@ -41,7 +41,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
             {/* Background Image */}
             <div className="absolute inset-0 z-0">
                 <img
-                    src="/photos/Lake.png"
+                    src="/photos/Lake.webp"
                     alt="Background"
                     className="w-full h-full object-cover opacity-50 scale-110"
                     style={{ objectPosition: 'center 40px' }}

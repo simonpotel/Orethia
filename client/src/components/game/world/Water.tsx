@@ -267,7 +267,7 @@ declare module '@react-three/fiber' {
 export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
     const masks = useWavesMask();
-    const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.png');
+    const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.webp');
     const { camera } = useThree();
     
     useMemo(() => {

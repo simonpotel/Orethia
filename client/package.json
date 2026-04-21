@@ -8,6 +8,9 @@
     "build": "npm run update-models && tsc && vite build",
     "preview": "vite preview",
     "update-models": "node scripts/findModels.cjs",
+    "compress-images": "tsx scripts/compress-images.ts",
+    "draco": "tsx scripts/draco.ts",
+    "generate-hitboxes": "tsx scripts/generateHitboxes.ts",
     "test": "vitest",
     "test:ui": "vitest --ui"
   },
@@ -20,7 +23,9 @@
     "@vitest/ui": "^4.1.0",
     "autoprefixer": "^10.4.23",
     "postcss": "^8.5.6",
+    "sharp": "^0.34.5",
     "tailwindcss": "^4.1.18",
+    "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
     "vitest": "^4.1.0"
