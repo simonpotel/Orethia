@@ -11,6 +11,13 @@ export interface SafeUser {
     id: number;
     email: string;
     pseudo: string;
+    avatar: string | null;
+    elo: number;
+    unranked_wins: number;
+    unranked_losses: number;
+    ranked_wins: number;
+    ranked_losses: number;
+    rank: number;
     created_at: string;
 }
 

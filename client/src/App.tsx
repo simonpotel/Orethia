@@ -34,7 +34,7 @@ function GameApp() {
     const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
     
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser'>('hub');
+    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser' | 'profile'>('hub');
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
     const { code: urlLobbyCode } = useParams<{ code: string }>();
@@ -121,6 +121,7 @@ function GameApp() {
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
                             onOpenLobby={() => setViewMode('lobby')}
+                            onOpenProfile={() => setViewMode('profile')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -134,6 +135,7 @@ function GameApp() {
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
                             onOpenLobby={() => setViewMode('lobby')}
+                            onOpenProfile={() => setViewMode('profile')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -147,6 +149,21 @@ function GameApp() {
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
                             onOpenLobby={() => setViewMode('lobby')}
+                            onOpenProfile={() => setViewMode('profile')}
+                            onEnterNormal={() => setViewMode('browser')}
+                            onLogout={logout}
+                        />
+                    );
+                }
+                if (viewMode === 'profile') {
+                    return (
+                        <PlayerLobbyView
+                            user={user}
+                            activeMenu="profile"
+                            onOpenPlay={() => setViewMode('hub')}
+                            onOpenSocial={() => setViewMode('social')}
+                            onOpenLobby={() => setViewMode('lobby')}
+                            onOpenProfile={() => setViewMode('profile')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />
@@ -172,15 +189,16 @@ function GameApp() {
                     return <LobbyView />;
                 }
 
-                // Sinon, si on est dans un menu (lobby, hub, social), on affiche le PlayerLobbyView
-                if (viewMode === 'lobby' || viewMode === 'hub' || viewMode === 'social') {
+                // Sinon, si on est dans un menu (lobby, hub, social, profile), on affiche le PlayerLobbyView
+                if (viewMode === 'lobby' || viewMode === 'hub' || viewMode === 'social' || viewMode === 'profile') {
                     return (
                         <PlayerLobbyView
                             user={user}
-                            activeMenu={viewMode === 'social' ? 'social' : (viewMode === 'hub' ? 'play' : 'lobby')}
+                            activeMenu={viewMode === 'social' ? 'social' : (viewMode === 'profile' ? 'profile' : (viewMode === 'hub' ? 'play' : 'lobby'))}
                             onOpenPlay={() => setViewMode('hub')}
                             onOpenSocial={() => setViewMode('social')}
                             onOpenLobby={() => setViewMode('lobby')}
+                            onOpenProfile={() => setViewMode('profile')}
                             onEnterNormal={() => setViewMode('browser')}
                             onLogout={logout}
                         />

@@ -1,10 +1,15 @@
-// user entity type
 export interface User {
     id: number;
     email: string;
     pseudo: string;
     password: string;
     salt: string;
+    avatar: string | null;
+    elo: number;
+    unranked_wins: number;
+    unranked_losses: number;
+    ranked_wins: number;
+    ranked_losses: number;
     failed_login_attempts: number;
     locked_until: Date | null;
     created_at: Date;
@@ -23,6 +28,13 @@ export interface SafeUser {
     id: number;
     email: string;
     pseudo: string;
+    avatar: string | null;
+    elo: number;
+    unranked_wins: number;
+    unranked_losses: number;
+    ranked_wins: number;
+    ranked_losses: number;
+    rank: number;
     created_at: Date;
 }
 

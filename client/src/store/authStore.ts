@@ -12,6 +12,13 @@ const DEV_USER: SafeUser = {
     id: 1,
     email: 'dev@dev.local',
     pseudo: 'dev',
+    avatar: null,
+    elo: 1000,
+    unranked_wins: 0,
+    unranked_losses: 0,
+    ranked_wins: 0,
+    ranked_losses: 0,
+    rank: 1,
     created_at: new Date().toISOString(),
 };
 

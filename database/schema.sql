@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   pseudo VARCHAR(100) NOT NULL,
   password VARCHAR(512) NOT NULL,
   salt VARCHAR(64) NOT NULL,
+  avatar VARCHAR(255) NULL,
   elo INT NOT NULL DEFAULT 1000,
   unranked_wins INT NOT NULL DEFAULT 0,
   unranked_losses INT NOT NULL DEFAULT 0,

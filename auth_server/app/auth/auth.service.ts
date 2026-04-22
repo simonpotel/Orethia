@@ -6,7 +6,7 @@ import {
     burnCredentialTiming,
     passwordRowHasArgon2Wrap,
 } from '../utils/hashing';
-import { SafeUser, AuthResult, SessionListItem } from '../types/user.type';
+import { User, SafeUser, AuthResult, SessionListItem } from '../types/user.type';
 import { Token, ValidateResult } from '../types/token.type';
 import { RegisterDto, LoginDto } from '../dto/auth.dto';
 import { AuthRequestMeta } from '../types/session.type';
@@ -79,7 +79,7 @@ export class AuthService {
         });
 
         const tokens = await this.createTokenPair(user.id, session.id);
-        return this.buildAuthResult(user, tokens);
+        return await this.buildAuthResult(user, tokens);
     }
 
     // login existing user
@@ -118,7 +118,7 @@ export class AuthService {
         });
 
         const tokens = await this.createTokenPair(user.id, session.id);
-        return this.buildAuthResult(user, tokens);
+        return await this.buildAuthResult(user, tokens);
     }
 
     // logout (revoke current session only)
@@ -187,7 +187,7 @@ export class AuthService {
             expires_at: refreshExpiry,
         });
 
-        return this.buildAuthResult(user, { access, refresh });
+        return await this.buildAuthResult(user, { access, refresh });
     }
 
     // list device sessions for current user
@@ -256,15 +256,24 @@ export class AuthService {
     }
 
     // build auth response
-    private buildAuthResult(
-        user: { id: number; email: string; pseudo: string; created_at: Date },
+    private async buildAuthResult(
+        user: User,
         tokens: { access: Token & { rawToken: string }; refresh: Token & { rawToken: string } }
-    ): AuthResult {
+    ): Promise<AuthResult> {
+        const rank = await this.db.getUserRank(user.id);
+        
         return {
             user: {
                 id: user.id,
                 email: user.email,
                 pseudo: user.pseudo,
+                avatar: user.avatar,
+                elo: user.elo,
+                unranked_wins: user.unranked_wins,
+                unranked_losses: user.unranked_losses,
+                ranked_wins: user.ranked_wins,
+                ranked_losses: user.ranked_losses,
+                rank: rank,
                 created_at: user.created_at,
             },
             access_token: tokens.access.rawToken,
