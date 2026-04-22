@@ -15,6 +15,7 @@ import type { EntityState, PacketMapTile } from '@/network/client/messageTypes';
 const CAMP_ZONE_OFFSET_Y = 0.02;
 const CAMP_TILE_INSET = 1.0;
 const CAMP_ASSET_ZONE_MARGIN_HEX = 2;
+const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 3.2;
 const HEX_NEIGHBOR_DIRS = [
     { q: 1, r: -1 },
     { q: 1, r: 0 },
@@ -125,6 +126,37 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
 
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>
+                        {/* Hit area centrale large: rend le clic fiable quel que soit l'angle caméra. */}
+                        <mesh
+                            geometry={campTileGeometry}
+                            position={[0, CAMP_ZONE_OFFSET_Y + 0.05, 0]}
+                            scale={[CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS]}
+                            onPointerDown={(e) => {
+                                e.stopPropagation();
+                                onCampClick(campId);
+                            }}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onCampClick(campId);
+                            }}
+                            onPointerOver={(e) => {
+                                e.stopPropagation();
+                                document.body.style.cursor = 'pointer';
+                            }}
+                            onPointerOut={() => {
+                                document.body.style.cursor = 'auto';
+                            }}
+                        >
+                            <meshBasicMaterial
+                                color={color}
+                                transparent
+                                opacity={0.001}
+                                depthWrite={false}
+                                depthTest={false}
+                                side={THREE.DoubleSide}
+                            />
+                        </mesh>
+
                         {localCellList.map((cell) => {
                             return (
                                 <mesh
@@ -149,6 +181,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                                         opacity={0.1}
                                         depthWrite={false}
                                         depthTest={false}
+                                        side={THREE.DoubleSide}
                                     />
                                 </mesh>
                             );
