@@ -68,6 +68,14 @@ function expandAxialCells(seed: Set<string>, margin: number): Set<string> {
     return out;
 }
 
+type CampGeometry = {
+    campId: number;
+    campData: CampMarkersProps['camps'] extends Map<number, infer V> ? V : never;
+    snapped: ReturnType<typeof snapWorldToHexCenter>;
+    groundY: number;
+    localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }>;
+};
+
 export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersProps) {
     const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
@@ -85,6 +93,39 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
         return m;
     }, [mapTiles]);
 
+    // Heavy geometry computation memoized — only reruns when camps/tiles/entities change,
+    // not on every React render caused by time or lighting updates.
+    const campGeometries = useMemo<CampGeometry[]>(() => {
+        return campList.map(([campId, campData]) => {
+            const snapped = snapWorldToHexCenter(campData.x, campData.z, DEFAULT_HEX_SIZE);
+            const groundY = getCampGroundY(snapped.x, snapped.z, mapTiles as PacketMapTile[] | undefined, terrainBaseY, campYOffset);
+            const centerTile = tileByKey.get(`${snapped.axial.q},${snapped.axial.r}`);
+            const centerLevel = centerTile?.level ?? 0;
+
+            const seedCells = new Set<string>([axialKey(snapped.axial.q, snapped.axial.r)]);
+            for (const id of campData.otherIds) {
+                const ent = entities.get(id);
+                if (!ent) continue;
+                const a = snapWorldToHexCenter(ent.x, ent.z, DEFAULT_HEX_SIZE).axial;
+                seedCells.add(axialKey(a.q, a.r));
+            }
+            const zoneCells = expandAxialCells(seedCells, CAMP_ASSET_ZONE_MARGIN_HEX);
+
+            const localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }> = [];
+            for (const key of zoneCells) {
+                const cell = parseAxialKey(key);
+                const localAxial = { q: cell.q - snapped.axial.q, r: cell.r - snapped.axial.r };
+                const local = axialToWorld(localAxial, DEFAULT_HEX_SIZE);
+                const tile = tileByKey.get(key);
+                const level = tile?.level ?? centerLevel;
+                const localY = (level - centerLevel) * 0.5 + CAMP_ZONE_OFFSET_Y;
+                localCellList.push({ q: cell.q, r: cell.r, localX: local.x, localZ: local.z, localY });
+            }
+
+            return { campId, campData, snapped, groundY, localCellList };
+        });
+    }, [campList, mapTiles, tileByKey, entities]);
+
     useEffect(() => {
         return () => {
             campTileGeometry.dispose();
@@ -93,36 +134,11 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
 
     return (
         <group>
-            {campList.map(([campId, campData]) => {
-                const snapped = snapWorldToHexCenter(campData.x, campData.z, DEFAULT_HEX_SIZE);
-                const groundY = getCampGroundY(snapped.x, snapped.z, mapTiles as PacketMapTile[] | undefined, terrainBaseY, campYOffset);
-                const centerTile = tileByKey.get(`${snapped.axial.q},${snapped.axial.r}`);
-                const centerLevel = centerTile?.level ?? 0;
-
+            {campGeometries.map(({ campId, campData, snapped, groundY, localCellList }) => {
                 const isOwned = campData.ownerId === selfPlayerId;
                 const isNeutral = campData.ownerId === 0;
                 const color = isOwned ? '#22c55e' : isNeutral ? '#64748b' : '#e11d48';
                 const isBeingCaptured = campData.captureProgress > 0;
-
-                const seedCells = new Set<string>([axialKey(snapped.axial.q, snapped.axial.r)]);
-                for (const id of campData.otherIds) {
-                    const ent = entities.get(id);
-                    if (!ent) continue;
-                    const a = snapWorldToHexCenter(ent.x, ent.z, DEFAULT_HEX_SIZE).axial;
-                    seedCells.add(axialKey(a.q, a.r));
-                }
-                const zoneCells = expandAxialCells(seedCells, CAMP_ASSET_ZONE_MARGIN_HEX);
-
-                const localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }> = [];
-                for (const key of zoneCells) {
-                    const cell = parseAxialKey(key);
-                    const localAxial = { q: cell.q - snapped.axial.q, r: cell.r - snapped.axial.r };
-                    const local = axialToWorld(localAxial, DEFAULT_HEX_SIZE);
-                    const tile = tileByKey.get(key);
-                    const level = tile?.level ?? centerLevel;
-                    const localY = (level - centerLevel) * 0.5 + CAMP_ZONE_OFFSET_Y;
-                    localCellList.push({ q: cell.q, r: cell.r, localX: local.x, localZ: local.z, localY });
-                }
 
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>

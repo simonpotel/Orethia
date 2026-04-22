@@ -123,6 +123,7 @@ interface BirdData {
 
 export function Birds() {
     const [birds, setBirds] = useState<BirdData[]>([]);
+    const lastCleanupRef = useRef(0);
 
     const spawnFlock = () => {
         const count = Math.floor(Math.random() * (BIRD_CONFIG.FLOCK_SIZE_MAX - BIRD_CONFIG.FLOCK_SIZE_MIN)) + BIRD_CONFIG.FLOCK_SIZE_MIN;
@@ -174,13 +175,13 @@ export function Birds() {
             spawnFlock();
         }
 
-        setBirds(prev => {
-            const remaining = prev.filter(b => now - b.spawnTime < BIRD_CONFIG.LIFETIME);
-            if (remaining.length !== prev.length) {
-                return remaining;
-            }
-            return prev;
-        });
+        if (now - lastCleanupRef.current > 1000) {
+            lastCleanupRef.current = now;
+            setBirds(prev => {
+                const remaining = prev.filter(b => now - b.spawnTime < BIRD_CONFIG.LIFETIME);
+                return remaining.length !== prev.length ? remaining : prev;
+            });
+        }
     });
 
     return (

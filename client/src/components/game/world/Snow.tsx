@@ -44,7 +44,7 @@ const snowFragmentShader = `
 
 export function Snow() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const count = 35000;
+  const count = 12000;
 
   const { positions, speeds, sizes, offsets } = useMemo(() => {
     const positions = new Float32Array(count * 3);
