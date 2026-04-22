@@ -138,7 +138,7 @@ export class AuthService {
         if (!token || token.type !== 'access') {
             return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
         }
-        
+
         const user = await this.db.findUserById(token.user_id);
         if (!user) {
             return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
@@ -261,7 +261,8 @@ export class AuthService {
         tokens: { access: Token & { rawToken: string }; refresh: Token & { rawToken: string } }
     ): Promise<AuthResult> {
         const rank = await this.db.getUserRank(user.id);
-        
+        const recentMatches = await this.db.getUserRecentMatches(user.id, 10);
+
         return {
             user: {
                 id: user.id,
@@ -271,9 +272,12 @@ export class AuthService {
                 elo: user.elo,
                 unranked_wins: user.unranked_wins,
                 unranked_losses: user.unranked_losses,
+                unranked_playtime: user.unranked_playtime,
                 ranked_wins: user.ranked_wins,
                 ranked_losses: user.ranked_losses,
+                ranked_playtime: user.ranked_playtime,
                 rank: rank,
+                recent_matches: recentMatches,
                 created_at: user.created_at,
             },
             access_token: tokens.access.rawToken,

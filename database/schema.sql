@@ -5,11 +5,13 @@ CREATE TABLE IF NOT EXISTS users (
   password VARCHAR(512) NOT NULL,
   salt VARCHAR(64) NOT NULL,
   avatar VARCHAR(255) NULL,
-  elo INT NOT NULL DEFAULT 1000,
+  elo INT NOT NULL DEFAULT 0,
   unranked_wins INT NOT NULL DEFAULT 0,
   unranked_losses INT NOT NULL DEFAULT 0,
+  unranked_playtime INT NOT NULL DEFAULT 0,
   ranked_wins INT NOT NULL DEFAULT 0,
   ranked_losses INT NOT NULL DEFAULT 0,
+  ranked_playtime INT NOT NULL DEFAULT 0,
   failed_login_attempts INT NOT NULL DEFAULT 0,
   locked_until DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -60,6 +62,7 @@ CREATE TABLE IF NOT EXISTS friendship_read_markers (
 CREATE TABLE IF NOT EXISTS matches (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   type ENUM('ranked', 'unranked') NOT NULL,
+  duration_seconds INT NOT NULL DEFAULT 0,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_matches_type_created (type, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

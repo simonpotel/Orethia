@@ -113,8 +113,10 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             elo: Number(row.elo),
             unranked_wins: Number(row.unranked_wins),
             unranked_losses: Number(row.unranked_losses),
+            unranked_playtime: Number(row.unranked_playtime),
             ranked_wins: Number(row.ranked_wins),
             ranked_losses: Number(row.ranked_losses),
+            ranked_playtime: Number(row.ranked_playtime),
             failed_login_attempts: row.failed_login_attempts != null ? Number(row.failed_login_attempts) : 0,
             locked_until: row.locked_until ? new Date(row.locked_until as string | Date) : null,
         } as User;
@@ -465,19 +467,22 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         userId: number,
         type: 'ranked' | 'unranked',
         result: 'win' | 'loss',
-        eloDelta: number
+        eloDelta: number,
+        durationSeconds: number = 0
     ): Promise<void> {
         let sql = 'UPDATE users SET ';
         const params: any[] = [];
         if (type === 'ranked') {
-            sql += 'elo = elo + ?, ';
-            params.push(eloDelta);
+            sql += 'elo = elo + ?, ranked_playtime = ranked_playtime + ?, ';
+            params.push(eloDelta, durationSeconds);
             if (result === 'win') {
                 sql += 'ranked_wins = ranked_wins + 1 ';
             } else {
                 sql += 'ranked_losses = ranked_losses + 1 ';
             }
         } else {
+            sql += 'unranked_playtime = unranked_playtime + ?, ';
+            params.push(durationSeconds);
             if (result === 'win') {
                 sql += 'unranked_wins = unranked_wins + 1 ';
             } else {
@@ -493,14 +498,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     // matched: match traceability
     async createMatchRecord(
         type: 'ranked' | 'unranked',
+        durationSeconds: number,
         players: { userId: number; result: 'win' | 'loss'; eloBefore: number | null; eloAfter: number | null }[]
     ): Promise<number> {
         const connection = await this.pool.getConnection();
         try {
             await connection.beginTransaction();
             const [matchRes] = await connection.execute<ResultSetHeader>(
-                'INSERT INTO matches (type) VALUES (?)',
-                [type]
+                'INSERT INTO matches (type, duration_seconds) VALUES (?, ?)',
+                [type, durationSeconds]
             );
             const matchId = matchRes.insertId;
             
@@ -528,6 +534,31 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         );
         if (rows.length === 0) return 1;
         return Number(rows[0].rank);
+    }
+
+    // stats: get recent matches
+    async getUserRecentMatches(userId: number, limit: number = 10) {
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            `
+            SELECT m.id, m.type, m.duration_seconds, m.created_at,
+                   mp.result, mp.elo_before, mp.elo_after
+            FROM matches m
+            JOIN match_players mp ON m.id = mp.match_id
+            WHERE mp.user_id = ?
+            ORDER BY m.created_at DESC
+            LIMIT ?
+            `,
+            [userId, limit.toString()]
+        );
+        return rows.map(r => ({
+            id: Number(r.id),
+            type: r.type,
+            duration_seconds: Number(r.duration_seconds),
+            created_at: r.created_at,
+            result: r.result,
+            elo_before: r.elo_before,
+            elo_after: r.elo_after,
+        }));
     }
 
     // personalization: update avatar

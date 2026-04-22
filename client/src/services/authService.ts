@@ -7,6 +7,16 @@ function getAuthUrl(): string {
     return url;
 }
 
+export interface MatchRecord {
+    id: number;
+    type: 'ranked' | 'unranked';
+    duration_seconds: number;
+    created_at: string;
+    result: 'win' | 'loss';
+    elo_before: number | null;
+    elo_after: number | null;
+}
+
 export interface SafeUser {
     id: number;
     email: string;
@@ -15,9 +25,12 @@ export interface SafeUser {
     elo: number;
     unranked_wins: number;
     unranked_losses: number;
+    unranked_playtime: number;
     ranked_wins: number;
     ranked_losses: number;
+    ranked_playtime: number;
     rank: number;
+    recent_matches?: MatchRecord[];
     created_at: string;
 }
 
