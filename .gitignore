@@ -2,3 +2,4 @@
 /.claude
 /.vscode
 /.cursor
+client/src/network/client/availableModels.ts

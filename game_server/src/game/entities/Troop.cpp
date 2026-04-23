@@ -144,10 +144,24 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
                 float rdz = pendingCampRallyZ - state.z;
                 const float distRallySq = rdx * rdx + rdz * rdz;
                 if (distRallySq > kCampResumeSq) {
-                    float ddx = state.destX - pendingCampRallyX;
-                    float ddz = state.destZ - pendingCampRallyZ;
+                    if (state.velX != 0.0f || state.velZ != 0.0f) {
+                        return;
+                    }
+
+                    float nextX = pendingCampRallyX;
+                    float nextZ = pendingCampRallyZ;
+                    if (!game.findTroopNavigationTarget(state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ)) {
+                        state.velX = 0.0f;
+                        state.velZ = 0.0f;
+                        state.destX = state.x;
+                        state.destZ = state.z;
+                        return;
+                    }
+
+                    float ddx = state.destX - nextX;
+                    float ddz = state.destZ - nextZ;
                     if (ddx * ddx + ddz * ddz > kDestTolSq) {
-                        moveTo(pendingCampRallyX, pendingCampRallyZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                        moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
                     }
                 }
             }
@@ -228,14 +242,13 @@ void Troop::resetPatrolState() {
 }
 
 void Troop::wanderNearCamp(Game& game, float dt) {
+    if (waitTime > 0.0f) {
+        waitTime -= dt;
+        return;
+    }
+
     float centerX = spawnX;
     float centerZ = spawnZ;
-    if (campId >= 0) {
-        if (Camp* c = game.getCampById(campId)) {
-            centerX = c->getX();
-            centerZ = c->getZ();
-        }
-    }
 
     const bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
 
@@ -251,13 +264,21 @@ void Troop::wanderNearCamp(Game& game, float dt) {
         return;
     }
 
-    const float angle = (static_cast<float>(rand() % 10000) / 10000.0f) * 6.2831853f;
-    const float u = static_cast<float>(rand() % 10000) / 10000.0f;
-    const float radius = std::sqrt(u) * patrolRadius;
-    float tx = centerX + std::cos(angle) * radius;
-    float tz = centerZ + std::sin(angle) * radius;
-    game.snapPositionToLand(tx, tz);
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        const float angle = (static_cast<float>(rand() % 10000) / 10000.0f) * 6.2831853f;
+        const float u = static_cast<float>(rand() % 10000) / 10000.0f;
+        const float radius = std::sqrt(u) * patrolRadius;
+        float tx = centerX + std::cos(angle) * radius;
+        float tz = centerZ + std::sin(angle) * radius;
+        game.snapPositionToLand(tx, tz);
 
-    moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
-    patrolMoving_ = true;
+        if (game.isPositionWater(tx, tz)) continue;
+        if (!game.isTroopSpawnPositionClear(tx, tz, 0.45f)) continue;
+
+        moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
+        patrolMoving_ = true;
+        return;
+    }
+
+    patrolPause_ = 1.0f;
 }

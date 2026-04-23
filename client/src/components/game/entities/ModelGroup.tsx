@@ -32,7 +32,10 @@ class SkeletonPool {
 
     static acquire(scene: THREE.Group): THREE.Group {
         const pool = SkeletonPool.pools.get(scene);
-        if (pool && pool.length > 0) return pool.pop() as THREE.Group;
+        while (pool && pool.length > 0) {
+            const clone = pool.pop() as THREE.Group;
+            if (clone.parent === null) return clone;
+        }
         const clone = cloneSkeleton(scene) as THREE.Group;
         clone.traverse((obj) => {
             if ((obj as THREE.Mesh).isMesh) {
@@ -44,6 +47,7 @@ class SkeletonPool {
     }
 
     static release(scene: THREE.Group, clone: THREE.Group): void {
+        if (clone.parent !== null) return;
         let pool = SkeletonPool.pools.get(scene);
         if (!pool) {
             pool = [];

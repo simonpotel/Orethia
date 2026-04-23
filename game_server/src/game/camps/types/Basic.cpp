@@ -1,5 +1,6 @@
 #include "game/camps/types/Basic.hpp"
 #include "game/core/Game.hpp"
+#include "game/entities/TroopGroup.hpp"
 #include <cmath>
 #include <string>
 
@@ -83,6 +84,54 @@ void Basic::initialize() {
 
 void Basic::onInteract(int actionType, int troopType) {
     if (actionType == 1) {
-        game.spawnTroop(x + 2.0f, y, z + 2.0f, troopType);
+        int troopCountAtCamp = 0;
+        for (TroopGroup* group : groups) {
+            if (!group) continue;
+            troopCountAtCamp += static_cast<int>(group->troops.size());
+        }
+
+        float spawnX = x;
+        float spawnZ = z;
+        bool foundClearSpawn = false;
+
+        for (int ring = 0; ring < 10 && !foundClearSpawn; ++ring) {
+            const float radius = 6.0f + static_cast<float>(ring) * 1.25f;
+            const int samples = 18 + ring * 4;
+            for (int i = 0; i < samples && !foundClearSpawn; ++i) {
+                const int slot = troopCountAtCamp + i;
+                const float angle = static_cast<float>(slot) * 2.39996323f +
+                                    (static_cast<float>(ring) * kPi / static_cast<float>(samples));
+                float candidateX = x + std::cos(angle) * radius;
+                float candidateZ = z + std::sin(angle) * radius;
+                game.snapPositionToLand(candidateX, candidateZ);
+                if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.95f)) {
+                    spawnX = candidateX;
+                    spawnZ = candidateZ;
+                    foundClearSpawn = true;
+                }
+            }
+        }
+
+        if (!foundClearSpawn) {
+            for (int ring = 0; ring < 24 && !foundClearSpawn; ++ring) {
+                const float radius = 18.0f + static_cast<float>(ring) * 1.5f;
+                const int samples = 48;
+                for (int i = 0; i < samples && !foundClearSpawn; ++i) {
+                    const int slot = troopCountAtCamp + i;
+                    const float angle = static_cast<float>(slot) * 2.39996323f +
+                                        (static_cast<float>(ring) * kPi / static_cast<float>(samples));
+                    float candidateX = x + std::cos(angle) * radius;
+                    float candidateZ = z + std::sin(angle) * radius;
+                    game.snapPositionToLand(candidateX, candidateZ);
+                    if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.55f)) {
+                        spawnX = candidateX;
+                        spawnZ = candidateZ;
+                        foundClearSpawn = true;
+                    }
+                }
+            }
+        }
+
+        game.spawnTroop(spawnX, y, spawnZ, troopType);
     }
 }

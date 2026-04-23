@@ -9,7 +9,7 @@ import { authStore } from '@/store/authStore';
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
 import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { LandingView } from '@/views/LandingView';
 
 // Lazy load non-critical views for better performance
@@ -55,11 +55,18 @@ function GameApp() {
         };
     }, []);
 
-    const authState = useAuth();
+    const connectPostedRef = useRef(false);
     useEffect(() => {
-        if (authState.isAuthenticated && status === AppStatus.DISCONNECTED && authState.user) {
+        // reset guard once connected, so a future disconnect can reconnect.
+        if (status === AppStatus.CONNECTED || status === AppStatus.IN_LOBBY) {
+            connectPostedRef.current = false;
+            return;
+        }
+
+        if (isAuthenticated && status === AppStatus.DISCONNECTED && user && !connectPostedRef.current) {
             const state = authStore.getState();
             if (state.gameServer) {
+                connectPostedRef.current = true;
                 game.worker.postMessage({
                     type: 'CONNECT',
                     host: state.gameServer.host,
@@ -69,7 +76,7 @@ function GameApp() {
                 });
             }
         }
-    }, [authState.isAuthenticated, status, authState.user, authState.accessToken]);
+    }, [isAuthenticated, status, user]);
 
     // Basculer automatiquement sur l'onglet LOBBY quand on rejoint un lobby
     useEffect(() => {

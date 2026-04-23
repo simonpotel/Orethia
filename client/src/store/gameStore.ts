@@ -7,6 +7,7 @@ import type { GameState } from '@/store/stateTypes';
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
 // incrémental : le composant Terrain ne met à jour que les nouvelles matrices
 const TILES_PER_FRAME = 400;
+const ENTITY_SYNC_DEBUG = import.meta.env.DEV;
 
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
@@ -131,16 +132,40 @@ export class Game {
                 for (const update of reactUpdates) {
                     const { type, payload } = update;
                     switch (type) {
-                        case MessageType.S2C_ENTITY_CREATE:
-                        case MessageType.S2C_ENTITY_UPDATE:
-                            if (!payload.collision) {
-                                payload.bbHalfX = 0;
-                                payload.bbHalfY = 0;
-                                payload.bbHalfZ = 0;
+                        case MessageType.S2C_ENTITY_CREATE: {
+                            const prevEntity = s.entities.get(payload.id);
+                            const nextEntity = { ...payload };
+                            if (!nextEntity.collision) {
+                                nextEntity.bbHalfX = 0;
+                                nextEntity.bbHalfY = 0;
+                                nextEntity.bbHalfZ = 0;
                             }
-                            s.entities.set(payload.id, payload);
+                            if (ENTITY_SYNC_DEBUG && prevEntity) {
+                                console.warn('[entity-sync] S2C_ENTITY_CREATE replaced existing id', {
+                                    id: nextEntity.id,
+                                    prevModel: prevEntity.modelPath,
+                                    nextModel: nextEntity.modelPath,
+                                });
+                            }
+                            s.entities.set(nextEntity.id, nextEntity);
                             break;
+                        }
+                        case MessageType.S2C_ENTITY_UPDATE: {
+                            const prevEntity = s.entities.get(payload.id);
+                            const nextEntity = prevEntity ? { ...prevEntity, ...payload } : { ...payload };
+                            if (!nextEntity.collision) {
+                                nextEntity.bbHalfX = 0;
+                                nextEntity.bbHalfY = 0;
+                                nextEntity.bbHalfZ = 0;
+                            }
+                            s.entities.set(nextEntity.id, nextEntity);
+                            break;
+                        }
                         case MessageType.S2C_ENTITY_DELETE:
+                            if (ENTITY_SYNC_DEBUG) {
+                                const existed = s.entities.has(payload.id);
+                                console.warn('[entity-sync] S2C_ENTITY_DELETE', { id: payload.id, existed });
+                            }
                             s.entities.delete(payload.id);
                             break;
                         case MessageType.S2C_LOBBY_LIST:
@@ -206,6 +231,14 @@ export class Game {
                             break;
                         case MessageType.S2C_TROOP_CREATE:
                             // ajoute l'entité et les stats de la troupe
+                            if (ENTITY_SYNC_DEBUG && s.entities.has(payload.entityState.id)) {
+                                const prevEntity = s.entities.get(payload.entityState.id);
+                                console.warn('[entity-sync] S2C_TROOP_CREATE replaced existing entity id', {
+                                    id: payload.entityState.id,
+                                    prevModel: prevEntity?.modelPath,
+                                    nextModel: payload.entityState.modelPath
+                                });
+                            }
                             if (!payload.entityState.collision) {
                                 payload.entityState.bbHalfX = 0;
                                 payload.entityState.bbHalfY = 0;

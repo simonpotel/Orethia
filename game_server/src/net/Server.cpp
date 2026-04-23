@@ -201,31 +201,17 @@ void Server::handleClient(int clientSocket) {
 }
 
 void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
-    // crée le message
-    std::vector<uint8_t> message(8 + size);
-    
-    // écrit le header
-    MessageHeader header;
-    header.type = type;
-    header.size = size;
-    memcpy(message.data(), &header, sizeof(MessageHeader));
-    
-    // copie les données si présentes
-    if (size > 0 && data) {
-        memcpy(message.data() + 8, data, size);
-    }
-    
-    // encode en frame websocket
-    std::vector<uint8_t> frame = WebSocket::encodeFrame(message);
-    
-    // envoie
-    ::send(clientSocket, (char*)frame.data(), frame.size(), 0);
+    // route all post-handshake sends through Message::send so writes are
+    // serialized with the same socket-send lock used by game broadcasts.
+    Message::send(clientSocket, type, data, size);
 }
 
 void Server::removeClient(int clientSocket) {
+    std::cout << "[NET] removeClient socket=" << clientSocket << std::endl;
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         int gameId = game->getId();
+        std::cout << "[NET] socket=" << clientSocket << " leaving game=" << gameId << std::endl;
         game->removePlayer(clientSocket);
         game.reset(); // libère le shared_ptr avant de potentiellement supprimer le lobby
         lobbyManager.deleteDynamicGameIfEmpty(gameId);

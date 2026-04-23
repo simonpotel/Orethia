@@ -15,6 +15,95 @@
 #include <cstdlib>
 #include <cstring>
 #include <queue>
+#include <string>
+#include <unordered_map>
+#include <limits>
+
+namespace {
+bool modelContains(const std::string& model, const char* needle) {
+    return model.find(needle) != std::string::npos;
+}
+
+bool isTerrainTileModel(const std::string& model) {
+    return modelContains(model, "/tiles/");
+}
+
+bool modelIsWaterLike(const std::string& model) {
+    return modelContains(model, "water") ||
+           modelContains(model, "coast") ||
+           modelContains(model, "river");
+}
+
+bool modelIsSlopeLike(const std::string& model) {
+    return modelContains(model, "sloped");
+}
+
+uint64_t axialKey(int q, int r) {
+    return (static_cast<uint64_t>(static_cast<uint32_t>(q)) << 32) |
+           static_cast<uint32_t>(r);
+}
+
+void axialToWorldPosition(int q, int r, float& x, float& z) {
+    using namespace terrain::cst;
+
+    x = kHexSize * std::sqrt(3.0f) * (static_cast<float>(q) + static_cast<float>(r) * 0.5f);
+    z = kHexSize * 1.5f * static_cast<float>(r);
+}
+
+void worldToAxialRounded(float x, float z, int& q, int& r) {
+    using namespace terrain::cst;
+
+    float r_f = z / (kHexSize * 1.5f);
+    float q_f = (x / (kHexSize * std::sqrt(3.0f))) - r_f * 0.5f;
+
+    float x_c = q_f;
+    float z_c = r_f;
+    float y_c = -x_c - z_c;
+
+    int rx = static_cast<int>(std::round(x_c));
+    int ry = static_cast<int>(std::round(y_c));
+    int rz = static_cast<int>(std::round(z_c));
+
+    float dx = std::abs(static_cast<float>(rx) - x_c);
+    float dy = std::abs(static_cast<float>(ry) - y_c);
+    float dz = std::abs(static_cast<float>(rz) - z_c);
+
+    if (dx > dy && dx > dz) rx = -ry - rz;
+    else if (dy > dz) ry = -rx - rz;
+    else rz = -rx - ry;
+
+    q = rx;
+    r = rz;
+}
+
+bool getApproxStaticCollisionBounds(const std::string& model, float scale, float& halfX, float& halfY, float& halfZ) {
+    if (modelContains(model, "/buildings/")) {
+        halfX = 0.58f * scale;
+        halfY = 0.75f * scale;
+        halfZ = 0.58f * scale;
+        return true;
+    }
+
+    if (modelContains(model, "/decoration/nature/tree") || modelContains(model, "Tree")) {
+        halfX = 0.28f * scale;
+        halfY = 1.00f * scale;
+        halfZ = 0.28f * scale;
+        return true;
+    }
+
+    if (modelContains(model, "/decoration/props/") ||
+        modelContains(model, "Rock") ||
+        modelContains(model, "Rocks") ||
+        modelContains(model, "Stump")) {
+        halfX = 0.35f * scale;
+        halfY = 0.45f * scale;
+        halfZ = 0.35f * scale;
+        return true;
+    }
+
+    return false;
+}
+}
 
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent)
@@ -126,6 +215,13 @@ void Game::runAuthoritativeLoop() {
 }
 
 void Game::onTick(float deltaTime) {
+    std::map<int, EntityState> previousTroopStates;
+    for (auto& pair : entities) {
+        if (Troop* troop = dynamic_cast<Troop*>(pair.second.get())) {
+            previousTroopStates[pair.first] = troop->getState();
+        }
+    }
+
     // tick de toutes les entités (mouvement, anim, etc)
     for (auto& pair : entities) {
         pair.second->onTick(deltaTime);
@@ -137,9 +233,20 @@ void Game::onTick(float deltaTime) {
         EntityState st = troop->getState();
         float x = st.x;
         float z = st.z;
-        if (!isPositionWater(x, z)) continue;
-        snapPositionToLand(x, z);
-        troop->freezeAt(x, st.y, z);
+        const auto prevIt = previousTroopStates.find(troop->getId());
+        const EntityState prev = prevIt != previousTroopStates.end() ? prevIt->second : st;
+
+        if (isPositionWater(x, z)) {
+            if (!isPositionWater(prev.x, prev.z)) {
+                troop->freezeAt(prev.x, prev.y, prev.z);
+            } else {
+                snapPositionToLand(x, z);
+                troop->freezeAt(x, st.y, z);
+            }
+            continue;
+        }
+
+        resolveTroopStaticCollisions(troop);
     }
 
     // tick logique des troupes (attaque/soin/etc géré par les classes de troupes)
@@ -230,6 +337,10 @@ void Game::onTick(float deltaTime) {
     }
 
     // tick capture des camps (si des troupes ennemies sont présentes)
+    for (Troop* troop : troops) {
+        resolveTroopStaticCollisions(troop);
+    }
+
     bool campChanged = false;
     for (auto& camp : camps) {
         const float captureRadius = 15.0f;
@@ -503,7 +614,10 @@ void Game::removePlayer(int clientSocket) {
             if (playerId != -1) {
                 vr.removeVRPlayer(playerId);
 
-                if (gameStarted) {
+                const char* envMode = std::getenv("ENV");
+                const bool preserveOnDisconnect = envMode && std::strcmp(envMode, "dev") == 0;
+
+                if (gameStarted && !preserveOnDisconnect) {
                     for (auto& camp : camps) {
                         if (camp->getOwnerId() == playerId) {
                             camp->setOwnerId(0);
@@ -680,6 +794,7 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         }
 
         // vérifie si le joueur a assez d'or pour spawn la troupe
+        bool shouldClaimNeutralCamp = false;
         if (packet->actionType == 1) { // 1 = spawn troop
             Player* p = players.getPlayer(playerId);
             if (!p) return;
@@ -703,6 +818,10 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
             gp.playerId = playerId;
             gp.gold = p->getGold();
             network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &gp, sizeof(gp));
+            shouldClaimNeutralCamp = (campOwner == 0);
+        }
+        if (shouldClaimNeutralCamp) {
+            camp->setOwnerId(playerId);
         }
         
         int entityIdBefore = nextEntityId;
@@ -885,7 +1004,14 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
             }
         });
 
-        troop->moveTo(targetX, targetZ, troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle());
+        float nextX = targetX;
+        float nextZ = targetZ;
+        if (!findTroopNavigationTarget(troop->getState().x, troop->getState().z, targetX, targetZ, nextX, nextZ)) {
+            const EntityState st = troop->getState();
+            troop->freezeAt(st.x, st.y, st.z);
+            continue;
+        }
+        troop->moveTo(nextX, nextZ, troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle());
     }
 
     // rafraîchit la composition immédiatement pour que l'interface utilisateur reflète "en route"
@@ -968,6 +1094,362 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
     }
 }
 
+void Game::resolveTroopStaticCollisions(Troop* troop) {
+    if (!troop || !troop->isAlive()) return;
+
+    EntityState st = troop->getState();
+    float x = st.x;
+    float z = st.z;
+    bool collided = false;
+    const float troopHalfX = std::max(st.bbHalfX, 0.45f);
+    const float troopHalfZ = std::max(st.bbHalfZ, 0.45f);
+
+    for (int pass = 0; pass < 3; ++pass) {
+        bool passCollided = false;
+
+        for (const auto& pair : entities) {
+            Entity* otherEntity = pair.second.get();
+            if (!otherEntity || otherEntity == troop) continue;
+            if (dynamic_cast<Troop*>(otherEntity)) continue;
+
+            EntityState other = otherEntity->getState();
+            if (isTerrainTileModel(other.modelPath)) continue;
+            if (!other.collision || other.bbHalfX <= 0.0f || other.bbHalfZ <= 0.0f) continue;
+
+            const float diffX = x - other.x;
+            const float diffZ = z - other.z;
+            const float overlapX = (troopHalfX + other.bbHalfX) - std::abs(diffX);
+            const float overlapZ = (troopHalfZ + other.bbHalfZ) - std::abs(diffZ);
+            if (overlapX <= 0.0f || overlapZ <= 0.0f) continue;
+
+            if (overlapX < overlapZ) {
+                x += (diffX < 0.0f ? -overlapX : overlapX);
+            } else {
+                z += (diffZ < 0.0f ? -overlapZ : overlapZ);
+            }
+            passCollided = true;
+            collided = true;
+        }
+
+        if (!passCollided) break;
+    }
+
+    if (collided) {
+        troop->freezeAt(x, st.y, z);
+    }
+}
+
+bool Game::isTroopSpawnPositionClear(float x, float z, float radius) const {
+    if (isPositionWater(x, z)) return false;
+
+    for (const auto& pair : entities) {
+        const Entity* entity = pair.second.get();
+        if (!entity) continue;
+        if (dynamic_cast<const Troop*>(entity)) continue;
+
+        EntityState other = entity->getState();
+        if (isTerrainTileModel(other.modelPath)) continue;
+        if (!other.collision || other.bbHalfX <= 0.0f || other.bbHalfZ <= 0.0f) continue;
+
+        const float dx = std::abs(x - other.x);
+        const float dz = std::abs(z - other.z);
+        if (dx < radius + other.bbHalfX && dz < radius + other.bbHalfZ) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool Game::isTroopTerrainStepBlocked(float fromX, float fromZ, float toX, float toZ) const {
+    struct TerrainInfo {
+        bool found = false;
+        bool water = true;
+        bool sloped = false;
+        int level = 0;
+    };
+
+    auto sampleTerrain = [this](float x, float z) {
+        TerrainInfo info;
+        int q = 0;
+        int r = 0;
+        worldToAxialRounded(x, z, q, r);
+
+        for (const auto& t : generatedMapTiles) {
+            if (t.q == q && t.r == r) {
+                const std::string name = t.mesh;
+                info.found = true;
+                info.water = modelIsWaterLike(name);
+                info.sloped = modelIsSlopeLike(name);
+                info.level = static_cast<int>(t.level);
+                return info;
+            }
+        }
+
+        constexpr float kStaticTileRadiusSq = 1.35f * 1.35f;
+        for (const auto& pair : entities) {
+            const Entity* entity = pair.second.get();
+            if (!entity) continue;
+
+            EntityState state = entity->getState();
+            if (!isTerrainTileModel(state.modelPath)) continue;
+
+            const float dx = x - state.x;
+            const float dz = z - state.z;
+            if (dx * dx + dz * dz <= kStaticTileRadiusSq) {
+                info.found = true;
+                info.water = modelIsWaterLike(state.modelPath);
+                info.sloped = modelIsSlopeLike(state.modelPath);
+                info.level = static_cast<int>(std::round((state.y + 1.0f) / 0.5f));
+                return info;
+            }
+        }
+
+        return info;
+    };
+
+    const TerrainInfo from = sampleTerrain(fromX, fromZ);
+    const TerrainInfo to = sampleTerrain(toX, toZ);
+    if (!from.found || !to.found || from.water || to.water) return true;
+
+    const int levelDelta = std::abs(to.level - from.level);
+    if (levelDelta == 0) return false;
+
+    return !(from.sloped || to.sloped);
+}
+
+bool Game::isTroopMoveSegmentClear(float fromX, float fromZ, float toX, float toZ, float radius) const {
+    const float dx = toX - fromX;
+    const float dz = toZ - fromZ;
+    const float dist = std::sqrt(dx * dx + dz * dz);
+    const int steps = std::max(1, static_cast<int>(std::ceil(dist / 0.45f)));
+
+    float prevX = fromX;
+    float prevZ = fromZ;
+    for (int i = 1; i <= steps; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(steps);
+        const float x = fromX + dx * t;
+        const float z = fromZ + dz * t;
+
+        if (isTroopTerrainStepBlocked(prevX, prevZ, x, z)) return false;
+        if (!isTroopSpawnPositionClear(x, z, radius)) return false;
+
+        prevX = x;
+        prevZ = z;
+    }
+
+    return true;
+}
+
+bool Game::findTroopNavigationTarget(float fromX, float fromZ, float destX, float destZ, float& outX, float& outZ, float radius) const {
+    const float dx = destX - fromX;
+    const float dz = destZ - fromZ;
+    const float dist = std::sqrt(dx * dx + dz * dz);
+    if (dist < 0.2f) {
+        outX = destX;
+        outZ = destZ;
+        return true;
+    }
+
+    if (isTroopMoveSegmentClear(fromX, fromZ, destX, destZ, radius)) {
+        outX = destX;
+        outZ = destZ;
+        return true;
+    }
+
+    struct NavCell {
+        int q = 0;
+        int r = 0;
+        int level = 0;
+        bool water = true;
+        bool slope = false;
+        float x = 0.0f;
+        float z = 0.0f;
+    };
+
+    std::unordered_map<uint64_t, NavCell> cells;
+    cells.reserve(generatedMapTiles.size() + 64);
+
+    for (const auto& t : generatedMapTiles) {
+        NavCell cell;
+        cell.q = static_cast<int>(t.q);
+        cell.r = static_cast<int>(t.r);
+        cell.level = static_cast<int>(t.level);
+        const std::string name = t.mesh;
+        cell.water = modelIsWaterLike(name);
+        cell.slope = modelIsSlopeLike(name);
+        axialToWorldPosition(cell.q, cell.r, cell.x, cell.z);
+        cells[axialKey(cell.q, cell.r)] = cell;
+    }
+
+    for (const auto& pair : entities) {
+        const Entity* entity = pair.second.get();
+        if (!entity) continue;
+
+        EntityState state = entity->getState();
+        if (!isTerrainTileModel(state.modelPath)) continue;
+
+        NavCell cell;
+        worldToAxialRounded(state.x, state.z, cell.q, cell.r);
+        cell.level = static_cast<int>(std::round((state.y + 1.0f) / 0.5f));
+        cell.water = modelIsWaterLike(state.modelPath);
+        cell.slope = modelIsSlopeLike(state.modelPath);
+        cell.x = state.x;
+        cell.z = state.z;
+        cells[axialKey(cell.q, cell.r)] = cell;
+    }
+
+    int startQ = 0;
+    int startR = 0;
+    int goalQ = 0;
+    int goalR = 0;
+    worldToAxialRounded(fromX, fromZ, startQ, startR);
+    worldToAxialRounded(destX, destZ, goalQ, goalR);
+
+    const uint64_t startKey = axialKey(startQ, startR);
+    uint64_t goalKey = axialKey(goalQ, goalR);
+    if (cells.find(startKey) == cells.end()) return false;
+
+    auto isCellWalkable = [&](int q, int r, bool allowEndpoint) {
+        auto it = cells.find(axialKey(q, r));
+        if (it == cells.end()) return false;
+        const NavCell& cell = it->second;
+        if (cell.water) return false;
+        if (allowEndpoint) return true;
+        return isTroopSpawnPositionClear(cell.x, cell.z, radius);
+    };
+
+    if (!isCellWalkable(goalQ, goalR, false)) {
+        int bestQ = goalQ;
+        int bestR = goalR;
+        int bestDist = std::numeric_limits<int>::max();
+        bool foundGoal = false;
+        for (int rq = -8; rq <= 8; ++rq) {
+            for (int rr = std::max(-8, -rq - 8); rr <= std::min(8, -rq + 8); ++rr) {
+                const int q = goalQ + rq;
+                const int r = goalR + rr;
+                if (!isCellWalkable(q, r, false)) continue;
+                const int d = hexDist(q - startQ, r - startR);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestQ = q;
+                    bestR = r;
+                    foundGoal = true;
+                }
+            }
+        }
+        if (!foundGoal) return false;
+        goalQ = bestQ;
+        goalR = bestR;
+        goalKey = axialKey(goalQ, goalR);
+    }
+
+    auto canStep = [&](const NavCell& from, const NavCell& to) {
+        if (to.water) return false;
+        const int levelDelta = std::abs(to.level - from.level);
+        if (levelDelta == 0) return true;
+        return from.slope || to.slope;
+    };
+
+    struct OpenNode {
+        int q = 0;
+        int r = 0;
+        float f = 0.0f;
+        float g = 0.0f;
+    };
+    struct WorseOpenNode {
+        bool operator()(const OpenNode& a, const OpenNode& b) const {
+            return a.f > b.f;
+        }
+    };
+
+    std::priority_queue<OpenNode, std::vector<OpenNode>, WorseOpenNode> open;
+    std::unordered_map<uint64_t, uint64_t> cameFrom;
+    std::unordered_map<uint64_t, float> gScore;
+    cameFrom.reserve(1024);
+    gScore.reserve(1024);
+
+    const float startHeuristic = static_cast<float>(hexDist(startQ - goalQ, startR - goalR));
+    open.push({startQ, startR, startHeuristic, 0.0f});
+    gScore[startKey] = 0.0f;
+
+    bool foundPath = false;
+    int iterations = 0;
+    constexpr int kMaxPathIterations = 9000;
+    while (!open.empty() && iterations++ < kMaxPathIterations) {
+        const OpenNode current = open.top();
+        open.pop();
+        const uint64_t currentKey = axialKey(current.q, current.r);
+
+        auto currentScoreIt = gScore.find(currentKey);
+        if (currentScoreIt != gScore.end() && current.g > currentScoreIt->second + 0.001f) continue;
+
+        if (currentKey == goalKey) {
+            foundPath = true;
+            break;
+        }
+
+        auto currentCellIt = cells.find(currentKey);
+        if (currentCellIt == cells.end()) continue;
+        const NavCell& currentCell = currentCellIt->second;
+
+        for (const AxialCell& dir : kAxialDirs) {
+            const int nq = current.q + dir.q;
+            const int nr = current.r + dir.r;
+            const uint64_t nk = axialKey(nq, nr);
+            auto nextCellIt = cells.find(nk);
+            if (nextCellIt == cells.end()) continue;
+            const NavCell& nextCell = nextCellIt->second;
+
+            if (!canStep(currentCell, nextCell)) continue;
+            if (!isTroopSpawnPositionClear(nextCell.x, nextCell.z, radius)) continue;
+
+            const float stepCost = 1.0f + (nextCell.slope ? 0.35f : 0.0f) + (std::abs(nextCell.level - currentCell.level) * 0.4f);
+            const float tentativeG = current.g + stepCost;
+            auto oldScore = gScore.find(nk);
+            if (oldScore != gScore.end() && tentativeG >= oldScore->second) continue;
+
+            cameFrom[nk] = currentKey;
+            gScore[nk] = tentativeG;
+            const float h = static_cast<float>(hexDist(nq - goalQ, nr - goalR));
+            open.push({nq, nr, tentativeG + h, tentativeG});
+        }
+    }
+
+    if (!foundPath) return false;
+
+    std::vector<uint64_t> path;
+    uint64_t cursor = goalKey;
+    path.push_back(cursor);
+    while (cursor != startKey) {
+        auto it = cameFrom.find(cursor);
+        if (it == cameFrom.end()) return false;
+        cursor = it->second;
+        path.push_back(cursor);
+    }
+    std::reverse(path.begin(), path.end());
+
+    if (path.size() <= 1) {
+        outX = destX;
+        outZ = destZ;
+        return true;
+    }
+
+    size_t bestIndex = 1;
+    const size_t maxLookAhead = std::min(path.size() - 1, static_cast<size_t>(5));
+    for (size_t i = 1; i <= maxLookAhead; ++i) {
+        auto cellIt = cells.find(path[i]);
+        if (cellIt == cells.end()) break;
+        if (!isTroopMoveSegmentClear(fromX, fromZ, cellIt->second.x, cellIt->second.z, radius)) break;
+        bestIndex = i;
+    }
+
+    const NavCell& next = cells[path[bestIndex]];
+    outX = next.x;
+    outZ = next.z;
+    return true;
+}
+
 bool Game::isPositionWater(float x, float z) const {
     using namespace terrain::cst;
     
@@ -997,9 +1479,24 @@ bool Game::isPositionWater(float x, float z) const {
     for (const auto& t : generatedMapTiles) {
         if (t.q == q && t.r == r) {
             std::string name = t.mesh;
-            return name.find("water") != std::string::npos ||
-                   name.find("coast") != std::string::npos ||
-                   name.find("river") != std::string::npos;
+            return modelIsWaterLike(name);
+        }
+    }
+
+    // Les tuiles de camp sont retirées de generatedMapTiles et recréées comme
+    // entités statiques. Elles doivent quand même compter comme terrain valide.
+    constexpr float kStaticTileRadiusSq = 1.35f * 1.35f;
+    for (const auto& pair : entities) {
+        const Entity* entity = pair.second.get();
+        if (!entity) continue;
+
+        EntityState state = entity->getState();
+        if (!isTerrainTileModel(state.modelPath)) continue;
+
+        const float dx = x - state.x;
+        const float dz = z - state.z;
+        if (dx * dx + dz * dz <= kStaticTileRadiusSq) {
+            return modelIsWaterLike(state.modelPath);
         }
     }
     
@@ -1038,9 +1535,16 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                                   float rotX, float rotY, float rotZ, 
                                   float scale, int animId, const std::string& model) {
     Entity* entity = createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+    float approxHalfX = 0.0f;
+    float approxHalfY = 0.0f;
+    float approxHalfZ = 0.0f;
+    const bool hasApproxCollision = getApproxStaticCollisionBounds(model, scale, approxHalfX, approxHalfY, approxHalfZ);
+    const bool isTerrainTile = isTerrainTileModel(model);
     
     // calcul de la collision (ignore les objets décoratifs)
-    bool isDecorative = (model.find("Vegetations") != std::string::npos ||
+    // Terrain tiles are walkable; water blocking is handled from the generated map.
+    bool isDecorative = (isTerrainTile ||
+                         model.find("Vegetations") != std::string::npos ||
                          model.find("Flowers") != std::string::npos ||
                          model.find("Grass") != std::string::npos ||
                          model.find("Campfire") != std::string::npos ||
@@ -1051,14 +1555,18 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                          model.find("lamp") != std::string::npos ||
                          model.find("KayKit_Medieval") != std::string::npos);
 
-    entity->setCollision(!isDecorative);
+    entity->setCollision(false);
 
     // récupère la hitbox depuis hitbox data (skip pour les décoratifs sans hitbox)
-    if (!isDecorative) {
+    if (hasApproxCollision) {
+        entity->setCollision(true);
+        entity->setBoundingBox(approxHalfX, approxHalfY, approxHalfZ);
+    } else if (!isDecorative) {
         try {
             int targetAnim = (animId < 0) ? 0 : animId;
             const AnimHitbox& hb = getHitbox(model, targetAnim);
             entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
+            entity->setCollision(true);
         } catch (const std::exception& e) {
             throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
         }
