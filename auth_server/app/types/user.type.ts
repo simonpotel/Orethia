@@ -1,10 +1,17 @@
-// user entity type
 export interface User {
     id: number;
     email: string;
     pseudo: string;
     password: string;
     salt: string;
+    avatar: string | null;
+    elo: number;
+    unranked_wins: number;
+    unranked_losses: number;
+    unranked_playtime: number;
+    ranked_wins: number;
+    ranked_losses: number;
+    ranked_playtime: number;
     failed_login_attempts: number;
     locked_until: Date | null;
     created_at: Date;
@@ -18,11 +25,31 @@ export interface CreateUserInput {
     password: string;
 }
 
+export interface MatchRecord {
+    id: number;
+    type: 'ranked' | 'unranked';
+    duration_seconds: number;
+    created_at: Date;
+    result: 'win' | 'loss';
+    elo_before: number | null;
+    elo_after: number | null;
+}
+
 // user without sensitive data
 export interface SafeUser {
     id: number;
     email: string;
     pseudo: string;
+    avatar: string | null;
+    elo: number;
+    unranked_wins: number;
+    unranked_losses: number;
+    unranked_playtime: number;
+    ranked_wins: number;
+    ranked_losses: number;
+    ranked_playtime: number;
+    rank: number;
+    recent_matches?: MatchRecord[];
     created_at: Date;
 }
 

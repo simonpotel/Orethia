@@ -36,7 +36,7 @@ export function Avatar({
 
 
     return (
-        <div className={`relative shrink-0 ${className}`}>
+        <div className={`relative shrink-0 ${rounded} ${className}`}>
             <div className={`w-full h-full ${rounded} overflow-hidden ${bg} ${border}`}>
                 <img
                     src={src}

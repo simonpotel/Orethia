@@ -5,6 +5,7 @@ import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { SocialPage } from '@/components/social/SocialPage';
 import { CustomLobbyPageView } from '@/views/CustomLobbyPageView';
+import { ProfileView } from '@/views/ProfileView';
 import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
@@ -12,10 +13,11 @@ import { Particles } from '@/components/ui/UIParticle';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
-    activeMenu?: 'play' | 'social' | 'lobby';
+    activeMenu?: 'play' | 'social' | 'lobby' | 'profile';
     onOpenPlay?: () => void;
     onOpenSocial?: () => void;
     onOpenLobby?: () => void;
+    onOpenProfile?: () => void;
     onEnterNormal?: () => void;
     onLogout?: () => void;
 }
@@ -28,6 +30,7 @@ export function PlayerLobbyView({
     onOpenPlay,
     onOpenSocial,
     onOpenLobby,
+    onOpenProfile,
     onEnterNormal,
     onLogout,
 }: PlayerLobbyViewProps) {
@@ -102,6 +105,12 @@ export function PlayerLobbyView({
                         >
                             LOBBY
                         </button>
+                        <button
+                            className={`${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
+                            onClick={onOpenProfile}
+                        >
+                            PROFILE
+                        </button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
@@ -115,14 +124,16 @@ export function PlayerLobbyView({
                         {user && (
                             <span className="hidden sm:block font-lato text-sm text-[#8b9ba0]">{user.pseudo}</span>
                         )}
-                        <Avatar
-                            src="/avatars/healer.webp"
-                            alt="Avatar"
-                            shape="circle"
-                            borderVariant="gold"
-                            hoverScale
-                            className="w-10 h-10 lg:w-14 lg:h-14"
-                        />
+                        <div className="cursor-pointer transition-transform hover:scale-105" onClick={onOpenProfile}>
+                            <Avatar
+                                src={user?.avatar || "/avatars/healer.webp"}
+                                alt="Avatar"
+                                shape="circle"
+                                borderVariant="gold"
+                                hoverScale
+                                className="w-10 h-10 lg:w-14 lg:h-14"
+                            />
+                        </div>
                         {onLogout && (
                             <button
                                 onClick={onLogout}
@@ -198,6 +209,7 @@ export function PlayerLobbyView({
                 )}
                 {activeMenu === 'social' && <SocialPage />}
                 {activeMenu === 'lobby' && <CustomLobbyPageView onOpenPlay={onOpenPlay!} />}
+                {activeMenu === 'profile' && <ProfileView />}
             </main>
         </div>
     );
