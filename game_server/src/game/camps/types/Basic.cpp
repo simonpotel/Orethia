@@ -1,5 +1,6 @@
 #include "game/camps/types/Basic.hpp"
 #include "game/core/Game.hpp"
+#include "game/entities/Troop.hpp"
 #include "game/entities/TroopGroup.hpp"
 #include <cmath>
 #include <string>
@@ -92,45 +93,7 @@ void Basic::onInteract(int actionType, int troopType) {
 
         float spawnX = x;
         float spawnZ = z;
-        bool foundClearSpawn = false;
-
-        for (int ring = 0; ring < 10 && !foundClearSpawn; ++ring) {
-            const float radius = 6.0f + static_cast<float>(ring) * 1.25f;
-            const int samples = 18 + ring * 4;
-            for (int i = 0; i < samples && !foundClearSpawn; ++i) {
-                const int slot = troopCountAtCamp + i;
-                const float angle = static_cast<float>(slot) * 2.39996323f +
-                                    (static_cast<float>(ring) * kPi / static_cast<float>(samples));
-                float candidateX = x + std::cos(angle) * radius;
-                float candidateZ = z + std::sin(angle) * radius;
-                game.snapPositionToLand(candidateX, candidateZ);
-                if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.95f)) {
-                    spawnX = candidateX;
-                    spawnZ = candidateZ;
-                    foundClearSpawn = true;
-                }
-            }
-        }
-
-        if (!foundClearSpawn) {
-            for (int ring = 0; ring < 24 && !foundClearSpawn; ++ring) {
-                const float radius = 18.0f + static_cast<float>(ring) * 1.5f;
-                const int samples = 48;
-                for (int i = 0; i < samples && !foundClearSpawn; ++i) {
-                    const int slot = troopCountAtCamp + i;
-                    const float angle = static_cast<float>(slot) * 2.39996323f +
-                                        (static_cast<float>(ring) * kPi / static_cast<float>(samples));
-                    float candidateX = x + std::cos(angle) * radius;
-                    float candidateZ = z + std::sin(angle) * radius;
-                    game.snapPositionToLand(candidateX, candidateZ);
-                    if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.55f)) {
-                        spawnX = candidateX;
-                        spawnZ = candidateZ;
-                        foundClearSpawn = true;
-                    }
-                }
-            }
-        }
+        Troop::findBestSpawnPosition(game, x, z, troopCountAtCamp, spawnX, spawnZ);
 
         game.spawnTroop(spawnX, y, spawnZ, troopType);
     }

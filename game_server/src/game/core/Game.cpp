@@ -8,6 +8,8 @@
 #include "game/entities/troops/Healer.hpp"
 #include "game/entities/TroopGroup.hpp"
 #include "game/collision/HitboxData.hpp"
+#include "game/utils/CoordsUtils.hpp"
+#include "game/utils/ModelUtils.hpp"
 #include "net/Server.hpp"
 #include <algorithm>
 #include <cstring>
@@ -19,91 +21,8 @@
 #include <unordered_map>
 #include <limits>
 
-namespace {
-bool modelContains(const std::string& model, const char* needle) {
-    return model.find(needle) != std::string::npos;
-}
-
-bool isTerrainTileModel(const std::string& model) {
-    return modelContains(model, "/tiles/");
-}
-
-bool modelIsWaterLike(const std::string& model) {
-    return modelContains(model, "water") ||
-           modelContains(model, "coast") ||
-           modelContains(model, "river");
-}
-
-bool modelIsSlopeLike(const std::string& model) {
-    return modelContains(model, "sloped");
-}
-
-uint64_t axialKey(int q, int r) {
-    return (static_cast<uint64_t>(static_cast<uint32_t>(q)) << 32) |
-           static_cast<uint32_t>(r);
-}
-
-void axialToWorldPosition(int q, int r, float& x, float& z) {
-    using namespace terrain::cst;
-
-    x = kHexSize * std::sqrt(3.0f) * (static_cast<float>(q) + static_cast<float>(r) * 0.5f);
-    z = kHexSize * 1.5f * static_cast<float>(r);
-}
-
-void worldToAxialRounded(float x, float z, int& q, int& r) {
-    using namespace terrain::cst;
-
-    float r_f = z / (kHexSize * 1.5f);
-    float q_f = (x / (kHexSize * std::sqrt(3.0f))) - r_f * 0.5f;
-
-    float x_c = q_f;
-    float z_c = r_f;
-    float y_c = -x_c - z_c;
-
-    int rx = static_cast<int>(std::round(x_c));
-    int ry = static_cast<int>(std::round(y_c));
-    int rz = static_cast<int>(std::round(z_c));
-
-    float dx = std::abs(static_cast<float>(rx) - x_c);
-    float dy = std::abs(static_cast<float>(ry) - y_c);
-    float dz = std::abs(static_cast<float>(rz) - z_c);
-
-    if (dx > dy && dx > dz) rx = -ry - rz;
-    else if (dy > dz) ry = -rx - rz;
-    else rz = -rx - ry;
-
-    q = rx;
-    r = rz;
-}
-
-bool getApproxStaticCollisionBounds(const std::string& model, float scale, float& halfX, float& halfY, float& halfZ) {
-    if (modelContains(model, "/buildings/")) {
-        halfX = 0.58f * scale;
-        halfY = 0.75f * scale;
-        halfZ = 0.58f * scale;
-        return true;
-    }
-
-    if (modelContains(model, "/decoration/nature/tree") || modelContains(model, "Tree")) {
-        halfX = 0.28f * scale;
-        halfY = 1.00f * scale;
-        halfZ = 0.28f * scale;
-        return true;
-    }
-
-    if (modelContains(model, "/decoration/props/") ||
-        modelContains(model, "Rock") ||
-        modelContains(model, "Rocks") ||
-        modelContains(model, "Stump")) {
-        halfX = 0.35f * scale;
-        halfY = 0.45f * scale;
-        halfZ = 0.35f * scale;
-        return true;
-    }
-
-    return false;
-}
-}
+namespace model_utils = game::model;
+namespace coord_utils = game::coords;
 
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent)
@@ -1113,7 +1032,7 @@ void Game::resolveTroopStaticCollisions(Troop* troop) {
             if (dynamic_cast<Troop*>(otherEntity)) continue;
 
             EntityState other = otherEntity->getState();
-            if (isTerrainTileModel(other.modelPath)) continue;
+            if (model_utils::isTerrainTileModel(other.modelPath)) continue;
             if (!other.collision || other.bbHalfX <= 0.0f || other.bbHalfZ <= 0.0f) continue;
 
             const float diffX = x - other.x;
@@ -1148,7 +1067,7 @@ bool Game::isTroopSpawnPositionClear(float x, float z, float radius) const {
         if (dynamic_cast<const Troop*>(entity)) continue;
 
         EntityState other = entity->getState();
-        if (isTerrainTileModel(other.modelPath)) continue;
+        if (model_utils::isTerrainTileModel(other.modelPath)) continue;
         if (!other.collision || other.bbHalfX <= 0.0f || other.bbHalfZ <= 0.0f) continue;
 
         const float dx = std::abs(x - other.x);
@@ -1173,14 +1092,14 @@ bool Game::isTroopTerrainStepBlocked(float fromX, float fromZ, float toX, float 
         TerrainInfo info;
         int q = 0;
         int r = 0;
-        worldToAxialRounded(x, z, q, r);
+        coord_utils::worldToAxialRounded(x, z, q, r);
 
         for (const auto& t : generatedMapTiles) {
             if (t.q == q && t.r == r) {
                 const std::string name = t.mesh;
                 info.found = true;
-                info.water = modelIsWaterLike(name);
-                info.sloped = modelIsSlopeLike(name);
+                info.water = model_utils::modelIsWaterLike(name);
+                info.sloped = model_utils::modelIsSlopeLike(name);
                 info.level = static_cast<int>(t.level);
                 return info;
             }
@@ -1192,14 +1111,14 @@ bool Game::isTroopTerrainStepBlocked(float fromX, float fromZ, float toX, float 
             if (!entity) continue;
 
             EntityState state = entity->getState();
-            if (!isTerrainTileModel(state.modelPath)) continue;
+            if (!model_utils::isTerrainTileModel(state.modelPath)) continue;
 
             const float dx = x - state.x;
             const float dz = z - state.z;
             if (dx * dx + dz * dz <= kStaticTileRadiusSq) {
                 info.found = true;
-                info.water = modelIsWaterLike(state.modelPath);
-                info.sloped = modelIsSlopeLike(state.modelPath);
+                info.water = model_utils::modelIsWaterLike(state.modelPath);
+                info.sloped = model_utils::modelIsSlopeLike(state.modelPath);
                 info.level = static_cast<int>(std::round((state.y + 1.0f) / 0.5f));
                 return info;
             }
@@ -1276,10 +1195,10 @@ bool Game::findTroopNavigationTarget(float fromX, float fromZ, float destX, floa
         cell.r = static_cast<int>(t.r);
         cell.level = static_cast<int>(t.level);
         const std::string name = t.mesh;
-        cell.water = modelIsWaterLike(name);
-        cell.slope = modelIsSlopeLike(name);
-        axialToWorldPosition(cell.q, cell.r, cell.x, cell.z);
-        cells[axialKey(cell.q, cell.r)] = cell;
+        cell.water = model_utils::modelIsWaterLike(name);
+        cell.slope = model_utils::modelIsSlopeLike(name);
+        coord_utils::axialToWorldPosition(cell.q, cell.r, cell.x, cell.z);
+        cells[coord_utils::axialKey(cell.q, cell.r)] = cell;
     }
 
     for (const auto& pair : entities) {
@@ -1287,31 +1206,31 @@ bool Game::findTroopNavigationTarget(float fromX, float fromZ, float destX, floa
         if (!entity) continue;
 
         EntityState state = entity->getState();
-        if (!isTerrainTileModel(state.modelPath)) continue;
+        if (!model_utils::isTerrainTileModel(state.modelPath)) continue;
 
         NavCell cell;
-        worldToAxialRounded(state.x, state.z, cell.q, cell.r);
+        coord_utils::worldToAxialRounded(state.x, state.z, cell.q, cell.r);
         cell.level = static_cast<int>(std::round((state.y + 1.0f) / 0.5f));
-        cell.water = modelIsWaterLike(state.modelPath);
-        cell.slope = modelIsSlopeLike(state.modelPath);
+        cell.water = model_utils::modelIsWaterLike(state.modelPath);
+        cell.slope = model_utils::modelIsSlopeLike(state.modelPath);
         cell.x = state.x;
         cell.z = state.z;
-        cells[axialKey(cell.q, cell.r)] = cell;
+        cells[coord_utils::axialKey(cell.q, cell.r)] = cell;
     }
 
     int startQ = 0;
     int startR = 0;
     int goalQ = 0;
     int goalR = 0;
-    worldToAxialRounded(fromX, fromZ, startQ, startR);
-    worldToAxialRounded(destX, destZ, goalQ, goalR);
+    coord_utils::worldToAxialRounded(fromX, fromZ, startQ, startR);
+    coord_utils::worldToAxialRounded(destX, destZ, goalQ, goalR);
 
-    const uint64_t startKey = axialKey(startQ, startR);
-    uint64_t goalKey = axialKey(goalQ, goalR);
+    const uint64_t startKey = coord_utils::axialKey(startQ, startR);
+    uint64_t goalKey = coord_utils::axialKey(goalQ, goalR);
     if (cells.find(startKey) == cells.end()) return false;
 
     auto isCellWalkable = [&](int q, int r, bool allowEndpoint) {
-        auto it = cells.find(axialKey(q, r));
+        auto it = cells.find(coord_utils::axialKey(q, r));
         if (it == cells.end()) return false;
         const NavCell& cell = it->second;
         if (cell.water) return false;
@@ -1341,7 +1260,7 @@ bool Game::findTroopNavigationTarget(float fromX, float fromZ, float destX, floa
         if (!foundGoal) return false;
         goalQ = bestQ;
         goalR = bestR;
-        goalKey = axialKey(goalQ, goalR);
+        goalKey = coord_utils::axialKey(goalQ, goalR);
     }
 
     auto canStep = [&](const NavCell& from, const NavCell& to) {
@@ -1379,7 +1298,7 @@ bool Game::findTroopNavigationTarget(float fromX, float fromZ, float destX, floa
     while (!open.empty() && iterations++ < kMaxPathIterations) {
         const OpenNode current = open.top();
         open.pop();
-        const uint64_t currentKey = axialKey(current.q, current.r);
+        const uint64_t currentKey = coord_utils::axialKey(current.q, current.r);
 
         auto currentScoreIt = gScore.find(currentKey);
         if (currentScoreIt != gScore.end() && current.g > currentScoreIt->second + 0.001f) continue;
@@ -1396,7 +1315,7 @@ bool Game::findTroopNavigationTarget(float fromX, float fromZ, float destX, floa
         for (const AxialCell& dir : kAxialDirs) {
             const int nq = current.q + dir.q;
             const int nr = current.r + dir.r;
-            const uint64_t nk = axialKey(nq, nr);
+            const uint64_t nk = coord_utils::axialKey(nq, nr);
             auto nextCellIt = cells.find(nk);
             if (nextCellIt == cells.end()) continue;
             const NavCell& nextCell = nextCellIt->second;
@@ -1479,7 +1398,7 @@ bool Game::isPositionWater(float x, float z) const {
     for (const auto& t : generatedMapTiles) {
         if (t.q == q && t.r == r) {
             std::string name = t.mesh;
-            return modelIsWaterLike(name);
+            return model_utils::modelIsWaterLike(name);
         }
     }
 
@@ -1491,12 +1410,12 @@ bool Game::isPositionWater(float x, float z) const {
         if (!entity) continue;
 
         EntityState state = entity->getState();
-        if (!isTerrainTileModel(state.modelPath)) continue;
+        if (!model_utils::isTerrainTileModel(state.modelPath)) continue;
 
         const float dx = x - state.x;
         const float dz = z - state.z;
         if (dx * dx + dz * dz <= kStaticTileRadiusSq) {
-            return modelIsWaterLike(state.modelPath);
+            return model_utils::modelIsWaterLike(state.modelPath);
         }
     }
     
@@ -1538,8 +1457,8 @@ Entity* Game::createStaticEntity(float x, float y, float z,
     float approxHalfX = 0.0f;
     float approxHalfY = 0.0f;
     float approxHalfZ = 0.0f;
-    const bool hasApproxCollision = getApproxStaticCollisionBounds(model, scale, approxHalfX, approxHalfY, approxHalfZ);
-    const bool isTerrainTile = isTerrainTileModel(model);
+    const bool hasApproxCollision = model_utils::getApproxStaticCollisionBounds(model, scale, approxHalfX, approxHalfY, approxHalfZ);
+    const bool isTerrainTile = model_utils::isTerrainTileModel(model);
     
     // calcul de la collision (ignore les objets décoratifs)
     // Terrain tiles are walkable; water blocking is handled from the generated map.

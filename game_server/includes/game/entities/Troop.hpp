@@ -86,6 +86,7 @@ public:
     void setCampMarchRally(float rallyX, float rallyZ);
 
     float getCombatSeekRadius() const;
+    static bool findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ);
 
 protected:
     TroopType troopType;

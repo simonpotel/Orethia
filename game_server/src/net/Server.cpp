@@ -200,11 +200,6 @@ void Server::handleClient(int clientSocket) {
     close(clientSocket);
 }
 
-void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
-    // route all post-handshake sends through Message::send so writes are
-    // serialized with the same socket-send lock used by game broadcasts.
-    Message::send(clientSocket, type, data, size);
-}
 
 void Server::removeClient(int clientSocket) {
     std::cout << "[NET] removeClient socket=" << clientSocket << std::endl;

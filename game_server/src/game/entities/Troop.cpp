@@ -5,6 +5,52 @@
 #include <cstdlib>
 #include <algorithm>
 
+bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ) {
+    constexpr float kPi = 3.14159265f;
+    constexpr float kGoldenAngle = 2.39996323f;
+
+    outX = campX;
+    outZ = campZ;
+
+    for (int ring = 0; ring < 10; ++ring) {
+        const float radius = 6.0f + static_cast<float>(ring) * 1.25f;
+        const int samples = 18 + ring * 4;
+        for (int i = 0; i < samples; ++i) {
+            const int slot = troopCountAtCamp + i;
+            const float angle = static_cast<float>(slot) * kGoldenAngle +
+                                (static_cast<float>(ring) * kPi / static_cast<float>(samples));
+            float candidateX = campX + std::cos(angle) * radius;
+            float candidateZ = campZ + std::sin(angle) * radius;
+            game.snapPositionToLand(candidateX, candidateZ);
+            if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.95f)) {
+                outX = candidateX;
+                outZ = candidateZ;
+                return true;
+            }
+        }
+    }
+
+    for (int ring = 0; ring < 24; ++ring) {
+        const float radius = 18.0f + static_cast<float>(ring) * 1.5f;
+        constexpr int samples = 48;
+        for (int i = 0; i < samples; ++i) {
+            const int slot = troopCountAtCamp + i;
+            const float angle = static_cast<float>(slot) * kGoldenAngle +
+                                (static_cast<float>(ring) * kPi / static_cast<float>(samples));
+            float candidateX = campX + std::cos(angle) * radius;
+            float candidateZ = campZ + std::sin(angle) * radius;
+            game.snapPositionToLand(candidateX, candidateZ);
+            if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.55f)) {
+                outX = candidateX;
+                outZ = candidateZ;
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 Troop::Troop(int id, float x, float y, float z,
              const std::string& modelPath, TroopType type,
              int price, int hp, int damage, float hitSpeed,

@@ -6,19 +6,6 @@ import { shaderMaterial } from '@react-three/drei';
 import { getCycleColors } from '@/components/game/render/Lightning';
 import { useWavesMask } from './WavesMask';
 
-function createFallbackTexture(): THREE.Texture {
-    const data = new Uint8Array([0, 0, 0, 255]);
-    const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-    tex.needsUpdate = true;
-    tex.minFilter = THREE.NearestFilter;
-    tex.magFilter = THREE.NearestFilter;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    return tex as THREE.Texture;
-}
-
-const FALLBACK_TEXTURE: THREE.Texture = createFallbackTexture();
-
 // 3D Simplex Noise for dynamic wave breaks
 const noiseFunctions = `
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -221,10 +208,10 @@ const WaterMaterial = shaderMaterial(
         uTime: 0,
         uBaseColor: new THREE.Color('#3fabce'),
         uLineColor: new THREE.Color('#ffffff'),
-        uCoastMask: FALLBACK_TEXTURE,
-        uCoveMask: FALLBACK_TEXTURE,
-        uWaterMask: FALLBACK_TEXTURE,
-        uCausticTexture: FALLBACK_TEXTURE,
+        uCoastMask: null as THREE.Texture | null,
+        uCoveMask: null as THREE.Texture | null,
+        uWaterMask: null as THREE.Texture | null,
+        uCausticTexture: null as THREE.Texture | null,
         uExtent: 90.0,
         uCenter: new THREE.Vector2(0, 0),
         uZoom: 20.0,
@@ -266,8 +253,6 @@ declare module '@react-three/fiber' {
         };
     }
 }
-
-const FALLBACK_CENTER = new THREE.Vector2(0, 0);
 
 export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
@@ -319,11 +304,11 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
                 uBaseColor={colors.waterBase}
                 uLineColor={colors.waterLine}
                 uCausticTexture={causticTex}
-                uCoastMask={masks?.coastMask || undefined}
-                uCoveMask={masks?.coveMask || undefined}
-                uWaterMask={masks?.waterMask || undefined}
-                uExtent={masks?.extent || 90}
-                uCenter={masks?.center || FALLBACK_CENTER}
+                uCoastMask={masks?.coastMask}
+                uCoveMask={masks?.coveMask}
+                uWaterMask={masks?.waterMask}
+                uExtent={masks?.extent}
+                uCenter={masks?.center}
                 transparent
                 depthWrite={true}
             />
