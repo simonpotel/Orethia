@@ -29,7 +29,7 @@ export const RANKS: RankInfo[] = [
     { tier: 'Grand Champion', division: 1, color: '#ff00ff', threshold: 3300 },
     { tier: 'Grand Champion', division: 2, color: '#ff00ff', threshold: 3600 },
     { tier: 'Grand Champion', division: 3, color: '#ff00ff', threshold: 4000 },
-    { tier: 'Orethian Legend', division: "", color: '#f5d76e', threshold: 4500 },
+    { tier: 'Orethian Legend', division: 0, color: '#f5d76e', threshold: 4500 },
 ];
 
 export function getRankFromElo(elo: number): RankInfo {

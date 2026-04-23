@@ -21,7 +21,7 @@ export function ProfileView() {
     const elo = user.elo ?? 0;
     const currentRank = getRankFromElo(elo);
     const nextThreshold = getNextRankThreshold(elo);
-    const prevThreshold = RANKS.findLast(r => r.threshold <= elo)?.threshold || 0;
+    const prevThreshold = RANKS.findLast((r) => r.threshold <= elo)?.threshold || 0;
 
     const progress = nextThreshold
         ? Math.min(100, Math.max(0, ((elo - prevThreshold) / (nextThreshold - prevThreshold)) * 100))
@@ -81,7 +81,7 @@ export function ProfileView() {
                                             textShadow: `0 0 30px ${currentRank.color}44, 0 0 60px ${currentRank.color}11`
                                         }}
                                     >
-                                        {currentRank.tier.toUpperCase()} {currentRank.division}
+                                        {currentRank.tier.toUpperCase()} {currentRank.division > 0 ? currentRank.division : ''}
                                     </div>
                                     <div className="h-[2px] w-32 bg-gradient-to-r from-transparent via-[#F5D76E] to-transparent opacity-30 mt-2"></div>
                                 </div>
@@ -203,7 +203,6 @@ export function ProfileView() {
                             const isWin = match.result === 'win';
                             const eloDiff = (match.elo_after !== null && match.elo_before !== null) ? (match.elo_after - match.elo_before) : 0;
                             const eloSign = eloDiff > 0 ? "+" : "";
-                            const baseColor = isWin ? '#60a5fa' : '#d94848';
 
                             return (
                                 <div key={match.id} className="h-full min-h-0 relative flex items-center group overflow-hidden rounded-[2px] border border-[#ffffff]/5 transition-all duration-500 hover:scale-[1.01] hover:border-[#ffffff]/10 shadow-[0_4px_15px_rgba(0,0,0,0.5)] cursor-default">
