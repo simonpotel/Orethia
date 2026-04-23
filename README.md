@@ -30,8 +30,8 @@
 
 | | |
 |:---:|:---:|
-| ![Lake](./client/public/photos/Lake.png) | ![Lake2](./client/public/photos/Lake2.png) |
-| ![Mysterious](./client/public/photos/Mysterious.png) | ![Stone](./client/public/photos/Stone.png) |
+| ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) |
+| ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) |
 
 ## Documentation
 
