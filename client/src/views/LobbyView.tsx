@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
@@ -198,13 +198,13 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
     timeOfDay?: number;
     weatherCurrent: number;
 }) {
-    const handleEntityClick = (entityId: number) => {
+    const handleEntityClick = useCallback((entityId: number) => {
         game.selectEntity(entityId);
-    };
+    }, []);
 
-    const handleCampClick = (campId: number) => {
+    const handleCampClick = useCallback((campId: number) => {
         game.selectCamp(campId);
-    };
+    }, []);
 
     return (
         <SceneLoader>
@@ -238,6 +238,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
 }) {
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
+    const lastQuantRef = useRef(-1);
 
     useFrame((_, delta) => {
         localTimeRef.current = (localTimeRef.current + delta * 0.008) % 1;
@@ -246,7 +247,13 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
         if (diff < -0.5) diff += 1.0;
         localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1;
         if (localTimeRef.current < 0) localTimeRef.current += 1.0;
-        setInterpolatedTime(localTimeRef.current);
+        // quantize to 1/300 steps — limits React re-renders to ~2-3/sec
+        // Lightning and Water already interpolate smoothly in their own useFrame
+        const q = Math.round(localTimeRef.current * 300) / 300;
+        if (q !== lastQuantRef.current) {
+            lastQuantRef.current = q;
+            setInterpolatedTime(q);
+        }
     });
 
     const isDev = import.meta.env.DEV;
@@ -289,6 +296,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 }) {
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
+    const lastQuantRef = useRef(-1);
 
     useFrame((_, delta) => {
         localTimeRef.current = (localTimeRef.current + delta * 0.008) % 1;
@@ -297,7 +305,11 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
         if (diff < -0.5) diff += 1.0;
         localTimeRef.current = (localTimeRef.current + diff * 0.02) % 1;
         if (localTimeRef.current < 0) localTimeRef.current += 1.0;
-        setInterpolatedTime(localTimeRef.current);
+        const q = Math.round(localTimeRef.current * 300) / 300;
+        if (q !== lastQuantRef.current) {
+            lastQuantRef.current = q;
+            setInterpolatedTime(q);
+        }
     });
 
     const isPresenting = useXR((state) => state.session !== null);

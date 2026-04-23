@@ -173,13 +173,10 @@ const fragmentShader = `
     float waveThreshold = mix(baseThreshold, 1.0, coveSample);
     float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-    // Modified frequencies to get much broader and distinct wave gaps
-    float noiseValHi = snoise(vec3(worldPos.x * 0.45, worldPos.y * 0.45, uTime * 0.15));
-    float noiseValLo = snoise(vec3(worldPos.x * 0.15, worldPos.y * 0.15, uTime * 0.08));
-    float noiseValComb = (noiseValHi * 0.6 + noiseValLo * 0.4) * 0.5 + 0.5;
-    
-    // Higher threshold multiplier (3.8) to push more areas into 0.0, creating gaps
-    float breakMask = clamp((noiseValComb - uWaveNoiseBreak * 3.8) * 15.0, 0.0, 1.0);
+    // Single intermediate-frequency noise replaces the separate hi/lo octave blend.
+    // Saves one snoise() call (~80 ALU instructions) per water pixel.
+    float noiseValMid = snoise(vec3(worldPos.x * 0.28, worldPos.y * 0.28, uTime * 0.11)) * 0.5 + 0.5;
+    float breakMask = clamp((noiseValMid - uWaveNoiseBreak * 3.8) * 15.0, 0.0, 1.0);
     float broken = waveBand * breakMask;
 
     float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
@@ -187,14 +184,11 @@ const fragmentShader = `
     float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
     float coveFadeMask = 1.0 - coveSample;
 
-    // ---- Global Frequency Mask (to have waves only on some parts of the map) ----
-    // This removes the "everywhere" look and cleans up small isolated islands
-    float globalPresence = snoise(vec3(worldPos.x * 0.03, worldPos.y * 0.03, uTime * 0.02)) * 0.5 + 0.5;
-    float globalWaveMask = smoothstep(0.45, 0.7, globalPresence);
-    
-    // Additional island filter to suppress waves around small objects
-    float islandNoise = snoise(vec3(worldPos.x * 0.08, worldPos.y * 0.08, 10.0)) * 0.5 + 0.5;
-    float islandFilter = smoothstep(0.4, 0.6, islandNoise);
+    // Low-frequency noise drives both global wave presence and island masking
+    // (replaces two separate snoise calls at 0.03 and 0.08 with one at 0.04)
+    float noiseLow = snoise(vec3(worldPos.x * 0.04, worldPos.y * 0.04, uTime * 0.018)) * 0.5 + 0.5;
+    float globalWaveMask = smoothstep(0.38, 0.68, noiseLow);
+    float islandFilter = smoothstep(0.35, 0.58, noiseLow);
 
     float waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask * globalWaveMask * islandFilter;
 
@@ -264,12 +258,17 @@ declare module '@react-three/fiber' {
     }
 }
 
+// Stable fallback — avoids allocating a new Vector2 on every render.
+const FALLBACK_CENTER = new THREE.Vector2(0, 0);
+
 export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
     const masks = useWavesMask();
     const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.webp');
     const { camera } = useThree();
-    
+    // Track the last coastMask reference to detect when the map actually changed.
+    const lastCoastMaskRef = useRef<THREE.Texture | null>(null);
+
     useMemo(() => {
         if (causticTex) {
             causticTex.wrapS = causticTex.wrapT = THREE.RepeatWrapping;
@@ -281,22 +280,24 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const colors = useMemo(() => getCycleColors(timeOfDay), [timeOfDay]);
 
     useFrame((_, delta) => {
-        if (materialRef.current) {
-            materialRef.current.uTime += delta;
-            materialRef.current.uBaseColor.lerp(colors.waterBase, 0.1);
-            materialRef.current.uLineColor.lerp(colors.waterLine, 0.1);
-            
-            if (camera.type === 'OrthographicCamera') {
-                materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
-            }
-            
-            if (masks) {
-                materialRef.current.uCoastMask = masks.coastMask;
-                materialRef.current.uCoveMask = masks.coveMask;
-                materialRef.current.uWaterMask = masks.waterMask;
-                materialRef.current.uExtent = masks.extent;
-                materialRef.current.uCenter.copy(masks.center);
-            }
+        if (!materialRef.current) return;
+        materialRef.current.uTime += delta;
+        materialRef.current.uBaseColor.lerp(colors.waterBase, 0.1);
+        materialRef.current.uLineColor.lerp(colors.waterLine, 0.1);
+
+        if (camera.type === 'OrthographicCamera') {
+            materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
+        }
+
+        // Mask textures only change when the map loads — skip the uniform
+        // assignment on the other ~3600 frames per minute where nothing changed.
+        if (masks && masks.coastMask !== lastCoastMaskRef.current) {
+            lastCoastMaskRef.current = masks.coastMask;
+            materialRef.current.uCoastMask = masks.coastMask;
+            materialRef.current.uCoveMask = masks.coveMask;
+            materialRef.current.uWaterMask = masks.waterMask;
+            materialRef.current.uExtent = masks.extent;
+            materialRef.current.uCenter.copy(masks.center);
         }
     });
 
@@ -317,7 +318,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
                 uCoveMask={masks?.coveMask || undefined}
                 uWaterMask={masks?.waterMask || undefined}
                 uExtent={masks?.extent || 90}
-                uCenter={masks?.center || new THREE.Vector2(0, 0)}
+                uCenter={masks?.center || FALLBACK_CENTER}
                 transparent
                 depthWrite={true}
             />
