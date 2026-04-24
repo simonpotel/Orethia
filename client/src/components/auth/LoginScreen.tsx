@@ -67,6 +67,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             }`}
                     />
 
+
                     <button
                         type="button"
                         onClick={() => switchMode('login')}
