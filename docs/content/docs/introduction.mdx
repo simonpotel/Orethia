@@ -6,6 +6,7 @@ title: 'Introduction'
   <Reference path="docker-compose.yml" type="docker" />
   <Reference path="client/package.json" type="json" />
   <Reference path="game_server/server.cpp" type="cpp" />
+  <Reference path="auth_server/package.json" type="json" />
 </References>
 
 # Orethia
@@ -22,20 +23,23 @@ Welcome to the Orethia technical documentation. This documentation is intended f
 
 | Technology | Purpose |
 |------------|---------|
-| **React** | UI components and state management |
-| **TypeScript** | Type-safe JavaScript |
-| **Three.js** | 3D rendering engine |
-| **TailwindCSS** | Utility-first styling |
+| **React 19** | UI components, routing, lazy-loaded views |
+| **TypeScript** | Type-safe client runtime |
+| **Three.js / React Three Fiber** | 3D rendering and scene composition |
+| **@react-three/xr** | AR / VR runtime integration |
+| **TailwindCSS** | Styling |
 | **Vite** | Build tool and dev server |
-| **Web Workers** | Network processing off main thread |
+| **Web Workers** | Non-blocking network parsing |
+| **Socket.IO client** | Social features |
 
 ### Server
 
 | Technology | Purpose |
 |------------|---------|
-| **C++** | Game server with authoritative state |
+| **C++** | Authoritative game server |
 | **CMake** | Build system |
-| **WebSocket** | Real-time bidirectional communication |
+| **WebSocket** | Binary real-time transport |
+| **libcurl** | Token validation against the auth server |
 | **GoogleTest** | Unit testing framework |
 
 ### Infrastructure
@@ -43,30 +47,35 @@ Welcome to the Orethia technical documentation. This documentation is intended f
 | Technology | Purpose |
 |------------|---------|
 | **Docker** | Containerized deployments |
-| **Nginx** | Static file serving for production client |
-| **Jenkins** | Continuous deployment pipeline |
+| **MySQL** | Authentication persistence |
+| **NestJS** | Authentication and social backend |
 | **GitHub Actions** | Continuous integration |
-| **MySQL** | Authentication database |
-| **NestJS** | Authentication API server |
+| **Jenkins** | Continuous deployment |
 
 ---
 
 ## Quick Start
 
 ```bash
-docker compose --profile dev up -d --build
+docker compose --profile dev up database auth_server-dev game_server-dev -d --build
 
-cd client && npm install && npm run dev
+cd client
+npm install
+npm run dev
 ```
 
 | Service | URL |
 |---------|-----|
 | Client | `http://localhost:3040` |
-| Server | `ws://localhost:3041` |
-| Docs | `http://localhost:3042` |
+| Game server | `ws://localhost:3041` |
+| Auth server | `http://localhost:3043` |
 
 <Important color="#1b6effff">
-  To learn how to extend the game logic, check out the **[Module Architecture Guide](/guides/Module)**.
+  For the full environment and deployment workflow, see **[Setup](/setup)**.
+</Important>
+
+<Important color="#1b6effff">
+  To extend the gameplay logic, check **[Modules Architecture Guide](/guides/Module)**.
 </Important>
 
 ---
@@ -76,16 +85,15 @@ cd client && npm install && npm run dev
 | Path | Description |
 |------|-------------|
 | `client/` | React + Three.js frontend |
-| `client/src/components/` | UI and 3D components |
-| `client/src/network/` | WebSocket client |
-| `client/src/store/` | State management |
-| `client/public/models/` | 3D assets (GLB) |
+| `client/src/components/` | UI, HUD, 3D, editor, debug, social |
+| `client/src/network/` | Binary protocol parser and message types |
+| `client/src/workers/` | Web Worker network runtime |
+| `client/src/store/` | Game, auth, social, XR, and debug stores |
+| `client/public/models/` | 3D assets |
 | `game_server/` | C++ authoritative server |
-| `game_server/includes/` | Header files |
-| `game_server/src/` | Implementation |
-| `game_server/tests/` | GoogleTest suite |
-| `auth_server/` | NestJS authentication API |
-| `database/` | MySQL initialization scripts |
-| `daemon/` | Headless C++ client |
-| `docs/` | This documentation |
-
+| `game_server/includes/` | Shared headers and gameplay interfaces |
+| `game_server/src/` | Networking, modules, world, entities, camps |
+| `auth_server/` | NestJS authentication and social backend |
+| `database/` | MySQL bootstrap scripts |
+| `daemon/` | Headless C++ client utilities |
+| `docs/` | This documentation site |

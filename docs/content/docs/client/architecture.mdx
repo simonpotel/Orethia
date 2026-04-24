@@ -4,14 +4,23 @@ title: 'Architecture'
 
 <References>
   <Reference path="client/src/App.tsx" type="typescript" />
+  <Reference path="client/src/hooks/useGameState.ts" type="typescript" />
   <Reference path="client/src/store/gameStore.ts" type="typescript" />
-  <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
-  <Reference path="client/src/components/game" type="file" />
+  <Reference path="client/src/store/authStore.ts" type="typescript" />
+  <Reference path="client/src/store/socialStore.ts" type="typescript" />
+  <Reference path="client/src/store/mapBatching.ts" type="typescript" />
+  <Reference path="client/src/components/game/entities/ModelGroup.tsx" type="tsx" />
+  <Reference path="client/src/components/game/world/Terrain.tsx" type="tsx" />
+  <Reference path="client/src/components/debug" type="file" />
 </References>
 
 # Client Architecture
 
-The client is a React + Three.js application that renders the game world and handles user interaction.
+The client is a React + Three.js application with three distinct runtime layers:
+
+- browser UI and routing
+- a custom state/store layer
+- a dedicated network worker feeding the 3D scene
 
 ---
 
@@ -19,175 +28,201 @@ The client is a React + Three.js application that renders the game world and han
 
 | Layer | Technology | Purpose |
 |-------|------------|---------|
-| UI Framework | React 18 | Component-based UI |
-| Language | TypeScript | Type safety |
-| 3D Engine | Three.js | WebGL rendering |
-| 3D React | React Three Fiber | Declarative 3D |
-| Styling | TailwindCSS | Utility CSS |
-| Build | Vite | Fast HMR |
-| State | Custom store | Reactive game state |
+| UI | React 19 + React Router | Views, menus, overlays, profile/social screens |
+| 3D | Three.js + React Three Fiber + Drei | Game world rendering |
+| XR | `@react-three/xr` | AR / VR runtime |
+| State | Custom stores | Game state, auth, debug, social |
+| Networking | Web Worker + binary protocol | Non-blocking socket handling |
+| Social | Socket.IO client | Friends, presence, private messages, invites |
+| Build | Vite | Fast local development and production builds |
 
 ---
 
-## Project Structure
+## Runtime Layout
 
-| Path | Description |
-|------|-------------|
-| `src/App.tsx` | Root component, routing |
-| `src/main.tsx` | Entry point |
-| `src/config.ts` | Server connection config |
-| `src/components/game/` | 3D game components |
-| `src/components/game/entities/` | Entity renderers |
-| `src/components/game/render/` | Scene, camera, lighting |
-| `src/components/game/world/` | Terrain, environment |
-| `src/components/ui/` | 2D interface (HUD, menus) |
-| `src/hooks/` | React hooks |
-| `src/network/` | WebSocket client |
-| `src/store/` | State management |
-| `src/workers/` | Web Workers |
+| Layer | Main files | Responsibility |
+|------|------------|----------------|
+| App shell | `src/App.tsx`, `src/views/*` | Routing, auth gate, lazy view loading |
+| Game runtime | `src/store/gameStore.ts`, `src/hooks/useGameState.ts` | Authoritative client-side state container |
+| Network runtime | `src/workers/gameNetwork.worker.ts` | Socket connection, auth packet, heartbeat, parsing |
+| 3D scene | `src/components/game/**` | Terrain, models, lighting, HUD, camp interactions |
+| Side channels | `src/store/authStore.ts`, `src/store/socialStore.ts` | REST auth, token refresh, social socket |
+
+The app now lazy-loads non-critical views such as the lobby browser, game end screen, editor, and player hub. This reduces the initial bundle cost of `/game`.
 
 ---
 
 ## State Management
 
-### GameStore
+### `gameStore`
 
-Central state container using a publish-subscribe pattern. Located in `src/store/gameStore.ts`.
+`gameStore` is the gameplay runtime. It holds the live world state used by the HUD and the 3D scene:
 
-```typescript
-export class Game {
-    public state: GameState;
-    private listeners: ((state: GameState) => void)[] = [];
-    
-    subscribe(listener: (state: GameState) => void) {
-        this.listeners.push(listener);
-        listener(this.state);
-        return () => {};
-    }
-    
-    updateState(updater: (state: GameState) => void) {
-        const newState = { ...this.state };
-        updater(newState);
-        this.state = newState;
-        this.notifyListeners();
-    }
-}
-```
+- entities and troops
+- camps, map tiles, and map config
+- weather and time of day
+- lobby metadata and player lists
+- transient effects
+- client-only options such as audio and accessibility
 
-### State Structure
+### Selector-Based Subscriptions
 
-`GameState` lives in `src/store/stateTypes.ts` and is enriched with multiplayer, editor, troops, VR, effects, and options:
+`useGameState` subscribes to the store with an optional selector:
 
 ```typescript
-export interface GameState {
-    status: AppStatus;
-    multiplayer: MultiplayerState;
-    entities: Map<number, EntityState>;
-    troops: Map<number, TroopState>;
-    editor: EditorState;
-    chat: ChatMessageData[];
-    camps: Map<number, {
-        x: number; y: number; z: number;
-        troopIds: number[];
-        otherIds: number[];
-        ownerId: number;
-        captureProgress: number;
-        capturingPlayerId: number;
-    }>;
-    gameStarted: boolean;
-    showStartMessage: boolean;
-    winnerId: number | null;
-    weather: { current: number };
-    players: Map<number, { gold: number }>;
-    vrPlayers: Map<number, PacketVRPlayerUpdate>;
-    effects: Map<number, EffectState>;
-    selectedCampId: number | null;
-    options: ClientOptions;
-}
+export function useGameState<T = GameState>(selector?: (state: GameState) => T): T
 ```
+
+This matters for performance:
+
+- large views do not subscribe to the full state object anymore
+- primitive or unchanged array selections avoid redundant React renders
+- scene components can subscribe only to the slices they actually need
+
+### Other Stores
+
+| Store | Purpose |
+|------|---------|
+| `authStore` | Access/refresh tokens, game server endpoint, periodic token validation |
+| `socialStore` | Friends, chat, lobby invites, online presence |
+| `renderDebugStore` | Draw calls, hidden models, hitbox toggles, GPU stats |
+| `networkDebugStore` | Captured binary packets decoded for inspection |
+| `xrStore` | Shared XR session state |
 
 ---
 
-## Network Layer
+## Network Pipeline
 
-### Web Worker Architecture
+### Worker-First Socket Processing
 
-Network processing runs in a dedicated Web Worker to avoid blocking the main thread.
+The WebSocket connection lives in `gameNetwork.worker.ts`, not on the main thread.
 
-| Direction | Message | Description |
-|-----------|---------|-------------|
-| Main → Worker | `CONNECT` | Initiate WebSocket connection |
-| Worker → Main | `CONNECTED` | Connection established |
-| Main → Worker | `SEND(msgType, data)` | Send message to server |
-| Worker → Main | `BATCH([updates])` | Received updates from server |
+Current worker responsibilities:
 
-### Message Flow
+- open the WebSocket using the host/port returned by auth
+- send `C2S_AUTHENTICATE` immediately after `onopen`
+- keep the connection alive with `PING` every 30 seconds
+- decode binary packets and expand server batches before they reach React
+- optionally clone raw packets for the debug panel
 
-```typescript
-game.worker.postMessage({
-    type: 'SEND',
-    msgType: MessageType.JOIN_LOBBY,
-    data: buffer
-}, [buffer]);
+### Main-Thread Update Strategy
 
-worker.onmessage = (e) => {
-    if (e.data.type === 'BATCH') {
-        game.handleWorkerBatch(e.data.payload);
-    }
-};
-```
+`gameStore.handleWorkerBatch()` splits the incoming work into two paths.
 
-The worker is created in the `Game` constructor with:
+#### Fast path
 
-```typescript
-this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-```
+`S2C_ENTITY_MOVE` packets mutate existing entity objects in place:
+
+- no React state churn for every movement packet
+- interpolation hooks can read fresh position/velocity data directly
+- the server can still correct drift without rebuilding the whole entity map
+
+#### Reactive path
+
+Lobby, chat, spawn/delete, troop, and config packets go through immutable store updates so the UI can react normally.
+
+### Progressive Map Streaming
+
+Map tiles are not pushed into React all at once.
+
+`collectPendingMapTiles()` and `scheduleTileFlush()` implement:
+
+- queue reset on `S2C_MAP_CONFIG`
+- ordered buffering of `S2C_MAP_TILE`
+- incremental flushes of `400` tiles per animation frame
+
+This avoids the join-time freeze that would happen if the full terrain array was committed in a single render pass.
 
 ---
 
 ## Rendering Pipeline
 
-### Entity Rendering Strategy
+### Terrain
 
-| Entity Type | Rendering Method | Performance |
-|-------------|------------------|-------------|
-| Static (trees, rocks) | `InstancedMesh` | 1 draw call for many |
-| Animated (NPCs) | Individual `SkinnedMesh` | 1 draw call each |
+`Terrain.tsx` is heavily optimized for high tile counts:
 
-### Interpolation
+- one instanced mesh per `(mesh, biome)` pair
+- single-pass bucketing instead of repeated `K x N` scans
+- incremental rebuilds only when the tile count grows or the render props change
+- reused scratch `Matrix4`, `Vector3`, and `Quaternion` objects to limit GC pressure
 
-```typescript
-if (entity.velX !== 0 || entity.velZ !== 0) {
-    localPos.x += entity.velX * deltaTime;
-    localPos.z += entity.velZ * deltaTime;
-}
+### Models
 
-const drift = localPos.distanceTo(serverPos);
-if (drift > 0.5) {
-    localPos.lerp(serverPos, 0.1);
-}
-```
+`ModelGroup.tsx` applies different strategies based on the asset type:
+
+| Model type | Strategy |
+|-----------|----------|
+| Static world props | `InstancedMesh` with diffed transform/color sync |
+| Animated actors | Pooled skinned clones |
+| Campfire groups | Throttled positional audio |
+
+Notable optimizations already in production:
+
+- `SkeletonPool` reuses cloned skinned hierarchies instead of cloning every mount
+- `InstancedSync` rewrites only dirty matrices/colors
+- model-level scratch objects are reused across frames to avoid allocation spikes
+
+### Time and Lighting
+
+`LobbyView` keeps a locally interpolated time-of-day value and quantizes React updates to avoid high-frequency rerenders while keeping water and lightning smooth inside their own `useFrame` logic.
+
+---
+
+## Input, XR, and Accessibility
+
+### Desktop
+
+- orthographic isometric camera
+- constrained orbit controls with bounded pan radius
+- camp selection and logistics from the HUD
+
+### AR / VR
+
+The client supports an XR mode with:
+
+- shared `xrStore`
+- AR scale/offset conversion between real-world space and game space
+- VR player pose replication via `C2S_VR_POSITION` / `S2C_VR_PLAYER_UPDATE`
+- debug entry point from the dev toolbar
+
+### Accessibility and Options
+
+`GameMenu` exposes persistent client-side options for:
+
+- music volume
+- SFX volume
+- colorblind filters and intensity
+
+These options live in `GameState.options` and are applied directly in the app shell.
+
+---
+
+## Debug Tooling
+
+The debug runtime is more than a single overlay now.
+
+| Tool | What it exposes |
+|------|------------------|
+| Network panel | decoded in/out packets, including expanded batches |
+| Render panel | model counts, draw calls, visibility toggles |
+| Hitbox toggle | collision debugging in-scene |
+| Interpolation panel | movement smoothing inspection |
+| Stats monitor | CPU / GPU counters |
+
+The debug toolbar can also toggle AR mode and collapse to a minimal header while remaining mounted.
 
 ---
 
 ## Key Components
 
-<ImagePreview src="/Images/AddEntity.png" caption="Entity creation and management UI" alt="Add Entity UI" />
-
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| `ModelGroup` | `entities/ModelGroup.tsx` | Dynamic GLB loader |
-| `Models` | `entities/Models.tsx` | Entity orchestrator |
-| `ChatWindow` | `game/ChatWindow.tsx` | In-game chat |
-| `CampPanel` | `game/CampPanel.tsx` | Camp interaction UI |
-
-### Hooks
-
-| Hook | Purpose |
-|------|---------|
-| `useGameState` | Subscribe to game state changes |
-| `useEntityInterpolation` | Smooth entity movement |
-| `useAnimations` | Animation state machine |
+| `PlayerLobbyView` | `views/PlayerLobbyView.tsx` | Hub for play, social, lobby, and profile tabs |
+| `LobbyView` | `views/LobbyView.tsx` | Main 3D runtime |
+| `GameHUD` | `components/game/hud/GameHUD.tsx` | Chat, status, hotbar, camp panel |
+| `Terrain` | `components/game/world/Terrain.tsx` | Instanced hex terrain renderer |
+| `Models` / `ModelGroup` | `components/game/entities/*` | Entity orchestration and optimized model rendering |
+| `Debug` | `components/debug/Debug.tsx` | Runtime instrumentation entry point |
 
 ---
 
@@ -195,7 +230,8 @@ if (drift > 0.5) {
 
 | Command | Description |
 |---------|-------------|
-| `npm install` | Install dependencies |
-| `npm run dev` | Start dev server |
-| `npm run build` | Production build |
-| `npm run preview` | Preview production build |
+| `npm run dev` | Start Vite and refresh generated model metadata first |
+| `npm run build` | Build the production bundle |
+| `npm run test` | Run Vitest |
+| `npm run draco` | Compress referenced 3D assets |
+| `npm run generate-hitboxes` | Regenerate server/client hitbox data |

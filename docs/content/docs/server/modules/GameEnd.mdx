@@ -13,11 +13,25 @@ title: 'Game End & Victory'
 
 # Game End & Victory Conditions
 
-The game lifecycle manages lobby countdown, victory detection, and forfeit handling across server and client.
+The match lifecycle currently supports host-triggered starts, victory detection, and disconnect cleanup.
 
-## Lobby Countdown Timer
+---
 
-When at least 2 players join a lobby, a 30-second countdown starts. If the player count reaches 4 or more, the countdown is reduced to 10 seconds. If all players leave before the countdown ends, it is cancelled.
+## Lobby Start Flow
+
+### Current Default
+
+The active gameplay flow is a **manual lobby start**:
+
+- the host creates or owns a lobby
+- the host sends `C2S_LOBBY_START`
+- `Game::startGame()` broadcasts `S2C_GAME_START`
+
+This is the path currently used by the client.
+
+### Countdown Support Still Exists
+
+The codebase still contains countdown support:
 
 ```cpp
 static constexpr int MIN_PLAYERS_TO_START = 2;
@@ -26,98 +40,84 @@ static constexpr int COUNTDOWN_FAST_SECONDS = 10;
 static constexpr int COUNTDOWN_FAST_THRESHOLD = 4;
 ```
 
-### State Machine
+`PacketLobbyCountdown` and the client-side UI are still implemented, but `checkAutoStart()` is not currently invoked in the main join flow. In other words:
 
-- **Idle**: No countdown, fewer than 2 players.
-- **Countdown (30s)**: 2+ players present, timer running.
-- **Countdown (10s)**: 4+ players joined during countdown, timer shortened.
-- **Start**: Countdown reaches 0, `startGame()` is called with current players.
-- **Cancelled**: Player count drops below 2, `secondsLeft = -1` broadcast.
+- the protocol supports countdowns
+- the UI can display them
+- the default shipped flow is still manual start
 
-### Network Packet
-
-```cpp
-struct PacketLobbyCountdown {
-    int secondsLeft; // -1 = cancelled
-};
-```
-
-Message type: `S2C_LOBBY_COUNTDOWN` (`0x25`).
+---
 
 ## Victory Conditions
 
-Three game-ending conditions are checked every server tick inside `checkGameEnd()`:
+`checkGameEnd()` currently resolves two practical end states:
 
 | Reason ID | Name | Trigger |
 |---|---|---|
-| 0 | Conquest | One player owns all non-neutral camps |
-| 1 | Forfeit | Reserved for future per-player elimination |
-| 2 | Last Standing | Only one connected player remains |
+| `0` | Conquest | One connected player owns all non-neutral camps |
+| `2` | Last Standing | Only one connected player remains |
+
+`reason = 1` is kept in the protocol as a reserved / legacy slot, but the current game flow primarily resolves disconnects through cleanup followed by normal end-state evaluation.
 
 ### Network Packet
 
 ```cpp
 struct PacketGameEnd {
     int winnerId;
-    int reason; // 0 = conquest, 1 = forfeit, 2 = last_standing
+    int reason; // 0 = conquest, 1 = reserved, 2 = last_standing
 };
 ```
 
 Message type: `S2C_GAME_END` (`0x11`).
 
-### Conquest Win
+### Conquest
 
-Every tick, the server counts non-neutral camps and groups them by owner. If all non-neutral camps belong to a single player and that player is still connected, they win.
-
-```cpp
-if (totalNonNeutralCamps > 0 && playersWithCamps.size() == 1) {
-    int winnerId = *playersWithCamps.begin();
-    endGameWithReason(winnerId, 0); // conquest
-    return winnerId;
-}
-```
+If all non-neutral camps belong to a single connected player, the server ends the game with `reason = 0`.
 
 ### Last Standing
 
-If only one player remains connected after others disconnect, that player wins by default.
+If only one client remains connected, the server ends the game with `reason = 2`.
 
-```cpp
-if ((int)clients.size() == 1) {
-    int lastPlayerId = players.getPlayerId(clients[0]);
-    endGameWithReason(lastPlayerId, 2); // last_standing
-    return lastPlayerId;
-}
-```
+---
 
-## Forfeit on Disconnect
+## Disconnect Handling
 
-When a player disconnects during an active game:
+Disconnects during an active game trigger gameplay cleanup before the final winner is determined.
 
-1. All camps owned by that player become **neutral** (`ownerId = 0`).
-2. All troops owned by that player are **destroyed** and removed from groups.
-3. Camp state is re-broadcast to remaining clients.
+When a player leaves:
 
-This matches the spec requirement: "If a player leaves, his/her camps and units become neutral."
+1. all their owned camps become neutral
+2. all their troops are removed and deleted
+3. camp state is rebroadcast
+4. win conditions are evaluated again on subsequent ticks
+
+This means a disconnect often results in a **last standing** win rather than a dedicated “forfeit packet type”.
+
+---
 
 ## Client Handling
 
-### Countdown Display
+### Start State
 
-The `LobbyView` renders a countdown overlay when `lobbyCountdown` is not null and the game has not started.
+The client reacts to:
 
-### Game End Screen
+- `S2C_GAME_START` by switching into the running match state
+- optional `S2C_LOBBY_COUNTDOWN` if that flow is re-enabled
+
+### End State
 
 `GameEndView` displays:
-- **VICTORY** or **DEFEAT** based on `winnerId` vs `selfPlayerId`.
-- The reason label: Conquest, Forfeit, or Last Standing.
-- A "Back to Lobby" button that calls `game.returnToLobby()` for proper cleanup.
+
+- victory or defeat from `winnerId` vs `selfPlayerId`
+- the mapped reason label
+- a return action that calls `game.returnToLobby()`
 
 ### State Fields
 
 ```typescript
 interface GameState {
     winnerId: number | null;
-    gameEndReason: number | null;  // 0 = conquest, 1 = forfeit, 2 = last_standing
-    lobbyCountdown: number | null; // seconds remaining, null = inactive
+    gameEndReason: number | null;
+    lobbyCountdown: number | null;
 }
 ```

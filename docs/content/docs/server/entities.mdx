@@ -4,14 +4,16 @@ title: 'Entities Architecture'
 
 <References>
   <Reference path="game_server/includes/game/core/Game.hpp" type="cpp" />
-  <Reference path="game_server/includes/game/camps/types/Basic.hpp" type="cpp" />
-  <Reference path="game_server/includes/game/entities/Entity.hpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Game.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Network.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/World.cpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/TroopGroup.hpp" type="cpp" />
   <Reference path="client/src/store/gameStore.ts" type="typescript" />
 </References>
 
 # Entities Architecture
 
-Technical documentation of the server-side entity systems and game logic.
+Technical documentation of the server-side entity systems and gameplay logic.
 
 <ImagePreview src="/Images/Layers.png" caption="Global server-side architecture layers" alt="Server Layers" />
 
@@ -25,89 +27,70 @@ Technical documentation of the server-side entity systems and game logic.
 
 ## Authoritative Model
 
-The server owns all game state. Clients display and predict.
+The server still owns all gameplay state, but the concrete scope is broader than the original entity-only description.
 
-| Principle | Implementation |
-|-----------|---------------|
-| Server owns state | All entities exist on server only |
-| Client displays | Renders based on server messages |
-| Client predicts | Interpolates movement locally |
-| Server reconciles | Corrects client drift |
+Server authority now includes:
+
+- entity transforms and animations
+- troop composition and stats
+- camp ownership and capture progress
+- player gold and economy config
+- generated terrain metadata
+- weather and time
+- end-game resolution
 
 ---
 
 ## Game Loop
 
-Runs at 60 ticks per second in a dedicated thread.
+Each `Game` runs in its own thread at roughly 60 FPS.
 
-```cpp
-void Game::runAuthoritativeLoop() {
-    auto lastTime = std::chrono::steady_clock::now();
-    
-    while (isRunning) {
-        auto now = std::chrono::steady_clock::now();
-        float deltaTime = std::chrono::duration<float>(now - lastTime).count();
-        lastTime = now;
-        
-        onTick(deltaTime);
-        
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));
-    }
-}
+The loop currently does four main things:
 
-void Game::onTick(float dt) {
-    for (auto& [id, entity] : entities) {
-        entity->onTick(dt);
-    }
-    
-    for (auto& camp : camps) {
-        camp->onTick(dt);
-    }
-    
-    flushMoveQueue();
-    
-    int winner = checkGameEnd();
-    if (winner >= 0) {
-        broadcastGameEnd(winner);
-    }
-}
-```
+1. tick entities and troops
+2. resolve collisions, camp capture, and income
+3. flush queued movement packets on a lower-frequency network cadence
+4. evaluate victory conditions
+
+### Network Cadence
+
+Movement is not broadcast every single simulation step.
+
+`Network::flushPendingMoves()` is triggered only when `network.shouldBroadcast()` returns true, which reduces movement packet pressure while keeping the simulation authoritative.
+
+---
+
+## World Bootstrap
+
+World generation is now part of the entity architecture, not a separate concern.
+
+### Map Generation
+
+At game construction time:
+
+1. a deterministic seed is chosen
+2. `terrain::TerrainGenerator` produces `generatedMapTiles`
+3. `World::loadDefault()` places camps and decorative/static entities on top of that terrain
+
+### Camp Placement
+
+`World::loadDefault()` selects camp positions by:
+
+- rejecting cells too close to the map edge
+- requiring a disc of non-water ground around the camp
+- maximizing spacing between selected camp locations
+
+It then replaces the selected terrain cells with `_camp.gltf` variants so the world geometry and camp gameplay markers stay aligned.
 
 ---
 
 ## Entity System
 
-For client-side model loading and rendering, see [Models](/client/models).
+For client-side rendering details, see [Models](/client/models).
 
 ### Base Entity
 
-```cpp
-class Entity {
-public:
-    EntityState getState() const;
-    int getId() const;
-
-    virtual void onTick(float dt);
-
-    void setPosition(float x, float y, float z);
-    void setRotation(float rotX, float rotY, float rotZ);
-    void setScale(float scale);
-    void setAnimId(int animId);
-    void setMove(float destX, float destY, float destZ,
-                 float velX, float velY, float velZ,
-                 int moveAnimId, int finalAnimId);
-    void moveTo(float destX, float destZ, float speed,
-                int moveAnimId, int finalAnimId);
-
-protected:
-    EntityState state;
-    Callback onMove;
-    bool hasArrived() const;
-    void stopMovement();
-};
-```
-
-### EntityState Structure
+`EntityState` is still the shared transport shape for generic objects, but it now includes collision bounds:
 
 ```cpp
 struct EntityState {
@@ -120,227 +103,168 @@ struct EntityState {
     float velX, velY, velZ;
     int finalAnimId;
     char modelPath[256];
+    bool collision;
+    float bbHalfX;
+    float bbHalfY;
+    float bbHalfZ;
 };
 ```
 
 ### Movement
 
-Single packet controls entire movement:
+Moving entities register an `onMove` callback so movement can be queued for the network layer.
 
-```cpp
-entity->setMove(destX, 0, destZ, vx, 0, vz, 9, 0);
-```
+This is how the server keeps simulation and replication decoupled:
 
-The `moveTo` wrapper computes velocity and rotation from a destination:
-
-```cpp
-void Entity::moveTo(float destX, float destZ, float speed,
-                    int moveAnimId, int finalAnimId) {
-    float dx = destX - state.x;
-    float dz = destZ - state.z;
-    float dist = sqrt(dx*dx + dz*dz);
-
-    if (dist > 0.1f) {
-        float vx = (dx / dist) * speed;
-        float vz = (dz / dist) * speed;
-        setRotation(0, atan2(dx, dz), 0);
-        setMove(destX, 0, destZ, vx, 0, vz, moveAnimId, finalAnimId);
-    }
-}
-```
+- entity logic decides when movement changed
+- `Game::queueMove()` adds the entity ID to the network queue
+- `Network::flushPendingMoves()` emits batched `S2C_ENTITY_MOVE`
 
 ---
 
-## Creating Custom Entities
+## Troops and Groups
 
-### Static Entity (Decoration)
+The game no longer treats spawned units as anonymous “adventurers”.
 
-```cpp
-createStaticEntity(x, y, z, 0, 0, 0, 1.0f, 0, "Tree.glb");
-```
+### Troop Runtime
 
-### Moving Entity (NPC/Vehicle)
+Troops have gameplay stats and a dedicated transport format:
 
-```cpp
-class Horse : public Entity {
-private:
-    float patrolCooldown = 0.0f;
+- `troopType`
+- `campId`
+- price, HP, damage
+- hit speed, build time, walk speed, range
 
-public:
-    Horse(int id, float x, float y, float z)
-        : Entity(id, x, y, z, 0, 0, 0, 1.0f, 0, "Horse.glb") {}
+### Troop Groups
 
-    void onTick(float dt) override {
-        Entity::onTick(dt);
+`TroopGroup` is used to model:
 
-        if (hasArrived()) {
-            patrolCooldown -= dt;
-            if (patrolCooldown <= 0) {
-                patrol();
-                patrolCooldown = 3.0f + (rand() % 5);
-            }
-        }
-    }
+- troops attached to a camp
+- troops currently in transit between camps
+- regrouping after orders are issued
 
-private:
-    void patrol() {
-        float dx = state.x + (rand() % 20 - 10);
-        float dz = state.z + (rand() % 20 - 10);
-        moveTo(dx, dz, 4.0f, 9, 12);
-    }
-};
-```
+When a player sends troops from camp A to camp B:
 
-### Spawning Entities
-
-```cpp
-auto* horse = createMovingEntity<Horse>(x, y, z);
-```
-
-### Entity Categories
-
-| Path | Content |
-|------|---------|
-| `entities/Entity.hpp` | Base class |
-| `entities/animals/` | Animal behaviors |
-| `entities/characters/` | Player-spawned units |
-| `entities/vehicles/` | Vehicle logic |
+1. troops are detached from their current group
+2. a transit group is created
+3. a destination group is attached to the target camp
+4. troop `campId` changes to `-1` while travelling
+5. troop state is rebroadcast
 
 ---
 
 ## Camp System
 
-### State Structure
+### State Sent to Clients
+
+The client-facing camp packet contains more than just attached entity IDs:
 
 ```cpp
-struct CampState {
+struct PacketCampEntities {
     int campId;
     float x, y, z;
+    int troopCount;
+    int otherCount;
+    int troopIds[50];
+    int otherIds[50];
     int ownerId;
-    int adventurerIds[50];
-    int adventurerCount;
+    float captureProgress;
+    int capturingPlayerId;
 };
 ```
 
-### Interaction Flow
+### Spawn Flow
 
-| Step | Direction | Message |
-|------|-----------|---------|
+The camp interaction flow is now:
+
+| Step | Direction | Message / action |
+|------|-----------|------------------|
 | 1 | Client → Server | `C2S_CAMP_INTERACT` |
-| 2 | Server | Validate ownership |
-| 3 | Server | Spawn adventurer |
-| 4 | Server → Client | `S2C_ENTITY_CREATE` |
-| 5 | Server → Client | `S2C_CAMP_ENTITIES` |
+| 2 | Server | Validate player ownership or neutral-camp access |
+| 3 | Server | Validate gold against `troopPrices[]` |
+| 4 | Server | Spawn troop entity + troop state |
+| 5 | Server → Clients | `S2C_TROOP_CREATE`, `S2C_PLAYER_GOLD_UPDATE`, `S2C_CAMP_ENTITIES` |
+
+### Capture Flow
+
+Camp capture is evaluated every tick:
+
+- only enemy troops inside the capture radius count toward capture
+- owner presence cancels progress
+- capture progress resets when the contesting player changes
+- completed capture transfers camp ownership
 
 ---
 
-## Async Systems
+## Economy
 
-### Weather System
-
-Weather changes independently of game loop actions.
+The server owns gameplay economy parameters:
 
 ```cpp
-class Weather {
-public:
-    void onTick(float dt);
-    int getCurrentWeather() const;
-    
-private:
-    float timer = 0;
-    int current = 0;
-    
-    void changeWeather() {
-        current = rand() % 3;
-        broadcastWeatherChange(current);
-    }
-};
+int troopPrices[7];
+int goldPerCamp;
+float incomeInterval;
 ```
 
-| Weather ID | Name |
-|------------|------|
-| 0 | Sunny |
-| 1 | Rainy |
-| 2 | Snowy |
+These values are sent to the client via `S2C_GAME_CONFIG`, which means:
 
-### Chat System
+- the HUD can show the real troop prices
+- camp panels do not hardcode costs
+- economy balancing can change server-side without duplicating constants in the client
 
-Messages are stored and broadcast asynchronously.
-
-```cpp
-struct ChatMessageData {
-    char sender[64];
-    char message[256];
-};
-```
-
-| Direction | Message |
-|-----------|---------|
-| Client → Server | `C2S_CHAT_SEND` |
-| Server → Clients | `S2C_CHAT_NEW` (broadcast) |
-
-### Player Management
-
-```cpp
-class Players {
-public:
-    bool addPlayer(int socket);
-    void removePlayer(int socket);
-    int getPlayerId(int socket) const;
-    std::vector<int> getPlayerSockets() const;
-    
-private:
-    std::map<int, int> socketToPlayerId;
-    int nextPlayerId = 0;
-};
-```
+Periodic income is granted only after the game has started and is based on the number of owned camps.
 
 ---
 
-## Win Condition
+## Initial Snapshot
 
-The current implementation focuses on **connection-based** win conditions; gameplay-based victory (e.g. destroying the enemy base) will be added on top of this.
+Joining a running lobby now involves more than “send entities”.
 
-### Disconnection Rule
+`Network::sendInitialState()` plus `Game::addPlayer()` currently send:
 
-The game keeps track of:
+- `S2C_START_LOAD`
+- map config and streamed map tiles
+- game config
+- generic entities
+- troops
+- chat history
+- active VR players
+- camp state
+- current weather
+- current time
+- `S2C_START_END`
 
-- `maxPlayers`: number of players required to start a game.
-- `clients`: active client sockets attached to the game.
-- `players`: mapping from socket → `playerId`.
+This is the reason the client has progressive map buffering and explicit world-loading state.
 
-On each tick, the server calls `checkGameEnd()`:
+---
 
-```cpp
-int Game::checkGameEnd() {
-    // if game has started and at least one player left, end for everyone
-    if (gameStarted && (int)clients.size() < maxPlayers) {
-        int winnerId = 0;
-        if (!clients.empty()) {
-            // last remaining player wins by forfeit
-            winnerId = players.getPlayerId(clients[0]);
-        }
+## Async and Side Systems
 
-        PacketGameEnd packet;
-        packet.winnerId = winnerId;
-        network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+### Weather
 
-        return winnerId == 0 ? 0 : winnerId;
-    }
+Weather is driven outside direct player input and is broadcast globally.
 
-    if (!gameStarted) return -1;
+### Time
 
-    // TODO: add gameplay-based victory conditions (e.g. base destruction)
-    return -1;
-}
-```
+Time-of-day advances continuously once the match has started and periodically emits `S2C_TIME_UPDATE`.
 
-### Values Returned
+### Chat
 
-| Return | Meaning |
-|--------|---------|
-| `-1` | Game continues (no winner yet) |
-| `0` | Game ended, no winner (all players disconnected) |
-| `> 0` | Player with this `playerId` wins by forfeit |
+Chat history is stored server-side and replayed to late joiners.
 
-When `checkGameEnd()` returns anything other than `-1`, the main game loop stops and `LobbyManager::onGameEnd()` is invoked to recycle the lobby.
+### XR Presence
+
+XR player poses are treated as live replicated state through the VR module and travel alongside the core gameplay socket.
+
+---
+
+## Disconnect and Cleanup
+
+When a player disconnects during a running game:
+
+- owned camps are neutralized
+- owned troops are removed from groups and deleted
+- troop and entity delete packets are broadcast
+- camp packets are rebroadcast
+
+That cleanup is part of the entity lifecycle and directly affects subsequent win-condition evaluation.

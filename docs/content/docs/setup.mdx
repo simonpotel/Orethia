@@ -4,14 +4,17 @@ title: 'Setup'
 
 <References>
   <Reference path="docker-compose.yml" type="docker" />
-  <Reference path="game_server/Dockerfile" type="docker" />
+  <Reference path=".env.example" type="file" />
+  <Reference path="client/.env" type="file" />
   <Reference path="client/package.json" type="json" />
-  <Reference path="game_server/CMakeLists.txt" type="file" />
+  <Reference path="auth_server/package.json" type="json" />
+  <Reference path="game_server/Dockerfile" type="docker" />
+  <Reference path="game_server/watch.sh" type="file" />
 </References>
 
 # Setup
 
-This guide covers the specific workflows for development and production environments.
+This guide documents the workflows that match the current repository layout: Docker-based local development, native builds, and production deployment.
 
 ---
 
@@ -19,97 +22,182 @@ This guide covers the specific workflows for development and production environm
 
 | Requirement | Version | Notes |
 |-------------|---------|-------|
-| Docker | 20.10+ | Required for server |
-| Node.js | 22+ | Client development |
-| npm | 10+ | Package management |
-| CMake | 3.10+ | Server compilation (optional) |
+| Docker | 20.10+ | Recommended for `database`, `auth_server`, and `game_server` |
+| Docker Compose | v2+ | Required for the profiled stack (`dev` / `prod`) |
+| Node.js | 22+ | Required for `client/`, `auth_server/`, and `docs/` |
+| npm | 10+ | Package manager used by the repo |
+| CMake | 3.10+ | Required only for native `game_server` builds |
+| C++ toolchain | GCC / Clang | Required only for native `game_server` builds |
 
 ---
 
-## Environment Variables
+## Environment Files
 
-### Client (`client/.env`)
-Required for the client to connect to the server:
+### Root `.env`
+
+The root `.env` is consumed by Docker Compose and by the backend services.
+
+| Variable | Used by | Purpose |
+|----------|---------|---------|
+| `ENV` | `game_server`, `auth_server` | `dev` bypasses remote auth validation in the game server |
+| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | `database` | MySQL bootstrap |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `auth_server` | Database connection |
+| `AUTH_SERVER_URL` | `game_server` | Token validation endpoint used by WebSocket auth |
+| `AUTH_SERVER_PEPPER` | `auth_server` | Password hashing pepper |
+| `AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS`, `AUTH_SERVER_LOCKOUT_MS` | `auth_server` | Brute-force protection |
+| `CORS_ORIGINS` | `auth_server` | Allowed browser origins in non-dev environments |
+| `GAME_SERVER_HOST`, `GAME_SERVER_PORT`, `GAME_SERVER_SECURE` | auth responses / local defaults | Values returned to the client for the real-time socket endpoint |
+
+Use `.env.example` as the baseline.
+
+### Client `client/.env`
+
+The Vite client reads browser-facing variables from `client/.env`:
+
 ```bash
 VITE_AUTH_SERVER_HOST=http://localhost:3043
+VITE_GAME_SERVER_HOST=localhost
+VITE_GAME_SERVER_PORT=3041
+VITE_GAME_SERVER_SECURE=false
 ```
 
-### Auth server (root `.env`)
-If you run the client on `http://localhost:3040`, the auth server will allow any `localhost` / `127.0.0.1` origin by default (CORS).
+Notes:
 
-### Production
-The auth server only allows these origins (CORS) in production:
-- `https://orethia.com`
-- `https://auth.orethia.com`
+- `VITE_AUTH_SERVER_HOST` is required for login, refresh, social features, and session management.
+- In `ENV=dev`, the client can still connect to the game server without a real auth round-trip because the server accepts the `dev` token path.
+- `AUTH_SERVER_URL` is **not** a browser variable. It is consumed by the C++ game server when validating `C2S_AUTHENTICATE`.
 
-Set in `docker-compose.yml` or your CI environment:
-```yaml
-VITE_AUTH_SERVER_HOST=https://auth.orethia.com
+### Native vs Docker URL
+
+When the game server runs inside Docker, `AUTH_SERVER_URL` should usually target the Compose network alias:
+
+```bash
+AUTH_SERVER_URL=http://auth_server:3043
+```
+
+When the game server runs natively on the host, it must target a host-reachable auth server instead, for example:
+
+```bash
+AUTH_SERVER_URL=http://localhost:3043
 ```
 
 ---
 
-## How to Develop
+## Local Development
 
-Follow these steps to set up a local development environment with hot-reloading.
+The recommended setup is:
 
-### 1. Start the Server
-The server runs in a Docker container to ensure a consistent environment while allowing for auto-recompilation on file changes.
+1. Run `database`, `auth_server`, and `game_server` with Docker.
+2. Run the client locally for Vite HMR.
+
+### 1. Start Backend Services
+
 ```bash
-docker compose --profile dev up game_server-dev -d --build
+docker compose --profile dev up database auth_server-dev game_server-dev -d --build
 ```
 
+This starts:
+
+- `orethia-database`
+- `orethia-auth_server-dev`
+- `orethia-game_server-dev`
+
+`game_server-dev` runs `game_server/watch.sh`, which recompiles the C++ server automatically on file changes.
+
 ### 2. Start the Client
-Run the client locally on your host machine to benefit from Vite's Hot Module Replacement (HMR).
+
 ```bash
 cd client
 npm install
 npm run dev
 ```
 
-### 3. Access Services
-- **Client**: `http://localhost:3040` (Vite HMR enabled)
-- **Server**: `ws://localhost:3041` (Auto-recompile enabled)
+`npm run dev` automatically runs `npm run update-models` before starting Vite, so the generated model list stays in sync with the assets referenced by the server.
 
-### 4. Stop Development
+### 3. Access Services
+
+| Service | URL | Notes |
+|---------|-----|-------|
+| Client | `http://localhost:3040` | Vite dev server |
+| Game server | `ws://localhost:3041` | WebSocket endpoint |
+| Auth server | `http://localhost:3043` | REST API + social socket namespace |
+| Database | internal | Not exposed to the browser |
+
+### 4. Useful Logs
+
+```bash
+docker compose --profile dev logs -f game_server-dev
+docker compose --profile dev logs -f auth_server-dev
+docker compose --profile dev logs -f database
+```
+
+### 5. Stop Development Services
+
 ```bash
 docker compose --profile dev down
 ```
 
 ---
 
-## How to Deploy (Production)
+## Production Deployment
 
-Follow these steps to build and run the optimized production stack.
+The production stack uses Docker for every service.
 
-### 1. Start the Stack
-This command builds the C++ server, builds the client static files, and serves everything via Docker.
+### Start the Stack
+
 ```bash
-docker compose up -d --build
+docker compose --profile prod up -d --build
 ```
 
-### 2. Deployed Services
+### Deployed Services
+
 | Service | Container | Port | Description |
 |---------|-----------|------|-------------|
-| Client | `orethia-client` | 3040 | Nginx serving static build |
-| Server | `orethia-game_server` | 3041 | Compiled C++ server |
-| Docs | `orethia-docs` | 3042 | Documentation site |
+| Client | `orethia-client` | 3040 | Vite preview serving the production build |
+| Game server | `orethia-game_server` | 3041 | Compiled C++ authoritative server |
+| Docs | `orethia-docs` | 3042 | Next.js documentation site |
+| Auth server | `orethia-auth_server` | 3043 | NestJS auth and social backend |
+| Database | `orethia-database` | internal | MySQL persistence |
 
-### 3. Stop Production
+### Stop Production
+
 ```bash
-docker compose down
+docker compose --profile prod down
 ```
 
 ---
 
-## Local Server Compilation (No Docker)
-If you wish to compile the server natively:
+## Native / Mixed Workflows
+
+### Native Game Server
+
 ```bash
 cd game_server
 mkdir -p build && cd build
 cmake ..
 make
-./server
+./bin/server
+```
+
+Requirements:
+
+- `AUTH_SERVER_URL` must point to a reachable auth server.
+- `ENV=dev` disables remote validation and is useful for local gameplay iteration.
+
+### Native Auth Server
+
+```bash
+cd auth_server
+npm install
+npm run start:dev
+```
+
+### Docs Site
+
+```bash
+cd docs
+npm install
+npm run dev
 ```
 
 ---
@@ -118,11 +206,12 @@ make
 
 | Command | Description |
 |---------|-------------|
-| `docker compose --profile dev up -d --build` | Start dev stack (database + game_server + auth_server) |
-| `docker compose --profile prod up -d --build` | Start production stack |
-| `docker compose --profile dev down` | Stop dev services |
-| `docker compose --profile prod down` | Stop production services |
-| `docker compose logs -f` | Stream container logs |
-| `npm run dev` | Start client dev server |
-| `cd game_server/build && ctest` | Run server tests |
-
+| `docker compose --profile dev up database auth_server-dev game_server-dev -d --build` | Start the local backend stack |
+| `docker compose --profile dev down` | Stop local backend services |
+| `docker compose --profile prod up -d --build` | Start the production stack |
+| `docker compose --profile prod down` | Stop the production stack |
+| `cd client && npm run dev` | Start the Vite client with automatic `update-models` |
+| `cd client && npm run build` | Build the client |
+| `cd client && npm run test` | Run client tests |
+| `cd auth_server && npm run test` | Run auth fast tests |
+| `cd game_server/build && ctest` | Run C++ server tests |

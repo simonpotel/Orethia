@@ -2,116 +2,156 @@
 title: 'Gameplay'
 ---
 
+<References>
+  <Reference path="client/src/App.tsx" type="tsx" />
+  <Reference path="client/src/views/PlayerLobbyView.tsx" type="tsx" />
+  <Reference path="client/src/views/LobbyView.tsx" type="tsx" />
+  <Reference path="client/src/components/game/hud/GameHUD.tsx" type="tsx" />
+  <Reference path="client/src/components/game/hud/CampPanel.tsx" type="tsx" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+</References>
+
 # Gameplay
 
-This section describes the game experience from a player's perspective.
+This page describes the current player-facing flow implemented in the client.
 
 ---
 
 ## Game Flow
 
-| Phase | Action |
-|-------|--------|
-| **Lobby** | Wait for 2 players |
-| **Load** | Spawn entities, assign camps |
-| **Play** | Game loop at 60 FPS |
-| **End** | Show winner, return to lobby |
+| Phase | What happens |
+|-------|--------------|
+| **Auth / Hub** | The player logs in, then enters the player hub |
+| **Lobby Management** | The player browses lobbies, creates a custom lobby, joins by code, or joins from a social invite |
+| **Load** | The client streams map config, terrain tiles, entities, troops, camps, weather, and time |
+| **Play** | Camps generate income, units are spawned and moved, capture state updates live |
+| **End** | The winner screen is shown, then the player can return to the lobby flow |
 
 ---
 
 ## Screens
 
-### Lobby Screen
+### Player Hub
 
-After connecting, you see the list of available lobbies.
+The old “plain lobby list” flow is no longer the full entry point.
+
+`PlayerLobbyView` now exposes multiple tabs:
+
+| Section | Description |
+|---------|-------------|
+| Play | Main entry to matchmaking and custom lobbies |
+| Social | Friends, private messages, invites |
+| Lobby | Current lobby information and launch flow |
+| Profile | Match history, ELO, rank progression |
+
+### Lobby / 3D Runtime
+
+Once inside a lobby or a running game, `LobbyView` renders the 3D world.
 
 | Element | Description |
 |---------|-------------|
-| Lobby list | Available games to join |
-| Create button | Create a new lobby |
-| Player count | Shows current/max players per lobby |
-
-### Game Screen
-
-Once the game starts, you control your camp and units.
-
-| Element | Description |
-|---------|-------------|
-| 3D World | Main game view with terrain and entities |
-| Camp Panel | Interact with your camp |
-| Chat Window | Send messages to other players |
-| Weather Indicator | Current weather state |
-| Timer | Time remaining in the game |
+| 3D world | Terrain, models, camps, units, weather, lighting |
+| Camp markers | Clickable entry points for camp interactions |
+| HUD | Status, hotbar, chat, camp panel |
+| Debug overlay | Dev-only network/render/interpolation instrumentation |
+| XR toggle | AR mode entry from the debug toolbar |
 
 ### End Screen
 
-When the game ends, the winner is displayed.
+The client transitions to `GAME_END` when the server sends `S2C_GAME_END`.
 
-| Element | Description |
-|---------|-------------|
-| Winner banner | Shows the winning player |
-| Stats | Camps controlled, units spawned |
-| Return button | Go back to lobby |
+The screen now distinguishes:
+
+- victory vs defeat
+- end reason
+- proper cleanup through `game.returnToLobby()`
 
 ---
 
-## Interactions
+## Camp Interactions
 
-### Camp Interaction
+Clicking a camp opens the `CampPanel`.
 
-Click on a camp you own to open the Camp Panel.
+### Mobilization
+
+Owned or neutral camps can spawn multiple troop types, not just a single “adventurer” unit.
 
 | Action | Effect |
 |--------|--------|
-| Spawn Adventurer | Creates a new unit at the camp |
+| Spawn troop | Sends `C2S_CAMP_INTERACT` with a troop type |
+| Spend gold | Cost comes from the server-provided `S2C_GAME_CONFIG` |
 
-Units spawned will automatically patrol around the camp.
+### Logistics
 
-### Chat
+Owned camps can send troops to another camp:
 
-Press `Enter` to open the chat window.
+| Action | Effect |
+|--------|--------|
+| Send troops | Sends `C2S_CAMP_SEND_TROOPS` |
+| Update target camp | Troops switch to transit state, then reattach to the destination camp |
 
-| Action | Key |
-|--------|-----|
-| Open chat | `Enter` |
-| Send message | `Enter` (when chat is open) |
-| Close chat | `Escape` |
+### Capture State
 
-Messages are visible to all players in the game.
+The panel also shows:
 
-### Camera Controls
-
-| Input | Action |
-|-------|--------|
-| Mouse drag | Rotate camera |
-| Scroll wheel | Zoom in/out |
-| Right-click drag | Pan camera |
-| Double-click entity | Focus camera |
+- current owner
+- troop count
+- defense entity count
+- live capture progress when a camp is contested
 
 ---
 
-## Weather
+## Social and Lobby Sharing
 
-The weather changes dynamically during the game.
+The gameplay flow now includes features that were previously undocumented:
 
-| Weather | Effect |
-|---------|--------|
-| Sunny | Default state |
-| Rainy | Visual rain effect |
-| Snowy | Snow particles |
+- private friend list and presence
+- direct messages
+- lobby invitations through the social panel
+- join-by-code flow via `/join/:code`
+- inactive lobby detection so stale invites can be greyed out
 
-Weather changes are broadcast to all players simultaneously.
+These features live outside the C++ gameplay loop but are part of the real client experience.
+
+---
+
+## Camera and World Controls
+
+| Input | Action |
+|-------|--------|
+| Left drag | Pan |
+| Right drag | Rotate horizontally |
+| Scroll wheel | Zoom |
+| Click a camp marker | Open the camp panel |
+| `Escape` | Toggle the in-game menu |
+
+The camera is orthographic and constrained to an isometric polar angle.
+
+---
+
+## Weather and Time
+
+The world reacts to synchronized environment state from the server.
+
+| State | Effect |
+|-------|--------|
+| Sunny | Default lighting and no particle overlay |
+| Rainy | Rain effect |
+| Snowy | Snow effect |
+| Night | Darker lighting profile and night ambience |
+
+Time of day is also streamed and locally smoothed so water and lightning remain stable without causing frequent React rerenders.
 
 ---
 
 ## Win Condition
 
-The current implementation uses a **connection-based** win condition:
+The current gameplay loop supports:
 
 | Situation | Result |
 |-----------|--------|
-| One player disconnects after the game started | Remaining player wins by forfeit |
-| All players disconnect | Game ends with no winner |
+| One player owns all non-neutral camps | Conquest win |
+| Only one connected player remains | Last standing |
+| A player disconnects mid-match | Their camps become neutral and their troops are removed before the remaining win logic continues |
 
-When the game ends, the server sends `S2C_GAME_END` with the `winnerId` (or `0` if nobody wins), and the client transitions to the End Screen, showing the winner banner and stats before returning to the lobby.
-
+Lobby countdown support still exists in the protocol and UI state, but the current main flow is a host-triggered start from the lobby.

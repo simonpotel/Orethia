@@ -4,98 +4,172 @@ title: 'Networking'
 
 <References>
   <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
+  <Reference path="client/src/network/client/messageParser.ts" type="typescript" />
   <Reference path="client/src/workers/gameNetwork.worker.ts" type="typescript" />
+  <Reference path="client/src/store/gameStore.ts" type="typescript" />
+  <Reference path="client/src/store/mapBatching.ts" type="typescript" />
 </References>
 
 # Networking (Client)
 
-Client-side networking using a Web Worker for non-blocking communication.
-For server-side protocol and message types, see [Networking (Server)](/server/networking).
+Client-side networking is split between a Web Worker and the main thread. The worker owns the socket and the binary parsing, while `gameStore` decides which updates should touch React.
+
+For server-side protocol and transport details, see [Networking (Server)](/server/networking).
 
 ---
 
-## Web Worker Architecture
-
-Network processing runs in a dedicated Web Worker to avoid blocking the main thread.
+## Worker Contract
 
 | Direction | Message | Description |
 |-----------|---------|-------------|
-| Main → Worker | `CONNECT` | Initiate WebSocket connection |
-| Worker → Main | `CONNECTED` | Connection established |
-| Main → Worker | `SEND(msgType, data)` | Send message to server |
-| Worker → Main | `BATCH([updates])` | Received updates from server |
+| Main → Worker | `CONNECT` | Open the WebSocket using host / port / secure + access token |
+| Main → Worker | `SEND` | Encode and send a typed binary payload |
+| Main → Worker | `DISCONNECT` | Close the socket and clear pending updates |
+| Main → Worker | `ENABLE_DEBUG` | Clone raw packets for the debug store |
+| Worker → Main | `CONNECTED` | Emitted only after auth succeeds |
+| Worker → Main | `BATCH` | Parsed gameplay updates ready for `gameStore` |
+| Worker → Main | `DEBUG_PACKET` | Raw in/out packet clone for tooling |
+| Worker → Main | `ERROR` | Human-readable connection / auth error |
 
 ---
 
-## Message Flow
+## Connection and Authentication Flow
 
-### Sending Messages
+The client does more than “open a socket”.
 
-```typescript
-game.worker.postMessage({
-    type: 'SEND',
-    msgType: MessageType.JOIN_LOBBY,
-    data: buffer
-}, [buffer]);
-```
+1. `authStore` provides the access token and the real game server endpoint.
+2. The main thread sends `CONNECT` to the worker.
+3. The worker opens the WebSocket.
+4. On `socket.onopen`, the worker immediately sends `C2S_AUTHENTICATE`.
+5. The worker waits for `S2C_AUTH_RESULT`.
+6. Only then does it emit `CONNECTED` back to the app.
 
-### Receiving Messages
+That means the app status `CONNECTED` already implies:
 
-```typescript
-worker.onmessage = (e) => {
-    if (e.data.type === 'BATCH') {
-        game.handleWorkerBatch(e.data.payload);
-    }
-};
-```
+- WebSocket handshake completed
+- auth packet sent
+- token accepted by the server
 
 ---
 
-## Worker Setup
+## Worker-Side Optimizations
 
-The worker is created in the `Game` constructor:
+### Frame-Rate Flush
+
+Incoming updates are buffered and forwarded roughly every `16ms`:
 
 ```typescript
-this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
+const FLUSH_INTERVAL_MS = 16;
 ```
+
+This reduces `postMessage` overhead compared with forwarding every packet individually.
+
+### Keep-Alive
+
+The worker sends `PING` every 30 seconds:
+
+```typescript
+const PING_INTERVAL_MS = 30000;
+```
+
+This is specifically useful when the connection goes through Cloudflare Zero Trust or other proxies with idle timeouts.
+
+### Batch Expansion
+
+The server may send `S2C_BATCH`. The worker expands the batch immediately and pushes each logical packet into `pendingUpdates`, so the rest of the client never has to understand nested batch frames.
 
 ---
 
-## Web Worker Implementation
+## Main-Thread Processing
+
+`gameStore.handleWorkerBatch()` is where the client turns parsed packets into runtime state.
+
+### Fast Path: Movement
+
+`S2C_ENTITY_MOVE` is handled outside the immutable React path:
+
+- entity objects already present in `state.entities` are mutated in place
+- position, rotation, velocity, and target destination are refreshed directly
+- interpolation hooks can consume those values without triggering a full React rebuild
+
+This is the main reason movement stays smooth under load.
+
+### Reactive Path: State Changes
+
+Packets that affect UI structure or object lifecycles go through `updateState()`:
+
+- lobby and player state
+- chat messages
+- entity and troop spawn/delete
+- camp ownership and capture state
+- weather, time, game config
+- end-game and loading phases
+
+---
+
+## Progressive Terrain Loading
+
+Terrain join-time loading is streamed instead of committed in one shot.
+
+### Queue Reset
+
+If a batch contains a new `S2C_MAP_CONFIG`, the existing pending tile queue is dropped before new tiles are appended.
+
+### Incremental Flush
+
+Map tiles are exposed to React in chunks:
 
 ```typescript
-self.onmessage = (e) => {
-    if (e.data.type === 'SEND') {
-        websocket.send(encode(e.data.msgType, e.data.data));
-    }
-};
-
-websocket.onmessage = (e) => {
-    const updates = decode(e.data);
-    self.postMessage({ type: 'BATCH', payload: updates });
-};
+const TILES_PER_FRAME = 400;
 ```
+
+This keeps the main thread responsive during world join and prevents a single giant `tiles` array update from blocking the first render.
+
+---
+
+## Parsing Notes
+
+The binary parser is now responsible for more than the legacy lobby/entity/chat packets.
+
+Notable message families currently implemented:
+
+| Family | Messages |
+|--------|----------|
+| Auth | `C2S_AUTHENTICATE`, `S2C_AUTH_RESULT` |
+| Lobbies | `JOIN_LOBBY`, `C2S_LOBBY_CREATE`, `C2S_LOBBY_JOIN_CODE`, `C2S_LOBBY_START`, `C2S_LOBBY_LEAVE`, `C2S_LOBBY_CHECK`, `S2C_LOBBY_*` |
+| World loading | `S2C_START_LOAD`, `S2C_START_END`, `S2C_MAP_CONFIG`, `S2C_MAP_TILE` |
+| Gameplay | camps, troops, weather, time, effects, gold updates |
+| XR | `C2S_VR_POSITION`, `S2C_VR_PLAYER_UPDATE` |
+
+The doc used to describe only the original lobby/chat/entity subset. That is no longer sufficient for understanding the current client runtime.
+
+---
+
+## Debug Capture
+
+When the debug UI is mounted, the worker can clone both incoming and outgoing raw packets.
+
+Those raw buffers are decoded again into a tool-specific store so the UI can display:
+
+- original direction (`IN` / `OUT`)
+- timestamp
+- decoded payload
+- individual sub-packets for server batches
+
+This gives packet-level visibility without polluting the gameplay code path.
 
 ---
 
 ## Interpolation
 
-The client interpolates entity positions locally between server updates to maintain smooth visuals.
+The current interpolation logic is more defensive than the original “simple lerp” version.
 
-### Dead Reckoning
+It combines:
 
-```typescript
-if (entity.velX !== 0 || entity.velZ !== 0) {
-    localPos.x += entity.velX * deltaTime;
-    localPos.z += entity.velZ * deltaTime;
-}
-```
+- dead reckoning from server velocity
+- destination lerp when movement stops
+- authoritative snap on large server jumps
+- quaternion slerp for rotation
+- scale interpolation for resizable entities
 
-### Server Reconciliation
-
-```typescript
-const drift = localPos.distanceTo(serverPos);
-if (drift > 0.5) {
-    localPos.lerp(serverPos, 0.1);
-}
-```
+This is implemented in `useEntityInterpolation()` and works with the fast-path in-place movement updates described above.

@@ -6,93 +6,151 @@ title: 'Models'
   <Reference path="client/public/models" type="file" />
   <Reference path="client/src/components/game/entities/ModelGroup.tsx" type="typescript" />
   <Reference path="client/src/components/game/entities/Models.tsx" type="typescript" />
+  <Reference path="client/src/components/game/world/Terrain.tsx" type="tsx" />
+  <Reference path="client/package.json" type="json" />
 </References>
 
 # Models
 
-Client-side 3D asset pipeline and rendering.
-For server-side entity system and behaviors, see [Entities Architecture](/server/entities).
+Client-side asset loading and model rendering.
 
----
+For server-side behaviors and entity ownership, see [Entities Architecture](/server/entities).
 
 <ImagePreview src="/Images/ModelsSample.png" caption="3D Models visual samples in-game" alt="Models Sample" />
 
+---
+
 ## Asset Pipeline
 
-| Step | Action |
-|------|--------|
-| 1 | Export from Blender as GLB |
-| 2 | Place in `client/public/models/` |
-| 3 | Reference by filename in server code |
+The runtime currently uses both `.glb` and `.gltf` assets:
 
-### Why GLB Format?
+| Format | Typical use |
+|--------|-------------|
+| `.glb` | Characters, props, imported gameplay assets |
+| `.gltf` | Terrain tile sets and multi-file packs |
 
-| Feature | Benefit |
-|---------|---------|
-| **Binary** | Faster parsing, smaller file size |
-| **Self-contained** | Geometry + textures + animations in one file |
-| **Web standard** | Native support in Three.js |
-| **PBR materials** | Modern realistic rendering |
-| **Simplify animations** | Simple animations working with index on a single file. |
+### Client Sync Step
+
+Before `vite` starts or the production bundle is built, the client runs:
+
+```bash
+npm run update-models
+```
+
+This keeps the generated model list aligned with the assets referenced by the server.
 
 ---
 
 ## Adding a New Model
 
-### 1. Export from Blender
+### 1. Export the Asset
 
-1. Select all objects to export
-2. `File → Export → glTF 2.0 (.glb/.gltf)`
-3. Settings:
-   - Format: `glTF Binary (.glb)`
-   - Include: `Selected Objects`
-   - Transform: Apply all transforms
+Use Blender or your DCC tool to export either:
 
-### 2. Place in Client
+- `glTF Binary (.glb)` for self-contained assets
+- `glTF Separate (.gltf)` when the source pack already ships that way
+
+### 2. Place the Asset
+
+Store the files under:
 
 ```bash
-cp MyModel.glb client/public/models/
+client/public/models/
 ```
 
-### 3. Reference in Server
+### 3. Reference It from Gameplay Code
+
+Server entity creation still drives what the client loads:
 
 ```cpp
-createEntity<Entity>(x, y, z, 0, 0, 0, 1.0f, 0, "MyModel.glb");
+createStaticEntity(x, y, z, 0, 0, 0, 1.0f, -1, "MyModel.glb");
 ```
+
+or for terrain/world assets, by putting the referenced path into the generated world data.
 
 ---
 
-## Dynamic Model Loading
+## Runtime Loading
+
+At runtime, `ModelGroup` loads one source scene per `modelPath` and then decides how to render the matching entities.
 
 ```typescript
-const { scene, animations } = useGLTF(`/models/${modelPath}`);
+const { scene, animations } = useGLTF(`/models/${cleanModelPath}`);
 ```
 
----
+The same code path handles:
 
-## Rendering Optimization
-
-| Type | Technique | Use Case |
-|------|-----------|----------|
-| Static | `InstancedMesh` | Trees, rocks, buildings |
-| Animated | `SkinnedMesh` clone | Characters, animals |
+- static props
+- camps and camp attachments
+- animated units
+- terrain-related world meshes
 
 ---
 
-## Animation Transitions
+## Rendering Optimizations
+
+### Static Models
+
+Static entities are rendered through `InstancedMesh` whenever possible.
+
+Additional optimizations already implemented:
+
+- per-model diffing of transform signatures
+- per-instance recoloring for camp ownership states
+- skipped GPU uploads when nothing changed
+
+### Animated Models
+
+Animated actors no longer pay the full cost of a fresh skeleton clone every mount.
+
+`SkeletonPool`:
+
+- reuses cloned skinned hierarchies
+- caps the cached clone count
+- avoids repeated `SkeletonUtils.clone()` spikes in crowded scenes
+
+### Camp Audio
+
+Campfire-like model groups use a throttled audio controller:
+
+- volume updates are rate-limited
+- the nearest audible entity is computed from the screen-centered raycast target
+- audio respects the global SFX option
+
+### Terrain as a Separate Pipeline
+
+Hex terrain is not rendered through the generic model pipeline. `Terrain.tsx` uses:
+
+- instanced buckets keyed by mesh + biome
+- shared scratch matrices/vectors
+- incremental tile application as the map streams in
+
+---
+
+## Animation Handling
 
 <ImagePreview src="/Images/ModelsAnims.png" caption="Model animation states and transitions" alt="Models Animations" />
 
-```typescript
-const playAnimation = (name: string) => {
-    const action = actions[name];
-    if (currentAction !== action) {
-        currentAction?.fadeOut(0.2);
-        action?.reset().fadeIn(0.2).play();
-        currentAction = action;
-    }
-};
-```
+Animation changes are driven by authoritative server state:
+
+- `animId` for the current loop
+- `finalAnimId` for the post-movement animation
+
+The interpolation hook detects animation ID changes even when the entity object is mutated in place by the movement fast path.
+
+---
+
+## Compression and Maintenance
+
+The asset toolchain already includes runtime-adjacent scripts:
+
+| Command | Purpose |
+|---------|---------|
+| `npm run draco` | Compress referenced models |
+| `npm run compress-images` | Optimize image assets |
+| `npm run generate-hitboxes` | Regenerate hitbox metadata from referenced models |
+
+These are part of the effective model pipeline even though they live outside the renderer itself.
 
 ---
 
@@ -100,5 +158,6 @@ const playAnimation = (name: string) => {
 
 | Path | Content |
 |------|---------|
-| `entities/ModelGroup.tsx` | Dynamic model loader |
-| `entities/Models.tsx` | Entity renderer orchestrator |
+| `entities/ModelGroup.tsx` | Per-model optimized renderer |
+| `entities/Models.tsx` | Groups entities by `modelPath` and orchestrates rendering |
+| `world/Terrain.tsx` | Dedicated terrain instancing pipeline |

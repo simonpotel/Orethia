@@ -4,14 +4,23 @@ title: 'Networking'
 
 <References>
   <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
-  <Reference path="game_server/src/net/Message.cpp" type="cpp" />
   <Reference path="game_server/src/net/Server.cpp" type="cpp" />
+  <Reference path="game_server/src/net/Auth.cpp" type="cpp" />
+  <Reference path="game_server/src/multiplayer/LobbyManager.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Network.cpp" type="cpp" />
 </References>
 
 # Networking (Server)
 
-Server-side networking: binary protocol, message handling, and batching.
-For client-side networking, see [Networking (Client)](/client/networking).
+Server-side networking covers:
+
+- raw WebSocket transport
+- binary message framing
+- authentication gating
+- lobby and match lifecycle messages
+- batched world replication
+
+For the browser-side runtime, see [Networking (Client)](/client/networking).
 
 ---
 
@@ -21,25 +30,38 @@ For client-side networking, see [Networking (Client)](/client/networking).
 |----------|-------|
 | Protocol | WebSocket (RFC 6455) |
 | Port | 3041 |
-| Encoding | Binary (little-endian) |
-| Max batch size | 128 KB |
+| Encoding | Binary, little-endian |
+| Header size | 8 bytes |
+| Batch framing | `BatchHeader + N fixed-size packets` |
 
-Note: If you use Cloudflare Zero Trust (or any proxy), ensure WebSocket connections and binary frames are allowed end-to-end.
+The server performs the WebSocket handshake manually before it starts reading Orethia messages.
 
 ---
 
 ## Connection Flow
 
+### Actual Runtime Sequence
+
 | Step | Client | Server |
 |------|--------|--------|
-| 1 | HTTP Upgrade Request | — |
-| 2 | — | HTTP 101 Switching |
-| 3 | WebSocket Connected | — |
-| 4 | — | `S2C_LOBBY_LIST` |
-| 5 | `JOIN_LOBBY` | — |
-| 6 | — | `S2C_LOBBY_JOINED` |
-| 7 | — | `S2C_ENTITY_CREATE` (batch) |
-| 8 | — | `S2C_GAME_START` |
+| 1 | HTTP upgrade request | — |
+| 2 | — | WebSocket handshake response |
+| 3 | — | `S2C_LOBBY_LIST` |
+| 4 | `C2S_AUTHENTICATE` | — |
+| 5 | — | `S2C_AUTH_RESULT` |
+| 6 | `JOIN_LOBBY` / `C2S_LOBBY_CREATE` / `C2S_LOBBY_JOIN_CODE` / `C2S_LOBBY_CHECK` | — |
+| 7 | — | lobby response packets |
+| 8 | — | map config, map tiles, game config, initial state, weather, time |
+
+### Security Gate
+
+After the handshake, inbound messages are checked by `Auth::checkSecurity()`:
+
+- `PING` is always allowed
+- `C2S_AUTHENTICATE` is always allowed
+- every other inbound gameplay message requires a validated socket
+
+In `ENV=dev`, the game server accepts a dev shortcut instead of calling the auth API.
 
 ---
 
@@ -48,103 +70,13 @@ Note: If you use Cloudflare Zero Trust (or any proxy), ensure WebSocket connecti
 ### Header
 
 ```cpp
-#pragma pack(push, 1)
 struct MessageHeader {
     MessageType type;
     int size;
 };
-#pragma pack(pop)
 ```
 
-`size` is the payload size (not including the header).
-
----
-
-## Message Types
-
-### Client to Server (C2S)
-
-All message IDs are shared with `game_server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
-
-| Type | Hex | Payload | Description |
-|------|-----|---------|-------------|
-| `PING` | `0x1` | — | Keep-alive |
-| `JOIN_LOBBY` | `0x3` | `PacketJoinLobby` | Join a lobby |
-| `C2S_CHAT_SEND` | `0xC` | `PacketChatSend` | Send a chat message |
-| `C2S_VR_POSITION` | `0x14` | `PacketVRPosition` | VR/AR head pose |
-| `C2S_CAMP_INTERACT` | `0x16` | `PacketCampInteract` | Camp action (spawn troop, etc.) |
-| `C2S_CAMP_SEND_TROOPS` | `0x1D` | `PacketCampSendTroops` | Send troops from one camp to another |
-
-### Server to Client (S2C)
-
-| Type | Hex | Payload | Description |
-|------|-----|---------|-------------|
-| `PONG` | `0x2` | — | Keep-alive response |
-| `S2C_GAME_START` | `0x10` | — | Game started |
-| `S2C_LOBBY_LIST` | `0x4` | `PacketLobbyList` | Available lobbies |
-| `S2C_LOBBY_JOINED` | `0x5` | `PacketLobbyJoined` | Join confirmation |
-| `S2C_ENTITY_CREATE` | `0x7` | `PacketEntityCreate` | New entity |
-| `S2C_ENTITY_UPDATE` | `0x8` | `PacketEntityUpdate` | Entity state change |
-| `S2C_ENTITY_DELETE` | `0x9` | `PacketEntityDelete` | Entity removed |
-| `S2C_BATCH` | `0xA` | `BatchHeader` + N packets | Batched messages |
-| `S2C_ENTITY_MOVE` | `0xB` | `PacketEntityMove` | Movement instruction |
-| `S2C_CHAT_LIST` | `0xD` | `PacketChatList` | Full chat history (on join) |
-| `S2C_CHAT_NEW` | `0xE` | `PacketChatNew` | New chat message (broadcast) |
-| `S2C_CAMP_ENTITIES` | `0xF` | `PacketCampEntities` | Camp state + attached entities |
-| `S2C_GAME_END` | `0x11` | `PacketGameEnd` | Game ended |
-| `S2C_WEATHER_CHANGE` | `0x12` | `PacketWeatherChange` | Weather changed |
-| `S2C_PLAYER_GOLD_UPDATE` | `0x13` | `PacketPlayerGoldUpdate` | Gold update (per player) |
-| `S2C_VR_PLAYER_UPDATE` | `0x15` | `PacketVRPlayerUpdate` | VR player update (broadcast) |
-| `S2C_TROOP_CREATE` | `0x17` | `PacketTroopCreate` | Troop created |
-| `S2C_TROOP_UPDATE` | `0x18` | `PacketTroopUpdate` | Troop state update |
-| `S2C_TROOP_DELETE` | `0x19` | `PacketTroopDelete` | Troop deleted |
-| `S2C_TROOP_STAT_UPDATE` | `0x1B` | `PacketTroopStatUpdate` | Single troop stat update |
-| `S2C_EFFECT_CREATE` | `0x1C` | `PacketEffectCreate` | Trigger a visual effect |
-
----
-
-## Sample Structures
-
-### EntityState
-
-```cpp
-struct EntityState {
-    int id;
-    float x, y, z;
-    float rotX, rotY, rotZ;
-    float scale;
-    int animId;
-    float destX, destY, destZ;
-    float velX, velY, velZ;
-    int finalAnimId;
-    char modelPath[256];
-    bool collision;
-    float bbHalfX;
-    float bbHalfZ;
-};
-```
-
-### PacketEntityMove
-
-```cpp
-struct PacketEntityMove {
-    int id;
-    float x, y, z;
-    float rotX, rotY, rotZ;
-    float destX, destY, destZ;
-    float velX, velY, velZ;
-    int moveAnimId;
-    int finalAnimId;
-};
-```
-
-All structs must stay in sync between `game_server/includes/net/Message.hpp` and `client/src/network/client/messageTypes.ts`.
-
----
-
-## Batching
-
-Batches are used by the server to reduce per-message overhead and avoid spamming the socket with many small frames.
+`size` is the payload length, excluding the 8-byte header.
 
 ### Batch Header
 
@@ -156,52 +88,139 @@ struct BatchHeader {
 };
 ```
 
-### Sending Batches
-
-```cpp
-std::vector<const void*> packets;
-for (auto& entity : entities) {
-    packets.push_back(&entity->getMovePacket());
-}
-Message::sendBatches(socket, MessageType::S2C_ENTITY_MOVE, packets, sizeof(PacketEntityMove));
-```
+The batch format is used for entity moves, initial entity snapshots, troop snapshots, and streamed map tiles.
 
 ---
 
-## Handler System
+## Message Families
 
-The dispatcher routes incoming messages to one or more registered handlers.
+The protocol has grown well beyond the original lobby/entity/chat subset.
 
-### Registering Handlers
+### Authentication
 
-```cpp
-server.dispatcher.registerHandler(MessageType::PING, [](int socket, void* data, int size) {
-    sendMessage(socket, MessageType::PONG, nullptr, 0);
-});
-```
+| Type | Payload | Description |
+|------|---------|-------------|
+| `C2S_AUTHENTICATE` | `PacketAuthenticate` | Bearer token sent immediately after socket open |
+| `S2C_AUTH_RESULT` | `PacketAuthResult` | Auth acceptance / rejection |
 
-### Multiple Handlers
+### Lobby and Matchmaking
 
-```cpp
-dispatcher.registerHandler(MessageType::PING, logPing);
-dispatcher.registerHandler(MessageType::PING, updateStats);
-dispatcher.registerHandler(MessageType::PING, sendPong);
-```
+| Type | Payload | Description |
+|------|---------|-------------|
+| `S2C_LOBBY_LIST` | `PacketLobbyList` | Current visible lobbies |
+| `JOIN_LOBBY` | `PacketJoinLobby` | Join by numeric ID |
+| `C2S_LOBBY_CREATE` | `PacketLobbyCreate` | Create a dynamic lobby |
+| `C2S_LOBBY_JOIN_CODE` | `PacketLobbyJoinCode` | Join by share code |
+| `S2C_LOBBY_CODE` | `PacketLobbyCode` | Code returned to the creator |
+| `S2C_LOBBY_JOINED` | `PacketLobbyJoined` | Join result |
+| `S2C_LOBBY_PLAYERS` | `PacketLobbyPlayers` | Current player list in a lobby |
+| `C2S_LOBBY_START` | — | Host-triggered game start |
+| `C2S_LOBBY_LEAVE` | — | Leave current lobby |
+| `C2S_LOBBY_CHECK` | `PacketLobbyCheck` | Validate a lobby from an invite |
+| `S2C_LOBBY_STATUS` | `PacketLobbyStatus` | Lobby existence / started state |
+| `S2C_LOBBY_COUNTDOWN` | `PacketLobbyCountdown` | Countdown packet supported by the protocol |
+
+### World Loading and Synchronization
+
+| Type | Payload | Description |
+|------|---------|-------------|
+| `S2C_START_LOAD` | — | Begin initial snapshot stream |
+| `S2C_MAP_CONFIG` | `PacketMapConfig` | Seed, radius, water percent |
+| `S2C_MAP_TILE` | `PacketMapTile` | Streamed terrain tile |
+| `S2C_GAME_CONFIG` | `PacketGameConfig` | Troop prices and economy config |
+| `S2C_ENTITY_CREATE` | `PacketEntityCreate` | Static / generic entity snapshot |
+| `S2C_TROOP_CREATE` | `PacketTroopCreate` | Troop snapshot with stats |
+| `S2C_CAMP_ENTITIES` | `PacketCampEntities` | Camp ownership, static entities, attached troops |
+| `S2C_WEATHER_CHANGE` | `PacketWeatherChange` | Environment state |
+| `S2C_TIME_UPDATE` | `PacketTimeUpdate` | Time-of-day sync |
+| `S2C_START_END` | — | Initial snapshot completed |
+
+### Live Gameplay
+
+| Type | Payload | Description |
+|------|---------|-------------|
+| `S2C_ENTITY_MOVE` | `PacketEntityMove` | High-frequency movement replication |
+| `S2C_ENTITY_UPDATE` | `PacketEntityUpdate` | Animation / state correction |
+| `S2C_ENTITY_DELETE` | `PacketEntityDelete` | Entity removal |
+| `C2S_CAMP_INTERACT` | `PacketCampInteract` | Spawn troop request |
+| `C2S_CAMP_SEND_TROOPS` | `PacketCampSendTroops` | Logistics order |
+| `S2C_TROOP_UPDATE` | `PacketTroopUpdate` | Troop state update |
+| `S2C_TROOP_DELETE` | `PacketTroopDelete` | Troop deletion |
+| `S2C_TROOP_STAT_UPDATE` | `PacketTroopStatUpdate` | Single-stat delta |
+| `S2C_PLAYER_GOLD_UPDATE` | `PacketPlayerGoldUpdate` | Economy update |
+| `S2C_EFFECT_CREATE` | `PacketEffectCreate` | Visual effect trigger |
+| `S2C_GAME_START` | `PacketGameStart` | Match start |
+| `S2C_GAME_END` | `PacketGameEnd` | Match end |
+
+### Social / Presence Adjacent to Gameplay
+
+Gameplay chat and XR presence travel through the game socket:
+
+| Type | Payload | Description |
+|------|---------|-------------|
+| `C2S_CHAT_SEND` | `PacketChatSend` | Global in-match chat |
+| `S2C_CHAT_LIST` | `PacketChatList` | Chat history on join |
+| `S2C_CHAT_NEW` | `PacketChatNew` | New chat message |
+| `C2S_VR_POSITION` | `PacketVRPosition` | Local XR pose |
+| `S2C_VR_PLAYER_UPDATE` | `PacketVRPlayerUpdate` | Broadcast remote XR poses |
 
 ---
 
-## Bandwidth Optimization
+## Batching
 
-| Technique | Savings |
-|-----------|---------|
-| Binary encoding | ~70% vs JSON |
-| Batching | Header overhead reduced |
-| Movement packets | ~80% vs full state |
-| Delta updates | Only changed fields |
+### Why It Exists
+
+The server batches to reduce:
+
+- per-frame WebSocket overhead
+- header duplication
+- socket spam during initial joins and high-traffic movement phases
+
+### Current Uses
+
+`Message::sendBatches()` is used for:
+
+- streamed map tiles on join
+- initial entity snapshots
+- initial troop snapshots
+- pending movement flushes
+
+The client worker expands these batches before gameplay state is updated.
 
 ---
 
-## References
+## Lobby Management Details
 
-- [RFC 6455 - WebSocket Protocol](https://datatracker.ietf.org/doc/html/rfc6455)
-- [MDN - WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket)
+`LobbyManager` currently supports two classes of lobbies:
+
+| Lobby type | Behavior |
+|------------|----------|
+| Static | Created during `init()` and recreated after game end |
+| Dynamic | Created on demand, assigned a 6-character code, deleted when empty |
+
+Implementation details worth knowing:
+
+- the manager stores `shared_ptr<Game>` so readers can safely access lobbies while recreation happens
+- a dedicated recreation thread rebuilds static lobbies after a match ends
+- dynamic lobbies are tracked by both `code -> gameId` and `gameId -> code`
+
+---
+
+## Initial Snapshot Behavior
+
+When a player joins a game, the server now sends a richer bootstrap sequence than the old docs implied:
+
+1. `S2C_LOBBY_JOINED`
+2. `S2C_MAP_CONFIG`
+3. batched `S2C_MAP_TILE`
+4. `S2C_GAME_CONFIG`
+5. `S2C_START_LOAD`
+6. batched entities and troops
+7. chat history
+8. VR players
+9. camp state
+10. weather
+11. time
+12. `S2C_START_END`
+
+This explains why the client maintains a dedicated loading state and progressive terrain streaming path.
