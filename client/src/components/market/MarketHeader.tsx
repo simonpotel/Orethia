@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { Button } from '@/components/ui/Button';
 
 interface MarketHeaderProps {
@@ -26,13 +27,17 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
             }`}
         >
             <div className="max-w-7xl mx-auto px-6 hidden md:grid md:grid-cols-3 items-center">
-                <div />
+                <div className="flex space-x-4">
+                    <button onClick={() => i18n.changeLanguage('fr')} className="text-xs text-[#F5D76E]">FR</button>
+                    <button onClick={() => i18n.changeLanguage('en')} className="text-xs text-[#F5D76E]">EN</button>
+                    <button onClick={() => i18n.changeLanguage('es')} className="text-xs text-[#F5D76E]">ES</button>
+                </div>
                 <nav className="flex justify-center items-center space-x-12 text-sm uppercase tracking-[0.25em]">
                     <a href="#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('header.news')}</a>
                     <a href="#game" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('header.game')}</a>
                     <a href="#community" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('header.community')}</a>
                 </nav>
-                <div className="flex justify-end">
+                <div className="flex justify-end items-center space-x-4">
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
                         {t('header.play_now')}
                     </Button>

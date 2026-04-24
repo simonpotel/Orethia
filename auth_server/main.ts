@@ -16,11 +16,16 @@ function corsOriginValidator(): ((origin: string | undefined, cb: (err: Error | 
 
     // Local/dev: allow localhost/127.0.0.1 from any port (incl. http://localhost:3040)
     const allowLocal = (origin: string | undefined): boolean => {
-        if (!origin) return true; // curl / server-to-server / same-origin cases
+        if (!origin) return true;
         try {
             const { protocol, hostname } = new URL(origin);
             if (protocol !== 'http:' && protocol !== 'https:') return false;
-            return hostname === 'localhost' || hostname === '127.0.0.1';
+            
+            // On autorise localhost, l'IP locale et les IPs du réseau (192.168.x.x)
+            return hostname === 'localhost' || 
+                   hostname === '127.0.0.1' || 
+                   hostname === '192.168.1.10' ||
+                   hostname.startsWith('192.168.');
         } catch {
             return false;
         }

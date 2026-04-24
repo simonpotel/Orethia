@@ -1,50 +1,82 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/Logo_O_orethia.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/Logo_O_orethia.svg" />
+  <title>Orethia</title>
+  <meta name="description" content="Orethia is a living world carved by strategy, seasons, and stories.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;500;600;700&family=Metamorphous&display=swap" rel="stylesheet">
   
-  <title>Orethia : Seasons of War | Immersive Grand Strategy Game</title>
-  <meta name="description" content="Enter the world of Orethia, a living universe of grand strategy and epic battles. Forge your legend, command armies, and shape kingdoms in a world that changes with the seasons." />
-  <meta name="keywords" content="Orethia, Seasons of War, Strategy Game, Multiplayer, AR, VR, Battle Strategy, Kingdoms" />
-  
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://orethia.com/" />
-  <meta property="og:title" content="Orethia : Seasons of War" />
-  <meta property="og:description" content="Step into the realm of Orethia. A breathtaking strategy experience where every choice shapes the future." />
-  <meta property="og:image" content="/wallpaper_orethia_loading.webp" />
-
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://orethia.com/" />
-  <meta property="twitter:title" content="Orethia : Seasons of War" />
-  <meta property="twitter:description" content="Step into the realm of Orethia. A breathtaking strategy experience where every choice shapes the future." />
-  <meta property="twitter:image" content="/wallpaper_orethia_loading.webp" />
-
-  <link rel="canonical" href="https://orethia.com/" />
-  
-  <!-- Structured Data -->
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "VideoGame",
-      "name": "Orethia",
-      "genre": ["Grand Strategy", "Strategy"],
-      "description": "Enter the world of Orethia, a living universe of grand strategy and epic battles.",
-      "image": "/wallpaper_orethia_loading.webp",
-      "url": "https://orethia.com/"
+  <!-- Google Translate -->
+  <script type="text/javascript">
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'fr',
+        autoDisplay: false
+      }, 'google_translate_element');
     }
   </script>
-  
-  <!-- Performance Hints -->
-  <link rel="preload" href="/photos/Lake.webp" as="image" />
-  <link rel="preload" href="/Logo_title_orethia.svg" as="image" />
+  <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #080c0e;
+      overflow-x: hidden;
+    }
+
+    #app {
+      min-height: 100vh;
+    }
+
+    /* Style discret pour le traducteur */
+    #google_translate_container {
+      position: fixed;
+      bottom: 15px;
+      right: 15px;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 215, 110, 0.2);
+      transition: all 0.3s ease;
+    }
+    
+    #google_translate_container:hover {
+      border-color: rgba(245, 215, 110, 0.5);
+      background: rgba(0, 0, 0, 0.9);
+    }
+
+    /* Cacher le texte "Proposé par Google" si possible pour l'esthétique */
+    .goog-logo-link, .goog-te-gadget span {
+      display: none !important;
+    }
+    .goog-te-gadget {
+      color: transparent !important;
+      font-size: 0 !important;
+    }
+    .goog-te-combo {
+      background: transparent !important;
+      color: #f4eef5 !important;
+      border: none !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 12px !important;
+      cursor: pointer;
+    }
+  </style>
 </head>
 
 <body>
+  <div id="google_translate_container" class="notranslate">
+    <div id="google_translate_element"></div>
+  </div>
+
   <div id="app"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
