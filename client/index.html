@@ -34,40 +34,24 @@
       min-height: 100vh;
     }
 
-    /* Style discret pour le traducteur */
+    /* Conteneur invisible pour charger le moteur de traduction */
     #google_translate_container {
-      position: fixed;
-      bottom: 15px;
-      right: 15px;
-      z-index: 9999;
-      background: rgba(0, 0, 0, 0.8);
-      backdrop-filter: blur(8px);
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid rgba(245, 215, 110, 0.2);
-      transition: all 0.3s ease;
-    }
-    
-    #google_translate_container:hover {
-      border-color: rgba(245, 215, 110, 0.5);
-      background: rgba(0, 0, 0, 0.9);
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1000;
     }
 
-    /* Cacher le texte "Proposé par Google" si possible pour l'esthétique */
-    .goog-logo-link, .goog-te-gadget span {
+    /* Nettoyage forcé des popups/banners de Google */
+    .goog-te-banner-frame,
+    .skiptranslate > iframe.goog-te-banner-frame {
       display: none !important;
     }
-    .goog-te-gadget {
-      color: transparent !important;
-      font-size: 0 !important;
-    }
-    .goog-te-combo {
-      background: transparent !important;
-      color: #f4eef5 !important;
-      border: none !important;
-      font-family: 'Inter', sans-serif !important;
-      font-size: 12px !important;
-      cursor: pointer;
+    body {
+      top: 0 !important;
     }
   </style>
 </head>
