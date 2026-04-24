@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { SocialModule } from './social/social.module';
 import { LeaderboardModule } from './leaderboard/leaderboard.module';
+import { MatchModule } from './match/match.module';
 
 // global throttle; stricter limits on auth/login and auth/register in controller
 @Module({
@@ -14,6 +15,7 @@ import { LeaderboardModule } from './leaderboard/leaderboard.module';
         AuthModule,
         SocialModule,
         LeaderboardModule,
+        MatchModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

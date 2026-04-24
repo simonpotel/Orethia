@@ -165,6 +165,8 @@ private:
     int mapWaterPercent = 0;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
+    std::map<int, int> playerToUserId;
+    std::chrono::steady_clock::time_point gameStartTime;
     
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
