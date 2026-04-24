@@ -62,6 +62,7 @@ public:
     int getMapWaterPercent() const { return mapWaterPercent; } // ratio indicatif terre/eau
     const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; } // données géométriques
     std::vector<PacketMapTile>& getGeneratedMapTiles() { return generatedMapTiles; } 
+    const EntityMap& getEntities() const { return entities; }
 
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
@@ -112,9 +113,6 @@ public:
 
     bool isPositionWater(float x, float z) const;
     void snapPositionToLand(float& x, float& z) const;
-    bool isTroopSpawnPositionClear(float x, float z, float radius = 0.75f) const;
-    bool isTroopMoveSegmentClear(float fromX, float fromZ, float toX, float toZ, float radius = 0.55f) const;
-    bool findTroopNavigationTarget(float fromX, float fromZ, float destX, float destZ, float& outX, float& outZ, float radius = 0.55f) const;
 
 private:
     LobbyManager* manager;
@@ -170,8 +168,6 @@ private:
     void runAuthoritativeLoop();
     void onTick(float deltaTime);
     void handleIncome(float deltaTime);
-    void resolveTroopStaticCollisions(Troop* troop);
-    bool isTroopTerrainStepBlocked(float fromX, float fromZ, float toX, float toZ) const;
     
     // met en file d'attente un mouvement d'entité pour broadcast
     void queueMove(Entity* entity);

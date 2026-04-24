@@ -1,6 +1,7 @@
 #include "game/entities/Troop.hpp"
 #include "game/core/Game.hpp"
 #include "game/collision/HitboxData.hpp"
+#include "game/utils/TroopGameUtils.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
@@ -22,7 +23,7 @@ bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troo
             float candidateX = campX + std::cos(angle) * radius;
             float candidateZ = campZ + std::sin(angle) * radius;
             game.snapPositionToLand(candidateX, candidateZ);
-            if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.95f)) {
+            if (game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), candidateX, candidateZ, 0.95f)) {
                 outX = candidateX;
                 outZ = candidateZ;
                 return true;
@@ -40,7 +41,7 @@ bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troo
             float candidateX = campX + std::cos(angle) * radius;
             float candidateZ = campZ + std::sin(angle) * radius;
             game.snapPositionToLand(candidateX, candidateZ);
-            if (game.isTroopSpawnPositionClear(candidateX, candidateZ, 0.55f)) {
+            if (game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), candidateX, candidateZ, 0.55f)) {
                 outX = candidateX;
                 outZ = candidateZ;
                 return true;
@@ -196,7 +197,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
                     float nextX = pendingCampRallyX;
                     float nextZ = pendingCampRallyZ;
-                    if (!game.findTroopNavigationTarget(state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ)) {
+                    if (!game::troop_utils::findTroopNavigationTarget(game, game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ, 0.55f)) {
                         state.velX = 0.0f;
                         state.velZ = 0.0f;
                         state.destX = state.x;
@@ -319,7 +320,7 @@ void Troop::wanderNearCamp(Game& game, float dt) {
         game.snapPositionToLand(tx, tz);
 
         if (game.isPositionWater(tx, tz)) continue;
-        if (!game.isTroopSpawnPositionClear(tx, tz, 0.45f)) continue;
+        if (!game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), tx, tz, 0.45f)) continue;
 
         moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
         patrolMoving_ = true;
