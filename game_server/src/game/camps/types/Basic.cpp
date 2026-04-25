@@ -91,16 +91,16 @@ void Basic::initialize() {
 }
 
 void Basic::onTick(float deltaTime, const std::vector<Troop*>& troops) {
-    if (getOwnerId() == 0) return;
-
     attackCooldown -= deltaTime;
     if (attackCooldown > 0.0f) return;
 
+    const int ownerId = getOwnerId();
     Troop* bestTarget = nullptr;
     float bestDistSq = kAutoAttackRange * kAutoAttackRange;
     for (Troop* troop : troops) {
         if (!troop || !troop->isAlive()) continue;
-        if (troop->getOwnerId() == 0 || troop->getOwnerId() == getOwnerId()) continue;
+        if (troop->getOwnerId() == ownerId) continue;
+        if (ownerId != 0 && troop->getOwnerId() == 0) continue;
 
         const EntityState targetState = troop->getState();
         const float dx = targetState.x - x;

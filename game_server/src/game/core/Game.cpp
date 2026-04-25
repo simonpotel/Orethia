@@ -400,7 +400,6 @@ void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*
     const float rSq = radius * radius;
 
     const int owner = self.getOwnerId();
-    if (owner == 0) return;
 
     const float ax = self.getState().x;
     const float az = self.getState().z;
@@ -409,14 +408,14 @@ void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*
         Troop* other = dynamic_cast<Troop*>(pair.second.get());
         if (!other || other == &self) continue;
         if (!other->isAlive()) continue;
-        if (other->getOwnerId() == 0) continue;
 
         const float dx = other->getState().x - ax;
         const float dz = other->getState().z - az;
         const float distSq = dx * dx + dz * dz;
         if (distSq > rSq) continue;
 
-        if (other->getOwnerId() == owner) {
+        const int otherOwner = other->getOwnerId();
+        if (otherOwner == owner) {
             outAllies.push_back(other);
             if (allowSameOwnerCombat_) {
                 outEnemies.push_back(other);
@@ -723,12 +722,11 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         Camp* camp = it->get();
         
         int campOwner = camp->getOwnerId();
-        if (campOwner != playerId && campOwner != 0) {
+        if (campOwner != playerId) {
             return;
         }
 
         // vérifie si le joueur a assez d'or pour spawn la troupe
-        bool shouldClaimNeutralCamp = false;
         if (packet->actionType == 1) { // 1 = spawn troop
             Player* p = players.getPlayer(playerId);
             if (!p) return;
@@ -752,10 +750,6 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
             gp.playerId = playerId;
             gp.gold = p->getGold();
             network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &gp, sizeof(gp));
-            shouldClaimNeutralCamp = (campOwner == 0);
-        }
-        if (shouldClaimNeutralCamp) {
-            camp->setOwnerId(playerId);
         }
         
         int entityIdBefore = nextEntityId;

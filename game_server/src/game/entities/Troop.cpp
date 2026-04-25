@@ -140,10 +140,13 @@ void Troop::onTick(float dt) {
 
 void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     if (!isAlive()) return;
-    if (ownerId == 0) return;
 
     // tick des buffs
     tickBuff(dt);
+
+    if (ownerId == 0 && (state.velX != 0.0f || state.velZ != 0.0f)) {
+        freezeAt(state.x, state.y, state.z);
+    }
 
     // cooldown: hitSpeed = attaques par seconde
     attackCooldown -= dt;
@@ -179,7 +182,9 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         const float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
         attackCooldown = interval;
     } else {
-        if (pendingDestinationCampId != -1 && marchRallyActive_) {
+        if (ownerId == 0) {
+            resetPatrolState();
+        } else if (pendingDestinationCampId != -1 && marchRallyActive_) {
             Troop* enemy = findNearestEnemy(game, getCombatSeekRadius());
             if (enemy) {
                 resetPatrolState();
