@@ -110,6 +110,8 @@ public:
     // crée une troupe du type demandé
     Entity* spawnTroop(float x, float y, float z, int troopType);
     void removeEntity(Entity* entity);
+    void applyCampDamage(Troop* target, int damage);
+    void spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration);
 
     bool isPositionWater(float x, float z) const;
     void snapPositionToLand(float& x, float& z) const;

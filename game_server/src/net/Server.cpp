@@ -381,3 +381,7 @@ void Server::onLobbyCheck(int clientSocket, void* data, int size) {
     sendMessage(clientSocket, MessageType::S2C_LOBBY_STATUS, &response, sizeof(response));
 }
 
+void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
+    Message::send(clientSocket, type, data, size);
+}
+

@@ -11,11 +11,14 @@ public:
     Basic(Game& game, float x, float y, float z, uint8_t centerTileRotation);
 
     void initialize() override;
+    void onTick(float deltaTime, const std::vector<Troop*>& troops) override;
 
     void onInteract(int actionType, int troopType = 0) override;
 
 private:
     uint8_t centerTileRotation = 0;
+    int arbaletEntityId = -1;
+    float attackCooldown = 0.0f;
 };
 
 #endif

@@ -94,7 +94,8 @@ enum class EffectType : int {
     HEAL = 0x1,
     MAGIC = 0x2,
     POISON = 0x3,
-    SHIELD = 0x4
+    SHIELD = 0x4,
+    CROSSBOW_BOLT = 0x5
 };
 
 struct LobbyInfo {

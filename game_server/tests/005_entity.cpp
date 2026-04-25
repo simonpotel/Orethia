@@ -95,3 +95,25 @@ TEST(EntityTest, ScaleAndCollision) {
     entity->setCollision(false);
     EXPECT_FALSE(entity->getState().collision);
 }
+
+TEST(EntityTest, MovementStopsAtDestinationWhenTickWouldOvershoot) {
+    LobbyManager manager(nullptr);
+    manager.init();
+    auto game = manager.getGame(0);
+    ASSERT_NE(game, nullptr);
+
+    auto entity = game->createStaticEntity(0, 0, 0, 0, 0, 0, 1.0f, 0, "Characters/Viking.glb");
+    ASSERT_NE(entity, nullptr);
+
+    entity->moveTo(1.0f, 0.0f, 10.0f, 2, 7);
+    entity->onTick(1.0f);
+
+    EntityState s = entity->getState();
+    EXPECT_FLOAT_EQ(s.x, 1.0f);
+    EXPECT_FLOAT_EQ(s.y, 0.0f);
+    EXPECT_FLOAT_EQ(s.z, 0.0f);
+    EXPECT_FLOAT_EQ(s.velX, 0.0f);
+    EXPECT_FLOAT_EQ(s.velY, 0.0f);
+    EXPECT_FLOAT_EQ(s.velZ, 0.0f);
+    EXPECT_EQ(s.animId, 7);
+}

@@ -251,8 +251,27 @@ void Game::onTick(float deltaTime) {
         }
     }
 
+    std::vector<Troop*> aliveTroops;
+    aliveTroops.reserve(entities.size());
+    for (auto& pair : entities) {
+        if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (t->isAlive()) aliveTroops.push_back(t);
+        }
+    }
+
+    for (auto& camp : camps) {
+        camp->onTick(deltaTime, aliveTroops);
+    }
+
+    aliveTroops.clear();
+    for (auto& pair : entities) {
+        if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (t->isAlive()) aliveTroops.push_back(t);
+        }
+    }
+
     // tick capture des camps (si des troupes ennemies sont présentes)
-    for (Troop* troop : troops) {
+    for (Troop* troop : aliveTroops) {
         game::troop_utils::resolveTroopStaticCollisions(troop, entities);
     }
 
@@ -268,7 +287,7 @@ void Game::onTick(float deltaTime) {
         
         // compte les troupes de chaque joueur dans le rayon de capture
         std::map<int, int> playerTroopCount;
-        for (Troop* t : troops) {
+        for (Troop* t : aliveTroops) {
             if (!t->isAlive()) continue;
             const int owner = t->getOwnerId();
             if (owner == 0) continue;
@@ -1089,6 +1108,48 @@ void Game::removeEntity(Entity* entity) {
     network.broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
 }
 
+void Game::applyCampDamage(Troop* target, int damage) {
+    if (!target || !target->isAlive()) return;
+    if (damage <= 0) return;
+
+    target->setHp(target->getHp() - damage);
+
+    PacketTroopStatUpdate stat;
+    stat.id = target->getId();
+    stat.statType = 1; // hp
+    stat.value = static_cast<float>(target->getHp());
+    network.broadcast(MessageType::S2C_TROOP_STAT_UPDATE, &stat, sizeof(stat));
+
+    if (target->getHp() > 0) return;
+
+    const int id = target->getId();
+    removeTroopFromGroup(target);
+    entities.erase(id);
+
+    PacketTroopDelete td;
+    td.id = id;
+    network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
+
+    PacketEntityDelete ed;
+    ed.id = id;
+    network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+
+    for (int socket : clients) {
+        network.sendCampEntities(socket, camps);
+    }
+}
+
+void Game::spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration) {
+    PacketEffectCreate p;
+    p.effectId = effectId;
+    p.entityId = entityId;
+    p.x = x;
+    p.y = y;
+    p.z = z;
+    p.duration = duration;
+    network.broadcast(MessageType::S2C_EFFECT_CREATE, &p, sizeof(p));
+}
+
 
 Entity* Game::createStaticEntity(float x, float y, float z, 
                                   float rotX, float rotY, float rotZ, 
@@ -1109,6 +1170,7 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                          model.find("Campfire") != std::string::npos ||
                          model.find("Camp fire") != std::string::npos ||
                          model.find("campfire") != std::string::npos ||
+                         model.find("arbalet") != std::string::npos ||
                          model == "Boat.glb" ||
                          model == "Ship.glb" ||
                          model.find("lamp") != std::string::npos ||

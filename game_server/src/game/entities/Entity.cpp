@@ -96,6 +96,20 @@ void Entity::setMove(float destX, float destY, float destZ,
 void Entity::onTick(float dt) {
     if (state.velX == 0.0f && state.velY == 0.0f && state.velZ == 0.0f) return;
 
+    const float remainingX = state.destX - state.x;
+    const float remainingY = state.destY - state.y;
+    const float remainingZ = state.destZ - state.z;
+    const float stepX = state.velX * dt;
+    const float stepY = state.velY * dt;
+    const float stepZ = state.velZ * dt;
+    const float remainingSq = remainingX * remainingX + remainingY * remainingY + remainingZ * remainingZ;
+    const float stepSq = stepX * stepX + stepY * stepY + stepZ * stepZ;
+
+    if (stepSq >= remainingSq) {
+        stopMovement();
+        return;
+    }
+
     state.x += state.velX * dt;
     state.y += state.velY * dt;
     state.z += state.velZ * dt;
@@ -125,12 +139,14 @@ void Entity::moveTo(float destX, float destZ, float speed, int moveAnimId, int f
 
 bool Entity::hasArrived() const {
     float dx = state.destX - state.x;
+    float dy = state.destY - state.y;
     float dz = state.destZ - state.z;
-    return (dx * dx + dz * dz) < 0.25f;
+    return (dx * dx + dy * dy + dz * dz) < 0.25f;
 }
 
 void Entity::stopMovement() {
     state.x = state.destX;
+    state.y = state.destY;
     state.z = state.destZ;
     state.velX = 0.0f;
     state.velY = 0.0f;
