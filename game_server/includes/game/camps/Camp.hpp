@@ -19,6 +19,7 @@ public:
     virtual ~Camp() = default;
 
     virtual void initialize() {}
+    virtual void onTick(float deltaTime, const std::vector<Troop*>& troops) {}
 
     // propriétés du camp
     int getCampId() const { return campId; }

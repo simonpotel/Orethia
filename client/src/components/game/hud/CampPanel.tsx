@@ -77,7 +77,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                         </div>
                     </div>
 
-                    {(isOwner || isNeutral) && (
+                    {isOwner && (
                         <div className="bg-[#050507] border-2 border-[#0d0d0f] p-3 rounded-sm">
                             <div className="text-[8px] font-black text-[#2a2a35] uppercase tracking-[0.2em] mb-3">MOBILIZATION</div>
                             <div className="grid grid-cols-1 gap-1.5">

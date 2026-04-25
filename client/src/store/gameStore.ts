@@ -131,15 +131,27 @@ export class Game {
                 for (const update of reactUpdates) {
                     const { type, payload } = update;
                     switch (type) {
-                        case MessageType.S2C_ENTITY_CREATE:
-                        case MessageType.S2C_ENTITY_UPDATE:
-                            if (!payload.collision) {
-                                payload.bbHalfX = 0;
-                                payload.bbHalfY = 0;
-                                payload.bbHalfZ = 0;
+                        case MessageType.S2C_ENTITY_CREATE: {
+                            const nextEntity = { ...payload };
+                            if (!nextEntity.collision) {
+                                nextEntity.bbHalfX = 0;
+                                nextEntity.bbHalfY = 0;
+                                nextEntity.bbHalfZ = 0;
                             }
-                            s.entities.set(payload.id, payload);
+                            s.entities.set(nextEntity.id, nextEntity);
                             break;
+                        }
+                        case MessageType.S2C_ENTITY_UPDATE: {
+                            const prevEntity = s.entities.get(payload.id);
+                            const nextEntity = prevEntity ? { ...prevEntity, ...payload } : { ...payload };
+                            if (!nextEntity.collision) {
+                                nextEntity.bbHalfX = 0;
+                                nextEntity.bbHalfY = 0;
+                                nextEntity.bbHalfZ = 0;
+                            }
+                            s.entities.set(nextEntity.id, nextEntity);
+                            break;
+                        }
                         case MessageType.S2C_ENTITY_DELETE:
                             s.entities.delete(payload.id);
                             break;

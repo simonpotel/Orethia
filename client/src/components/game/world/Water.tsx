@@ -173,8 +173,6 @@ const fragmentShader = `
     float waveThreshold = mix(baseThreshold, 1.0, coveSample);
     float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-    // Single intermediate-frequency noise replaces the separate hi/lo octave blend.
-    // Saves one snoise() call (~80 ALU instructions) per water pixel.
     float noiseValMid = snoise(vec3(worldPos.x * 0.28, worldPos.y * 0.28, uTime * 0.11)) * 0.5 + 0.5;
     float breakMask = clamp((noiseValMid - uWaveNoiseBreak * 3.8) * 15.0, 0.0, 1.0);
     float broken = waveBand * breakMask;
@@ -184,8 +182,6 @@ const fragmentShader = `
     float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
     float coveFadeMask = 1.0 - coveSample;
 
-    // Low-frequency noise drives both global wave presence and island masking
-    // (replaces two separate snoise calls at 0.03 and 0.08 with one at 0.04)
     float noiseLow = snoise(vec3(worldPos.x * 0.04, worldPos.y * 0.04, uTime * 0.018)) * 0.5 + 0.5;
     float globalWaveMask = smoothstep(0.38, 0.68, noiseLow);
     float islandFilter = smoothstep(0.35, 0.58, noiseLow);
@@ -212,10 +208,10 @@ const WaterMaterial = shaderMaterial(
         uTime: 0,
         uBaseColor: new THREE.Color('#3fabce'),
         uLineColor: new THREE.Color('#ffffff'),
-        uCoastMask: new THREE.Texture(),
-        uCoveMask: new THREE.Texture(),
-        uWaterMask: new THREE.Texture(),
-        uCausticTexture: new THREE.Texture(),
+        uCoastMask: null as THREE.Texture | null,
+        uCoveMask: null as THREE.Texture | null,
+        uWaterMask: null as THREE.Texture | null,
+        uCausticTexture: null as THREE.Texture | null,
         uExtent: 90.0,
         uCenter: new THREE.Vector2(0, 0),
         uZoom: 20.0,
@@ -258,15 +254,11 @@ declare module '@react-three/fiber' {
     }
 }
 
-// Stable fallback — avoids allocating a new Vector2 on every render.
-const FALLBACK_CENTER = new THREE.Vector2(0, 0);
-
 export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
     const masks = useWavesMask();
     const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.webp');
     const { camera } = useThree();
-    // Track the last coastMask reference to detect when the map actually changed.
     const lastCoastMaskRef = useRef<THREE.Texture | null>(null);
 
     useMemo(() => {
@@ -289,8 +281,6 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
             materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
         }
 
-        // Mask textures only change when the map loads — skip the uniform
-        // assignment on the other ~3600 frames per minute where nothing changed.
         if (masks && masks.coastMask !== lastCoastMaskRef.current) {
             lastCoastMaskRef.current = masks.coastMask;
             materialRef.current.uCoastMask = masks.coastMask;
@@ -314,11 +304,11 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
                 uBaseColor={colors.waterBase}
                 uLineColor={colors.waterLine}
                 uCausticTexture={causticTex}
-                uCoastMask={masks?.coastMask || undefined}
-                uCoveMask={masks?.coveMask || undefined}
-                uWaterMask={masks?.waterMask || undefined}
-                uExtent={masks?.extent || 90}
-                uCenter={masks?.center || FALLBACK_CENTER}
+                uCoastMask={masks?.coastMask}
+                uCoveMask={masks?.coveMask}
+                uWaterMask={masks?.waterMask}
+                uExtent={masks?.extent}
+                uCenter={masks?.center}
                 transparent
                 depthWrite={true}
             />

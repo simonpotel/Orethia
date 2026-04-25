@@ -8,13 +8,17 @@
 #include "game/entities/troops/Healer.hpp"
 #include "game/entities/TroopGroup.hpp"
 #include "game/collision/HitboxData.hpp"
+#include "game/utils/ModelUtils.hpp"
+#include "game/utils/TroopGameUtils.hpp"
 #include "net/Server.hpp"
 #include <algorithm>
 #include <cstring>
 #include <iostream>
 #include <cstdlib>
 #include <cstring>
-#include <queue>
+#include <string>
+
+namespace model_utils = game::model;
 
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent)
@@ -126,6 +130,13 @@ void Game::runAuthoritativeLoop() {
 }
 
 void Game::onTick(float deltaTime) {
+    std::map<int, EntityState> previousTroopStates;
+    for (auto& pair : entities) {
+        if (Troop* troop = dynamic_cast<Troop*>(pair.second.get())) {
+            previousTroopStates[pair.first] = troop->getState();
+        }
+    }
+
     // tick de toutes les entités (mouvement, anim, etc)
     for (auto& pair : entities) {
         pair.second->onTick(deltaTime);
@@ -137,9 +148,20 @@ void Game::onTick(float deltaTime) {
         EntityState st = troop->getState();
         float x = st.x;
         float z = st.z;
-        if (!isPositionWater(x, z)) continue;
-        snapPositionToLand(x, z);
-        troop->freezeAt(x, st.y, z);
+        const auto prevIt = previousTroopStates.find(troop->getId());
+        const EntityState prev = prevIt != previousTroopStates.end() ? prevIt->second : st;
+
+        if (isPositionWater(x, z)) {
+            if (!isPositionWater(prev.x, prev.z)) {
+                troop->freezeAt(prev.x, prev.y, prev.z);
+            } else {
+                snapPositionToLand(x, z);
+                troop->freezeAt(x, st.y, z);
+            }
+            continue;
+        }
+
+        game::troop_utils::resolveTroopStaticCollisions(troop, entities);
     }
 
     // tick logique des troupes (attaque/soin/etc géré par les classes de troupes)
@@ -229,7 +251,30 @@ void Game::onTick(float deltaTime) {
         }
     }
 
+    std::vector<Troop*> aliveTroops;
+    aliveTroops.reserve(entities.size());
+    for (auto& pair : entities) {
+        if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (t->isAlive()) aliveTroops.push_back(t);
+        }
+    }
+
+    for (auto& camp : camps) {
+        camp->onTick(deltaTime, aliveTroops);
+    }
+
+    aliveTroops.clear();
+    for (auto& pair : entities) {
+        if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (t->isAlive()) aliveTroops.push_back(t);
+        }
+    }
+
     // tick capture des camps (si des troupes ennemies sont présentes)
+    for (Troop* troop : aliveTroops) {
+        game::troop_utils::resolveTroopStaticCollisions(troop, entities);
+    }
+
     bool campChanged = false;
     for (auto& camp : camps) {
         const float captureRadius = 15.0f;
@@ -242,7 +287,7 @@ void Game::onTick(float deltaTime) {
         
         // compte les troupes de chaque joueur dans le rayon de capture
         std::map<int, int> playerTroopCount;
-        for (Troop* t : troops) {
+        for (Troop* t : aliveTroops) {
             if (!t->isAlive()) continue;
             const int owner = t->getOwnerId();
             if (owner == 0) continue;
@@ -355,7 +400,6 @@ void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*
     const float rSq = radius * radius;
 
     const int owner = self.getOwnerId();
-    if (owner == 0) return;
 
     const float ax = self.getState().x;
     const float az = self.getState().z;
@@ -364,14 +408,14 @@ void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*
         Troop* other = dynamic_cast<Troop*>(pair.second.get());
         if (!other || other == &self) continue;
         if (!other->isAlive()) continue;
-        if (other->getOwnerId() == 0) continue;
 
         const float dx = other->getState().x - ax;
         const float dz = other->getState().z - az;
         const float distSq = dx * dx + dz * dz;
         if (distSq > rSq) continue;
 
-        if (other->getOwnerId() == owner) {
+        const int otherOwner = other->getOwnerId();
+        if (otherOwner == owner) {
             outAllies.push_back(other);
             if (allowSameOwnerCombat_) {
                 outEnemies.push_back(other);
@@ -503,7 +547,10 @@ void Game::removePlayer(int clientSocket) {
             if (playerId != -1) {
                 vr.removeVRPlayer(playerId);
 
-                if (gameStarted) {
+                const char* envMode = std::getenv("ENV");
+                const bool preserveOnDisconnect = envMode && std::strcmp(envMode, "dev") == 0;
+
+                if (gameStarted && !preserveOnDisconnect) {
                     for (auto& camp : camps) {
                         if (camp->getOwnerId() == playerId) {
                             camp->setOwnerId(0);
@@ -675,7 +722,7 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         Camp* camp = it->get();
         
         int campOwner = camp->getOwnerId();
-        if (campOwner != playerId && campOwner != 0) {
+        if (campOwner != playerId) {
             return;
         }
 
@@ -885,7 +932,14 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
             }
         });
 
-        troop->moveTo(targetX, targetZ, troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle());
+        float nextX = targetX;
+        float nextZ = targetZ;
+        if (!game::troop_utils::findTroopNavigationTarget(*this, entities, generatedMapTiles, troop->getState().x, troop->getState().z, targetX, targetZ, nextX, nextZ, 0.55f)) {
+            const EntityState st = troop->getState();
+            troop->freezeAt(st.x, st.y, st.z);
+            continue;
+        }
+        troop->moveTo(nextX, nextZ, troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle());
     }
 
     // rafraîchit la composition immédiatement pour que l'interface utilisateur reflète "en route"
@@ -997,9 +1051,24 @@ bool Game::isPositionWater(float x, float z) const {
     for (const auto& t : generatedMapTiles) {
         if (t.q == q && t.r == r) {
             std::string name = t.mesh;
-            return name.find("water") != std::string::npos ||
-                   name.find("coast") != std::string::npos ||
-                   name.find("river") != std::string::npos;
+            return model_utils::modelIsWaterLike(name);
+        }
+    }
+
+    // Les tuiles de camp sont retirées de generatedMapTiles et recréées comme
+    // entités statiques. Elles doivent quand même compter comme terrain valide.
+    constexpr float kStaticTileRadiusSq = 1.35f * 1.35f;
+    for (const auto& pair : entities) {
+        const Entity* entity = pair.second.get();
+        if (!entity) continue;
+
+        EntityState state = entity->getState();
+        if (!model_utils::isTerrainTileModel(state.modelPath)) continue;
+
+        const float dx = x - state.x;
+        const float dz = z - state.z;
+        if (dx * dx + dz * dz <= kStaticTileRadiusSq) {
+            return model_utils::modelIsWaterLike(state.modelPath);
         }
     }
     
@@ -1033,32 +1102,86 @@ void Game::removeEntity(Entity* entity) {
     network.broadcast(MessageType::S2C_ENTITY_DELETE, &deletePacket, sizeof(deletePacket));
 }
 
+void Game::applyCampDamage(Troop* target, int damage) {
+    if (!target || !target->isAlive()) return;
+    if (damage <= 0) return;
+
+    target->setHp(target->getHp() - damage);
+
+    PacketTroopStatUpdate stat;
+    stat.id = target->getId();
+    stat.statType = 1; // hp
+    stat.value = static_cast<float>(target->getHp());
+    network.broadcast(MessageType::S2C_TROOP_STAT_UPDATE, &stat, sizeof(stat));
+
+    if (target->getHp() > 0) return;
+
+    const int id = target->getId();
+    removeTroopFromGroup(target);
+    entities.erase(id);
+
+    PacketTroopDelete td;
+    td.id = id;
+    network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
+
+    PacketEntityDelete ed;
+    ed.id = id;
+    network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+
+    for (int socket : clients) {
+        network.sendCampEntities(socket, camps);
+    }
+}
+
+void Game::spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration) {
+    PacketEffectCreate p;
+    p.effectId = effectId;
+    p.entityId = entityId;
+    p.x = x;
+    p.y = y;
+    p.z = z;
+    p.duration = duration;
+    network.broadcast(MessageType::S2C_EFFECT_CREATE, &p, sizeof(p));
+}
+
 
 Entity* Game::createStaticEntity(float x, float y, float z, 
                                   float rotX, float rotY, float rotZ, 
                                   float scale, int animId, const std::string& model) {
     Entity* entity = createEntityInternal<Entity>(x, y, z, rotX, rotY, rotZ, scale, animId, model);
+    float approxHalfX = 0.0f;
+    float approxHalfY = 0.0f;
+    float approxHalfZ = 0.0f;
+    const bool hasApproxCollision = model_utils::getApproxStaticCollisionBounds(model, scale, approxHalfX, approxHalfY, approxHalfZ);
+    const bool isTerrainTile = model_utils::isTerrainTileModel(model);
     
     // calcul de la collision (ignore les objets décoratifs)
-    bool isDecorative = (model.find("Vegetations") != std::string::npos ||
+    // Terrain tiles are walkable; water blocking is handled from the generated map.
+    bool isDecorative = (isTerrainTile ||
+                         model.find("Vegetations") != std::string::npos ||
                          model.find("Flowers") != std::string::npos ||
                          model.find("Grass") != std::string::npos ||
                          model.find("Campfire") != std::string::npos ||
                          model.find("Camp fire") != std::string::npos ||
                          model.find("campfire") != std::string::npos ||
+                         model.find("arbalet") != std::string::npos ||
                          model == "Boat.glb" ||
                          model == "Ship.glb" ||
                          model.find("lamp") != std::string::npos ||
                          model.find("KayKit_Medieval") != std::string::npos);
 
-    entity->setCollision(!isDecorative);
+    entity->setCollision(false);
 
     // récupère la hitbox depuis hitbox data (skip pour les décoratifs sans hitbox)
-    if (!isDecorative) {
+    if (hasApproxCollision) {
+        entity->setCollision(true);
+        entity->setBoundingBox(approxHalfX, approxHalfY, approxHalfZ);
+    } else if (!isDecorative) {
         try {
             int targetAnim = (animId < 0) ? 0 : animId;
             const AnimHitbox& hb = getHitbox(model, targetAnim);
             entity->setBoundingBox(hb.halfX * scale, hb.halfY * scale, hb.halfZ * scale);
+            entity->setCollision(true);
         } catch (const std::exception& e) {
             throw std::runtime_error("critical error: unknown model in hitboxdata: " + model);
         }

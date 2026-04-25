@@ -200,32 +200,13 @@ void Server::handleClient(int clientSocket) {
     close(clientSocket);
 }
 
-void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
-    // crée le message
-    std::vector<uint8_t> message(8 + size);
-    
-    // écrit le header
-    MessageHeader header;
-    header.type = type;
-    header.size = size;
-    memcpy(message.data(), &header, sizeof(MessageHeader));
-    
-    // copie les données si présentes
-    if (size > 0 && data) {
-        memcpy(message.data() + 8, data, size);
-    }
-    
-    // encode en frame websocket
-    std::vector<uint8_t> frame = WebSocket::encodeFrame(message);
-    
-    // envoie
-    ::send(clientSocket, (char*)frame.data(), frame.size(), 0);
-}
 
 void Server::removeClient(int clientSocket) {
+    std::cout << "[NET] removeClient socket=" << clientSocket << std::endl;
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         int gameId = game->getId();
+        std::cout << "[NET] socket=" << clientSocket << " leaving game=" << gameId << std::endl;
         game->removePlayer(clientSocket);
         game.reset(); // libère le shared_ptr avant de potentiellement supprimer le lobby
         lobbyManager.deleteDynamicGameIfEmpty(gameId);
@@ -398,5 +379,9 @@ void Server::onLobbyCheck(int clientSocket, void* data, int size) {
     response.started = game ? game->isStarted() : false;
     
     sendMessage(clientSocket, MessageType::S2C_LOBBY_STATUS, &response, sizeof(response));
+}
+
+void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
+    Message::send(clientSocket, type, data, size);
 }
 

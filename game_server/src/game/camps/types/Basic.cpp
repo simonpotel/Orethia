@@ -1,5 +1,7 @@
 #include "game/camps/types/Basic.hpp"
 #include "game/core/Game.hpp"
+#include "game/entities/Troop.hpp"
+#include "game/entities/TroopGroup.hpp"
 #include <cmath>
 #include <string>
 
@@ -7,6 +9,10 @@ namespace {
 constexpr float kPi = 3.14159265f;
 constexpr float kCampZoneScale = 4.0f;
 constexpr float kPropY = 0.08f * kCampZoneScale;
+constexpr float kAutoAttackRange = 30.0f;
+constexpr float kAutoAttackDamage = 18.0f;
+constexpr float kAutoAttackSpeed = 0.8f; // tirs par seconde
+constexpr float kBoltEffectDuration = 0.2f;
 
 const char* kKayBase = "KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Assets/gltf/";
 
@@ -79,10 +85,59 @@ void Basic::initialize() {
     placeProp(this, game, x, y, z, gridRotY, -0.95f * S, kPropY, -0.85f * S, 0.0f, jRot(cid, 7, 0.25f), 0.0f, 1.35f * S, nature + "tree_single_A.gltf");
     placeProp(this, game, x, y, z, gridRotY, 0.75f * S, kPropY, -0.95f * S, 0.0f, jRot(cid, 8, 4.65f), 0.0f, 1.45f * S, buildingPath);
     placeProp(this, game, x, y, z, gridRotY, 0.20f * S, kPropY, -0.15f * S, 0.0f, jRot(cid, 9, 2.85f), 0.0f, 1.10f * S, "Campfire.glb");
+    Entity* arbalet = game.createStaticEntity(x, y + 0.6f, z, 0.0f, gridRotY, 0.0f, 1.2f, -1, "arbalet.glb");
+    addEntity(arbalet);
+    arbaletEntityId = arbalet ? arbalet->getId() : -1;
+}
+
+void Basic::onTick(float deltaTime, const std::vector<Troop*>& troops) {
+    attackCooldown -= deltaTime;
+    if (attackCooldown > 0.0f) return;
+
+    const int ownerId = getOwnerId();
+    Troop* bestTarget = nullptr;
+    float bestDistSq = kAutoAttackRange * kAutoAttackRange;
+    for (Troop* troop : troops) {
+        if (!troop || !troop->isAlive()) continue;
+        if (troop->getOwnerId() == ownerId) continue;
+        if (ownerId != 0 && troop->getOwnerId() == 0) continue;
+
+        const EntityState targetState = troop->getState();
+        const float dx = targetState.x - x;
+        const float dz = targetState.z - z;
+        const float distSq = dx * dx + dz * dz;
+        if (distSq > bestDistSq) continue;
+
+        bestDistSq = distSq;
+        bestTarget = troop;
+    }
+
+    if (!bestTarget) return;
+
+    const float interval = (kAutoAttackSpeed > 0.01f) ? (1.0f / kAutoAttackSpeed) : 1.25f;
+    attackCooldown = interval;
+    const int targetId = bestTarget->getId();
+    game.applyCampDamage(bestTarget, static_cast<int>(kAutoAttackDamage));
+
+    Entity* arbalet = (arbaletEntityId >= 0) ? findEntityById(arbaletEntityId) : nullptr;
+    const float fx = arbalet ? arbalet->getState().x : x;
+    const float fy = arbalet ? arbalet->getState().y + 1.0f : y + 1.0f;
+    const float fz = arbalet ? arbalet->getState().z : z;
+    game.spawnWorldEffect(0x5, targetId, fx, fy, fz, kBoltEffectDuration);
 }
 
 void Basic::onInteract(int actionType, int troopType) {
     if (actionType == 1) {
-        game.spawnTroop(x + 2.0f, y, z + 2.0f, troopType);
+        int troopCountAtCamp = 0;
+        for (TroopGroup* group : groups) {
+            if (!group) continue;
+            troopCountAtCamp += static_cast<int>(group->troops.size());
+        }
+
+        float spawnX = x;
+        float spawnZ = z;
+        Troop::findBestSpawnPosition(game, x, z, troopCountAtCamp, spawnX, spawnZ);
+
+        game.spawnTroop(spawnX, y, spawnZ, troopType);
     }
 }

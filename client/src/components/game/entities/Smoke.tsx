@@ -23,7 +23,7 @@ export function Smoke({
     y,
     z,
     count = 100,
-    color = '#363636ff',
+    color = '#363636',
     maxHeight = 15
 }: SmokeProps) {
     const meshRef = useRef<THREE.InstancedMesh>(null);

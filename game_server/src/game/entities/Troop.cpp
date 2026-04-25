@@ -1,9 +1,56 @@
 #include "game/entities/Troop.hpp"
 #include "game/core/Game.hpp"
 #include "game/collision/HitboxData.hpp"
+#include "game/utils/TroopGameUtils.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+
+bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ) {
+    constexpr float kPi = 3.14159265f;
+    constexpr float kGoldenAngle = 2.39996323f;
+
+    outX = campX;
+    outZ = campZ;
+
+    for (int ring = 0; ring < 10; ++ring) {
+        const float radius = 6.0f + static_cast<float>(ring) * 1.25f;
+        const int samples = 18 + ring * 4;
+        for (int i = 0; i < samples; ++i) {
+            const int slot = troopCountAtCamp + i;
+            const float angle = static_cast<float>(slot) * kGoldenAngle +
+                                (static_cast<float>(ring) * kPi / static_cast<float>(samples));
+            float candidateX = campX + std::cos(angle) * radius;
+            float candidateZ = campZ + std::sin(angle) * radius;
+            game.snapPositionToLand(candidateX, candidateZ);
+            if (game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), candidateX, candidateZ, 0.95f)) {
+                outX = candidateX;
+                outZ = candidateZ;
+                return true;
+            }
+        }
+    }
+
+    for (int ring = 0; ring < 24; ++ring) {
+        const float radius = 18.0f + static_cast<float>(ring) * 1.5f;
+        constexpr int samples = 48;
+        for (int i = 0; i < samples; ++i) {
+            const int slot = troopCountAtCamp + i;
+            const float angle = static_cast<float>(slot) * kGoldenAngle +
+                                (static_cast<float>(ring) * kPi / static_cast<float>(samples));
+            float candidateX = campX + std::cos(angle) * radius;
+            float candidateZ = campZ + std::sin(angle) * radius;
+            game.snapPositionToLand(candidateX, candidateZ);
+            if (game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), candidateX, candidateZ, 0.55f)) {
+                outX = candidateX;
+                outZ = candidateZ;
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
 
 Troop::Troop(int id, float x, float y, float z,
              const std::string& modelPath, TroopType type,
@@ -93,10 +140,13 @@ void Troop::onTick(float dt) {
 
 void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     if (!isAlive()) return;
-    if (ownerId == 0) return;
 
     // tick des buffs
     tickBuff(dt);
+
+    if (ownerId == 0 && (state.velX != 0.0f || state.velZ != 0.0f)) {
+        freezeAt(state.x, state.y, state.z);
+    }
 
     // cooldown: hitSpeed = attaques par seconde
     attackCooldown -= dt;
@@ -132,7 +182,9 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         const float interval = (hs > 0.0f) ? (1.0f / hs) : 9999.0f;
         attackCooldown = interval;
     } else {
-        if (pendingDestinationCampId != -1 && marchRallyActive_) {
+        if (ownerId == 0) {
+            resetPatrolState();
+        } else if (pendingDestinationCampId != -1 && marchRallyActive_) {
             Troop* enemy = findNearestEnemy(game, getCombatSeekRadius());
             if (enemy) {
                 resetPatrolState();
@@ -144,10 +196,24 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
                 float rdz = pendingCampRallyZ - state.z;
                 const float distRallySq = rdx * rdx + rdz * rdz;
                 if (distRallySq > kCampResumeSq) {
-                    float ddx = state.destX - pendingCampRallyX;
-                    float ddz = state.destZ - pendingCampRallyZ;
+                    if (state.velX != 0.0f || state.velZ != 0.0f) {
+                        return;
+                    }
+
+                    float nextX = pendingCampRallyX;
+                    float nextZ = pendingCampRallyZ;
+                    if (!game::troop_utils::findTroopNavigationTarget(game, game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ, 0.55f)) {
+                        state.velX = 0.0f;
+                        state.velZ = 0.0f;
+                        state.destX = state.x;
+                        state.destZ = state.z;
+                        return;
+                    }
+
+                    float ddx = state.destX - nextX;
+                    float ddz = state.destZ - nextZ;
                     if (ddx * ddx + ddz * ddz > kDestTolSq) {
-                        moveTo(pendingCampRallyX, pendingCampRallyZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                        moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
                     }
                 }
             }
@@ -228,14 +294,13 @@ void Troop::resetPatrolState() {
 }
 
 void Troop::wanderNearCamp(Game& game, float dt) {
+    if (waitTime > 0.0f) {
+        waitTime -= dt;
+        return;
+    }
+
     float centerX = spawnX;
     float centerZ = spawnZ;
-    if (campId >= 0) {
-        if (Camp* c = game.getCampById(campId)) {
-            centerX = c->getX();
-            centerZ = c->getZ();
-        }
-    }
 
     const bool isMoving = (state.velX != 0.0f || state.velZ != 0.0f);
 
@@ -251,13 +316,21 @@ void Troop::wanderNearCamp(Game& game, float dt) {
         return;
     }
 
-    const float angle = (static_cast<float>(rand() % 10000) / 10000.0f) * 6.2831853f;
-    const float u = static_cast<float>(rand() % 10000) / 10000.0f;
-    const float radius = std::sqrt(u) * patrolRadius;
-    float tx = centerX + std::cos(angle) * radius;
-    float tz = centerZ + std::sin(angle) * radius;
-    game.snapPositionToLand(tx, tz);
+    for (int attempt = 0; attempt < 16; ++attempt) {
+        const float angle = (static_cast<float>(rand() % 10000) / 10000.0f) * 6.2831853f;
+        const float u = static_cast<float>(rand() % 10000) / 10000.0f;
+        const float radius = std::sqrt(u) * patrolRadius;
+        float tx = centerX + std::cos(angle) * radius;
+        float tz = centerZ + std::sin(angle) * radius;
+        game.snapPositionToLand(tx, tz);
 
-    moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
-    patrolMoving_ = true;
+        if (game.isPositionWater(tx, tz)) continue;
+        if (!game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), tx, tz, 0.45f)) continue;
+
+        moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
+        patrolMoving_ = true;
+        return;
+    }
+
+    patrolPause_ = 1.0f;
 }

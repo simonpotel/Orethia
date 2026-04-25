@@ -18,6 +18,7 @@ const PING_INTERVAL_MS = 30000; // 30s keep-alive pour cloudflare zero trust
 let debugMode = false;
 let pingInterval: any = null;
 let authToken: string | null = null;
+let connectionSeq = 0;
 
 // boucle d'envoi vers le main thread
 // on n'envoie pas à chaque message (trop d'overhead postMessage), on batch par frame
@@ -63,6 +64,9 @@ ctx.onmessage = (e) => {
 };
 
 function connect(host: string, port: number, secure: boolean) {
+    connectionSeq++;
+    const seq = connectionSeq;
+
     if (socket) socket.close();
     if (pingInterval) clearInterval(pingInterval);
 
@@ -70,10 +74,12 @@ function connect(host: string, port: number, secure: boolean) {
     const url = secure ? `${protocol}://${host}` : `${protocol}://${host}:${port}`;
 
     try {
-        socket = new WebSocket(url);
-        socket.binaryType = 'arraybuffer';
+        const ws = new WebSocket(url);
+        socket = ws;
+        ws.binaryType = 'arraybuffer';
 
-        socket.onopen = () => {
+        ws.onopen = () => {
+            if (socket !== ws || seq !== connectionSeq) return;
             // immidiatement on envoie l'auth si on a le token
             if (authToken) {
                 const buffer = encodeMessage(MessageType.C2S_AUTHENTICATE, encodeAuthenticate(authToken));
@@ -87,7 +93,8 @@ function connect(host: string, port: number, secure: boolean) {
                 }
             }, PING_INTERVAL_MS);
         };
-        socket.onclose = (event) => {
+        ws.onclose = (event) => {
+            if (socket !== ws || seq !== connectionSeq) return;
             if (pingInterval) clearInterval(pingInterval);
             ctx.postMessage({
                 type: 'ERROR',
@@ -95,7 +102,8 @@ function connect(host: string, port: number, secure: boolean) {
             });
             ctx.postMessage({ type: 'DISCONNECTED' });
         };
-        socket.onerror = () => {
+        ws.onerror = () => {
+            if (socket !== ws || seq !== connectionSeq) return;
             if (pingInterval) clearInterval(pingInterval);
             const readyState = socket ? socket.readyState : -1;
             ctx.postMessage({
@@ -104,7 +112,8 @@ function connect(host: string, port: number, secure: boolean) {
             });
         };
 
-        socket.onmessage = (event) => {
+        ws.onmessage = (event) => {
+            if (socket !== ws || seq !== connectionSeq) return;
             const raw = event.data as ArrayBuffer;
 
             if (debugMode) {
