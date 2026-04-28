@@ -337,7 +337,7 @@ export function parseTroopState(view: DataView, offset: number): TroopState {
     };
 }
 
-// parse un troop create (entitystate 329 bytes + troopstate 44 bytes)
+// parse un troop create (entitystate 333 bytes + troopstate 44 bytes)
 export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityState; troopState: TroopState } {
     const view = new DataView(buffer);
     return {

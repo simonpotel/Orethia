@@ -15,7 +15,7 @@
 #include <cstring>
 #include <iostream>
 #include <cstdlib>
-#include <cstring>
+#include <set>
 #include <string>
 
 namespace model_utils = game::model;
@@ -335,6 +335,45 @@ void Game::onTick(float deltaTime) {
             camp->setOwnerId(capturingPlayer);
             camp->setCaptureProgress(0.0f);
             camp->setCapturingPlayerId(0);
+
+            TroopGroup* capturedCampGroup = nullptr;
+            for (Troop* t : aliveTroops) {
+                if (!t->isAlive()) continue;
+                if (t->getOwnerId() != capturingPlayer) continue;
+
+                const EntityState st = t->getState();
+                const float dx = st.x - cx;
+                const float dz = st.z - cz;
+                if (dx * dx + dz * dz > captureRadiusSq) continue;
+
+                if (!capturedCampGroup) {
+                    capturedCampGroup = createTroopGroup(capturingPlayer, camp->getCampId());
+                    camp->attachGroup(capturedCampGroup);
+                }
+
+                removeTroopFromGroup(t);
+                capturedCampGroup->troops.push_back(t);
+                t->setGroupId(capturedCampGroup->id);
+                t->setCampId(camp->getCampId());
+                t->setPendingDestinationCamp(-1);
+                t->setPatrolAnchor(st.x, st.z);
+                t->freezeAt(st.x, st.y, st.z);
+
+                PacketTroopUpdate up;
+                up.troopState.id = t->getId();
+                up.troopState.troopType = static_cast<int>(t->getTroopType());
+                up.troopState.campId = t->getCampId();
+                up.troopState.price = t->getPrice();
+                up.troopState.hp = t->getHp();
+                up.troopState.maxHp = t->getMaxHp();
+                up.troopState.damage = t->getDamage();
+                up.troopState.hitSpeed = t->getHitSpeed();
+                up.troopState.buildTime = t->getBuildTime();
+                up.troopState.walkSpeed = t->getWalkSpeed();
+                up.troopState.range = t->getRange();
+                network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+            }
+
             campChanged = true;
         } else {
             camp->setCaptureProgress(progress);
@@ -938,149 +977,6 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
         }
-    }
-}
-
-void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
-    std::lock_guard<std::mutex> lock(mutex);
-
-    if (!players.hasPlayer(clientSocket)) return;
-    const int playerId = players.getPlayerId(clientSocket);
-
-    auto findCampById = [this](int campId) -> Camp* {
-        auto it = std::find_if(camps.begin(), camps.end(), [campId](const std::unique_ptr<Camp>& c) {
-            return c->getCampId() == campId;
-        });
-        return it != camps.end() ? it->get() : nullptr;
-    };
-
-    Camp* fromCamp = findCampById(packet->fromCampId);
-    Camp* toCamp = findCampById(packet->toCampId);
-    if (!fromCamp || !toCamp) return;
-    if (fromCamp == toCamp) return;
-
-    const int fromOwner = fromCamp->getOwnerId();
-    if (fromOwner != playerId) return;
-
-    // sélection des troupes à envoyer
-    std::vector<Troop*> troopsToSend;
-    for (TroopGroup* group : fromCamp->getGroups()) {
-        if (!group) continue;
-        for (Troop* t : group->troops) {
-            if (t && t->isAlive()) troopsToSend.push_back(t);
-        }
-    }
-
-    if (troopsToSend.empty()) return;
-
-    // mode 0 = toutes les troupes (pour l'instant)
-    if (packet->mode != 0) {
-        // si on supporte un jour un mode "count", on prendra les N premières
-        int count = packet->count;
-        if (count < 0) count = 0;
-        if (count < (int)troopsToSend.size()) {
-            troopsToSend.resize(count);
-        }
-    }
-
-    auto broadcastTroopState = [this](Troop* troop) {
-        PacketTroopUpdate up;
-        up.troopState.id = troop->getId();
-        up.troopState.troopType = static_cast<int>(troop->getTroopType());
-        up.troopState.campId = troop->getCampId();
-        up.troopState.price = troop->getPrice();
-        up.troopState.hp = troop->getHp();
-        up.troopState.maxHp = troop->getMaxHp();
-        up.troopState.damage = troop->getDamage();
-        up.troopState.hitSpeed = troop->getHitSpeed();
-        up.troopState.buildTime = troop->getBuildTime();
-        up.troopState.walkSpeed = troop->getWalkSpeed();
-        up.troopState.range = troop->getRange();
-        network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
-    };
-
-    // crée un groupe de transit et un groupe de destination
-    TroopGroup* transitGroup = createTroopGroup(playerId, -1);
-    TroopGroup* destGroup = createTroopGroup(playerId, toCamp->getCampId());
-    toCamp->attachGroup(destGroup);
-
-    // détache les troupes de leur groupe actuel et les ajoute au groupe de transit
-    for (Troop* t : troopsToSend) {
-        removeTroopFromGroup(t);
-        transitGroup->troops.push_back(t);
-        t->setGroupId(transitGroup->id);
-    }
-
-    // déclenche les mouvements des troupes
-    for (Troop* troop : troopsToSend) {
-        troop->setCampId(-1); // en transit
-        broadcastTroopState(troop);
-
-        troop->setPendingDestinationCamp(toCamp->getCampId());
-        const float jx = static_cast<float>((troop->getId() % 7) - 3) * 0.45f;
-        const float jz = static_cast<float>((troop->getId() % 5) - 2) * 0.4f;
-        float targetX = toCamp->getX() + 10.0f + jx;
-        float targetZ = toCamp->getZ() + 5.0f + jz;
-        snapPositionToLand(targetX, targetZ);
-        troop->setCampMarchRally(targetX, targetZ);
-        const int destGroupId = destGroup->id;
-        const int transitGroupId = transitGroup->id;
-        troop->setArriveCallback([this, destGroupId, transitGroupId](Troop* t, int arrivedCampId) {
-            // arrive callback executes inside game tick thread -> same mutex context as caller (safe)
-            Camp* dest = nullptr;
-            for (const auto& c : camps) {
-                if (c->getCampId() == arrivedCampId) { dest = c.get(); break; }
-            }
-            if (!dest) return;
-
-            TroopGroup* dg = findTroopGroupById(destGroupId);
-            TroopGroup* tg = findTroopGroupById(transitGroupId);
-            if (!dg) return;
-
-            // retire la troupe du groupe de transit (si elle y est encore) et l'ajoute au groupe de destination
-            if (tg) {
-                auto it = std::find(tg->troops.begin(), tg->troops.end(), t);
-                if (it != tg->troops.end()) tg->troops.erase(it);
-                destroyTroopGroupIfEmpty(tg);
-            }
-
-            dg->attachedCampId = arrivedCampId;
-            dg->troops.push_back(t);
-            t->setGroupId(dg->id);
-            t->setCampId(arrivedCampId);
-
-            PacketTroopUpdate up;
-            up.troopState.id = t->getId();
-            up.troopState.troopType = static_cast<int>(t->getTroopType());
-            up.troopState.campId = t->getCampId();
-            up.troopState.price = t->getPrice();
-            up.troopState.hp = t->getHp();
-            up.troopState.maxHp = t->getMaxHp();
-            up.troopState.damage = t->getDamage();
-            up.troopState.hitSpeed = t->getHitSpeed();
-            up.troopState.buildTime = t->getBuildTime();
-            up.troopState.walkSpeed = t->getWalkSpeed();
-            up.troopState.range = t->getRange();
-            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
-
-            for (int socket : clients) {
-                network.sendCampEntities(socket, camps);
-            }
-        });
-
-        float nextX = targetX;
-        float nextZ = targetZ;
-        if (!game::troop_utils::findTroopNavigationTarget(*this, entities, generatedMapTiles, troop->getState().x, troop->getState().z, targetX, targetZ, nextX, nextZ, 0.55f)) {
-            const EntityState st = troop->getState();
-            troop->freezeAt(st.x, st.y, st.z);
-            continue;
-        }
-        troop->moveTo(nextX, nextZ, troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle());
-    }
-
-    // rafraîchit la composition immédiatement pour que l'interface utilisateur reflète "en route"
-    for (int socket : clients) {
-        network.sendCampEntities(socket, camps);
     }
 }
 
