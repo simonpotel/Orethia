@@ -121,6 +121,7 @@ export interface GameState {
         incomeInterval: number;
     };
     nextIncomeIn: number; // secondes restantes avant le prochain revenu (0 = inconnu)
+    skillCooldowns: Map<number, { remaining: number; total: number; }>;
     options: ClientOptions;
 }
 
@@ -205,6 +206,7 @@ export const initialGameState: GameState = {
         incomeInterval: 0,
     },
     nextIncomeIn: 0,
+    skillCooldowns: new Map(),
     options: {
         musicVolume: 50,
         sfxVolume: 50,

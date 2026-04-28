@@ -158,6 +158,15 @@ void Game::onTick(float deltaTime) {
         }
     }
 
+    for (auto& pPair : playerSkillCooldowns) {
+        for (auto& sPair : pPair.second) {
+            if (sPair.second > 0) {
+                sPair.second -= deltaTime;
+                if (sPair.second < 0) sPair.second = 0;
+            }
+        }
+    }
+
     // tick de toutes les entités (mouvement, anim, etc)
     for (auto& pair : entities) {
         pair.second->onTick(deltaTime);
@@ -1419,4 +1428,60 @@ void Game::broadcastPlayerList() {
         &packet,
         static_cast<int>(sizeof(packet.count) + (count * sizeof(PacketLobbyPlayers::PlayerEntry)))
     );
+}
+
+void Game::onUseSkill(int clientSocket, PacketUseSkill* packet) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!players.hasPlayer(clientSocket)) return;
+    int playerId = players.getPlayerId(clientSocket);
+    int troopType = packet->troopType;
+
+    if (playerSkillCooldowns[playerId][troopType] > 0) return;
+
+    bool used = false;
+    float cooldown = 15.0f;
+
+    for (auto& pair : entities) {
+        Troop* t = dynamic_cast<Troop*>(pair.second.get());
+        if (t && t->isAlive() && t->getOwnerId() == playerId && static_cast<int>(t->getTroopType()) == troopType) {
+            if (troopType == static_cast<int>(TroopType::HEALER)) {
+                std::vector<Troop*> allies, enemies;
+                queryNearbyTroops(*t, t->hitRadius() * 2.0f, allies, enemies);
+                int healAmt = static_cast<int>(t->getDamage() * 3.0f);
+                for (Troop* a : allies) {
+                    if (a->isAlive()) {
+                        a->setHp(a->getHp() + healAmt);
+                        PacketTroopStatUpdate stat;
+                        stat.id = a->getId();
+                        stat.statType = 1;
+                        stat.value = (float)a->getHp();
+                        network.broadcast(MessageType::S2C_TROOP_STAT_UPDATE, &stat, sizeof(stat));
+                    }
+                }
+                spawnWorldEffect(1, t->getId(), t->getState().x, t->getState().y, t->getState().z, 1.0f);
+                used = true;
+                cooldown = 15.0f;
+            } else if (troopType == static_cast<int>(TroopType::SUPPORT)) {
+                std::vector<Troop*> allies, enemies;
+                queryNearbyTroops(*t, t->hitRadius() * 2.0f, allies, enemies);
+                for (Troop* a : allies) {
+                    if (a->isAlive()) {
+                        a->applyBuff(1.5f, 1.5f, 5.0f);
+                    }
+                }
+                spawnWorldEffect(2, t->getId(), t->getState().x, t->getState().y, t->getState().z, 5.0f);
+                used = true;
+                cooldown = 20.0f;
+            }
+        }
+    }
+
+    if (used) {
+        playerSkillCooldowns[playerId][troopType] = cooldown;
+        PacketSkillCooldownUpdate res;
+        res.troopType = troopType;
+        res.remaining = cooldown;
+        res.total = cooldown;
+        Message::send(clientSocket, MessageType::S2C_SKILL_COOLDOWN_UPDATE, &res, sizeof(res));
+    }
 }

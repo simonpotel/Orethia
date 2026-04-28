@@ -45,7 +45,6 @@ export const MessageType = {
     S2C_LOBBY_CODE: 0x29,
     S2C_LOBBY_PLAYERS: 0x2A,
     C2S_LOBBY_START: 0x2B,
-    C2S_LOBBY_LEAVE: 0x2C,
     C2S_LOBBY_CHECK: 0x2D,
     S2C_LOBBY_STATUS: 0x2E,
     // territoires : description statique des regions + notifications de contrôle
@@ -58,7 +57,9 @@ export const MessageType = {
     S2C_INCOME_TIMER: 0x35,
     // sync de démarrage : serveur annonce PREPARE, client répond LOADED quand prêt
     S2C_GAME_PREPARE: 0x36,
-    C2S_GAME_LOADED: 0x37
+    C2S_GAME_LOADED: 0x37,
+    C2S_USE_SKILL: 0x38,
+    S2C_SKILL_COOLDOWN_UPDATE: 0x39
 } as const;
 
 export const AIDifficulty = {
@@ -410,4 +411,10 @@ export interface PacketShipOrder {
     targetCampId: number; // -1 = cancel
     targetX: number;
     targetZ: number;
+}
+
+export interface PacketSkillCooldownUpdate {
+    troopType: number;
+    remaining: number;
+    total: number;
 }
