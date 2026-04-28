@@ -91,6 +91,9 @@ void Basic::initialize() {
 }
 
 void Basic::onTick(float deltaTime, const std::vector<Troop*>& troops) {
+    if (recruitmentCooldownRemaining > 0.0f) {
+        recruitmentCooldownRemaining -= deltaTime;
+    }
     attackCooldown -= deltaTime;
     if (attackCooldown > 0.0f) return;
 
@@ -128,6 +131,9 @@ void Basic::onTick(float deltaTime, const std::vector<Troop*>& troops) {
 
 void Basic::onInteract(int actionType, int troopType) {
     if (actionType == 1) {
+        if (recruitmentCooldownRemaining > 0.0f) return;
+        recruitmentCooldownRemaining = 15.0f;
+
         int troopCountAtCamp = 0;
         for (TroopGroup* group : groups) {
             if (!group) continue;
