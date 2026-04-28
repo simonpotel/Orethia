@@ -51,6 +51,7 @@ private:
     void onShipOrderHandler(int clientSocket, void* data, int size);
     void onTroopMoveToHandler(int clientSocket, void* data, int size);
     void onGameLoaded(int clientSocket, void* data, int size);
+    void onUseSkill(int clientSocket, void* data, int size);
     void sendLobbyList(int clientSocket);
 
 public:

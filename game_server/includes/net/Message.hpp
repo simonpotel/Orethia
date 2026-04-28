@@ -66,7 +66,9 @@ enum class MessageType : int {
     S2C_INCOME_TIMER = 0x35,
     // sync de démarrage : le serveur annonce le début, attend les confirmations LOADED de tous les clients
     S2C_GAME_PREPARE = 0x36,
-    C2S_GAME_LOADED = 0x37
+    C2S_GAME_LOADED = 0x37,
+    C2S_USE_SKILL = 0x38,
+    S2C_SKILL_COOLDOWN_UPDATE = 0x39
 };
 
 enum class AIDifficulty : int {
@@ -420,6 +422,16 @@ struct PacketTroopMoveTo {
     float targetX;
     float targetZ;
     int mode;
+};
+
+struct PacketUseSkill {
+    int troopType;
+};
+
+struct PacketSkillCooldownUpdate {
+    int troopType;
+    float remaining;
+    float total;
 };
 
 #pragma pack(pop)

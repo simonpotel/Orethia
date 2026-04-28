@@ -1,5 +1,5 @@
 import { CUSTOM_BIOME_MAX_COUNT, MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo, PacketSkillCooldownUpdate } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -554,6 +554,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return { players: parseS2CLobbyPlayers(data) };
             case MessageType.S2C_LOBBY_STATUS:
                 return parseS2CLobbyStatus(data);
+            case MessageType.S2C_SKILL_COOLDOWN_UPDATE:
+                return parseSkillCooldownUpdate(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
@@ -638,3 +640,19 @@ export function encodeTroopMoveTo(troopIds: number[], targetX: number, targetZ: 
     view.setInt32(212, mode, true);
     return buffer;
 }
+
+export function encodeUseSkill(troopType: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(4);
+    new DataView(buffer).setInt32(0, troopType, true);
+    return buffer;
+}
+
+export function parseSkillCooldownUpdate(buffer: ArrayBuffer): PacketSkillCooldownUpdate {
+    const view = new DataView(buffer);
+    return {
+        troopType: view.getInt32(0, true),
+        remaining: view.getFloat32(4, true),
+        total: view.getFloat32(8, true)
+    };
+}
+

@@ -88,6 +88,7 @@ public:
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
     void onShipOrder(int clientSocket, PacketShipOrder* packet);
     void onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet);
+    void onUseSkill(int clientSocket, PacketUseSkill* packet);
 
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }
@@ -173,6 +174,9 @@ private:
     // groupes de troupes (squads) attachés aux camps ou en transit
     std::vector<std::unique_ptr<TroopGroup>> troopGroups;
     int nextTroopGroupId = 1;
+    
+    // player skill cooldowns: PlayerId -> (TroopType -> CooldownRemaining)
+    std::map<int, std::map<int, float>> playerSkillCooldowns;
     
     // systèmes qui gèrent différents aspects du jeu
     Network network;   // envoie les messages réseau

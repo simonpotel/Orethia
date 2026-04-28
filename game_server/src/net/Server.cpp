@@ -65,6 +65,7 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_SHIP_ORDER, std::bind(&Server::onShipOrderHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_TROOP_MOVE_TO, std::bind(&Server::onTroopMoveToHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_GAME_LOADED, std::bind(&Server::onGameLoaded, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_USE_SKILL, std::bind(&Server::onUseSkill, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -613,3 +614,14 @@ void Server::reportMatchResult(int durationSeconds, const std::string& type, con
         curl_easy_cleanup(curl);
     }).detach();
 }
+
+void Server::onUseSkill(int clientSocket, void* data, int size) {
+    if (size < (int)sizeof(PacketUseSkill)) return;
+    
+    PacketUseSkill* packet = (PacketUseSkill*)data;
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onUseSkill(clientSocket, packet);
+    }
+}
+

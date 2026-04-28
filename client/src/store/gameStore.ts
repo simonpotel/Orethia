@@ -1,6 +1,6 @@
 import { MessageType, EffectType, AIDifficulty, CUSTOM_ISLAND_COUNT_DISABLED, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 import { SoundManager } from '@/components/audio/SoundManager';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo, encodeUseSkill } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -169,23 +169,40 @@ export class Game {
             }
         };
 
-        // boucle de nettoyage des effets expirés
+        // Nettoyage des effets et cooldowns
         setInterval(() => {
             const now = Date.now() / 1000;
             let hasExpired = false;
+            let hasCooldownUpdate = false;
+
             this.state.effects.forEach(effect => {
                 if (now - effect.startTime > effect.duration) {
                     hasExpired = true;
                 }
             });
 
-            if (hasExpired) {
+            this.state.skillCooldowns.forEach(cd => {
+                if (cd.remaining > 0) hasCooldownUpdate = true;
+            });
+
+            if (hasExpired || hasCooldownUpdate) {
                 this.updateState(s => {
-                    s.effects.forEach((effect, id) => {
-                        if (now - effect.startTime > effect.duration) {
-                            s.effects.delete(id);
-                        }
-                    });
+                    if (hasExpired) {
+                        s.effects.forEach((effect, id) => {
+                            if (now - effect.startTime > effect.duration) {
+                                s.effects.delete(id);
+                            }
+                        });
+                    }
+                    if (hasCooldownUpdate) {
+                        s.skillCooldowns.forEach((cd, troopType) => {
+                            if (cd.remaining > 0) {
+                                let newRemaining = cd.remaining - 0.1;
+                                if (newRemaining < 0) newRemaining = 0;
+                                s.skillCooldowns.set(troopType, { ...cd, remaining: newRemaining });
+                            }
+                        });
+                    }
                 });
             }
         }, 100);
@@ -560,6 +577,12 @@ export class Game {
                             break;
                         case MessageType.S2C_LOBBY_PLAYERS:
                             s.multiplayer.players = payload.players;
+                            break;
+                        case MessageType.S2C_SKILL_COOLDOWN_UPDATE:
+                            s.skillCooldowns.set(payload.troopType, {
+                                remaining: payload.remaining,
+                                total: payload.total
+                            });
                             break;
                     }
                 }
@@ -970,6 +993,11 @@ export class Game {
         });
     }
 
+    public useSkill(troopType: number) {
+        const buffer = encodeUseSkill(troopType);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_USE_SKILL, data: buffer }, [buffer]);
+    }
+
     // met à jour l'état immutable et notifie les listeners
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
@@ -987,7 +1015,8 @@ export class Game {
             vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map(),
             effects: new Map(this.state.effects),
             selectedTroopIds: new Set(this.state.selectedTroopIds),
-            troopGroups: { ...this.state.troopGroups }
+            troopGroups: { ...this.state.troopGroups },
+            skillCooldowns: new Map(this.state.skillCooldowns)
         };
         updater(newState);
         if (this.areMapsShallowEqual(this.state.entities, newState.entities)) newState.entities = this.state.entities;
@@ -1031,7 +1060,8 @@ export class Game {
                 camps: new Map(),
                 regions: new Map(),
                 effects: new Map(),
-                pendingShipLaunch: null
+                pendingShipLaunch: null,
+                skillCooldowns: new Map()
             };
         }
         this.notifyListeners();
@@ -1065,6 +1095,7 @@ export class Game {
             s.players.clear();
             if (s.vrPlayers) s.vrPlayers.clear();
             if (s.effects) s.effects.clear();
+            if (s.skillCooldowns) s.skillCooldowns.clear();
             s.chat = [];
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
