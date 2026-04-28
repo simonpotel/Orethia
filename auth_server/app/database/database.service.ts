@@ -32,10 +32,19 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     // cleanup expired tokens on startup
     async onModuleInit() {
+        await this.createLeaderboardCacheTable();
         await this.cleanupExpiredTokens();
         this.cleanupInterval = setInterval(() => this.cleanupExpiredTokens(), 60000);
         // évite de bloquer la fermeture du process pendant les tests
         this.cleanupInterval.unref?.();
+        
+        // Initial refresh of leaderboard cache
+        try {
+            await this.refreshLeaderboardCache('ranked');
+            await this.refreshLeaderboardCache('unranked');
+        } catch (err) {
+            console.error('[Database] Failed to refresh leaderboard cache:', err);
+        }
     }
 
     async onModuleDestroy() {
@@ -493,6 +502,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         params.push(userId);
         
         await this.pool.execute(sql, params);
+        
+        // Refresh leaderboard cache after match stats update
+        this.refreshLeaderboardCache(type).catch(err => {
+            console.error(`Failed to refresh leaderboard cache for ${type}:`, err);
+        });
     }
     
     // matched: match traceability
@@ -529,7 +543,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     // stats: get rank
     async getUserRank(userId: number): Promise<number> {
         const [rows] = await this.pool.execute<RowDataPacket[]>(
-            `SELECT COUNT(*) + 1 as rank FROM users WHERE elo > (SELECT elo FROM users WHERE id = ?)`,
+            `SELECT COUNT(*) + 1 as \`rank\` FROM users WHERE elo > (SELECT elo FROM users WHERE id = ?)`,
             [userId]
         );
         if (rows.length === 0) return 1;
@@ -538,6 +552,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
 
     // stats: get recent matches
     async getUserRecentMatches(userId: number, limit: number = 10) {
+        const lim = Math.max(1, Math.min(100, Math.floor(limit)));
         const [rows] = await this.pool.execute<RowDataPacket[]>(
             `
             SELECT m.id, m.type, m.duration_seconds, m.created_at,
@@ -546,9 +561,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
             JOIN match_players mp ON m.id = mp.match_id
             WHERE mp.user_id = ?
             ORDER BY m.created_at DESC
-            LIMIT ?
+            LIMIT ${lim}
             `,
-            [userId, limit.toString()]
+            [userId]
         );
         return rows.map(r => ({
             id: Number(r.id),
@@ -564,5 +579,110 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     // personalization: update avatar
     async updateUserAvatar(userId: number, avatar: string | null): Promise<void> {
         await this.pool.execute('UPDATE users SET avatar = ? WHERE id = ?', [avatar, userId]);
+        
+        // Refresh both caches because we don't know which one the user is in
+        this.refreshLeaderboardCache('ranked').catch(() => {});
+        this.refreshLeaderboardCache('unranked').catch(() => {});
+    }
+
+    // leaderboard
+    async getLeaderboard(mode: 'ranked' | 'unranked', limit: number = 100) {
+        const lim = Math.max(1, Math.min(1000, Math.floor(limit)));
+        
+        const [rows] = await this.pool.execute<RowDataPacket[]>(
+            `SELECT \`rank\`, user_id as id, pseudo, avatar, elo, wins, losses, playtime 
+             FROM leaderboard_cache 
+             WHERE mode = ? 
+             ORDER BY \`rank\` ASC 
+             LIMIT ${lim}`,
+            [mode]
+        );
+        
+        return rows.map((r) => ({
+            rank: Number(r.rank),
+            id: Number(r.id),
+            pseudo: r.pseudo,
+            avatar: r.avatar,
+            elo: Number(r.elo),
+            wins: Number(r.wins),
+            losses: Number(r.losses),
+            playtime: Number(r.playtime),
+        }));
+    }
+
+    private async createLeaderboardCacheTable() {
+        await this.pool.execute(`
+            CREATE TABLE IF NOT EXISTS leaderboard_cache (
+                mode ENUM('ranked', 'unranked') NOT NULL,
+                \`rank\` INT NOT NULL,
+                user_id INT NOT NULL,
+                pseudo VARCHAR(255) NOT NULL,
+                avatar TEXT,
+                elo INT NOT NULL,
+                wins INT NOT NULL,
+                losses INT NOT NULL,
+                playtime INT NOT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (mode, \`rank\`),
+                INDEX (mode)
+            )
+        `);
+    }
+
+    async refreshLeaderboardCache(mode: 'ranked' | 'unranked') {
+        const connection = await this.pool.getConnection();
+        try {
+            await connection.beginTransaction();
+            
+            // Clear current cache for this mode
+            await connection.execute('DELETE FROM leaderboard_cache WHERE mode = ?', [mode]);
+            
+            // Insert fresh data
+            // We use 1000 as a reasonable limit for the "materialized view"
+            let selectSql = '';
+            if (mode === 'ranked') {
+                selectSql = `
+                    SELECT 
+                        'ranked' as mode,
+                        ROW_NUMBER() OVER (ORDER BY elo DESC, ranked_wins DESC) as \`rank\`,
+                        id as user_id,
+                        pseudo,
+                        avatar,
+                        elo,
+                        ranked_wins as wins,
+                        ranked_losses as losses,
+                        ranked_playtime as playtime
+                    FROM users
+                    LIMIT 1000
+                `;
+            } else {
+                selectSql = `
+                    SELECT 
+                        'unranked' as mode,
+                        ROW_NUMBER() OVER (ORDER BY unranked_wins DESC, elo DESC) as \`rank\`,
+                        id as user_id,
+                        pseudo,
+                        avatar,
+                        elo,
+                        unranked_wins as wins,
+                        unranked_losses as losses,
+                        unranked_playtime as playtime
+                    FROM users
+                    LIMIT 1000
+                `;
+            }
+            
+            await connection.query(`
+                INSERT INTO leaderboard_cache (mode, \`rank\`, user_id, pseudo, avatar, elo, wins, losses, playtime)
+                ${selectSql}
+            `);
+            
+            await connection.commit();
+        } catch (error) {
+            await connection.rollback();
+            throw error;
+        } finally {
+            connection.release();
+        }
     }
 }

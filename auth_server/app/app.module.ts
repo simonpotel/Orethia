@@ -4,6 +4,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { SocialModule } from './social/social.module';
+import { LeaderboardModule } from './leaderboard/leaderboard.module';
 
 // global throttle; stricter limits on auth/login and auth/register in controller
 @Module({
@@ -12,6 +13,7 @@ import { SocialModule } from './social/social.module';
         DatabaseModule,
         AuthModule,
         SocialModule,
+        LeaderboardModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
