@@ -392,6 +392,7 @@ void Server::reportMatchResult(int durationSeconds, const std::string& type, con
         if (!curl) return;
 
         const char* envUrl = std::getenv("AUTH_SERVER_URL");
+        const char* envSecret = std::getenv("INTERNAL_API_SECRET");
         if (!envUrl) {
             curl_easy_cleanup(curl);
             return;
@@ -412,6 +413,10 @@ void Server::reportMatchResult(int durationSeconds, const std::string& type, con
 
         struct curl_slist* headers = NULL;
         headers = curl_slist_append(headers, "Content-Type: application/json");
+        if (envSecret) {
+            std::string authHeader = "X-Internal-Secret: " + std::string(envSecret);
+            headers = curl_slist_append(headers, authHeader.c_str());
+        }
 
         curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
