@@ -14,6 +14,11 @@ function setIfMissing(key: string, value: string): void {
 
 setIfMissing('AUTH_SERVER_PEPPER', `test_pepper_${randHex(8)}`);
 
+// requis au chargement du module AuthService (vérification module-level)
+setIfMissing('GAME_SERVER_HOST', '127.0.0.1');
+setIfMissing('GAME_SERVER_PORT', '3001');
+setIfMissing('GAME_SERVER_SECURE', 'false');
+
 // requis au chargement du module DatabaseService (même si on mock la DB dans certains tests)
 // on évite d'utiliser des valeurs “réelles” d'un .env local: on génère des defaults aléatoires
 // IMPORTANT: on n'écrase pas les valeurs déjà définies (ex: runner d'intégration qui démarre Docker)
