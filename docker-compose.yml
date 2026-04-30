@@ -62,11 +62,11 @@ services:
     container_name: orethia-database
     env_file: ./.env
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - orethia
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -116,4 +116,4 @@ networks:
     driver: bridge
 
 volumes:
-  mysql_data:
+  postgres_data:
