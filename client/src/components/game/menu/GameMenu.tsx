@@ -18,35 +18,39 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
 
     if (view === 'options') {
         return (
-            <div className="absolute inset-0 z-[100] bg-[#0a1220]/90 flex items-center justify-center backdrop-blur-md">
-                <Window title="Options" onClose={() => setView('main')} width="w-[64rem]">
-                    <div className="flex flex-col gap-6 h-[40rem]">
-                        <div className="flex gap-4 border-b-2 border-[#0d1726] pb-4">
+            <div className="absolute inset-0 z-[100] bg-[#080c0e]/90 flex items-center justify-center backdrop-blur-md p-3 sm:p-6 overflow-auto">
+                <Window title="Options" onClose={() => setView('main')} width="w-full max-w-4xl">
+                    <div className="flex flex-col gap-4 w-full">
+                        <div className="flex flex-wrap gap-2 border-b border-[#1a2325] pb-3">
                             <Button
+                                variant="simple"
+                                size="sm"
                                 onClick={() => setActiveTab('graphics')}
-                                className={`text-lg font-extrabold px-6 py-2 rounded-sm transition-all border-none shadow-none min-h-0 h-auto ${activeTab === 'graphics' ? 'bg-[#e89a42] text-white shadow-[0_0_15px_rgba(232,154,66,0.3)]' : 'bg-transparent text-[#2a4a7a] hover:text-[#f4eef5]'}`}
+                                className={activeTab === 'graphics' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
                             >
                                 Graphics & Accessibility
                             </Button>
                             <Button
+                                variant="simple"
+                                size="sm"
                                 onClick={() => setActiveTab('audio')}
-                                className={`text-lg font-extrabold px-6 py-2 rounded-sm transition-all border-none shadow-none min-h-0 h-auto ${activeTab === 'audio' ? 'bg-[#e89a42] text-white shadow-[0_0_15px_rgba(232,154,66,0.3)]' : 'bg-transparent text-[#2a4a7a] hover:text-[#f4eef5]'}`}
+                                className={activeTab === 'audio' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
                             >
                                 Audio
                             </Button>
                         </div>
 
-                        <div className="flex gap-8 h-full overflow-hidden">
+                        <div className="flex flex-col lg:flex-row gap-6">
                             {activeTab === 'graphics' && (
                                 <>
-                                    <div className="flex flex-col gap-8 w-1/2 p-4 overflow-y-auto">
+                                    <div className="flex flex-col gap-4 w-full lg:w-1/2">
                                         <h3 className={ui.label}>Color Correction</h3>
-                                        <div className="flex justify-between items-center bg-[#0a1220]/50 p-4 rounded-sm border-2 border-[#0d1726]">
-                                            <span className="font-bold text-[#f4eef5]">Colorblind Mode</span>
+                                        <div className={`${ui.card} flex justify-between items-center p-3 gap-3 flex-wrap`}>
+                                            <span className="text-sm font-medium text-[#f4eef5]">Colorblind Mode</span>
                                             <select
                                                 value={options.colorBlindMode || 'none'}
                                                 onChange={(e) => game.setOption('colorBlindMode', e.target.value as any)}
-                                                className={ui.input + " w-40"}
+                                                className={`${ui.input} w-40`}
                                             >
                                                 <option value="none">Off</option>
                                                 <option value="deuteranopia">Deuteranopia</option>
@@ -56,10 +60,10 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                             </select>
                                         </div>
                                         {options.colorBlindMode !== 'none' && (
-                                            <div className="flex flex-col gap-4 bg-[#0a1220]/50 p-4 rounded-sm border-2 border-[#0d1726]">
+                                            <div className={`${ui.card} flex flex-col gap-3 p-3`}>
                                                 <div className="flex justify-between items-center">
-                                                    <span className="font-bold text-[#f4eef5]">Intensity</span>
-                                                    <span className="text-[#e5c158] font-extrabold">{options.colorBlindIntensity}%</span>
+                                                    <span className="text-sm font-medium text-[#f4eef5]">Intensity</span>
+                                                    <span className="text-[#F5D76E] font-bold text-sm">{options.colorBlindIntensity}%</span>
                                                 </div>
                                                 <Slider
                                                     min="0"
@@ -71,25 +75,23 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                             </div>
                                         )}
                                     </div>
-                                    <div className="w-1/2 bg-[#0a1220] rounded-sm border-2 border-[#0d1726] p-6 flex flex-col gap-4 items-center justify-center">
+                                    <div className={`${ui.card} w-full lg:w-1/2 p-4 flex flex-col gap-3 items-center justify-center`}>
                                         <span className={ui.label}>Preview</span>
-                                        <div className="relative rounded-sm overflow-hidden border-4 border-[#0d1726] shadow-2xl">
-                                            <img
-                                                src="/colorblind_test.webp"
-                                                alt="Colorblind Test"
-                                                className="max-w-[300px] object-cover"
-                                            />
-                                        </div>
+                                        <img
+                                            src="/colorblind_test.webp"
+                                            alt="Colorblind Test"
+                                            className="w-full max-w-[300px] rounded-sm border border-[#1a2325]"
+                                        />
                                     </div>
                                 </>
                             )}
                             {activeTab === 'audio' && (
-                                <div className="flex flex-col gap-8 w-full max-w-2xl p-4">
+                                <div className="flex flex-col gap-4 w-full max-w-2xl">
                                     <h3 className={ui.label}>Volume Settings</h3>
-                                    <div className="flex flex-col gap-4 bg-[#0a1220]/50 p-6 rounded-sm border-2 border-[#0d1726]">
+                                    <div className={`${ui.card} flex flex-col gap-3 p-4`}>
                                         <div className="flex justify-between items-center">
-                                            <span className="font-bold text-[#f4eef5]">Music Volume</span>
-                                            <span className="text-[#e5c158] font-extrabold">{options.musicVolume}%</span>
+                                            <span className="text-sm font-medium text-[#f4eef5]">Music Volume</span>
+                                            <span className="text-[#F5D76E] font-bold text-sm">{options.musicVolume}%</span>
                                         </div>
                                         <Slider
                                             min="0"
@@ -99,10 +101,10 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                             className="w-full"
                                         />
                                     </div>
-                                    <div className="flex flex-col gap-4 bg-[#0a1220]/50 p-6 rounded-sm border-2 border-[#0d1726]">
+                                    <div className={`${ui.card} flex flex-col gap-3 p-4`}>
                                         <div className="flex justify-between items-center">
-                                            <span className="font-bold text-[#f4eef5]">SFX Volume</span>
-                                            <span className="text-[#e5c158] font-extrabold">{options.sfxVolume}%</span>
+                                            <span className="text-sm font-medium text-[#f4eef5]">SFX Volume</span>
+                                            <span className="text-[#F5D76E] font-bold text-sm">{options.sfxVolume}%</span>
                                         </div>
                                         <Slider
                                             min="0"
@@ -115,8 +117,8 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                 </div>
                             )}
                         </div>
-                        <div className="mt-auto flex justify-center py-4">
-                            <Button className="min-w-[200px]" onClick={() => setView('main')}>
+                        <div className="flex justify-center pt-2">
+                            <Button variant="simple" onClick={() => setView('main')} className="min-w-[200px]">
                                 Done
                             </Button>
                         </div>
@@ -127,23 +129,21 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
     }
 
     return (
-        <div className="absolute inset-0 z-[100] bg-[#0a1220]/90 flex flex-col items-center justify-center gap-12 backdrop-blur-md">
-            <h2 className="text-6xl font-extrabold tracking-[0.2em] text-[#f4eef5] [text-shadow:_-4px_-4px_0_#0d1726,_4px_-4px_0_#0d1726,_-4px_4px_0_#0d1726,_4px_4px_0_#0d1726,0_8px_16px_rgba(0,0,0,0.5)]">
+        <div className="absolute inset-0 z-[100] bg-[#080c0e]/90 flex flex-col items-center justify-center gap-8 backdrop-blur-md p-4">
+            <h2 className={`${ui.title} text-3xl sm:text-5xl text-center`}>
                 GAME MENU
             </h2>
-            <div className="flex flex-col gap-6 w-80">
-                <Button onClick={onClose} className="w-full h-14 text-xl">
+            <div className="flex flex-col gap-3 w-full max-w-xs">
+                <Button variant="simple" onClick={onClose} className="w-full">
                     Back to Game
                 </Button>
-                <Button onClick={() => setView('options')} className="w-full h-14 text-xl" variant="secondary">
+                <Button variant="simple" onClick={() => setView('options')} className="w-full">
                     Options
                 </Button>
-                <Button onClick={onDisconnect} variant="danger" className="w-full h-14 text-xl mt-6">
+                <Button variant="simple" onClick={onDisconnect} className="w-full mt-3 border-[#5a1a1a] text-[#ff9b9b] hover:border-[#ff8a8a]/60 hover:text-[#ff9b9b]">
                     Disconnect
                 </Button>
             </div>
         </div>
     );
 }
-
-
