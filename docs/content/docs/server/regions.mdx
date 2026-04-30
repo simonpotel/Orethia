@@ -1,0 +1,100 @@
+---
+title: 'Regions and Territorial Control'
+---
+
+<References>
+  <Reference path="game_server/includes/game/camps/Region.hpp" type="cpp" />
+  <Reference path="game_server/src/game/core/World.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Game.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Network.cpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Regions and Territorial Control
+
+Camps are not isolated points: they are partitioned into **regions** — strategic clusters of nearby camps. When a player owns every camp of a region, they unlock territorial bonuses (extra income and free units).
+
+---
+
+## Generation
+
+Regions are computed once, right after camps are placed by the world generator.
+
+| Step | Action |
+|------|--------|
+| 1 | Sort all camps by their angle around the map center (`atan2(z, x)`) |
+| 2 | Walk the sorted list and pack camps into bundles of `kCampsPerRegion = 3` |
+| 3 | Compute the region center as the mean of its camps' world positions |
+| 4 | Derive a stable color from the region id using a golden-ratio HSV walk |
+
+This keeps regions visually contiguous in nearly all maps without paying for a Lloyd-style clustering pass. The bundle size is bounded by `kMaxCampsPerRegion = 16` to fit the network packet.
+
+The result is stored on the `Game` object as `std::vector<Region>` and is fully deterministic from the world seed.
+
+---
+
+## Network Protocol
+
+Two new message types replicate region state:
+
+| Message | Direction | Payload | When |
+|---------|-----------|---------|------|
+| `S2C_REGION_LIST` | server → client | `PacketRegion` (one packet per region) | Once per region at join, after `S2C_CAMP_ENTITIES` |
+| `S2C_REGION_CONTROL` | server → client | `PacketRegionControl` | Whenever a region's full-control owner changes |
+
+```cpp
+struct PacketRegion {
+    int regionId;
+    int campCount;
+    int campIds[16];
+    float colorR, colorG, colorB;
+    float centerX, centerZ;
+    int controllingPlayerId; // 0 = no full control
+};
+
+struct PacketRegionControl {
+    int regionId;
+    int controllingPlayerId; // 0 = no full control
+};
+```
+
+`PacketRegion` is sent once per region with a fixed-size `campIds` array — the bundling step in world generation guarantees the count fits.
+
+---
+
+## Control Logic
+
+`Game::updateRegionControl()` is the single source of truth. It re-evaluates every region after any change in camp ownership:
+
+| Trigger | Where |
+|---------|-------|
+| Initial assignment | `Game::onGameStarted()` |
+| Capture progress reaches 1.0 | end of `Game::onTick` capture loop |
+| Player disconnect (camps go neutral) | `Game::removePlayer` |
+
+For each region, the controller is the unique non-zero owner of every camp. If any camp is neutral or owned by someone else, the region has no full controller (`0`).
+
+If a region transitions from "no full control" or "owned by another player" to "owned by player P":
+
+1. The region's `controllingPlayerId` is updated.
+2. `S2C_REGION_CONTROL` is broadcast.
+3. `grantRegionUnitBonus(region, P)` spawns `regionUnitBonusPerCamp` free Vikings at every camp of the region, attached to a new `TroopGroup` per camp, with the same broadcast plumbing as a regular `S2C_TROOP_CREATE`.
+
+---
+
+## Bonuses
+
+| Bonus | Mechanism |
+|-------|-----------|
+| **Money** | `Game::handleIncome` adds `regionGoldBonusPerCamp` for every camp inside a fully controlled region, on top of the base per-camp income. |
+| **Units** | A one-shot spawn at full-control transition (see above). |
+
+Both knobs (`regionGoldBonusPerCamp`, `regionUnitBonusPerCamp`) live on `Game` so they can be tuned without touching the protocol.
+
+---
+
+## Visual Recognition (Client)
+
+The client receives `S2C_REGION_LIST` and stores it under `state.regions`. `CampMarkers` builds a `campId → region color` lookup and uses it to tint the camp ground tiles. When a region is fully controlled, the tint opacity is increased so the region reads as "locked".
+
+The `CampPanel` shows the region id, its color swatch, the `owned/total` ratio, and a "BONUS ACTIVE" badge when the local player has full control.

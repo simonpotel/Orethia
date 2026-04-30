@@ -31,6 +31,10 @@ interface CampMarkersProps {
     onCampClick: (campId: number) => void;
 }
 
+// table de correspondance campId -> region (couleur + état de contrôle).
+// permet de teinter visuellement les tuiles d'un camp aux couleurs de sa region.
+type RegionLookup = Map<number, { color: string; controllingPlayerId: number; regionId: number }>;
+
 function buildCampTileGeometry(size: number): THREE.BufferGeometry {
     const geom = new THREE.CircleGeometry(size * CAMP_TILE_INSET, 6);
     geom.rotateX(-Math.PI / 2);
@@ -80,6 +84,22 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
     const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
     const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
+    const regions = useGameState((s) => s.regions);
+
+    // construit la table campId -> info region. recalculée seulement quand les regions changent.
+    const regionByCampId = useMemo<RegionLookup>(() => {
+        const out: RegionLookup = new Map();
+        regions.forEach((region, regionId) => {
+            const r = Math.round(Math.min(1, Math.max(0, region.colorR)) * 255);
+            const g = Math.round(Math.min(1, Math.max(0, region.colorG)) * 255);
+            const b = Math.round(Math.min(1, Math.max(0, region.colorB)) * 255);
+            const color = `rgb(${r}, ${g}, ${b})`;
+            for (const campId of region.campIds) {
+                out.set(campId, { color, controllingPlayerId: region.controllingPlayerId, regionId });
+            }
+        });
+        return out;
+    }, [regions]);
     const terrainBaseY = -1;
     const campYOffset = 0.06;
     const campTileGeometry = useMemo(() => buildCampTileGeometry(DEFAULT_HEX_SIZE), []);
@@ -137,8 +157,14 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
             {campGeometries.map(({ campId, campData, snapped, groundY, localCellList }) => {
                 const isOwned = campData.ownerId === selfPlayerId;
                 const isNeutral = campData.ownerId === 0;
-                const color = isOwned ? '#22c55e' : isNeutral ? '#64748b' : '#e11d48';
+                const ownerColor = isOwned ? '#22c55e' : isNeutral ? '#64748b' : '#e11d48';
                 const isBeingCaptured = campData.captureProgress > 0;
+                // info region pour ce camp : sert au tint des tuiles et au halo "region contrôlée"
+                const regionInfo = regionByCampId.get(campId);
+                const tileColor = regionInfo?.color ?? ownerColor;
+                // si l'intégralité de la region est contrôlée, on accentue l'opacité du tint
+                const regionFullyOwned = regionInfo && regionInfo.controllingPlayerId !== 0;
+                const tileOpacity = regionFullyOwned ? 0.28 : 0.12;
 
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>
@@ -164,7 +190,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                             }}
                         >
                             <meshBasicMaterial
-                                color={color}
+                                color={ownerColor}
                                 transparent
                                 opacity={0.001}
                                 depthWrite={false}
@@ -192,9 +218,9 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                                     }}
                                 >
                                     <meshBasicMaterial
-                                        color={color}
+                                        color={tileColor}
                                         transparent
-                                        opacity={0.1}
+                                        opacity={tileOpacity}
                                         depthWrite={false}
                                         depthTest={false}
                                         side={THREE.DoubleSide}

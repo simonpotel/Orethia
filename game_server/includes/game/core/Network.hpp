@@ -9,6 +9,7 @@
 
 class Entity;
 class Camp;
+struct Region;
 
 // gère l'envoi de messages réseau à tous les clients (broadcast)
 class Network {
@@ -22,6 +23,8 @@ public:
                           const std::vector<ChatMessageData>& chatHistory, 
                           const std::map<int, PacketVRPosition>& vrPlayers);
     void sendCampEntities(int clientSocket, const std::vector<std::unique_ptr<Camp>>& camps);
+    // envoie la liste statique des regions (1x au join) avec leurs camps rattachés
+    void sendRegions(int clientSocket, const std::vector<Region>& regions);
     
     void incrementTickCounter() { tickCounter++; }
     bool shouldBroadcast() const { return tickCounter >= BROADCAST_INTERVAL; }

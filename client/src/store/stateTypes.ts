@@ -43,6 +43,9 @@ export interface GameState {
     editor: EditorState;
     chat: ChatMessageData[];
     camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    // regions territoriales (un camp appartient à exactement une region).
+    // sert au rendu (couleur), au panneau d'info, et au highlight de contrôle total.
+    regions: Map<number, { campIds: number[]; colorR: number; colorG: number; colorB: number; centerX: number; centerZ: number; controllingPlayerId: number }>;
     gameStarted: boolean;
     showStartMessage: boolean;
     showWorldLoading: boolean;
@@ -104,6 +107,7 @@ export const initialGameState: GameState = {
     },
     chat: [],
     camps: new Map(),
+    regions: new Map(),
     gameStarted: false,
     showStartMessage: false,
     showWorldLoading: false,

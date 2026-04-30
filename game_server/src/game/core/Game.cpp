@@ -346,8 +346,96 @@ void Game::onTick(float deltaTime) {
     handleIncome(deltaTime);
     
     if (campChanged) {
+        // recalcule le contrôle territorial avant le broadcast pour que client et
+        // serveur restent cohérents en un seul tick.
+        updateRegionControl();
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
+        }
+    }
+}
+
+void Game::updateRegionControl() {
+    for (Region& region : regions) {
+        if (region.campIds.empty()) continue;
+
+        // détermine si tous les camps de la region appartiennent au même joueur (>0)
+        int sharedOwner = -1;
+        for (int campId : region.campIds) {
+            Camp* c = getCampById(campId);
+            if (!c) { sharedOwner = 0; break; }
+            const int owner = c->getOwnerId();
+            if (owner == 0) { sharedOwner = 0; break; }
+            if (sharedOwner == -1) sharedOwner = owner;
+            else if (sharedOwner != owner) { sharedOwner = 0; break; }
+        }
+        const int newOwner = (sharedOwner > 0) ? sharedOwner : 0;
+
+        if (newOwner == region.controllingPlayerId) continue;
+
+        const int previousOwner = region.controllingPlayerId;
+        region.controllingPlayerId = newOwner;
+
+        // si la region vient d'être prise complètement, octroie le bonus d'unités au nouveau contrôleur
+        if (newOwner != 0 && previousOwner != newOwner) {
+            grantRegionUnitBonus(region, newOwner);
+        }
+
+        PacketRegionControl pkt;
+        pkt.regionId = region.id;
+        pkt.controllingPlayerId = newOwner;
+        network.broadcast(MessageType::S2C_REGION_CONTROL, &pkt, sizeof(pkt));
+    }
+}
+
+void Game::grantRegionUnitBonus(const Region& region, int playerId) {
+    if (playerId <= 0) return;
+    if (regionUnitBonusPerCamp <= 0) return;
+
+    // spawn de troupes gratuites pour chaque camp de la region.
+    // on s'appuie sur la même routine que onCampInteract pour garantir cohérence
+    // réseau (broadcast TROOP_CREATE + rattachement à un nouveau group).
+    for (int campId : region.campIds) {
+        Camp* camp = getCampById(campId);
+        if (!camp || camp->getOwnerId() != playerId) continue;
+
+        TroopGroup* group = nullptr;
+        for (int i = 0; i < regionUnitBonusPerCamp; ++i) {
+            float spawnX = camp->getX();
+            float spawnZ = camp->getZ();
+            // léger jitter déterministe pour éviter le strict overlap
+            spawnX += static_cast<float>((i % 3) - 1) * 0.6f;
+            spawnZ += static_cast<float>(((i + 1) % 3) - 1) * 0.6f;
+            snapPositionToLand(spawnX, spawnZ);
+
+            Entity* spawned = spawnTroop(spawnX, camp->getY(), spawnZ, static_cast<int>(TroopType::VIKING));
+            Troop* troop = dynamic_cast<Troop*>(spawned);
+            if (!troop) continue;
+
+            troop->setCampId(camp->getCampId());
+            troop->setOwnerId(playerId);
+
+            if (!group) {
+                group = createTroopGroup(playerId, camp->getCampId());
+                camp->attachGroup(group);
+            }
+            group->troops.push_back(troop);
+            troop->setGroupId(group->id);
+
+            PacketTroopCreate troopPacket;
+            troopPacket.entityState = troop->getState();
+            troopPacket.troopState.id = troop->getId();
+            troopPacket.troopState.troopType = static_cast<int>(troop->getTroopType());
+            troopPacket.troopState.campId = troop->getCampId();
+            troopPacket.troopState.price = troop->getPrice();
+            troopPacket.troopState.hp = troop->getHp();
+            troopPacket.troopState.maxHp = troop->getMaxHp();
+            troopPacket.troopState.damage = troop->getDamage();
+            troopPacket.troopState.hitSpeed = troop->getHitSpeed();
+            troopPacket.troopState.buildTime = troop->getBuildTime();
+            troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
+            troopPacket.troopState.range = troop->getRange();
+            network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
         }
     }
 }
@@ -369,13 +457,23 @@ void Game::handleIncome(float deltaTime) {
             }
         }
         
+        // bonus territorial : compte les camps présents dans une region intégralement contrôlée
+        // par le joueur. ces camps rapportent un supplément (regionGoldBonusPerCamp).
+        std::map<int, int> playerControlledRegionCamps;
+        for (const Region& region : regions) {
+            const int owner = region.controllingPlayerId;
+            if (owner <= 0) continue;
+            playerControlledRegionCamps[owner] += static_cast<int>(region.campIds.size());
+        }
+
         for (auto& pair : players.getPlayers()) {
             int playerId = pair.first;
             int campCount = playerCamps[playerId];
             if (campCount > 0) {
-                int income = campCount * goldPerCamp; // gold par camp configuré
+                int income = campCount * goldPerCamp; // revenu de base par camp
+                income += playerControlledRegionCamps[playerId] * regionGoldBonusPerCamp; // bonus region
                 pair.second->setGold(pair.second->getGold() + income);
-                
+
                 PacketPlayerGoldUpdate p;
                 p.playerId = playerId;
                 p.gold = pair.second->getGold();
@@ -500,6 +598,8 @@ bool Game::addPlayer(int clientSocket) {
     // envoie l'état complet du monde au nouveau joueur
     network.sendInitialState(clientSocket, entities, chat.getChatHistory(), vr.getVRPlayers());
     network.sendCampEntities(clientSocket, camps);
+    // envoie la liste statique des regions (couleurs + camps rattachés) avant les premiers updates
+    network.sendRegions(clientSocket, regions);
 
     // envoie la météo actuelle
     PacketWeatherChange wp;
@@ -556,6 +656,8 @@ void Game::removePlayer(int clientSocket) {
                             camp->setOwnerId(0);
                         }
                     }
+                    // les regions du joueur déconnecté ne sont plus contrôlées
+                    updateRegionControl();
 
                     std::vector<int> troopIdsToRemove;
                     for (auto& pair : entities) {
@@ -651,7 +753,10 @@ void Game::onGameStarted() {
     gameStarted = true;
     // attribue un camp à chaque joueur et initialise leur or
     players.assignCampsToPlayers(camps);
-    
+
+    // recalcule l'état initial des regions à partir des assignations de départ
+    updateRegionControl();
+
     // informe tous les clients de qui possède quel camp
     for (int socket : clients) {
         network.sendCampEntities(socket, camps);

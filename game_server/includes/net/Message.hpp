@@ -55,7 +55,10 @@ enum class MessageType : int {
     C2S_LOBBY_START = 0x2B,
     C2S_LOBBY_LEAVE = 0x2C,
     C2S_LOBBY_CHECK = 0x2D,
-    S2C_LOBBY_STATUS = 0x2E
+    S2C_LOBBY_STATUS = 0x2E,
+    // territoire : liste des regions et notification de prise de contrôle complète
+    S2C_REGION_LIST = 0x2F,
+    S2C_REGION_CONTROL = 0x30
 };
 
 struct PacketLobbyPlayers {
@@ -325,6 +328,23 @@ struct PacketLobbyStatus {
     int lobbyId;
     bool exists;
     bool started;
+};
+
+// description statique d'une region territoriale (envoyée 1x au join)
+// les ids de camps sont strictement bornés par la taille du tableau pour éviter tout overflow
+struct PacketRegion {
+    int regionId;
+    int campCount;          // nb effectif d'ids valides dans campIds
+    int campIds[16];        // borne dure : aucune region ne peut contenir plus de 16 camps
+    float colorR, colorG, colorB;
+    float centerX, centerZ;
+    int controllingPlayerId; // 0 = aucun, sinon playerId qui contrôle l'intégralité
+};
+
+// notification : la region change de statut de contrôle (gain ou perte d'un joueur)
+struct PacketRegionControl {
+    int regionId;
+    int controllingPlayerId; // 0 = plus aucun joueur ne contrôle l'intégralité
 };
 
 #pragma pack(pop)

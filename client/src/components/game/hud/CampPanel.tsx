@@ -27,6 +27,27 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const otherCampIds = Array.from(allCamps.keys()).filter(id => id !== campId).sort((a, b) => a - b);
     const isBeingCaptured = campData.captureProgress > 0;
     const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
+    const regions = useGameState(s => s.regions);
+
+    // retrouve la region rattachée à ce camp pour afficher son statut de contrôle
+    type RegionEntry = { regionId: number; color: string; campIds: number[]; controllingPlayerId: number };
+    let regionEntry: RegionEntry | null = null;
+    for (const [regionId, region] of regions) {
+        if (!region.campIds.includes(campId)) continue;
+        const r = Math.round(Math.min(1, Math.max(0, region.colorR)) * 255);
+        const g = Math.round(Math.min(1, Math.max(0, region.colorG)) * 255);
+        const b = Math.round(Math.min(1, Math.max(0, region.colorB)) * 255);
+        regionEntry = { regionId, color: `rgb(${r}, ${g}, ${b})`, campIds: region.campIds, controllingPlayerId: region.controllingPlayerId };
+        break;
+    }
+    // décompte des camps déjà détenus par le joueur local dans la region
+    let regionOwnedByMe = 0;
+    if (regionEntry) {
+        for (const cid of regionEntry.campIds) {
+            const c = allCamps.get(cid);
+            if (c && c.ownerId === selfPlayerId) regionOwnedByMe++;
+        }
+    }
 
     return (
         <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[1px] z-[2000] pointer-events-auto">
@@ -65,6 +86,26 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                             </div>
                         )}
                     </div>
+
+                    {regionEntry && (
+                        <div className="bg-[#050507] border-2 border-[#0d0d0f] p-3 rounded-sm">
+                            <div className="flex items-center justify-between mb-1">
+                                <span className="text-[9px] font-black text-[#2a2a35] uppercase tracking-wider">REGION #{regionEntry.regionId}</span>
+                                <span className="w-3 h-3 rounded-sm border border-[#1e1e24]" style={{ backgroundColor: regionEntry.color }} />
+                            </div>
+                            <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-wider">
+                                <span className="text-[#f4eef5]/70">CONTROL</span>
+                                <span className={regionEntry.controllingPlayerId === selfPlayerId && selfPlayerId !== null ? 'text-[#4ade80]' : 'text-[#f4eef5]'}>
+                                    {regionOwnedByMe} / {regionEntry.campIds.length}
+                                </span>
+                            </div>
+                            {regionEntry.controllingPlayerId === selfPlayerId && selfPlayerId !== null && (
+                                <div className="mt-1 text-[8px] font-black uppercase tracking-wider text-[#4ade80]">
+                                    BONUS ACTIVE
+                                </div>
+                            )}
+                        </div>
+                    )}
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className="bg-[#050507] border-2 border-[#0d0d0f] p-2.5 rounded-sm flex flex-col items-center">
