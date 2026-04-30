@@ -21,7 +21,7 @@ Secure authentication server using NestJS with multi-layer password hashing, opa
 | Technology | Purpose |
 |---|---|
 | **NestJS** | API framework |
-| **MySQL** | User, session, and token storage |
+| **PostgreSQL 16** | User, session, and token storage |
 | **TypeScript** | Type-safe implementation |
 | **Node.js crypto** | Cryptographic primitives |
 
@@ -34,7 +34,7 @@ Secure authentication server using NestJS with multi-layer password hashing, opa
 - `class-validator` + `ValidationPipe`: strict request DTO validation
 - `argon2`: `argon2id` hashing for the final password storage format
 - `crypto` (Node): hashing primitives (`sha512`, `sha3-512`, `scryptSync`, `pbkdf2Sync`, `sha3-256`, `sha256`, `timingSafeEqual`)
-- `mysql2`: MySQL access (`mysql2/promise` via `DatabaseService`)
+- `pg`: PostgreSQL access (`pg` / node-postgres via `DatabaseService`)
 
 ---
 
