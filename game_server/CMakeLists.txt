@@ -34,7 +34,7 @@ find_package(CURL REQUIRED)
 target_link_libraries(server PRIVATE CURL::libcurl)
 
 # activation des tests (optionnel, activé avec -DBUILD_TESTS=ON)
-option(BUILD_TESTS "Build tests" ON)
+option(BUILD_TESTS "Build tests" OFF)
 if(BUILD_TESTS)
     add_subdirectory(tests)
 endif()

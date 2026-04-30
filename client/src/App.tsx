@@ -78,12 +78,14 @@ function GameApp() {
         }
     }, [isAuthenticated, status, user]);
 
-    // Basculer automatiquement sur l'onglet LOBBY quand on rejoint un lobby
+    // Au join : on bascule sur l'onglet LOBBY uniquement si c'est un lobby custom (écran "Your Room is Ready").
+    // Pour un lobby normal (PLAY/browser), on passe en mode 'browser' qui rend la vue 3D en attendant l'auto-start serveur.
+    const isCustomLobby = useGameState(s => s.multiplayer.isCustomLobby);
     useEffect(() => {
         if (status === AppStatus.IN_LOBBY && !gameStarted) {
-            setViewMode('lobby');
+            setViewMode(isCustomLobby ? 'lobby' : 'browser');
         }
-    }, [status, gameStarted]);
+    }, [status, gameStarted, isCustomLobby]);
 
     // Tentative de rejoindre via URL si on est connecté et que le socket est prêt
     useEffect(() => {

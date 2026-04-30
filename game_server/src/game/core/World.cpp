@@ -2,6 +2,7 @@
 #include "game/core/Game.hpp"
 #include "game/core/terrain/Terrain.hpp"
 #include "game/camps/types/Basic.hpp"
+#include "game/camps/Region.hpp"
 #include "game/world/BiomeDecorator.hpp"
 #include <algorithm>
 #include <array>
@@ -112,4 +113,71 @@ void World::loadDefault(Game& game) {
     std::vector<std::pair<int, int>> exclusions;
     for (const auto& c : selected) exclusions.emplace_back(c.q, c.r);
     game::world::BiomeDecorator::decorate(game, tiles, game.getMapRadius(), game.getMapSeed(), exclusions, kCampZoneRadiusHex + 1);
+
+    // partition des camps en regions (territoires).
+    // critère : tri angulaire autour du centre puis groupement par paquets de ~3 camps.
+    // donne des regions visuellement contiguës dans la grande majorité des cartes
+    // sans dépendre d'une heuristique de clustering plus lourde.
+    auto& regions = game.getRegions();
+    regions.clear();
+
+    const size_t campCount = game.getCampCount();
+    if (campCount == 0) return;
+
+    struct CampRef { int campId; float angle; float x; float z; };
+    std::vector<CampRef> refs;
+    refs.reserve(campCount);
+    for (size_t i = 0; i < campCount; ++i) {
+        Camp* camp = game.getCamp(i);
+        if (!camp) continue;
+        const float cx = camp->getX();
+        const float cz = camp->getZ();
+        refs.push_back({ camp->getCampId(), std::atan2(cz, cx), cx, cz });
+    }
+    std::sort(refs.begin(), refs.end(), [](const CampRef& a, const CampRef& b) { return a.angle < b.angle; });
+
+    // taille cible d'une region (bornée pour rester sous le plafond du packet réseau)
+    constexpr int kCampsPerRegion = 3;
+    constexpr int kMaxCampsPerRegion = 16;
+    const int targetSize = std::min(kCampsPerRegion, kMaxCampsPerRegion);
+
+    // palette stable couleur par region (HSV -> RGB simple). assure une cohérence
+    // visuelle indépendante du seed.
+    auto colorFromIndex = [](int idx, float& r, float& g, float& b) {
+        const float h = std::fmod(static_cast<float>(idx) * 0.6180339887f, 1.0f); // golden ratio pour répartition
+        const float s = 0.65f;
+        const float v = 0.95f;
+        const float c = v * s;
+        const float hp = h * 6.0f;
+        const float x = c * (1.0f - std::fabs(std::fmod(hp, 2.0f) - 1.0f));
+        float rp = 0, gp = 0, bp = 0;
+        if      (hp < 1.0f) { rp = c; gp = x; }
+        else if (hp < 2.0f) { rp = x; gp = c; }
+        else if (hp < 3.0f) { gp = c; bp = x; }
+        else if (hp < 4.0f) { gp = x; bp = c; }
+        else if (hp < 5.0f) { rp = x; bp = c; }
+        else                { rp = c; bp = x; }
+        const float m = v - c;
+        r = rp + m; g = gp + m; b = bp + m;
+    };
+
+    int nextRegionId = 1;
+    for (size_t start = 0; start < refs.size(); ) {
+        const size_t end = std::min(start + static_cast<size_t>(targetSize), refs.size());
+        Region region;
+        region.id = nextRegionId++;
+        region.name = "Region " + std::to_string(region.id);
+        float sumX = 0.0f, sumZ = 0.0f;
+        for (size_t i = start; i < end; ++i) {
+            region.campIds.push_back(refs[i].campId);
+            sumX += refs[i].x;
+            sumZ += refs[i].z;
+        }
+        const float n = static_cast<float>(end - start);
+        region.centerX = sumX / n;
+        region.centerZ = sumZ / n;
+        colorFromIndex(region.id, region.colorR, region.colorG, region.colorB);
+        regions.push_back(std::move(region));
+        start = end;
+    }
 }

@@ -261,7 +261,10 @@ void Server::sendLobbyList(int clientSocket) {
     for (const auto& game : games) {
         if (packet.count >= 10) break;
         if (game->isStarted()) continue;
-        
+        // les lobbies custom (créés depuis l'onglet Lobby) ne s'affichent pas dans le browser :
+        // ils sont privés et ne sont accessibles que par code de partage
+        if (game->isCustom()) continue;
+
         packet.lobbies[packet.count].id = game->getId();
         packet.lobbies[packet.count].playerCount = game->getPlayerCount();
         packet.lobbies[packet.count].maxPlayers = game->getMaxPlayers();
@@ -310,7 +313,7 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
     PacketLobbyCreate* packet = (PacketLobbyCreate*)data;
     
     // crée le lobby dynamique
-    int lobbyId = lobbyManager.createDynamicGame(packet->seed, packet->radius, packet->waterPercent, packet->maxPlayers);
+    int lobbyId = lobbyManager.createDynamicGame(packet->seed, packet->radius, packet->waterPercent, packet->maxPlayers, packet->isCustom);
     
     // fait rejoindre le créateur automatiquement
     auto game = lobbyManager.getGame(lobbyId);

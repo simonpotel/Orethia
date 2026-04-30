@@ -30,7 +30,7 @@ public:
     std::vector<std::shared_ptr<Game>> getGamesCopy() const;
     
     void onGameEnd(int gameId, int winnerId);
-    int createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers);
+    int createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers, bool isCustom = false);
     std::shared_ptr<Game> getGameByCode(const std::string& code);
     std::string getCodeForGame(int gameId);
     // Supprime un lobby dynamique (créé par code) s'il est vide

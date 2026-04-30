@@ -14,6 +14,7 @@
 #include <chrono>
 #include "net/Message.hpp"
 #include "game/entities/Entity.hpp"
+#include "game/camps/Region.hpp"
 #include "game/camps/types/Basic.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/entities/TroopGroup.hpp"
@@ -42,7 +43,7 @@ class Game {
     friend class World;  // permet à World de créer les entités directement
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2);
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -71,6 +72,7 @@ public:
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
 
     bool isStarted() const { return gameStarted; }
+    bool isCustom() const { return customLobby; }
     
     // helper pour l'IA des troupes: gather nearby troops, split allies/enemies.
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
@@ -81,6 +83,10 @@ public:
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
     size_t getCampCount() const { return camps.size(); }
     Camp* getCampById(int campId) const;
+
+    // accès aux regions (territoires regroupant plusieurs camps)
+    const std::vector<Region>& getRegions() const { return regions; }
+    std::vector<Region>& getRegions() { return regions; }
     
     Entity* createStaticEntity(float x, float y, float z, 
                                 float rotX, float rotY, float rotZ, 
@@ -138,6 +144,10 @@ private:
     // liste des camps (points stratégiques)
     std::vector<std::unique_ptr<Camp>> camps;
 
+    // regions = clusters de camps représentant un territoire ; le contrôle complet
+    // d'une region donne des bonus passifs (or supplémentaire + spawn de troupes).
+    std::vector<Region> regions;
+
     // groupes de troupes (squads) attachés aux camps ou en transit
     std::vector<std::unique_ptr<TroopGroup>> troopGroups;
     int nextTroopGroupId = 1;
@@ -163,6 +173,9 @@ private:
     int mapSeed = 1337;
     int mapRadius = 80;
     int mapWaterPercent = 0;
+    // les lobbies custom (créés depuis l'onglet Lobby) ne sont pas listés dans le browser
+    // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie
+    bool customLobby = false;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     
@@ -182,7 +195,17 @@ private:
     float incomeTimer = 0.0f;
     int troopPrices[7] = {50, 75, 100, 60, 150, 125, 80}; // Viking, Support, Healer, Archer, Tank, Anti-Armor, Morter
     int goldPerCamp = 25;
+    // bonus or par camp d'une region intégralement contrôlée (ajouté au revenu de base)
+    int regionGoldBonusPerCamp = 25;
+    // nb de troupes gratuites distribuées au joueur lors de la prise totale d'une region (par camp)
+    int regionUnitBonusPerCamp = 1;
     float incomeInterval = 10.0f;
+
+    // recalcule le contrôle de chaque region après tout changement de propriétaire de camp.
+    // émet S2C_REGION_CONTROL et déclenche les bonus de prise (troupes) pour les transitions.
+    void updateRegionControl();
+    // accorde le bonus d'unités au joueur qui vient de prendre l'intégralité d'une region.
+    void grantRegionUnitBonus(const Region& region, int playerId);
     
     // crée une entité et l'ajoute à la map
     template<typename T, typename... Args>

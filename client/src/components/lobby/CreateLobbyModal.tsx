@@ -13,7 +13,7 @@ export function CreateLobbyModal({ onClose }: CreateLobbyModalProps) {
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
 
     const handleCreate = () => {
-        game.createLobby(seed, radius, waterPercent, maxPlayers);
+        game.createLobby(seed, radius, waterPercent, maxPlayers, false);
         onClose();
     };
 

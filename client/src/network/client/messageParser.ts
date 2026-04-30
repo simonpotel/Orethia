@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -300,13 +300,15 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number): ArrayBuffer {
-    const buffer = new ArrayBuffer(16);
+export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean): ArrayBuffer {
+    // doit matcher PacketLobbyCreate côté serveur (5 ints sous #pragma pack(1))
+    const buffer = new ArrayBuffer(20);
     const view = new DataView(buffer);
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
     view.setInt32(8, waterPercent, true);
     view.setInt32(12, maxPlayers, true);
+    view.setInt32(16, isCustom ? 1 : 0, true);
     return buffer;
 }
 
@@ -392,6 +394,37 @@ export function parseEffectCreate(buffer: ArrayBuffer): PacketEffectCreate {
     };
 }
 
+// parse une description de region (taille fixe, voir struct PacketRegion serveur)
+// layout: regionId(4) campCount(4) campIds[16](64) colorRGB(12) centerXZ(8) controllingPlayerId(4) = 96 bytes
+export function parseRegion(buffer: ArrayBuffer): PacketRegion {
+    const view = new DataView(buffer);
+    const regionId = view.getInt32(0, true);
+    const campCount = view.getInt32(4, true);
+    const campIds: number[] = [];
+    // campCount est borné côté serveur à 16 ; on borne aussi côté client par sécurité
+    const safeCount = Math.max(0, Math.min(campCount, 16));
+    for (let i = 0; i < safeCount; i++) {
+        campIds.push(view.getInt32(8 + i * 4, true));
+    }
+    const offColor = 8 + 16 * 4;
+    const colorR = view.getFloat32(offColor, true);
+    const colorG = view.getFloat32(offColor + 4, true);
+    const colorB = view.getFloat32(offColor + 8, true);
+    const offCenter = offColor + 12;
+    const centerX = view.getFloat32(offCenter, true);
+    const centerZ = view.getFloat32(offCenter + 4, true);
+    const controllingPlayerId = view.getInt32(offCenter + 8, true);
+    return { regionId, campCount: safeCount, campIds, colorR, colorG, colorB, centerX, centerZ, controllingPlayerId };
+}
+
+export function parseRegionControl(buffer: ArrayBuffer): PacketRegionControl {
+    const view = new DataView(buffer);
+    return {
+        regionId: view.getInt32(0, true),
+        controllingPlayerId: view.getInt32(4, true)
+    };
+}
+
 export function parseGameConfig(buffer: ArrayBuffer): PacketGameConfig {
     const view = new DataView(buffer);
     const troopPrices: number[] = [];
@@ -467,6 +500,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseAuthResult(data);
             case MessageType.S2C_GAME_CONFIG:
                 return parseGameConfig(data);
+            case MessageType.S2C_REGION_LIST:
+                return parseRegion(data);
+            case MessageType.S2C_REGION_CONTROL:
+                return parseRegionControl(data);
             case MessageType.S2C_LOBBY_CODE:
                 return { code: parseS2CLobbyCode(data) };
             case MessageType.S2C_LOBBY_PLAYERS:

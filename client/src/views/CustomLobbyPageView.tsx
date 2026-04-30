@@ -26,7 +26,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const isHost = selfPlayerId === 1;
 
     const handleCreate = () => {
-        game.createLobby(seed, radius, waterPercent, maxPlayers);
+        game.createLobby(seed, radius, waterPercent, maxPlayers, true);
     };
 
     const handleJoin = () => {

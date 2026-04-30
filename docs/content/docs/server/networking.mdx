@@ -131,6 +131,7 @@ The protocol has grown well beyond the original lobby/entity/chat subset.
 | `S2C_ENTITY_CREATE` | `PacketEntityCreate` | Static / generic entity snapshot |
 | `S2C_TROOP_CREATE` | `PacketTroopCreate` | Troop snapshot with stats |
 | `S2C_CAMP_ENTITIES` | `PacketCampEntities` | Camp ownership, static entities, attached troops |
+| `S2C_REGION_LIST` | `PacketRegion` | Static region description (camp ids, color, center) — sent once per region at join |
 | `S2C_WEATHER_CHANGE` | `PacketWeatherChange` | Environment state |
 | `S2C_TIME_UPDATE` | `PacketTimeUpdate` | Time-of-day sync |
 | `S2C_START_END` | — | Initial snapshot completed |
@@ -148,6 +149,7 @@ The protocol has grown well beyond the original lobby/entity/chat subset.
 | `S2C_TROOP_DELETE` | `PacketTroopDelete` | Troop deletion |
 | `S2C_TROOP_STAT_UPDATE` | `PacketTroopStatUpdate` | Single-stat delta |
 | `S2C_PLAYER_GOLD_UPDATE` | `PacketPlayerGoldUpdate` | Economy update |
+| `S2C_REGION_CONTROL` | `PacketRegionControl` | A region's full-control owner changed (0 = no full control) |
 | `S2C_EFFECT_CREATE` | `PacketEffectCreate` | Visual effect trigger |
 | `S2C_GAME_START` | `PacketGameStart` | Match start |
 | `S2C_GAME_END` | `PacketGameEnd` | Match end |

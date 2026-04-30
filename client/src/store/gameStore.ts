@@ -27,7 +27,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, lobbyCountdown: null };
+        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), regions: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, lobbyCountdown: null };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -49,6 +49,7 @@ export class Game {
                         s.entities.clear();
                         s.troops.clear();
                         s.camps.clear();
+                        s.regions.clear();
                         s.multiplayer.lobbies = [];
                     });
                     break;
@@ -204,6 +205,26 @@ export class Game {
                                 if (s.chat.length > 50) s.chat = s.chat.slice(-50);
                             }
                             break;
+                        case MessageType.S2C_REGION_LIST:
+                            // description statique d'une region (envoyée 1x par region au join)
+                            s.regions.set(payload.regionId, {
+                                campIds: payload.campIds,
+                                colorR: payload.colorR,
+                                colorG: payload.colorG,
+                                colorB: payload.colorB,
+                                centerX: payload.centerX,
+                                centerZ: payload.centerZ,
+                                controllingPlayerId: payload.controllingPlayerId
+                            });
+                            break;
+                        case MessageType.S2C_REGION_CONTROL: {
+                            // mise à jour ciblée du joueur en contrôle total (ou 0 = aucun)
+                            const region = s.regions.get(payload.regionId);
+                            if (region) {
+                                s.regions.set(payload.regionId, { ...region, controllingPlayerId: payload.controllingPlayerId });
+                            }
+                            break;
+                        }
                         case MessageType.S2C_CAMP_ENTITIES:
                             s.camps.set(payload.campId, {
                                 x: payload.x,
@@ -264,6 +285,7 @@ export class Game {
                             s.entities.clear();
                             s.troops.clear();
                             s.camps.clear();
+                            s.regions.clear();
                             break;
                         case MessageType.S2C_LOBBY_COUNTDOWN:
                             s.lobbyCountdown = payload.secondsLeft === -1 ? null : payload.secondsLeft;
@@ -343,6 +365,8 @@ export class Game {
     // envoi de données (via le worker)
     public joinLobby(lobbyId: number) {
         this.startJoinWithTimeout();
+        // join via le browser → toujours un lobby normal (les customs ne sont pas listés)
+        this.updateState(s => { s.multiplayer.isCustomLobby = false; });
         const buffer = new ArrayBuffer(4);
         new DataView(buffer).setInt32(0, lobbyId, true);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.JOIN_LOBBY, data: buffer }, [buffer]);
@@ -353,14 +377,18 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
     }
 
-    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number) {
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; });
-        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers);
+    // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
+    // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
+    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean) {
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; });
+        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
 
     public joinLobbyByCode(code: string) {
         this.startJoinWithTimeout();
+        // rejoindre par code → forcément un lobby custom
+        this.updateState(s => { s.multiplayer.isCustomLobby = true; });
         const buffer = encodeLobbyJoinCode(code);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_JOIN_CODE, data: buffer }, [buffer]);
     }
@@ -444,6 +472,7 @@ export class Game {
             entities: new Map(this.state.entities),
             troops: new Map(this.state.troops),
             camps: new Map(this.state.camps),
+            regions: new Map(this.state.regions),
             players: this.state.players ? new Map(this.state.players) : new Map(),
             vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map(),
             effects: new Map(this.state.effects)
@@ -469,7 +498,7 @@ export class Game {
 
     public resetState(keepLobby = false) {
         if (keepLobby) {
-            this.state = { ...this.state, entities: new Map(), troops: new Map(), map: { ...this.state.map } };
+            this.state = { ...this.state, entities: new Map(), troops: new Map(), regions: new Map(this.state.regions), map: { ...this.state.map } };
         } else {
             this.state = {
                 ...initialGameState,
@@ -477,6 +506,7 @@ export class Game {
                 entities: new Map(),
                 troops: new Map(),
                 camps: new Map(),
+                regions: new Map(),
                 effects: new Map()
             };
         }
@@ -501,12 +531,14 @@ export class Game {
             s.entities.clear();
             s.troops.clear();
             s.camps.clear();
+            s.regions.clear();
             s.players.clear();
             if (s.vrPlayers) s.vrPlayers.clear();
             if (s.effects) s.effects.clear();
             s.chat = [];
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
+            s.multiplayer.isCustomLobby = false;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };

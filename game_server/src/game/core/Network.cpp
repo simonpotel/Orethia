@@ -2,7 +2,9 @@
 #include "game/entities/Entity.hpp"
 #include "game/entities/Troop.hpp"
 #include "game/camps/Camp.hpp"
+#include "game/camps/Region.hpp"
 #include "game/entities/TroopGroup.hpp"
+#include <algorithm>
 #include <cstring>
 #include <iostream>
 
@@ -161,5 +163,27 @@ void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_p
         }
         
         Message::send(clientSocket, MessageType::S2C_CAMP_ENTITIES, &packet, sizeof(packet));
+    }
+}
+
+void Network::sendRegions(int clientSocket, const std::vector<Region>& regions) {
+    // un packet par region (taille fixe). simple et lisible côté client.
+    for (const Region& region : regions) {
+        PacketRegion packet;
+        std::memset(&packet, 0, sizeof(packet));
+        packet.regionId = region.id;
+        // borne stricte pour ne pas dépasser le buffer fixe (16 camps max par region)
+        const int maxIds = static_cast<int>(sizeof(packet.campIds) / sizeof(packet.campIds[0]));
+        packet.campCount = std::min(static_cast<int>(region.campIds.size()), maxIds);
+        for (int i = 0; i < packet.campCount; ++i) {
+            packet.campIds[i] = region.campIds[i];
+        }
+        packet.colorR = region.colorR;
+        packet.colorG = region.colorG;
+        packet.colorB = region.colorB;
+        packet.centerX = region.centerX;
+        packet.centerZ = region.centerZ;
+        packet.controllingPlayerId = region.controllingPlayerId;
+        Message::send(clientSocket, MessageType::S2C_REGION_LIST, &packet, sizeof(packet));
     }
 }

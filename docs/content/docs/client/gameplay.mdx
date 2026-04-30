@@ -8,6 +8,7 @@ title: 'Gameplay'
   <Reference path="client/src/views/LobbyView.tsx" type="tsx" />
   <Reference path="client/src/components/game/hud/GameHUD.tsx" type="tsx" />
   <Reference path="client/src/components/game/hud/CampPanel.tsx" type="tsx" />
+  <Reference path="client/src/components/game/render/CampMarkers.tsx" type="tsx" />
   <Reference path="client/src/store/gameStore.ts" type="typescript" />
 </References>
 
@@ -89,6 +90,19 @@ Owned camps can send troops to another camp:
 |--------|--------|
 | Send troops | Sends `C2S_CAMP_SEND_TROOPS` |
 | Update target camp | Troops switch to transit state, then reattach to the destination camp |
+
+### Regions and Territorial Control
+
+Camps are grouped by the server into **regions** — territorial clusters that share a color and a strategic identity. The grouping is done at world generation time by sorting camps angularly around the map center and packing them into bundles of ~3 camps.
+
+| Element | Description |
+|---------|-------------|
+| Region color | A stable color derived from the region id; tints the camp ground tiles in 3D |
+| Full control | When all the camps of a region belong to the same player, the region is "fully controlled" |
+| Money bonus | Each camp inside a fully controlled region pays an extra `regionGoldBonusPerCamp` per income tick |
+| Unit bonus | The moment a region becomes fully controlled, free Vikings spawn at every camp of the region (one per camp by default) |
+
+The CampPanel surfaces the region id, its color swatch, and the current `owned/total` ratio so the player can see the next camp to capture to unlock the territorial bonus.
 
 ### Capture State
 

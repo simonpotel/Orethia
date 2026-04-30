@@ -48,7 +48,10 @@ export const MessageType = {
     C2S_LOBBY_START: 0x2B,
     C2S_LOBBY_LEAVE: 0x2C,
     C2S_LOBBY_CHECK: 0x2D,
-    S2C_LOBBY_STATUS: 0x2E
+    S2C_LOBBY_STATUS: 0x2E,
+    // territoires : description statique des regions + notifications de contrôle
+    S2C_REGION_LIST: 0x2F,
+    S2C_REGION_CONTROL: 0x30
 } as const;
 
 export interface PacketAuthenticate {
@@ -299,6 +302,25 @@ export interface PacketGameConfig {
     troopPrices: number[];
     goldPerCamp: number;
     incomeInterval: number;
+}
+
+// description statique d'une region (envoyée 1x par region au join)
+export interface PacketRegion {
+    regionId: number;
+    campCount: number;
+    campIds: number[];
+    colorR: number;
+    colorG: number;
+    colorB: number;
+    centerX: number;
+    centerZ: number;
+    controllingPlayerId: number;
+}
+
+// notification : la region a changé de joueur en contrôle total (0 = plus aucun)
+export interface PacketRegionControl {
+    regionId: number;
+    controllingPlayerId: number;
 }
 
 export interface PacketLobbyCheck {
