@@ -63,7 +63,7 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
                         src={entry.avatar || "/avatars/healer.webp"}
                         alt={entry.pseudo}
                         shape="circle"
-                        borderVariant={isTop1 ? "gold" : "default"}
+                        borderVariant={isTop1 ? "gold" : "none"}
                         className="w-10 h-10 md:w-12 md:h-12 relative z-10 transition-transform duration-500 group-hover:scale-110"
                     />
                 </div>
