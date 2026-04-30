@@ -560,6 +560,14 @@ export function encodeLobbyCheck(lobbyId: number): ArrayBuffer {
     return buffer;
 }
 
+export function encodeShipOrder(shipId: number, targetCampId: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(8);
+    const view = new DataView(buffer);
+    view.setInt32(0, shipId, true);
+    view.setInt32(4, targetCampId, true);
+    return buffer;
+}
+
 export function parseS2CLobbyStatus(buffer: ArrayBuffer): PacketLobbyStatus {
     const view = new DataView(buffer);
     return {

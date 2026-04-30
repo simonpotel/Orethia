@@ -51,7 +51,8 @@ export const MessageType = {
     S2C_LOBBY_STATUS: 0x2E,
     // territoires : description statique des regions + notifications de contrôle
     S2C_REGION_LIST: 0x2F,
-    S2C_REGION_CONTROL: 0x30
+    S2C_REGION_CONTROL: 0x30,
+    C2S_SHIP_ORDER: 0x31
 } as const;
 
 export interface PacketAuthenticate {
@@ -359,4 +360,9 @@ export interface PacketLobbyStatus {
     lobbyId: number;
     exists: boolean;
     started: boolean;
+}
+
+export interface PacketShipOrder {
+    shipId: number;
+    targetCampId: number; // -1 = cancel
 }

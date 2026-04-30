@@ -200,10 +200,20 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
     weatherCurrent: number;
 }) {
     const handleEntityClick = useCallback((entityId: number) => {
-        game.selectEntity(entityId);
+        const entity = game.state.entities.get(entityId);
+        if (entity && entity.modelPath === 'frigates_boat.glb') {
+            game.selectShipForAttack(entityId);
+        } else {
+            game.selectEntity(entityId);
+        }
     }, []);
 
     const handleCampClick = useCallback((campId: number) => {
+        const pendingAttack = game.state.pendingShipAttack;
+        if (pendingAttack) {
+            game.sendShipOrder(campId);
+            return;
+        }
         const pending = game.state.pendingShipLaunch;
         if (pending) {
             const target = game.state.camps.get(campId);

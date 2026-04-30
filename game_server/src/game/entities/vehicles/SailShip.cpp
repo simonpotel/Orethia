@@ -84,6 +84,9 @@ void SailShip::onTick(float dt) {
                 if (currentWaypoint >= (int)routeWaypoints.size() - 1) {
                     routeActive = false;
                     transportArrived = !passengers.empty();
+                    if (isNavalCombatUnit() && targetCampId_ < 0) {
+                        needsNewRoute_ = true;
+                    }
                     return;
                 }
                 currentWaypoint++;
@@ -93,6 +96,24 @@ void SailShip::onTick(float dt) {
             currentWaypoint = (currentWaypoint + 1) % 4;
             moveToWaterWaypoint(waypointsX[currentWaypoint], waypointsZ[currentWaypoint]);
         }
+    } else if (!routeActive && !wasMoving && !isMovingNow) {
+        if (isNavalCombatUnit() && targetCampId_ < 0) {
+            needsNewRoute_ = true;
+        }
+    }
+}
+
+void SailShip::initNavalCombatStats() {
+    if (boatType_ == 0) { 
+        maxHp_ = hp_ = 300;
+        damage_ = 20;
+        hitSpeed_ = 0.4f;
+        range_ = 15.0f;
+    } else if (boatType_ == 1) {
+        maxHp_ = hp_ = 150;
+        damage_ = 12;
+        hitSpeed_ = 0.8f;
+        range_ = 28.0f;
     }
 }
 

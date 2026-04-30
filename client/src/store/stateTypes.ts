@@ -53,6 +53,10 @@ export interface PendingShipLaunch {
     boatType: number;
 }
 
+export interface PendingShipAttack {
+    shipId: number;
+}
+
 // interface pour l'état du jeu (mis à jour par le serveur via les messages réseau)
 // centrale et doit gérer tous les états du jeu
 export interface GameState {
@@ -83,6 +87,7 @@ export interface GameState {
     effects: Map<number, EffectState>;
     selectedCampId: number | null;
     pendingShipLaunch: PendingShipLaunch | null;
+    pendingShipAttack: PendingShipAttack | null;
     map: {
         seed: number;
         radius: number;
@@ -147,6 +152,7 @@ export const initialGameState: GameState = {
     effects: new Map(),
     selectedCampId: null,
     pendingShipLaunch: null,
+    pendingShipAttack: null,
     map: {
         seed: 1,
         radius: 35,

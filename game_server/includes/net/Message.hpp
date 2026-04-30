@@ -58,7 +58,8 @@ enum class MessageType : int {
     S2C_LOBBY_STATUS = 0x2E,
     // territoire : liste des regions et notification de prise de contrôle complète
     S2C_REGION_LIST = 0x2F,
-    S2C_REGION_CONTROL = 0x30
+    S2C_REGION_CONTROL = 0x30,
+    C2S_SHIP_ORDER = 0x31
 };
 
 struct PacketLobbyPlayers {
@@ -347,6 +348,11 @@ struct PacketRegion {
 struct PacketRegionControl {
     int regionId;
     int controllingPlayerId; // 0 = plus aucun joueur ne contrôle l'intégralité
+};
+
+struct PacketShipOrder {
+    int shipId;
+    int targetCampId; // -1 = cancel order
 };
 
 #pragma pack(pop)

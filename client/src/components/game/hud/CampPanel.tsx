@@ -1,7 +1,7 @@
 import { useGameState } from '@/hooks/useGameState';
 import { ui } from '@/components/ui/theme';
 import { game } from '@/store/gameStore';
-import { BOAT_INFO, BOAT_TYPES, CampType, TROOP_TYPES, TROOP_INFO } from '@/network/client/messageTypes';
+import { BOAT_INFO, BOAT_TYPES, BoatType, CampType, TROOP_TYPES, TROOP_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
 import type { CampState } from '@/store/stateTypes';
 
@@ -149,7 +149,14 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                                     return (
                                         <Button
                                             key={type}
-                                            onClick={() => game.startShipDestinationSelection(campId, type)}
+                                            onClick={() => {
+                                                if (type === BoatType.TRANSPORT) {
+                                                    game.startShipDestinationSelection(campId, type);
+                                                } else {
+                                                    game.sendCampInteract(campId, 2, type);
+                                                    onClose(); // Optional: close the panel when buying a combat ship
+                                                }
+                                            }}
                                             className="group flex items-center justify-between p-2 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#60a5fa]/50 transition-all rounded-sm shadow-none h-auto"
                                         >
                                             <div className="flex items-center gap-2 min-w-0">

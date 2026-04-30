@@ -648,9 +648,10 @@ void Game::onTick(float deltaTime) {
         }
     }
     
-    // gère les revenus périodiques des joueurs
+    tickNavalCombat(deltaTime);
+
     handleIncome(deltaTime);
-    
+
     if (campChanged) {
         // recalcule le contrôle territorial avant le broadcast pour que client et
         // serveur restent cohérents en un seul tick.
@@ -1194,8 +1195,25 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
             network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &gp, sizeof(gp));
         }
         
+        if (packet->actionType == 2) {
+            if (camp->getKind() != Camp::Kind::Port) return;
+            int boatType = packet->troopType;
+            if (boatType < 0 || boatType > 1) return;
+
+            SailShip* ship = dynamic_cast<SailShip*>(
+                spawnBoatFromPort(camp->getCampId(), -1, boatType, true, playerId)
+            );
+            if (!ship) return;
+
+            PacketEntityCreate createPacket;
+            createPacket.state = ship->getState();
+            network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+            network.flushPendingMoves(entities);
+            return;
+        }
+
         int entityIdBefore = nextEntityId;
-        
+
         camp->onInteract(packet->actionType, packet->troopType);
         
         // envoie les nouvelles entités créées à tous les clients
@@ -1319,86 +1337,6 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
         default:
             return createMovingEntity<Viking>(x, y, z);
     }
-}
-
-Entity* Game::spawnBoatFromPort(int portCampId, int destinationPortCampId, int boatType, bool pingPong) {
-    const char* model = boatModelForType(boatType);
-    if (!model) return nullptr;
-
-    Port* sourcePort = nullptr;
-    for (const auto& camp : camps) {
-        if (!camp || camp->getCampId() != portCampId) continue;
-        sourcePort = dynamic_cast<Port*>(camp.get());
-        break;
-    }
-    if (!sourcePort) return nullptr;
-
-    float startX = sourcePort->getBerthX();
-    float startZ = sourcePort->getBerthZ();
-    if (!findNearestWaterPosition(startX, startZ, startX, startZ)) return nullptr;
-
-    Port* targetPort = nullptr;
-    if (destinationPortCampId >= 0) {
-        for (const auto& camp : camps) {
-            if (!camp || camp->getCampId() != destinationPortCampId) continue;
-            targetPort = dynamic_cast<Port*>(camp.get());
-            break;
-        }
-    } else {
-        float bestDistSq = 0.0f;
-        for (const auto& camp : camps) {
-            Port* candidate = dynamic_cast<Port*>(camp.get());
-            if (!candidate || candidate == sourcePort) continue;
-
-            const float dx = candidate->getBerthX() - startX;
-            const float dz = candidate->getBerthZ() - startZ;
-            const float distSq = dx * dx + dz * dz;
-            if (!targetPort || distSq < bestDistSq) {
-                targetPort = candidate;
-                bestDistSq = distSq;
-            }
-        }
-    }
-
-    std::vector<std::pair<float, float>> route;
-    if (targetPort) {
-        route = findWaterRoute(generatedMapTiles, startX, startZ, targetPort->getBerthX(), targetPort->getBerthZ());
-    }
-
-    if (route.size() < 2) {
-        if (destinationPortCampId >= 0) return nullptr;
-        AxialCell startCell{};
-        if (nearestWaterCell(generatedMapTiles, startX, startZ, startCell)) {
-            route.push_back(axialToWorldLocal(startCell.q, startCell.r));
-            for (const auto& dir : kAxialDirs) {
-                const auto [wx, wz] = axialToWorldLocal(startCell.q + dir.q * 4, startCell.r + dir.r * 4);
-                if (isPositionWater(wx, wz)) {
-                    route.push_back({ wx, wz });
-                    break;
-                }
-            }
-        }
-    }
-
-    const float rotY = sourcePort->getDockRotationY();
-    SailShip* ship = createMovingEntity<SailShip>(
-        startX,
-        kBoatWaterY,
-        startZ,
-        0.0f,
-        rotY,
-        0.0f,
-        kBoatScale,
-        0,
-        model
-    );
-    if (!ship) return nullptr;
-
-    if (route.size() >= 2) {
-        ship->setRoute(route, pingPong);
-    }
-
-    return ship;
 }
 
 bool Game::isPositionWater(float x, float z) const {

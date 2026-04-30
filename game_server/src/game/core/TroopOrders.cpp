@@ -95,7 +95,7 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
     if (packet->mode == 2) {
         if (fromCamp->getKind() != Camp::Kind::Port || toCamp->getKind() != Camp::Kind::Port) return;
 
-        SailShip* ship = dynamic_cast<SailShip*>(spawnBoatFromPort(fromCamp->getCampId(), toCamp->getCampId(), packet->count, false));
+        SailShip* ship = dynamic_cast<SailShip*>(spawnBoatFromPort(fromCamp->getCampId(), toCamp->getCampId(), packet->count, false, playerId));
         if (!ship) return;
 
         TroopGroup* transitGroup = createTroopGroup(playerId, -1);

@@ -71,6 +71,7 @@ public:
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
     void onCampInteract(int clientSocket, PacketCampInteract* packet);
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
+    void onShipOrder(int clientSocket, PacketShipOrder* packet);
 
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }
@@ -116,7 +117,7 @@ public:
 
     // crée une troupe du type demandé
     Entity* spawnTroop(float x, float y, float z, int troopType);
-    Entity* spawnBoatFromPort(int portCampId, int destinationPortCampId, int boatType, bool pingPong = false);
+    Entity* spawnBoatFromPort(int portCampId, int destinationPortCampId, int boatType, bool pingPong = false, int ownerId = 0);
     void removeEntity(Entity* entity);
     void applyCampDamage(Troop* target, int damage);
     void spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration);
@@ -187,6 +188,7 @@ private:
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);
+    void tickNavalCombat(float deltaTime);
     void handleIncome(float deltaTime);
     
     // met en file d'attente un mouvement d'entité pour broadcast
