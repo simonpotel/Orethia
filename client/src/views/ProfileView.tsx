@@ -35,9 +35,9 @@ export function ProfileView() {
     const totalPlaytimeSeconds = (user.ranked_playtime || 0) + (user.unranked_playtime || 0);
 
     return (
-        <div className="w-full h-full flex p-6 lg:p-12 overflow-hidden animate-in fade-in duration-500 gap-8">
+        <div className="w-full h-full flex flex-col lg:flex-row p-4 sm:p-6 lg:p-12 overflow-hidden animate-in fade-in duration-500 gap-6 lg:gap-8">
             {/* Left Column: Stats & Progress */}
-            <div className="w-1/2 flex flex-col overflow-y-auto pr-4 custom-scrollbar relative">
+            <div className="w-full lg:w-1/2 flex flex-col overflow-y-auto pr-0 lg:pr-4 custom-scrollbar relative">
                 <div className="w-full min-h-full flex flex-col bg-[#111618] border border-[#314245] rounded-sm p-8 shadow-2xl relative">
                     <div className="absolute inset-0 pointer-events-none opacity-20 mix-blend-overlay"></div>
 
@@ -75,8 +75,9 @@ export function ProfileView() {
 
                                 <div className="flex flex-col items-center mb-6">
                                     <div
-                                        className="text-6xl md:text-7xl font-cinzel font-black italic tracking-tighter mb-1 select-none"
+                                        className="w-full text-center font-cinzel font-black italic tracking-tighter mb-1 select-none break-words leading-tight"
                                         style={{
+                                            fontSize: 'clamp(1.5rem, 3.5vw, 3.25rem)',
                                             color: currentRank.color,
                                             textShadow: `0 0 30px ${currentRank.color}44, 0 0 60px ${currentRank.color}11`
                                         }}
@@ -183,14 +184,14 @@ export function ProfileView() {
         </div>
 
         {/* Right Column: Match History */}
-            <div className="w-1/2 bg-[#111618] border border-[#314245] rounded-sm p-8 shadow-2xl flex flex-col relative overflow-hidden">
+        <div className="w-full lg:w-1/2 bg-[#111618] border border-[#314245] rounded-sm p-6 lg:p-8 shadow-2xl flex flex-col relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-b from-[#1a2326]/50 to-transparent pointer-events-none"></div>
                 <div className="flex items-center justify-between border-b border-[#314245] pb-4 mb-6 relative z-10">
                     <h2 className="text-[#f4eef5] font-cinzel text-xl tracking-[0.2em] uppercase">Match History</h2>
                     <span className="text-[#8b9ba0] text-[10px] uppercase tracking-widest bg-[#263335] px-3 py-1 rounded-sm border border-[#314245]">Last 10 Games</span>
                 </div>
 
-                <div className="flex-1 min-h-0 grid grid-rows-10 gap-1.5 relative z-10">
+                <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-y-auto custom-scrollbar relative z-10">
                     {!user.recent_matches || user.recent_matches.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-[#8b9ba0] opacity-50">
                             <svg className="w-16 h-16 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -205,7 +206,7 @@ export function ProfileView() {
                             const eloSign = eloDiff > 0 ? "+" : "";
 
                             return (
-                                <div key={match.id} className="h-full min-h-0 relative flex items-center group overflow-hidden rounded-[2px] border border-[#ffffff]/5 transition-all duration-500 hover:scale-[1.01] hover:border-[#ffffff]/10 shadow-[0_4px_15px_rgba(0,0,0,0.5)] cursor-default">
+                                <div key={match.id} className="flex-shrink-0 h-14 relative flex items-center group overflow-hidden rounded-[2px] border border-[#ffffff]/5 transition-all duration-500 hover:scale-[1.01] hover:border-[#ffffff]/10 shadow-[0_4px_15px_rgba(0,0,0,0.5)] cursor-default">
                                     
                                     {/* Base Background Gradient based on Win/Loss */}
                                     <div 

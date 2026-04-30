@@ -9,7 +9,7 @@ import { connectDb, ensureSchema, resetAuthTables } from './helpers/integrationD
 
 describe('http-integration (auth + security)', () => {
     let app: any;
-    let conn: any;
+    let conn: import('pg').Client;
 
     beforeAll(async () => {
         conn = await connectDb();
@@ -64,13 +64,13 @@ describe('http-integration (auth + security)', () => {
 
         const sessionId = validateRes.body.session_id;
 
-        const [userRows] = await conn.query('SELECT password FROM users WHERE id = ?', [user.id]);
+        const { rows: userRows } = await conn.query('SELECT password FROM users WHERE id = $1', [user.id]);
         const storedPassword = (userRows as any[])[0].password as string;
         expect(storedPassword).not.toBe(password);
         expect(storedPassword.startsWith('$argon2')).toBe(true);
 
-        const [sessionRows] = await conn.query(
-            'SELECT ip_hash, user_agent FROM sessions WHERE id = ?',
+        const { rows: sessionRows } = await conn.query(
+            'SELECT ip_hash, user_agent FROM sessions WHERE id = $1',
             [sessionId],
         );
         const session = (sessionRows as any[])[0];
@@ -80,20 +80,20 @@ describe('http-integration (auth + security)', () => {
         const expectedAccessHash = hashToken(access_token);
         const expectedRefreshHash = hashToken(refresh_token);
 
-        const [accessTokenRows] = await conn.query(
-            'SELECT type FROM tokens WHERE token = ? AND type = ?',
+        const { rows: accessTokenRows } = await conn.query(
+            'SELECT type FROM tokens WHERE token = $1 AND type = $2',
             [expectedAccessHash, 'access'],
         );
         expect((accessTokenRows as any[]).length).toBe(1);
 
-        const [refreshTokenRows] = await conn.query(
-            'SELECT type FROM tokens WHERE token = ? AND type = ?',
+        const { rows: refreshTokenRows } = await conn.query(
+            'SELECT type FROM tokens WHERE token = $1 AND type = $2',
             [expectedRefreshHash, 'refresh'],
         );
         expect((refreshTokenRows as any[]).length).toBe(1);
 
         // strict: le token brut ne doit pas être stocké
-        const [rawTokenRows] = await conn.query('SELECT id FROM tokens WHERE token = ?', [access_token]);
+        const { rows: rawTokenRows } = await conn.query('SELECT id FROM tokens WHERE token = $1', [access_token]);
         expect((rawTokenRows as any[]).length).toBe(0);
     });
 
@@ -182,7 +182,7 @@ describe('http-integration (auth + security)', () => {
             .set('authorization', `Bearer ${access_token}`);
         expect(validateAfterRevoke.body.valid).toBe(false);
 
-        const [sessionsRows] = await conn.query('SELECT id FROM sessions WHERE user_id = ?', [user.id]);
+        const { rows: sessionsRows } = await conn.query('SELECT id FROM sessions WHERE user_id = $1', [user.id]);
         expect((sessionsRows as any[]).length).toBe(0);
     });
 
@@ -234,10 +234,10 @@ describe('http-integration (auth + security)', () => {
             .set('authorization', `Bearer ${access2}`);
         expect(validateOld2.body.valid).toBe(false);
 
-        const [sessionsRows] = await conn.query('SELECT id FROM sessions WHERE user_id = ?', [user.id]);
+        const { rows: sessionsRows } = await conn.query('SELECT id FROM sessions WHERE user_id = $1', [user.id]);
         expect((sessionsRows as any[]).length).toBe(0);
 
-        const [tokensRows] = await conn.query('SELECT id FROM tokens WHERE user_id = ?', [user.id]);
+        const { rows: tokensRows } = await conn.query('SELECT id FROM tokens WHERE user_id = $1', [user.id]);
         expect((tokensRows as any[]).length).toBe(0);
     });
 
@@ -271,8 +271,8 @@ describe('http-integration (auth + security)', () => {
         expect(logoutRes.status).toBe(401);
 
         // strict: la table users existe encore et contient le user créé
-        const [usersRows] = await conn.query('SELECT COUNT(*) as c FROM users WHERE id = ?', [user.id]);
-        const count = (usersRows as any[])[0].c as number;
+        const { rows: usersRows } = await conn.query('SELECT COUNT(*) AS c FROM users WHERE id = $1', [user.id]);
+        const count = Number((usersRows as any[])[0].c);
         expect(count).toBe(1);
     });
 });

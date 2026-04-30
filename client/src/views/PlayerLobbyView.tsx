@@ -6,6 +6,7 @@ import { SocialPanel } from '@/components/social/SocialPanel';
 import { SocialPage } from '@/components/social/SocialPage';
 import { CustomLobbyPageView } from '@/views/CustomLobbyPageView';
 import { ProfileView } from '@/views/ProfileView';
+import { LeaderboardView } from '@/views/LeaderboardView';
 import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
@@ -13,11 +14,12 @@ import { Particles } from '@/components/ui/UIParticle';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
-    activeMenu?: 'play' | 'social' | 'lobby' | 'profile';
+    activeMenu?: 'play' | 'social' | 'lobby' | 'profile' | 'leaderboard';
     onOpenPlay?: () => void;
     onOpenSocial?: () => void;
     onOpenLobby?: () => void;
     onOpenProfile?: () => void;
+    onOpenLeaderboard?: () => void;
     onEnterNormal?: () => void;
     onLogout?: () => void;
 }
@@ -31,6 +33,7 @@ export function PlayerLobbyView({
     onOpenSocial,
     onOpenLobby,
     onOpenProfile,
+    onOpenLeaderboard,
     onEnterNormal,
     onLogout,
 }: PlayerLobbyViewProps) {
@@ -104,6 +107,12 @@ export function PlayerLobbyView({
                             onClick={onOpenLobby}
                         >
                             LOBBY
+                        </button>
+                        <button
+                            className={`${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
+                            onClick={onOpenLeaderboard}
+                        >
+                            LEADERBOARD
                         </button>
                         <button
                             className={`${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
@@ -210,6 +219,7 @@ export function PlayerLobbyView({
                 {activeMenu === 'social' && <SocialPage />}
                 {activeMenu === 'lobby' && <CustomLobbyPageView onOpenPlay={onOpenPlay!} />}
                 {activeMenu === 'profile' && <ProfileView />}
+                {activeMenu === 'leaderboard' && <LeaderboardView />}
             </main>
         </div>
     );

@@ -28,7 +28,7 @@ Verify security controls of the authentication server using dedicated Jest suite
 |---|---|---|---|---|---|
 | `unit` | `tests/unit/*.spec.ts` | Security logic (mocked) | no | no | no |
 | `http-fast` | `tests/http-fast/*.spec.ts` | HTTP security (mocked `AuthService`) | no | no | no |
-| `http-integration` | `tests/http-integration/*.spec.ts` | End-to-end security (real MySQL) | yes | yes | yes (`database_test`, `tmpfs`) |
+| `http-integration` | `tests/http-integration/*.spec.ts` | End-to-end security (real PostgreSQL) | yes | yes | yes (`database_test`, `tmpfs`) |
 
 ---
 
@@ -84,11 +84,11 @@ cd auth_server
 npm run test:integration
 ```
 
-The integration runner starts a dedicated MySQL container named `database_test` using `tmpfs` (no volume), then runs the Jest integration suite, then stops/cleans up the container.
+The integration runner starts a dedicated PostgreSQL container (`postgres:16-alpine`) named `database_test` using `tmpfs` (no volume), then runs the Jest integration suite, then stops/cleans up the container.
 
 ---
 
 ## Notes
 
 - The integration runner randomizes DB credentials and database name to avoid leaking any local `.env` values into tests.
-- If Docker is slow to pull `mysql:8.0` on first run, the readiness wait may take longer than subsequent runs.
+- If Docker is slow to pull `postgres:16-alpine` on first run, the readiness wait may take longer than subsequent runs.

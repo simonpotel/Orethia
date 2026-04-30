@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'success' | 'cyber' | 'gold';
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'success' | 'cyber' | 'gold' | 'simple';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     children: ReactNode;
@@ -30,6 +30,7 @@ const TONE_MAP: Record<ButtonVariant, Tone> = {
     cyber: 'white',
     danger: 'danger',
     success: 'success',
+    simple: 'white',
 };
 
 const toneStyles: Record<Tone, { border: string; dot: string; inner: string }> = {
@@ -63,6 +64,23 @@ export function Button({
     isModern: _isModern,
     ...props
 }: ButtonProps) {
+    if (variant === 'simple') {
+        const simpleSize = {
+            sm: 'min-h-7 px-3 py-1 text-[10px]',
+            md: 'min-h-9 px-4 py-2 text-xs',
+            lg: 'min-h-10 px-5 py-2.5 text-sm',
+        }[size];
+
+        return (
+            <button
+                {...props}
+                className={`inline-flex items-center justify-center gap-2 rounded-sm border border-[#3a352a] bg-[#14120f]/80 font-cinzel font-semibold uppercase tracking-[0.12em] text-[#d8d2c4] shadow-sm transition-colors duration-150 hover:border-[#cba85d]/60 hover:bg-[#211c12] hover:text-[#f5d76e] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${simpleSize} ${className}`}
+            >
+                {children}
+            </button>
+        );
+    }
+
     const tone = toneStyles[TONE_MAP[variant]];
 
     return (

@@ -51,38 +51,49 @@ export function DebugToolbar({
                         </span>
                         <Button
                             onClick={onToggleNetwork}
-                            variant={networkActive ? 'primary' : 'secondary'}
+                            variant="simple"
+                            size="sm"
+                            className={networkActive ? 'border-[#cba85d]/60 text-[#f5d76e]' : ''}
                         >
                             Network
                         </Button>
                         <Button
                             onClick={onToggleRender}
-                            variant={renderActive ? 'primary' : 'secondary'}
+                            variant="simple"
+                            size="sm"
+                            className={renderActive ? 'border-[#cba85d]/60 text-[#f5d76e]' : ''}
                         >
                             Render
                         </Button>
                         <Button
                             onClick={onToggleHitboxes}
-                            variant={hitboxesActive ? 'primary' : 'secondary'}
+                            variant="simple"
+                            size="sm"
+                            className={hitboxesActive ? 'border-[#cba85d]/60 text-[#f5d76e]' : ''}
                         >
                             Hitboxes
                         </Button>
                         <Button
                             onClick={onToggleInterpolation}
-                            variant={interpolationActive ? 'primary' : 'secondary'}
+                            variant="simple"
+                            size="sm"
+                            className={interpolationActive ? 'border-[#cba85d]/60 text-[#f5d76e]' : ''}
                         >
                             Interpolation
                         </Button>
                         <Button
                             onClick={handleToggleAR}
-                            variant="danger"
-                            className="ml-2 !px-2 !py-1 h-6"
+                            variant="simple"
+                            size="sm"
+                            className="ml-2 border-red-900/50 text-red-300 hover:border-red-500/60 hover:text-red-200"
                         >
                             AR
                         </Button>
                         <Button 
                             onClick={() => game.toggleDebugExpansion(false)}
-                            className="ml-2 text-slate-500 hover:text-white text-xs p-1 bg-transparent border-none shadow-none min-w-0 h-auto"
+                            variant="simple"
+                            size="sm"
+                            className="ml-2 min-h-0 px-2 py-1 text-slate-500 hover:text-white"
                         >
                             ✕
                         </Button>
@@ -92,7 +103,9 @@ export function DebugToolbar({
                 {!isExpanded && (
                     <Button 
                         onClick={() => game.toggleDebugExpansion(true)}
-                        className="text-[10px] text-slate-500 hover:text-white bg-transparent border-none shadow-none min-w-0 h-auto"
+                        variant="simple"
+                        size="sm"
+                        className="min-h-0 px-2 py-1 text-slate-500 hover:text-white"
                     >
                         [+]
                     </Button>

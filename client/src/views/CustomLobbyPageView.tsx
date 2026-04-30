@@ -186,7 +186,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         <input type="range" className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
                                     </div>
 
-                                    <Button onClick={handleCreate} variant="primary" className="w-full py-4 bg-[#cba85d]/10 border-[#cba85d]/40 text-[#cba85d] hover:bg-[#cba85d]/20 font-bold mt-2">
+                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]">
                                         CREATE PRIVATE ROOM
                                     </Button>
                                 </div>
@@ -201,13 +201,13 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         If a friend shared a room code with you, enter it below to join their custom session.
                                     </p>
                                     <input
-                                        className="w-full bg-[#0a0908] border-2 border-[#3a352a] text-[#cba85d] text-2xl font-cinzel text-center tracking-[0.5em] px-4 py-4 focus:outline-none focus:border-[#cba85d] transition-all uppercase placeholder:text-[#3a352a] placeholder:tracking-normal"
+                                        className="w-full bg-[#0a0908] border border-[#3a352a] text-[#cba85d] text-lg sm:text-xl font-cinzel text-center tracking-[0.28em] sm:tracking-[0.38em] px-3 py-3 focus:outline-none focus:border-[#cba85d] transition-all uppercase placeholder:text-[#3a352a] placeholder:tracking-normal"
                                         placeholder="ENTER CODE"
                                         value={joinCode}
                                         maxLength={6}
                                         onChange={e => setJoinCode(e.target.value.toUpperCase())}
                                     />
-                                    <Button onClick={handleJoin} variant="secondary" className="w-full py-4 border-[#3a352a] text-[#8c8577] hover:bg-[#2a2620]">
+                                    <Button onClick={handleJoin} variant="simple" size="md" className="w-full max-w-[240px]">
                                         CONNECT TO ROOM
                                     </Button>
                                 </div>

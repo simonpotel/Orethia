@@ -40,8 +40,8 @@ The root `.env` is consumed by Docker Compose and by the backend services.
 | Variable | Used by | Purpose |
 |----------|---------|---------|
 | `ENV` | `game_server`, `auth_server` | `dev` bypasses remote auth validation in the game server |
-| `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` | `database` | MySQL bootstrap |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `auth_server` | Database connection |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `database` | PostgreSQL bootstrap |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `auth_server` | Database connection (PostgreSQL, default port 5432) |
 | `AUTH_SERVER_URL` | `game_server` | Token validation endpoint used by WebSocket auth |
 | `AUTH_SERVER_PEPPER` | `auth_server` | Password hashing pepper |
 | `AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS`, `AUTH_SERVER_LOCKOUT_MS` | `auth_server` | Brute-force protection |
@@ -157,7 +157,7 @@ docker compose --profile prod up -d --build
 | Game server | `orethia-game_server` | 3041 | Compiled C++ authoritative server |
 | Docs | `orethia-docs` | 3042 | Next.js documentation site |
 | Auth server | `orethia-auth_server` | 3043 | NestJS auth and social backend |
-| Database | `orethia-database` | internal | MySQL persistence |
+| Database | `orethia-database` | internal | PostgreSQL 16 persistence |
 
 ### Stop Production
 

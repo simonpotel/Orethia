@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { createConnection, Connection } from 'mysql2/promise';
+import { Client } from 'pg';
 
 const schemaSqlPath = path.resolve(__dirname, '../../../../database/schema.sql');
 
@@ -10,27 +10,28 @@ function env(name: string): string {
     return value;
 }
 
-export async function connectDb(): Promise<Connection> {
-    const host = env('DB_HOST');
-    const port = parseInt(env('DB_PORT') || '3306', 10);
-    const user = env('DB_USER');
+export async function connectDb(): Promise<Client> {
+    const host     = env('DB_HOST');
+    const port     = parseInt(env('DB_PORT') || '5432', 10);
+    const user     = env('DB_USER');
     const password = env('DB_PASSWORD');
     const database = env('DB_NAME');
 
-    // retry: au démarrage de docker, MySQL peut accepter la connexion TCP
-    // mais pas encore être prêt à répondre aux requêtes
+    // retry : au démarrage du conteneur postgres peut accepter la connexion tcp
+    // sans être encore prêt à répondre aux requêtes
     const maxAttempts = 15;
-    const delayMs = 1000;
+    const delayMs     = 1000;
 
     let lastErr: unknown;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const client = new Client({ host, port, user, password, database });
         try {
-            const conn = await createConnection({ host, port, user, password, database });
-            // ping explicite pour être sûr que le serveur répond
-            await conn.query('SELECT 1');
-            return conn;
+            await client.connect();
+            await client.query('SELECT 1');
+            return client;
         } catch (err) {
             lastErr = err;
+            await client.end().catch(() => {});
             await new Promise((r) => setTimeout(r, delayMs));
         }
     }
@@ -38,25 +39,25 @@ export async function connectDb(): Promise<Connection> {
     throw lastErr;
 }
 
-export async function ensureSchema(conn: Connection): Promise<void> {
+export async function ensureSchema(conn: Client): Promise<void> {
     const sql = fs.readFileSync(schemaSqlPath, 'utf8');
-    const statements = sql
-        .split(';')
-        .map((s) => s.trim())
-        .filter(Boolean);
 
-    // exécuté à chaque fois car CREATE TABLE IF NOT EXISTS est utilisé
-    for (const statement of statements) {
-        await conn.query(statement);
-    }
+    // postgresql supporte l'exécution de plusieurs statements en une seule query
+    await conn.query(sql);
 }
 
-export async function resetAuthTables(conn: Connection): Promise<void> {
-    // ordre important à cause des FK (tokens -> sessions -> users)
-    await conn.query('SET FOREIGN_KEY_CHECKS = 0');
-    await conn.query('DELETE FROM tokens');
-    await conn.query('DELETE FROM sessions');
-    await conn.query('DELETE FROM users');
-    await conn.query('SET FOREIGN_KEY_CHECKS = 1');
+export async function resetAuthTables(conn: Client): Promise<void> {
+    // truncate en cascade gère les dépendances FK sans désactiver les contraintes
+    await conn.query(`
+        TRUNCATE TABLE
+            friendship_read_markers,
+            friendship_messages,
+            friendships,
+            match_players,
+            matches,
+            tokens,
+            sessions,
+            users
+        RESTART IDENTITY CASCADE
+    `);
 }
-
