@@ -25,6 +25,7 @@
 #include "game/entities/troops/Tank.hpp"
 #include "game/entities/troops/AntiArmor.hpp"
 #include "game/entities/troops/Morter.hpp"
+#include "game/entities/vehicles/SailShip.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
@@ -115,12 +116,14 @@ public:
 
     // crée une troupe du type demandé
     Entity* spawnTroop(float x, float y, float z, int troopType);
+    Entity* spawnBoatFromPort(int portCampId, int destinationPortCampId, int boatType, bool pingPong = false);
     void removeEntity(Entity* entity);
     void applyCampDamage(Troop* target, int damage);
     void spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration);
 
     bool isPositionWater(float x, float z) const;
     void snapPositionToLand(float& x, float& z) const;
+    bool findNearestWaterPosition(float x, float z, float& outX, float& outZ) const;
 
 private:
     LobbyManager* manager;

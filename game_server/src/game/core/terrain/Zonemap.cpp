@@ -47,15 +47,15 @@ std::vector<ZoneType> ZonemapModule::compute(std::mt19937& rng) const {
             zones[i] = ZoneType::LAND;
     }
 
-    // petites îles satellites : maximum 2 îles, réparties régulièrement
+    // petites îles satellites : plusieurs masses côtières dispersées pour les ports
     // sert pour les bases avancées ou camps secondaires
-    const int   islandCount  = 1 + (int)(rng() % 2); // 1 ou 2 îles
+    const int   islandCount  = (m_ctx.radius >= 30) ? (2 + (int)(rng() % 3)) : (1 + (int)(rng() % 2));
     const int   islandRadius = std::max(2, m_ctx.radius / 7);    // légèrement plus grandes pour un camp
     const float freqS        = 3.2f / (float)std::max(1, m_ctx.radius);
 
     for (int k = 0; k < islandCount; k++) {
-        // angle équidistant (0 et pi si 2 îles) + perturbation aléatoire
-        float angle = (float)k * (float)M_PI + dist01(rng) * 0.8f - 0.4f;
+        // angle équidistant autour de la carte + perturbation aléatoire
+        float angle = ((float)k * 2.0f * (float)M_PI / (float)std::max(1, islandCount)) + dist01(rng) * 0.8f - 0.4f;
         float dist  = (float)innerRadius * (0.60f + dist01(rng) * 0.10f); // distance par rapport au centre
 
         AxialCell center = roundHex(dist * std::cos(angle), dist * std::sin(angle));

@@ -6,6 +6,8 @@
 #include "game/entities/troops/Viking.hpp"
 #include "game/entities/troops/Support.hpp"
 #include "game/entities/troops/Healer.hpp"
+#include "game/camps/types/Port.hpp"
+#include "game/entities/vehicles/SailShip.hpp"
 #include "game/entities/TroopGroup.hpp"
 #include "game/collision/HitboxData.hpp"
 #include "game/utils/ModelUtils.hpp"
@@ -16,9 +18,165 @@
 #include <iostream>
 #include <cstdlib>
 #include <set>
+#include <queue>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace model_utils = game::model;
+
+namespace {
+constexpr float kBoatWaterY = 4.9f;
+constexpr float kBoatScale = 9.0f;
+constexpr float kWorldHexSize = 1.12f;
+
+uint64_t axialKey(int q, int r) {
+    return (static_cast<uint64_t>(static_cast<uint32_t>(q)) << 32) |
+           static_cast<uint32_t>(r);
+}
+
+std::pair<float, float> axialToWorldLocal(int q, int r) {
+    return { kWorldHexSize * std::sqrt(3.0f) * (static_cast<float>(q) + static_cast<float>(r) * 0.5f),
+             kWorldHexSize * 1.5f * static_cast<float>(r) };
+}
+
+AxialCell worldToAxialLocal(float x, float z) {
+    float r_f = z / (kWorldHexSize * 1.5f);
+    float q_f = (x / (kWorldHexSize * std::sqrt(3.0f))) - r_f * 0.5f;
+
+    float cubeY = -q_f - r_f;
+    int rq = static_cast<int>(std::round(q_f));
+    int ry = static_cast<int>(std::round(cubeY));
+    int rr = static_cast<int>(std::round(r_f));
+
+    float dq = std::abs(static_cast<float>(rq) - q_f);
+    float dy = std::abs(static_cast<float>(ry) - cubeY);
+    float dr = std::abs(static_cast<float>(rr) - r_f);
+
+    if (dq > dy && dq > dr) rq = -ry - rr;
+    else if (dy > dr) ry = -rq - rr;
+    else rr = -rq - ry;
+
+    return { rq, rr };
+}
+
+bool isWaterTile(const PacketMapTile& tile) {
+    const std::string name = tile.mesh;
+    return name == "hex_water" || name.find("river") != std::string::npos;
+}
+
+const char* boatModelForType(int boatType) {
+    switch (boatType) {
+        case 0: return "destroyer_boat.glb";
+        case 1: return "frigates_boat.glb";
+        case 2: return "transports_boat.glb";
+        default: return nullptr;
+    }
+}
+
+PacketTroopUpdate makeTroopUpdatePacket(Troop* troop) {
+    PacketTroopUpdate up;
+    up.troopState.id = troop->getId();
+    up.troopState.troopType = static_cast<int>(troop->getTroopType());
+    up.troopState.campId = troop->getCampId();
+    up.troopState.price = troop->getPrice();
+    up.troopState.hp = troop->getHp();
+    up.troopState.maxHp = troop->getMaxHp();
+    up.troopState.damage = troop->getDamage();
+    up.troopState.hitSpeed = troop->getHitSpeed();
+    up.troopState.buildTime = troop->getBuildTime();
+    up.troopState.walkSpeed = troop->getWalkSpeed();
+    up.troopState.range = troop->getRange();
+    return up;
+}
+
+bool nearestWaterCell(const std::vector<PacketMapTile>& tiles, float x, float z, AxialCell& out) {
+    bool found = false;
+    float best = 0.0f;
+    for (const auto& tile : tiles) {
+        if (!isWaterTile(tile)) continue;
+        const auto [wx, wz] = axialToWorldLocal(tile.q, tile.r);
+        const float dx = wx - x;
+        const float dz = wz - z;
+        const float distSq = dx * dx + dz * dz;
+        if (!found || distSq < best) {
+            found = true;
+            best = distSq;
+            out = { tile.q, tile.r };
+        }
+    }
+    return found;
+}
+
+std::vector<std::pair<float, float>> findWaterRoute(
+    const std::vector<PacketMapTile>& tiles,
+    float startX,
+    float startZ,
+    float endX,
+    float endZ
+) {
+    AxialCell start{};
+    AxialCell end{};
+    if (!nearestWaterCell(tiles, startX, startZ, start) ||
+        !nearestWaterCell(tiles, endX, endZ, end)) {
+        return {};
+    }
+
+    std::vector<AxialCell> cells;
+    cells.reserve(tiles.size());
+    std::unordered_map<uint64_t, int> indexByCell;
+    indexByCell.reserve(tiles.size());
+    for (const auto& tile : tiles) {
+        if (!isWaterTile(tile)) continue;
+        const int index = static_cast<int>(cells.size());
+        cells.push_back({ tile.q, tile.r });
+        indexByCell[axialKey(tile.q, tile.r)] = index;
+    }
+
+    auto startIt = indexByCell.find(axialKey(start.q, start.r));
+    auto endIt = indexByCell.find(axialKey(end.q, end.r));
+    if (startIt == indexByCell.end() || endIt == indexByCell.end()) return {};
+
+    std::vector<int> parent(cells.size(), -1);
+    std::queue<int> q;
+    q.push(startIt->second);
+    parent[startIt->second] = startIt->second;
+
+    while (!q.empty()) {
+        const int current = q.front();
+        q.pop();
+        if (current == endIt->second) break;
+
+        const AxialCell cell = cells[current];
+        for (const auto& dir : kAxialDirs) {
+            auto nextIt = indexByCell.find(axialKey(cell.q + dir.q, cell.r + dir.r));
+            if (nextIt == indexByCell.end()) continue;
+            const int next = nextIt->second;
+            if (parent[next] != -1) continue;
+            parent[next] = current;
+            q.push(next);
+        }
+    }
+
+    if (parent[endIt->second] == -1) return {};
+
+    std::vector<int> reversed;
+    for (int at = endIt->second; at != parent[at]; at = parent[at]) {
+        reversed.push_back(at);
+    }
+    reversed.push_back(startIt->second);
+    std::reverse(reversed.begin(), reversed.end());
+
+    std::vector<std::pair<float, float>> route;
+    route.reserve(reversed.size());
+    for (size_t i = 0; i < reversed.size(); ++i) {
+        if (i != 0 && i + 1 != reversed.size() && (i % 3) != 0) continue;
+        const AxialCell cell = cells[reversed[i]];
+        route.push_back(axialToWorldLocal(cell.q, cell.r));
+    }
+    return route;
+}
+}
 
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom)
@@ -131,9 +289,12 @@ void Game::runAuthoritativeLoop() {
 
 void Game::onTick(float deltaTime) {
     std::map<int, EntityState> previousTroopStates;
+    std::map<int, EntityState> previousBoatStates;
     for (auto& pair : entities) {
         if (Troop* troop = dynamic_cast<Troop*>(pair.second.get())) {
             previousTroopStates[pair.first] = troop->getState();
+        } else if (SailShip* ship = dynamic_cast<SailShip*>(pair.second.get())) {
+            previousBoatStates[pair.first] = ship->getState();
         }
     }
 
@@ -142,9 +303,19 @@ void Game::onTick(float deltaTime) {
         pair.second->onTick(deltaTime);
     }
 
+    std::unordered_set<int> passengerTroopIds;
+    for (auto& pair : entities) {
+        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
+        if (!ship) continue;
+        for (Troop* passenger : ship->getPassengers()) {
+            if (passenger) passengerTroopIds.insert(passenger->getId());
+        }
+    }
+
     for (auto& pair : entities) {
         Troop* troop = dynamic_cast<Troop*>(pair.second.get());
         if (!troop || !troop->isAlive()) continue;
+        if (passengerTroopIds.find(troop->getId()) != passengerTroopIds.end()) continue;
         EntityState st = troop->getState();
         float x = st.x;
         float z = st.z;
@@ -165,10 +336,106 @@ void Game::onTick(float deltaTime) {
     }
 
     // tick logique des troupes (attaque/soin/etc géré par les classes de troupes)
+    for (auto& pair : entities) {
+        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
+        if (!ship) continue;
+
+        EntityState st = ship->getState();
+        if (isPositionWater(st.x, st.z)) continue;
+
+        const auto prevIt = previousBoatStates.find(ship->getId());
+        const EntityState prev = prevIt != previousBoatStates.end() ? prevIt->second : st;
+        if (isPositionWater(prev.x, prev.z)) {
+            ship->freezeAt(prev.x, prev.y, prev.z);
+        } else {
+            float waterX = st.x;
+            float waterZ = st.z;
+            if (findNearestWaterPosition(st.x, st.z, waterX, waterZ)) {
+                ship->freezeAt(waterX, st.y, waterZ);
+            } else {
+                ship->freezeAt(prev.x, prev.y, prev.z);
+            }
+        }
+    }
+
+    std::vector<int> transportShipsToRemove;
+    for (auto& pair : entities) {
+        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
+        if (!ship || !ship->hasTransportArrived()) continue;
+
+        Camp* dest = getCampById(ship->getDestinationCampId());
+        TroopGroup* transitGroup = findTroopGroupById(ship->getTransitGroupId());
+        TroopGroup* destGroup = nullptr;
+        int ownerId = 0;
+        for (Troop* passenger : ship->getPassengers()) {
+            if (passenger && passenger->isAlive()) {
+                ownerId = passenger->getOwnerId();
+                break;
+            }
+        }
+
+        if (dest && ownerId > 0 && dest->getOwnerId() == ownerId) {
+            destGroup = createTroopGroup(ownerId, dest->getCampId());
+            dest->attachGroup(destGroup);
+        }
+
+        int slot = 0;
+        for (Troop* passenger : ship->getPassengers()) {
+            if (!passenger || !passenger->isAlive()) continue;
+
+            if (transitGroup) {
+                auto it = std::find(transitGroup->troops.begin(), transitGroup->troops.end(), passenger);
+                if (it != transitGroup->troops.end()) transitGroup->troops.erase(it);
+            }
+
+            float targetX = dest ? dest->getX() : passenger->getState().x;
+            float targetZ = dest ? dest->getZ() : passenger->getState().z;
+            const float angle = static_cast<float>(slot++) * 2.39996323f;
+            targetX += std::cos(angle) * 4.5f;
+            targetZ += std::sin(angle) * 4.5f;
+            snapPositionToLand(targetX, targetZ);
+
+            const float targetY = dest ? dest->getY() : 0.0f;
+            passenger->freezeAt(targetX, targetY, targetZ);
+            passenger->setPendingDestinationCamp(-1);
+            passenger->setPatrolAnchor(targetX, targetZ);
+
+            if (destGroup) {
+                destGroup->troops.push_back(passenger);
+                passenger->setGroupId(destGroup->id);
+                passenger->setCampId(dest->getCampId());
+            } else {
+                passenger->setGroupId(-1);
+                passenger->setCampId(-1);
+            }
+
+            PacketTroopUpdate up = makeTroopUpdatePacket(passenger);
+            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+        }
+
+        destroyTroopGroupIfEmpty(transitGroup);
+        transportShipsToRemove.push_back(ship->getId());
+        ship->clearTransportArrived();
+    }
+
+    for (int shipId : transportShipsToRemove) {
+        entities.erase(shipId);
+        PacketEntityDelete ed;
+        ed.id = shipId;
+        network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+    }
+
+    if (!transportShipsToRemove.empty()) {
+        for (int socket : clients) {
+            network.sendCampEntities(socket, camps);
+        }
+    }
+
     std::vector<Troop*> troops;
     troops.reserve(entities.size());
     for (auto& pair : entities) {
         if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (passengerTroopIds.find(t->getId()) != passengerTroopIds.end()) continue;
             if (t->isAlive()) troops.push_back(t);
         }
     }
@@ -1054,6 +1321,86 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
     }
 }
 
+Entity* Game::spawnBoatFromPort(int portCampId, int destinationPortCampId, int boatType, bool pingPong) {
+    const char* model = boatModelForType(boatType);
+    if (!model) return nullptr;
+
+    Port* sourcePort = nullptr;
+    for (const auto& camp : camps) {
+        if (!camp || camp->getCampId() != portCampId) continue;
+        sourcePort = dynamic_cast<Port*>(camp.get());
+        break;
+    }
+    if (!sourcePort) return nullptr;
+
+    float startX = sourcePort->getBerthX();
+    float startZ = sourcePort->getBerthZ();
+    if (!findNearestWaterPosition(startX, startZ, startX, startZ)) return nullptr;
+
+    Port* targetPort = nullptr;
+    if (destinationPortCampId >= 0) {
+        for (const auto& camp : camps) {
+            if (!camp || camp->getCampId() != destinationPortCampId) continue;
+            targetPort = dynamic_cast<Port*>(camp.get());
+            break;
+        }
+    } else {
+        float bestDistSq = 0.0f;
+        for (const auto& camp : camps) {
+            Port* candidate = dynamic_cast<Port*>(camp.get());
+            if (!candidate || candidate == sourcePort) continue;
+
+            const float dx = candidate->getBerthX() - startX;
+            const float dz = candidate->getBerthZ() - startZ;
+            const float distSq = dx * dx + dz * dz;
+            if (!targetPort || distSq < bestDistSq) {
+                targetPort = candidate;
+                bestDistSq = distSq;
+            }
+        }
+    }
+
+    std::vector<std::pair<float, float>> route;
+    if (targetPort) {
+        route = findWaterRoute(generatedMapTiles, startX, startZ, targetPort->getBerthX(), targetPort->getBerthZ());
+    }
+
+    if (route.size() < 2) {
+        if (destinationPortCampId >= 0) return nullptr;
+        AxialCell startCell{};
+        if (nearestWaterCell(generatedMapTiles, startX, startZ, startCell)) {
+            route.push_back(axialToWorldLocal(startCell.q, startCell.r));
+            for (const auto& dir : kAxialDirs) {
+                const auto [wx, wz] = axialToWorldLocal(startCell.q + dir.q * 4, startCell.r + dir.r * 4);
+                if (isPositionWater(wx, wz)) {
+                    route.push_back({ wx, wz });
+                    break;
+                }
+            }
+        }
+    }
+
+    const float rotY = sourcePort->getDockRotationY();
+    SailShip* ship = createMovingEntity<SailShip>(
+        startX,
+        kBoatWaterY,
+        startZ,
+        0.0f,
+        rotY,
+        0.0f,
+        kBoatScale,
+        0,
+        model
+    );
+    if (!ship) return nullptr;
+
+    if (route.size() >= 2) {
+        ship->setRoute(route, pingPong);
+    }
+
+    return ship;
+}
+
 bool Game::isPositionWater(float x, float z) const {
     using namespace terrain::cst;
     
@@ -1121,6 +1468,15 @@ void Game::snapPositionToLand(float& x, float& z) const {
             }
         }
     }
+}
+
+bool Game::findNearestWaterPosition(float x, float z, float& outX, float& outZ) const {
+    AxialCell waterCell{};
+    if (!nearestWaterCell(generatedMapTiles, x, z, waterCell)) return false;
+    const auto [wx, wz] = axialToWorldLocal(waterCell.q, waterCell.r);
+    outX = wx;
+    outZ = wz;
+    return true;
 }
 
 void Game::removeEntity(Entity* entity) {
@@ -1199,6 +1555,7 @@ Entity* Game::createStaticEntity(float x, float y, float z,
                          model.find("arbalet") != std::string::npos ||
                          model == "Boat.glb" ||
                          model == "Ship.glb" ||
+                         model == "Shipping Port.glb" ||
                          model.find("lamp") != std::string::npos ||
                          model.find("KayKit_Medieval") != std::string::npos);
 

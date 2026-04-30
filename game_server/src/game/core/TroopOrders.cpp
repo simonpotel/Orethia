@@ -1,5 +1,6 @@
 #include "game/core/Game.hpp"
 
+#include "game/camps/types/Port.hpp"
 #include "game/utils/TroopGameUtils.hpp"
 
 #include <algorithm>
@@ -90,6 +91,38 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
     }
 
     if (troopsToSend.empty()) return;
+
+    if (packet->mode == 2) {
+        if (fromCamp->getKind() != Camp::Kind::Port || toCamp->getKind() != Camp::Kind::Port) return;
+
+        SailShip* ship = dynamic_cast<SailShip*>(spawnBoatFromPort(fromCamp->getCampId(), toCamp->getCampId(), packet->count, false));
+        if (!ship) return;
+
+        TroopGroup* transitGroup = createTroopGroup(playerId, -1);
+        for (Troop* t : troopsToSend) {
+            removeTroopFromGroup(t);
+            transitGroup->troops.push_back(t);
+            t->setGroupId(transitGroup->id);
+            t->setCampId(-1);
+            t->setPendingDestinationCamp(toCamp->getCampId());
+            t->freezeAt(ship->getState().x, ship->getState().y + 1.15f, ship->getState().z);
+
+            PacketTroopUpdate up = makeTroopUpdate(t);
+            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+        }
+
+        ship->setTransportPassengers(troopsToSend, toCamp->getCampId(), transitGroup->id);
+
+        PacketEntityCreate createPacket;
+        createPacket.state = ship->getState();
+        network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+
+        network.flushPendingMoves(entities);
+        for (int socket : clients) {
+            network.sendCampEntities(socket, camps);
+        }
+        return;
+    }
 
     if (packet->mode != 0) {
         int count = packet->count;

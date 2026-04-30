@@ -191,6 +191,7 @@ struct PacketCampEntities {
     int ownerId;
     float captureProgress;      // 0.0 à 1.0
     int capturingPlayerId;      // joueur en train de capturer (0 = personne)
+    int campType;               // 0 = camp, 1 = port
 };
 
 struct PacketGameStart {
@@ -242,8 +243,8 @@ struct PacketCampInteract {
 struct PacketCampSendTroops {
     int fromCampId;
     int toCampId;
-    int mode;   // 0 = all troops
-    int count;  // utilisé si mode != 0
+    int mode;   // 0 = all troops, 2 = ship all troops port->port
+    int count;  // mode 2: boat type
 };
 
 // état d'une troupe (stats de combat)

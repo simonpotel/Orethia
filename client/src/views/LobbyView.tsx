@@ -23,7 +23,8 @@ import { Button } from '@/components/ui/Button';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
-import type { EntityState, PacketVRPlayerUpdate } from '@/network/client/messageTypes';
+import { CampType, type EntityState, type PacketVRPlayerUpdate } from '@/network/client/messageTypes';
+import type { CampState } from '@/store/stateTypes';
 import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
@@ -193,7 +194,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
 
 function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    camps: Map<number, CampState>;
     selfPlayerId: number | null;
     timeOfDay?: number;
     weatherCurrent: number;
@@ -203,6 +204,14 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
     }, []);
 
     const handleCampClick = useCallback((campId: number) => {
+        const pending = game.state.pendingShipLaunch;
+        if (pending) {
+            const target = game.state.camps.get(campId);
+            if (target?.campType === CampType.PORT && campId !== pending.fromPortId) {
+                game.sendShipToPort(campId);
+            }
+            return;
+        }
         game.selectCamp(campId);
     }, []);
 
@@ -230,7 +239,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
 
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    camps: Map<number, CampState>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
@@ -288,7 +297,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
 
 function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
     entities: Map<number, EntityState>;
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    camps: Map<number, CampState>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;

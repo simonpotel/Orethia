@@ -255,8 +255,10 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     const ownerId = view.getInt32(24 + (50 * 4) + (50 * 4), true);
     const captureProgress = view.getFloat32(24 + (50 * 4) + (50 * 4) + 4, true);
     const capturingPlayerId = view.getInt32(24 + (50 * 4) + (50 * 4) + 8, true);
+    const campTypeOffset = 24 + (50 * 4) + (50 * 4) + 12;
+    const campType = buffer.byteLength >= campTypeOffset + 4 ? view.getInt32(campTypeOffset, true) : 0;
 
-    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId, captureProgress, capturingPlayerId };
+    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId, captureProgress, capturingPlayerId, campType };
 }
 
 export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {

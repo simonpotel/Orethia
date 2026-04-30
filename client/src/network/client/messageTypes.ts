@@ -175,7 +175,15 @@ export interface PacketCampEntities {
     ownerId: number;
     captureProgress: number;
     capturingPlayerId: number;
+    campType: number;
 }
+
+export const CampType = {
+    BASIC: 0,
+    PORT: 1
+} as const;
+
+export type CampType = typeof CampType[keyof typeof CampType];
 
 export interface PacketWeatherChange {
     weatherId: number;
@@ -272,6 +280,26 @@ export const TROOP_INFO: Record<number, { name: string; color: string }> = {
     [TroopType.TANK]: { name: 'Tank', color: '#f5650bff' },
     [TroopType.ANTI_ARMOR]: { name: 'Anti-Armor', color: '#f50ba3ff' },
     [TroopType.MORTER]: { name: 'Morter', color: '#84cc16' }
+};
+
+export const BoatType = {
+    DESTROYER: 0,
+    FRIGATE: 1,
+    TRANSPORT: 2
+} as const;
+
+export type BoatType = typeof BoatType[keyof typeof BoatType];
+
+export const BOAT_TYPES = [
+    BoatType.DESTROYER,
+    BoatType.FRIGATE,
+    BoatType.TRANSPORT
+] as const;
+
+export const BOAT_INFO: Record<number, { name: string; model: string; color: string }> = {
+    [BoatType.DESTROYER]: { name: 'Destroyer', model: 'destroyer_boat.glb', color: '#60a5fa' },
+    [BoatType.FRIGATE]: { name: 'Frigate', model: 'frigates_boat.glb', color: '#38bdf8' },
+    [BoatType.TRANSPORT]: { name: 'Transport', model: 'transports_boat.glb', color: '#34d399' }
 };
 
 // état d'une troupe (stats de combat + rattachement camp)

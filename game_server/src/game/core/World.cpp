@@ -3,6 +3,7 @@
 #include "game/core/terrain/Terrain.hpp"
 #include "game/camps/types/Basic.hpp"
 #include "game/camps/Region.hpp"
+#include "game/camps/types/Port.hpp"
 #include "game/world/BiomeDecorator.hpp"
 #include <algorithm>
 #include <array>
@@ -19,12 +20,26 @@ namespace {
     constexpr float kTerrainBaseY = -1.0f;
     constexpr float kCampGroundYOffset = 0.06f;
     constexpr float kLobbyModelsGroupY = 0.2f;
+    constexpr float kPortShoreOffset = 0.56f;
+    constexpr int kPortCampClearanceHex = 9;
+
+    struct PortCandidate {
+        AxialCell land;
+        AxialCell water;
+        uint8_t rotation = 0;
+        int waterRun = 0;
+    };
 
     struct TileSurfaceInfo { bool isCampGround = false; bool isWaterLike = false; int level = 0; };
 
     inline bool isWaterLikeMesh(const char* mesh) {
         const std::string name = mesh ? mesh : "";
         return name.find("water") != std::string::npos || name.find("coast") != std::string::npos || name.find("river") != std::string::npos;
+    }
+
+    inline bool isDeepWaterMesh(const char* mesh) {
+        const std::string name = mesh ? mesh : "";
+        return name == "hex_water";
     }
 
     inline std::pair<float, float> axialToWorld(int q, int r) {
@@ -44,10 +59,79 @@ namespace {
         return true;
     }
 
-    int minDistanceToWater(int q, int r, const std::vector<AxialCell>& water) {
-        int best = 9999;
-        for (const auto& w : water) best = std::min(best, hexDist(q - w.q, r - w.r));
-        return best;
+    bool isLandCell(int q, int r, const std::unordered_map<uint64_t, TileSurfaceInfo>& surfaceByCell) {
+        auto it = surfaceByCell.find(((uint64_t)q << 32) | (uint32_t)r);
+        return it != surfaceByCell.end() && it->second.isCampGround;
+    }
+
+    bool findPortWaterLane(int q, int r, const std::vector<PacketMapTile>& tiles, AxialCell& outWater, uint8_t& outRotation, int& outRun) {
+        auto findTile = [&](int tq, int tr) -> const PacketMapTile* {
+            auto it = std::find_if(tiles.begin(), tiles.end(), [&](const auto& t) {
+                return (int)t.q == tq && (int)t.r == tr;
+            });
+            return it != tiles.end() ? &(*it) : nullptr;
+        };
+
+        int bestDir = -1;
+        int bestRun = -1;
+        AxialCell bestWater{};
+        for (int d = 0; d < 6; ++d) {
+            int run = 0;
+            AxialCell firstDeep{};
+            bool foundDeep = false;
+
+            for (int step = 1; step <= 5; ++step) {
+                const int tq = q + kAxialDirs[d].q * step;
+                const int tr = r + kAxialDirs[d].r * step;
+                const PacketMapTile* tile = findTile(tq, tr);
+                if (!tile || !isWaterLikeMesh(tile->mesh)) break;
+
+                run++;
+                if (!foundDeep && isDeepWaterMesh(tile->mesh)) {
+                    foundDeep = true;
+                    firstDeep = { tq, tr };
+                }
+            }
+
+            if (!foundDeep) continue;
+            if (run > bestRun) {
+                bestRun = run;
+                bestDir = d;
+                bestWater = firstDeep;
+            }
+        }
+
+        if (bestDir < 0) return false;
+        outWater = bestWater;
+        outRotation = static_cast<uint8_t>(bestDir);
+        outRun = bestRun;
+        return true;
+    }
+
+    bool tooCloseToAny(const AxialCell& c, const std::vector<AxialCell>& cells, int minDistance) {
+        for (const auto& other : cells) {
+            if (hexDist(c.q - other.q, c.r - other.r) < minDistance) return true;
+        }
+        return false;
+    }
+
+    bool portFootprintTouchesCamp(
+        const AxialCell& land,
+        const AxialCell& water,
+        uint8_t waterDir,
+        const std::vector<AxialCell>& camps
+    ) {
+        std::array<AxialCell, 4> footprint = {
+            land,
+            water,
+            AxialCell{ land.q - kAxialDirs[waterDir].q, land.r - kAxialDirs[waterDir].r },
+            AxialCell{ water.q + kAxialDirs[waterDir].q, water.r + kAxialDirs[waterDir].r }
+        };
+
+        for (const auto& cell : footprint) {
+            if (tooCloseToAny(cell, camps, kPortCampClearanceHex)) return true;
+        }
+        return false;
     }
 }
 
@@ -110,8 +194,86 @@ void World::loadDefault(Game& game) {
         }
     }
 
+    std::vector<PortCandidate> portPool;
+    for (const auto& t : tiles) {
+        const int q = (int)t.q;
+        const int r = (int)t.r;
+        if (game.getMapRadius() - hexDist(q, r) < 2) continue;
+        if (!isLandCell(q, r, surfaceByCell)) continue;
+        if (tooCloseToAny({ q, r }, selected, kCampZoneRadiusHex + 4)) continue;
+
+        AxialCell water{};
+        uint8_t waterDir = 0;
+        int waterRun = 0;
+        if (!findPortWaterLane(q, r, tiles, water, waterDir, waterRun)) continue;
+        if (portFootprintTouchesCamp({ q, r }, water, waterDir, selected)) continue;
+
+        const int inlandQ = q - kAxialDirs[waterDir].q;
+        const int inlandR = r - kAxialDirs[waterDir].r;
+        if (!isLandCell(inlandQ, inlandR, surfaceByCell)) continue;
+
+        portPool.push_back({ { q, r }, water, waterDir, waterRun });
+    }
+
+    std::vector<AxialCell> selectedPorts;
+    const int desiredPortCount = std::max(2, std::min(4, game.getMapRadius() / 24));
+    const int minPortDistance = std::max(8, game.getMapRadius() / 4);
+    while ((int)selectedPorts.size() < desiredPortCount && !portPool.empty()) {
+        int bestIndex = -1;
+        int bestScore = -999999;
+        for (int i = 0; i < (int)portPool.size(); ++i) {
+            const auto& candidate = portPool[i];
+            int minSelectedDist = selectedPorts.empty() ? game.getMapRadius() : 9999;
+            for (const auto& p : selectedPorts) {
+                minSelectedDist = std::min(minSelectedDist, hexDist(candidate.land.q - p.q, candidate.land.r - p.r));
+            }
+            if (!selectedPorts.empty() && minSelectedDist < minPortDistance && (int)portPool.size() > desiredPortCount) continue;
+
+            const int edgeScore = hexDist(candidate.land.q, candidate.land.r);
+            const int score = edgeScore * 10 + minSelectedDist * 4 + candidate.waterRun * 8 + (int)(rng() % 7);
+            if (score > bestScore) {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        if (bestIndex < 0) break;
+        const PortCandidate candidate = portPool[bestIndex];
+        selectedPorts.push_back(candidate.land);
+        portPool.erase(portPool.begin() + bestIndex);
+
+        const auto [x, z] = axialToWorld(candidate.land.q, candidate.land.r);
+        const auto [waterCenterX, waterCenterZ] = axialToWorld(candidate.water.q, candidate.water.r);
+        const float dx = waterCenterX - x;
+        const float dz = waterCenterZ - z;
+        const float dist = std::max(0.001f, std::sqrt(dx * dx + dz * dz));
+        const float nx = dx / dist;
+        const float nz = dz / dist;
+        const float modelX = x + nx * kHexSize * kPortShoreOffset;
+        const float modelZ = z + nz * kHexSize * kPortShoreOffset;
+        const float berthX = waterCenterX;
+        const float berthZ = waterCenterZ;
+        uint8_t lvl = 0;
+        auto it = std::find_if(mapTiles.begin(), mapTiles.end(), [&](const auto& t){ return t.q == candidate.land.q && t.r == candidate.land.r; });
+        if (it != mapTiles.end()) lvl = it->level;
+
+        const float dockRotY = std::atan2(nx, nz) - 1.57079633f;
+        game.addCampTyped<Port>(
+            x,
+            kTerrainBaseY + lvl * 0.5f + kCampGroundYOffset,
+            z,
+            candidate.rotation,
+            modelX,
+            modelZ,
+            berthX,
+            berthZ,
+            dockRotY
+        );
+    }
+
     std::vector<std::pair<int, int>> exclusions;
     for (const auto& c : selected) exclusions.emplace_back(c.q, c.r);
+    for (const auto& c : selectedPorts) exclusions.emplace_back(c.q, c.r);
     game::world::BiomeDecorator::decorate(game, tiles, game.getMapRadius(), game.getMapSeed(), exclusions, kCampZoneRadiusHex + 1);
 
     // partition des camps en regions (territoires).
