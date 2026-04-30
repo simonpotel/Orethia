@@ -21,9 +21,9 @@
 namespace model_utils = game::model;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom)
     : manager(manager), id(id), maxPlayers(maxPlayers),
-      mapRadius(radius), mapWaterPercent(waterPercent),
+      mapRadius(radius), mapWaterPercent(waterPercent), customLobby(isCustom),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
       network(clients),
@@ -614,8 +614,9 @@ bool Game::addPlayer(int clientSocket) {
 
     Message::send(clientSocket, MessageType::S2C_START_END, nullptr, 0);
     
-    // démarre la partie si tous les joueurs sont là (désactivé pour lancement manuel par le créateur)
-    // checkAutoStart();
+    // démarre la partie automatiquement à 2 joueurs pour les lobbies normaux
+    // (les lobbies custom sont filtrés à l'intérieur de checkAutoStart : lancement manuel par le créateur)
+    checkAutoStart();
     
     // broadcaste la liste des joueurs
     broadcastPlayerList();
@@ -708,6 +709,8 @@ int Game::getPlayerId(int clientSocket) const {
 void Game::checkAutoStart() {
     std::lock_guard<std::mutex> lock(mutex);
     if (gameStarted) return;
+    // les lobbies custom ne s'auto-lancent jamais : l'hôte clique manuellement sur START GAME
+    if (customLobby) return;
 
     int playerCount = (int)clients.size();
 

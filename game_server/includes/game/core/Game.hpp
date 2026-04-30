@@ -43,7 +43,7 @@ class Game {
     friend class World;  // permet à World de créer les entités directement
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2);
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -72,6 +72,7 @@ public:
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
 
     bool isStarted() const { return gameStarted; }
+    bool isCustom() const { return customLobby; }
     
     // helper pour l'IA des troupes: gather nearby troops, split allies/enemies.
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
@@ -172,6 +173,9 @@ private:
     int mapSeed = 1337;
     int mapRadius = 80;
     int mapWaterPercent = 0;
+    // les lobbies custom (créés depuis l'onglet Lobby) ne sont pas listés dans le browser
+    // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie
+    bool customLobby = false;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     

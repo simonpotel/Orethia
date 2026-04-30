@@ -21,6 +21,9 @@ export interface MultiplayerState {
     maxPlayers: number;
     inactiveLobbies: Set<number>; // lobbies known to be started or deleted
     lobbyJoinError: string | null;
+    // true = lobby privé (créé/joint via l'onglet Lobby + code) → écran "Your Room is Ready"
+    // false = lobby normal (PLAY/browser) → vue 3D avec auto-start serveur à 2 joueurs
+    isCustomLobby: boolean;
 }
 
 // interface pour l'état de l'éditeur
@@ -98,7 +101,8 @@ export const initialGameState: GameState = {
         selfPlayerId: null,
         maxPlayers: 0,
         inactiveLobbies: new Set(),
-        lobbyJoinError: null
+        lobbyJoinError: null,
+        isCustomLobby: false
     },
     entities: new Map(),
     troops: new Map(),

@@ -365,6 +365,8 @@ export class Game {
     // envoi de données (via le worker)
     public joinLobby(lobbyId: number) {
         this.startJoinWithTimeout();
+        // join via le browser → toujours un lobby normal (les customs ne sont pas listés)
+        this.updateState(s => { s.multiplayer.isCustomLobby = false; });
         const buffer = new ArrayBuffer(4);
         new DataView(buffer).setInt32(0, lobbyId, true);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.JOIN_LOBBY, data: buffer }, [buffer]);
@@ -375,14 +377,18 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
     }
 
-    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number) {
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; });
-        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers);
+    // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
+    // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
+    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean) {
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; });
+        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
 
     public joinLobbyByCode(code: string) {
         this.startJoinWithTimeout();
+        // rejoindre par code → forcément un lobby custom
+        this.updateState(s => { s.multiplayer.isCustomLobby = true; });
         const buffer = encodeLobbyJoinCode(code);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_JOIN_CODE, data: buffer }, [buffer]);
     }
@@ -532,6 +538,7 @@ export class Game {
             s.chat = [];
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
+            s.multiplayer.isCustomLobby = false;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };

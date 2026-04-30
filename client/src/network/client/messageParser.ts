@@ -300,13 +300,15 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number): ArrayBuffer {
-    const buffer = new ArrayBuffer(16);
+export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean): ArrayBuffer {
+    // doit matcher PacketLobbyCreate côté serveur (5 ints sous #pragma pack(1))
+    const buffer = new ArrayBuffer(20);
     const view = new DataView(buffer);
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
     view.setInt32(8, waterPercent, true);
     view.setInt32(12, maxPlayers, true);
+    view.setInt32(16, isCustom ? 1 : 0, true);
     return buffer;
 }
 

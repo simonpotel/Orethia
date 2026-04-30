@@ -82,6 +82,7 @@ struct PacketLobbyCreate {
     int radius;
     int waterPercent;
     int maxPlayers;
+    int isCustom; // !=0 = lobby privé (onglet Lobby), 0 = lobby normal listé dans le browser
 };
 
 struct PacketAuthenticate {
