@@ -45,6 +45,7 @@ export const MessageType = {
     S2C_LOBBY_CODE: 0x29,
     S2C_LOBBY_PLAYERS: 0x2A,
     C2S_LOBBY_START: 0x2B,
+    C2S_LOBBY_LEAVE: 0x2C,
     C2S_LOBBY_CHECK: 0x2D,
     S2C_LOBBY_STATUS: 0x2E,
     // territoires : description statique des regions + notifications de contrôle
