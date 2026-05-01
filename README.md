@@ -10,6 +10,7 @@
 ![Jest](https://img.shields.io/badge/-jest-%23C21325?style=for-the-badge&logo=jest&logoColor=white)
 
 ### Backend
+![NestJS](https://img.shields.io/badge/nestjs-%23E0234E.svg?style=for-the-badge&logo=nestjs&logoColor=white)
 ![C++](https://img.shields.io/badge/c++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white)
 ![CMake](https://img.shields.io/badge/CMake-%23008FBA.svg?style=for-the-badge&logo=cmake&logoColor=white)
 ![GoogleTest](https://img.shields.io/badge/GoogleTest-4285F4?style=for-the-badge&logo=google&logoColor=white)
@@ -24,6 +25,7 @@
 
 ### Modélisation & Assets
 ![Blender](https://img.shields.io/badge/blender-%23F5792A.svg?style=for-the-badge&logo=blender&logoColor=white)
+![Midjourney](https://img.shields.io/badge/Midjourney-black?style=for-the-badge&logo=midjourney&logoColor=white)
 ![GLTF](https://img.shields.io/badge/GLTF-FF3100.svg?style=for-the-badge&logo=khronosgroup&logoColor=white)
 
 ## Artwork
