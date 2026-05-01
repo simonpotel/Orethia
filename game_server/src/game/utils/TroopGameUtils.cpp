@@ -464,4 +464,55 @@ bool findTroopNavigationTarget(const EntityStorage& entities, const std::vector<
     return true;
 }
 
+PacketTroopUpdate makeTroopUpdatePacket(const Troop* troop) {
+    PacketTroopUpdate up{};
+    if (!troop) return up;
+    up.troopState.id = troop->getId();
+    up.troopState.troopType = static_cast<int>(troop->getTroopType());
+    up.troopState.campId = troop->getCampId();
+    up.troopState.price = troop->getPrice();
+    up.troopState.hp = troop->getHp();
+    up.troopState.maxHp = troop->getMaxHp();
+    up.troopState.damage = troop->getDamage();
+    up.troopState.hitSpeed = troop->getHitSpeed();
+    up.troopState.buildTime = troop->getBuildTime();
+    up.troopState.walkSpeed = troop->getWalkSpeed();
+    up.troopState.range = troop->getRange();
+    return up;
+}
+
+void queryNearbyTroops(const EntityStorage& entities, const Troop& self, float radius,
+                       bool allowSameOwnerCombat,
+                       std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) {
+    outAllies.clear();
+    outEnemies.clear();
+    if (radius <= 0.0f) return;
+    const float rSq = radius * radius;
+
+    const int owner = self.getOwnerId();
+    const float ax = self.getState().x;
+    const float az = self.getState().z;
+
+    for (const auto& pair : entities) {
+        Troop* other = dynamic_cast<Troop*>(pair.second.get());
+        if (!other || other == &self) continue;
+        if (!other->isAlive()) continue;
+
+        const float dx = other->getState().x - ax;
+        const float dz = other->getState().z - az;
+        const float distSq = dx * dx + dz * dz;
+        if (distSq > rSq) continue;
+
+        const int otherOwner = other->getOwnerId();
+        if (otherOwner == owner) {
+            outAllies.push_back(other);
+            if (allowSameOwnerCombat) {
+                outEnemies.push_back(other);
+            }
+        } else {
+            outEnemies.push_back(other);
+        }
+    }
+}
+
 } // namespace game::troop_utils

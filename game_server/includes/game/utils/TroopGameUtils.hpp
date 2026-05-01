@@ -57,5 +57,14 @@ bool isTroopMoveSegmentClear(const Game& game, const EntityStorage& entities, co
 bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, NavigationPath& outPath, float radius);
 bool findTroopNavigationTarget(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, float& outX, float& outZ, float radius);
 
+// construit un PacketTroopUpdate à partir de l'état courant d'une troupe
+PacketTroopUpdate makeTroopUpdatePacket(const Troop* troop);
+
+// remplit allies/enemies avec les troupes proches de self ; allowSameOwnerCombat
+// permet de viser ses propres troupes (mode debug/duel)
+void queryNearbyTroops(const EntityStorage& entities, const Troop& self, float radius,
+                       bool allowSameOwnerCombat,
+                       std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies);
+
 }
 #endif

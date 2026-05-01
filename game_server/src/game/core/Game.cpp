@@ -12,171 +12,19 @@
 #include "game/collision/HitboxData.hpp"
 #include "game/utils/ModelUtils.hpp"
 #include "game/utils/TroopGameUtils.hpp"
+#include "game/utils/WaterUtils.hpp"
 #include "net/Server.hpp"
 #include <algorithm>
 #include <cstring>
 #include <iostream>
 #include <cstdlib>
 #include <set>
-#include <queue>
 #include <string>
-#include <unordered_map>
 #include <unordered_set>
 
 namespace model_utils = game::model;
-
-namespace {
-constexpr float kBoatWaterY = 4.9f;
-constexpr float kBoatScale = 9.0f;
-constexpr float kWorldHexSize = 1.12f;
-
-uint64_t axialKey(int q, int r) {
-    return (static_cast<uint64_t>(static_cast<uint32_t>(q)) << 32) |
-           static_cast<uint32_t>(r);
-}
-
-std::pair<float, float> axialToWorldLocal(int q, int r) {
-    return { kWorldHexSize * std::sqrt(3.0f) * (static_cast<float>(q) + static_cast<float>(r) * 0.5f),
-             kWorldHexSize * 1.5f * static_cast<float>(r) };
-}
-
-AxialCell worldToAxialLocal(float x, float z) {
-    float r_f = z / (kWorldHexSize * 1.5f);
-    float q_f = (x / (kWorldHexSize * std::sqrt(3.0f))) - r_f * 0.5f;
-
-    float cubeY = -q_f - r_f;
-    int rq = static_cast<int>(std::round(q_f));
-    int ry = static_cast<int>(std::round(cubeY));
-    int rr = static_cast<int>(std::round(r_f));
-
-    float dq = std::abs(static_cast<float>(rq) - q_f);
-    float dy = std::abs(static_cast<float>(ry) - cubeY);
-    float dr = std::abs(static_cast<float>(rr) - r_f);
-
-    if (dq > dy && dq > dr) rq = -ry - rr;
-    else if (dy > dr) ry = -rq - rr;
-    else rr = -rq - ry;
-
-    return { rq, rr };
-}
-
-bool isWaterTile(const PacketMapTile& tile) {
-    const std::string name = tile.mesh;
-    return name == "hex_water" || name.find("river") != std::string::npos;
-}
-
-const char* boatModelForType(int boatType) {
-    switch (boatType) {
-        case 0: return "destroyer_boat.glb";
-        case 1: return "frigates_boat.glb";
-        case 2: return "transports_boat.glb";
-        default: return nullptr;
-    }
-}
-
-PacketTroopUpdate makeTroopUpdatePacket(Troop* troop) {
-    PacketTroopUpdate up;
-    up.troopState.id = troop->getId();
-    up.troopState.troopType = static_cast<int>(troop->getTroopType());
-    up.troopState.campId = troop->getCampId();
-    up.troopState.price = troop->getPrice();
-    up.troopState.hp = troop->getHp();
-    up.troopState.maxHp = troop->getMaxHp();
-    up.troopState.damage = troop->getDamage();
-    up.troopState.hitSpeed = troop->getHitSpeed();
-    up.troopState.buildTime = troop->getBuildTime();
-    up.troopState.walkSpeed = troop->getWalkSpeed();
-    up.troopState.range = troop->getRange();
-    return up;
-}
-
-bool nearestWaterCell(const std::vector<PacketMapTile>& tiles, float x, float z, AxialCell& out) {
-    bool found = false;
-    float best = 0.0f;
-    for (const auto& tile : tiles) {
-        if (!isWaterTile(tile)) continue;
-        const auto [wx, wz] = axialToWorldLocal(tile.q, tile.r);
-        const float dx = wx - x;
-        const float dz = wz - z;
-        const float distSq = dx * dx + dz * dz;
-        if (!found || distSq < best) {
-            found = true;
-            best = distSq;
-            out = { tile.q, tile.r };
-        }
-    }
-    return found;
-}
-
-std::vector<std::pair<float, float>> findWaterRoute(
-    const std::vector<PacketMapTile>& tiles,
-    float startX,
-    float startZ,
-    float endX,
-    float endZ
-) {
-    AxialCell start{};
-    AxialCell end{};
-    if (!nearestWaterCell(tiles, startX, startZ, start) ||
-        !nearestWaterCell(tiles, endX, endZ, end)) {
-        return {};
-    }
-
-    std::vector<AxialCell> cells;
-    cells.reserve(tiles.size());
-    std::unordered_map<uint64_t, int> indexByCell;
-    indexByCell.reserve(tiles.size());
-    for (const auto& tile : tiles) {
-        if (!isWaterTile(tile)) continue;
-        const int index = static_cast<int>(cells.size());
-        cells.push_back({ tile.q, tile.r });
-        indexByCell[axialKey(tile.q, tile.r)] = index;
-    }
-
-    auto startIt = indexByCell.find(axialKey(start.q, start.r));
-    auto endIt = indexByCell.find(axialKey(end.q, end.r));
-    if (startIt == indexByCell.end() || endIt == indexByCell.end()) return {};
-
-    std::vector<int> parent(cells.size(), -1);
-    std::queue<int> q;
-    q.push(startIt->second);
-    parent[startIt->second] = startIt->second;
-
-    while (!q.empty()) {
-        const int current = q.front();
-        q.pop();
-        if (current == endIt->second) break;
-
-        const AxialCell cell = cells[current];
-        for (const auto& dir : kAxialDirs) {
-            auto nextIt = indexByCell.find(axialKey(cell.q + dir.q, cell.r + dir.r));
-            if (nextIt == indexByCell.end()) continue;
-            const int next = nextIt->second;
-            if (parent[next] != -1) continue;
-            parent[next] = current;
-            q.push(next);
-        }
-    }
-
-    if (parent[endIt->second] == -1) return {};
-
-    std::vector<int> reversed;
-    for (int at = endIt->second; at != parent[at]; at = parent[at]) {
-        reversed.push_back(at);
-    }
-    reversed.push_back(startIt->second);
-    std::reverse(reversed.begin(), reversed.end());
-
-    std::vector<std::pair<float, float>> route;
-    route.reserve(reversed.size());
-    for (size_t i = 0; i < reversed.size(); ++i) {
-        if (i != 0 && i + 1 != reversed.size() && (i % 3) != 0) continue;
-        const AxialCell cell = cells[reversed[i]];
-        route.push_back(axialToWorldLocal(cell.q, cell.r));
-    }
-    return route;
-}
-}
+namespace water_utils = game::water;
+namespace troop_utils = game::troop_utils;
 
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom)
@@ -409,7 +257,7 @@ void Game::onTick(float deltaTime) {
                 passenger->setCampId(-1);
             }
 
-            PacketTroopUpdate up = makeTroopUpdatePacket(passenger);
+            PacketTroopUpdate up = troop_utils::makeTroopUpdatePacket(passenger);
             network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
         }
 
@@ -626,18 +474,7 @@ void Game::onTick(float deltaTime) {
                 t->setPatrolAnchor(st.x, st.z);
                 t->freezeAt(st.x, st.y, st.z);
 
-                PacketTroopUpdate up;
-                up.troopState.id = t->getId();
-                up.troopState.troopType = static_cast<int>(t->getTroopType());
-                up.troopState.campId = t->getCampId();
-                up.troopState.price = t->getPrice();
-                up.troopState.hp = t->getHp();
-                up.troopState.maxHp = t->getMaxHp();
-                up.troopState.damage = t->getDamage();
-                up.troopState.hitSpeed = t->getHitSpeed();
-                up.troopState.buildTime = t->getBuildTime();
-                up.troopState.walkSpeed = t->getWalkSpeed();
-                up.troopState.range = t->getRange();
+                PacketTroopUpdate up = troop_utils::makeTroopUpdatePacket(t);
                 network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
             }
 
@@ -658,91 +495,6 @@ void Game::onTick(float deltaTime) {
         updateRegionControl();
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
-        }
-    }
-}
-
-void Game::updateRegionControl() {
-    for (Region& region : regions) {
-        if (region.campIds.empty()) continue;
-
-        // détermine si tous les camps de la region appartiennent au même joueur (>0)
-        int sharedOwner = -1;
-        for (int campId : region.campIds) {
-            Camp* c = getCampById(campId);
-            if (!c) { sharedOwner = 0; break; }
-            const int owner = c->getOwnerId();
-            if (owner == 0) { sharedOwner = 0; break; }
-            if (sharedOwner == -1) sharedOwner = owner;
-            else if (sharedOwner != owner) { sharedOwner = 0; break; }
-        }
-        const int newOwner = (sharedOwner > 0) ? sharedOwner : 0;
-
-        if (newOwner == region.controllingPlayerId) continue;
-
-        const int previousOwner = region.controllingPlayerId;
-        region.controllingPlayerId = newOwner;
-
-        // si la region vient d'être prise complètement, octroie le bonus d'unités au nouveau contrôleur
-        if (newOwner != 0 && previousOwner != newOwner) {
-            grantRegionUnitBonus(region, newOwner);
-        }
-
-        PacketRegionControl pkt;
-        pkt.regionId = region.id;
-        pkt.controllingPlayerId = newOwner;
-        network.broadcast(MessageType::S2C_REGION_CONTROL, &pkt, sizeof(pkt));
-    }
-}
-
-void Game::grantRegionUnitBonus(const Region& region, int playerId) {
-    if (playerId <= 0) return;
-    if (regionUnitBonusPerCamp <= 0) return;
-
-    // spawn de troupes gratuites pour chaque camp de la region.
-    // on s'appuie sur la même routine que onCampInteract pour garantir cohérence
-    // réseau (broadcast TROOP_CREATE + rattachement à un nouveau group).
-    for (int campId : region.campIds) {
-        Camp* camp = getCampById(campId);
-        if (!camp || camp->getOwnerId() != playerId) continue;
-
-        TroopGroup* group = nullptr;
-        for (int i = 0; i < regionUnitBonusPerCamp; ++i) {
-            float spawnX = camp->getX();
-            float spawnZ = camp->getZ();
-            // léger jitter déterministe pour éviter le strict overlap
-            spawnX += static_cast<float>((i % 3) - 1) * 0.6f;
-            spawnZ += static_cast<float>(((i + 1) % 3) - 1) * 0.6f;
-            snapPositionToLand(spawnX, spawnZ);
-
-            Entity* spawned = spawnTroop(spawnX, camp->getY(), spawnZ, static_cast<int>(TroopType::VIKING));
-            Troop* troop = dynamic_cast<Troop*>(spawned);
-            if (!troop) continue;
-
-            troop->setCampId(camp->getCampId());
-            troop->setOwnerId(playerId);
-
-            if (!group) {
-                group = createTroopGroup(playerId, camp->getCampId());
-                camp->attachGroup(group);
-            }
-            group->troops.push_back(troop);
-            troop->setGroupId(group->id);
-
-            PacketTroopCreate troopPacket;
-            troopPacket.entityState = troop->getState();
-            troopPacket.troopState.id = troop->getId();
-            troopPacket.troopState.troopType = static_cast<int>(troop->getTroopType());
-            troopPacket.troopState.campId = troop->getCampId();
-            troopPacket.troopState.price = troop->getPrice();
-            troopPacket.troopState.hp = troop->getHp();
-            troopPacket.troopState.maxHp = troop->getMaxHp();
-            troopPacket.troopState.damage = troop->getDamage();
-            troopPacket.troopState.hitSpeed = troop->getHitSpeed();
-            troopPacket.troopState.buildTime = troop->getBuildTime();
-            troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
-            troopPacket.troopState.range = troop->getRange();
-            network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
         }
     }
 }
@@ -799,36 +551,7 @@ Camp* Game::getCampById(int campId) const {
 }
 
 void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const {
-    outAllies.clear();
-    outEnemies.clear();
-    if (radius <= 0.0f) return;
-    const float rSq = radius * radius;
-
-    const int owner = self.getOwnerId();
-
-    const float ax = self.getState().x;
-    const float az = self.getState().z;
-
-    for (const auto& pair : entities) {
-        Troop* other = dynamic_cast<Troop*>(pair.second.get());
-        if (!other || other == &self) continue;
-        if (!other->isAlive()) continue;
-
-        const float dx = other->getState().x - ax;
-        const float dz = other->getState().z - az;
-        const float distSq = dx * dx + dz * dz;
-        if (distSq > rSq) continue;
-
-        const int otherOwner = other->getOwnerId();
-        if (otherOwner == owner) {
-            outAllies.push_back(other);
-            if (allowSameOwnerCombat_) {
-                outEnemies.push_back(other);
-            }
-        } else {
-            outEnemies.push_back(other);
-        }
-    }
+    troop_utils::queryNearbyTroops(entities, self, radius, allowSameOwnerCombat_, outAllies, outEnemies);
 }
 
 void Game::queueMove(Entity* entity) {
@@ -1340,81 +1063,15 @@ Entity* Game::spawnTroop(float x, float y, float z, int troopType) {
 }
 
 bool Game::isPositionWater(float x, float z) const {
-    using namespace terrain::cst;
-    
-    float r_f = z / (kHexSize * 1.5f);
-    float q_f = (x / (kHexSize * std::sqrt(3.0f))) - r_f * 0.5f;
-    
-    float x_c = q_f;
-    float z_c = r_f;
-    float y_c = -x_c - z_c;
-    
-    int rx = static_cast<int>(std::round(x_c));
-    int ry = static_cast<int>(std::round(y_c));
-    int rz = static_cast<int>(std::round(z_c));
-    
-    float dx = std::abs(static_cast<float>(rx) - x_c);
-    float dy = std::abs(static_cast<float>(ry) - y_c);
-    float dz = std::abs(static_cast<float>(rz) - z_c);
-    
-    if (dx > dy && dx > dz) rx = -ry - rz;
-    else if (dy > dz) ry = -rx - rz;
-    else rz = -rx - ry;
-    
-    int q = rx;
-    int r = rz;
-    
-    // 3. Recherche de la tuile correspondante
-    for (const auto& t : generatedMapTiles) {
-        if (t.q == q && t.r == r) {
-            std::string name = t.mesh;
-            return model_utils::modelIsWaterLike(name);
-        }
-    }
-
-    // Les tuiles de camp sont retirées de generatedMapTiles et recréées comme
-    // entités statiques. Elles doivent quand même compter comme terrain valide.
-    constexpr float kStaticTileRadiusSq = 1.35f * 1.35f;
-    for (const auto& pair : entities) {
-        const Entity* entity = pair.second.get();
-        if (!entity) continue;
-
-        EntityState state = entity->getState();
-        if (!model_utils::isTerrainTileModel(state.modelPath)) continue;
-
-        const float dx = x - state.x;
-        const float dz = z - state.z;
-        if (dx * dx + dz * dz <= kStaticTileRadiusSq) {
-            return model_utils::modelIsWaterLike(state.modelPath);
-        }
-    }
-    
-    return true; 
+    return water_utils::isPositionWater(generatedMapTiles, entities, x, z);
 }
 
 void Game::snapPositionToLand(float& x, float& z) const {
-    if (!isPositionWater(x, z)) return;
-    bool found = false;
-    for (float radius = 1.0f; radius <= 5.0f && !found; radius += 1.0f) {
-        for (float angle = 0.0f; angle < 6.28f && !found; angle += 0.78f) {
-            float tx = x + std::cos(angle) * radius;
-            float tz = z + std::sin(angle) * radius;
-            if (!isPositionWater(tx, tz)) {
-                x = tx;
-                z = tz;
-                found = true;
-            }
-        }
-    }
+    water_utils::snapPositionToLand(generatedMapTiles, entities, x, z);
 }
 
 bool Game::findNearestWaterPosition(float x, float z, float& outX, float& outZ) const {
-    AxialCell waterCell{};
-    if (!nearestWaterCell(generatedMapTiles, x, z, waterCell)) return false;
-    const auto [wx, wz] = axialToWorldLocal(waterCell.q, waterCell.r);
-    outX = wx;
-    outZ = wz;
-    return true;
+    return water_utils::findNearestWaterPosition(generatedMapTiles, x, z, outX, outZ);
 }
 
 void Game::removeEntity(Entity* entity) {
