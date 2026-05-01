@@ -1,0 +1,43 @@
+#include "game/entities/Troop.hpp"
+
+void Troop::setCampMarchRally(float rallyX, float rallyZ) {
+    pendingCampRallyX = rallyX;
+    pendingCampRallyZ = rallyZ;
+    marchRallyActive_ = true;
+}
+
+void Troop::setPatrolAnchor(float x, float z) {
+    spawnX = x;
+    spawnZ = z;
+    waitTime = WAIT_DURATION;
+    clearNavigationPath();
+    resetPatrolState();
+}
+
+void Troop::setNavigationPath(const std::vector<std::pair<float, float>>& path) {
+    navigationPath_ = path;
+    navigationPathIndex_ = 0;
+}
+
+void Troop::clearNavigationPath() {
+    navigationPath_.clear();
+    navigationPathIndex_ = 0;
+}
+
+bool Troop::moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalAnimId) {
+    while (navigationPathIndex_ < navigationPath_.size()) {
+        const auto& waypoint = navigationPath_[navigationPathIndex_];
+        const float dx = waypoint.first - state.x;
+        const float dz = waypoint.second - state.z;
+        if (dx * dx + dz * dz < 0.45f * 0.45f) {
+            navigationPathIndex_++;
+            continue;
+        }
+
+        moveTo(waypoint.first, waypoint.second, speed, moveAnimId, finalAnimId);
+        return true;
+    }
+
+    clearNavigationPath();
+    return false;
+}

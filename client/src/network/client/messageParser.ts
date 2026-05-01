@@ -255,8 +255,10 @@ export function parseCampEntities(buffer: ArrayBuffer): PacketCampEntities {
     const ownerId = view.getInt32(24 + (50 * 4) + (50 * 4), true);
     const captureProgress = view.getFloat32(24 + (50 * 4) + (50 * 4) + 4, true);
     const capturingPlayerId = view.getInt32(24 + (50 * 4) + (50 * 4) + 8, true);
+    const campTypeOffset = 24 + (50 * 4) + (50 * 4) + 12;
+    const campType = buffer.byteLength >= campTypeOffset + 4 ? view.getInt32(campTypeOffset, true) : 0;
 
-    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId, captureProgress, capturingPlayerId };
+    return { campId, x, y, z, troopCount, otherCount, troopIds, otherIds, ownerId, captureProgress, capturingPlayerId, campType };
 }
 
 export function encodeVRPosition(x: number, y: number, z: number, rotX: number, rotY: number, rotZ: number, isActive: boolean): ArrayBuffer {
@@ -337,7 +339,7 @@ export function parseTroopState(view: DataView, offset: number): TroopState {
     };
 }
 
-// parse un troop create (entitystate 329 bytes + troopstate 44 bytes)
+// parse un troop create (entitystate 333 bytes + troopstate 44 bytes)
 export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityState; troopState: TroopState } {
     const view = new DataView(buffer);
     return {
@@ -555,6 +557,14 @@ export function parseS2CLobbyPlayers(buffer: ArrayBuffer): { id: number, pseudo:
 export function encodeLobbyCheck(lobbyId: number): ArrayBuffer {
     const buffer = new ArrayBuffer(4);
     new DataView(buffer).setInt32(0, lobbyId, true);
+    return buffer;
+}
+
+export function encodeShipOrder(shipId: number, targetCampId: number): ArrayBuffer {
+    const buffer = new ArrayBuffer(8);
+    const view = new DataView(buffer);
+    view.setInt32(0, shipId, true);
+    view.setInt32(4, targetCampId, true);
     return buffer;
 }
 

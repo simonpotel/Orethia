@@ -2,8 +2,10 @@
 #define TROOP_HPP
 
 #include "game/entities/Entity.hpp"
+#include <cstddef>
 #include <string>
 #include <functional>
+#include <utility>
 #include <vector>
 
 class Game;
@@ -84,6 +86,10 @@ public:
     void setPendingDestinationCamp(int campId) { pendingDestinationCampId = campId; }
     int getPendingDestinationCamp() const { return pendingDestinationCampId; }
     void setCampMarchRally(float rallyX, float rallyZ);
+    void setPatrolAnchor(float x, float z);
+    void setNavigationPath(const std::vector<std::pair<float, float>>& path);
+    void clearNavigationPath();
+    bool moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalAnimId);
 
     float getCombatSeekRadius() const;
     static bool findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ);
@@ -117,6 +123,8 @@ protected:
     float pendingCampRallyZ = 0.f;
     bool marchRallyActive_ = false;
     ArriveCallback arriveCallback;
+    std::vector<std::pair<float, float>> navigationPath_;
+    size_t navigationPathIndex_ = 0;
 
     float attackCooldown = 0.0f;
 

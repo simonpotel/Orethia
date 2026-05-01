@@ -58,7 +58,8 @@ enum class MessageType : int {
     S2C_LOBBY_STATUS = 0x2E,
     // territoire : liste des regions et notification de prise de contrôle complète
     S2C_REGION_LIST = 0x2F,
-    S2C_REGION_CONTROL = 0x30
+    S2C_REGION_CONTROL = 0x30,
+    C2S_SHIP_ORDER = 0x31
 };
 
 struct PacketLobbyPlayers {
@@ -191,6 +192,7 @@ struct PacketCampEntities {
     int ownerId;
     float captureProgress;      // 0.0 à 1.0
     int capturingPlayerId;      // joueur en train de capturer (0 = personne)
+    int campType;               // 0 = camp, 1 = port
 };
 
 struct PacketGameStart {
@@ -242,8 +244,8 @@ struct PacketCampInteract {
 struct PacketCampSendTroops {
     int fromCampId;
     int toCampId;
-    int mode;   // 0 = all troops
-    int count;  // utilisé si mode != 0
+    int mode;   // 0 = all troops, 2 = ship all troops port->port
+    int count;  // mode 2: boat type
 };
 
 // état d'une troupe (stats de combat)
@@ -346,6 +348,11 @@ struct PacketRegion {
 struct PacketRegionControl {
     int regionId;
     int controllingPlayerId; // 0 = plus aucun joueur ne contrôle l'intégralité
+};
+
+struct PacketShipOrder {
+    int shipId;
+    int targetCampId; // -1 = cancel order
 };
 
 #pragma pack(pop)

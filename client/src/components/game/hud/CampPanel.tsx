@@ -1,22 +1,14 @@
 import { useGameState } from '@/hooks/useGameState';
 import { ui } from '@/components/ui/theme';
 import { game } from '@/store/gameStore';
-import { TROOP_TYPES, TROOP_INFO } from '@/network/client/messageTypes';
+import { BOAT_INFO, BOAT_TYPES, BoatType, CampType, TROOP_TYPES, TROOP_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
+import type { CampState } from '@/store/stateTypes';
 
 interface CampPanelProps {
     campId: number;
-    campData: {
-        x: number;
-        y: number;
-        z: number;
-        troopIds: number[];
-        otherIds: number[];
-        ownerId: number;
-        captureProgress: number;
-        capturingPlayerId: number;
-    };
-    allCamps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    campData: CampState;
+    allCamps: Map<number, CampState>;
     selfPlayerId: number | null;
     onClose: () => void;
 }
@@ -27,6 +19,11 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const otherCampIds = Array.from(allCamps.keys()).filter(id => id !== campId).sort((a, b) => a - b);
     const isBeingCaptured = campData.captureProgress > 0;
     const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
+    const isPort = campData.campType === CampType.PORT;
+    const getCampLabel = (id: number) => {
+        const target = allCamps.get(id);
+        return `${target?.campType === CampType.PORT ? 'PORT' : 'CAMP'} #${id}`;
+    };
     const regions = useGameState(s => s.regions);
 
     type RegionEntry = { regionId: number; color: string; campIds: number[]; controllingPlayerId: number };
@@ -54,7 +51,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                 style={{ width: 'min(20rem, 100%)' }}
             >
                 <div className={`flex items-center justify-between px-3 py-2 ${ui.panelHeader}`}>
-                    <h2 className={ui.label}>CAMP #{campId}</h2>
+                    <h2 className={ui.label}>{isPort ? 'PORT' : 'CAMP'} #{campId}</h2>
                     <Button variant="simple" size="sm" onClick={onClose} className="px-2 min-h-0 h-6">
                         ✕
                     </Button>
@@ -116,7 +113,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                         </div>
                     </div>
 
-                    {isOwner && (
+                    {isOwner && !isPort && (
                         <div className={`${ui.card} p-3`}>
                             <div className={`${ui.label} mb-2`}>MOBILIZATION</div>
                             <div className="flex flex-col gap-1.5">
@@ -143,6 +140,37 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                         </div>
                     )}
 
+                    {isOwner && isPort && (
+                        <div className="bg-[#050507] border-2 border-[#0d0d0f] p-3 rounded-sm">
+                            <div className="text-[8px] font-black text-[#2a2a35] uppercase tracking-[0.2em] mb-3">SHIPYARD</div>
+                            <div className="grid grid-cols-1 gap-1.5">
+                                {BOAT_TYPES.map((type) => {
+                                    const info = BOAT_INFO[type];
+                                    return (
+                                        <Button
+                                            key={type}
+                                            onClick={() => {
+                                                if (type === BoatType.TRANSPORT) {
+                                                    game.startShipDestinationSelection(campId, type);
+                                                } else {
+                                                    game.sendCampInteract(campId, 2, type);
+                                                    onClose(); // Optional: close the panel when buying a combat ship
+                                                }
+                                            }}
+                                            className="group flex items-center justify-between p-2 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#60a5fa]/50 transition-all rounded-sm shadow-none h-auto"
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <div className="w-1 h-4 rounded-full shrink-0" style={{ backgroundColor: info.color }} />
+                                                <span className="text-[9px] font-black text-[#f4eef5] uppercase tracking-wider group-hover:text-[#93c5fd] truncate">{info.name}</span>
+                                            </div>
+                                            <span className="text-[8px] font-black text-[#60a5fa] opacity-70 group-hover:opacity-100 truncate max-w-[110px]">{info.model}</span>
+                                        </Button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     {isOwner && otherCampIds.length > 0 && (
                         <div className={`${ui.card} p-3`}>
                             <div className={`${ui.label} mb-2`}>LOGISTICS</div>
@@ -155,7 +183,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                                         onClick={() => game.sendCampSendTroops(campId, targetCampId, 0, 0)}
                                         className="justify-between"
                                     >
-                                        <span>#{targetCampId}</span>
+                                        <span>{getCampLabel(targetCampId)}</span>
                                         <span>»</span>
                                     </Button>
                                 ))}

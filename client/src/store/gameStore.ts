@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -50,6 +50,8 @@ export class Game {
                         s.troops.clear();
                         s.camps.clear();
                         s.regions.clear();
+                        s.pendingShipLaunch = null;
+                        s.pendingShipAttack = null;
                         s.multiplayer.lobbies = [];
                     });
                     break;
@@ -234,7 +236,8 @@ export class Game {
                                 otherIds: payload.otherIds,
                                 ownerId: payload.ownerId,
                                 captureProgress: payload.captureProgress,
-                                capturingPlayerId: payload.capturingPlayerId
+                                capturingPlayerId: payload.capturingPlayerId,
+                                campType: payload.campType ?? 0
                             });
                             break;
                         case MessageType.S2C_TROOP_CREATE:
@@ -286,6 +289,8 @@ export class Game {
                             s.troops.clear();
                             s.camps.clear();
                             s.regions.clear();
+                            s.pendingShipLaunch = null;
+                            s.pendingShipAttack = null;
                             break;
                         case MessageType.S2C_LOBBY_COUNTDOWN:
                             s.lobbyCountdown = payload.secondsLeft === -1 ? null : payload.secondsLeft;
@@ -435,6 +440,43 @@ export class Game {
         this.updateState(s => { s.selectedCampId = campId; });
     }
 
+    public startShipDestinationSelection(fromPortId: number, boatType: number) {
+        this.updateState(s => {
+            s.pendingShipLaunch = { fromPortId, boatType };
+            s.selectedCampId = null;
+        });
+    }
+
+    public cancelShipDestinationSelection() {
+        this.updateState(s => { s.pendingShipLaunch = null; });
+    }
+
+    public selectShipForAttack(shipId: number) {
+        this.updateState(s => {
+            s.pendingShipAttack = { shipId };
+            s.selectedCampId = null;
+        });
+    }
+
+    public cancelShipAttack() {
+        this.updateState(s => { s.pendingShipAttack = null; });
+    }
+
+    public sendShipOrder(targetCampId: number) {
+        const pending = this.state.pendingShipAttack;
+        if (!pending) return;
+        const buffer = encodeShipOrder(pending.shipId, targetCampId);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_SHIP_ORDER, data: buffer }, [buffer]);
+        this.updateState(s => { s.pendingShipAttack = null; });
+    }
+
+    public sendShipToPort(toPortId: number) {
+        const pending = this.state.pendingShipLaunch;
+        if (!pending || pending.fromPortId === toPortId) return;
+        this.sendCampSendTroops(pending.fromPortId, toPortId, 2, pending.boatType);
+        this.updateState(s => { s.pendingShipLaunch = null; });
+    }
+
     public sendCampInteract(campId: number, actionType: number, troopType: number = 0) {
         const buffer = encodeCampInteract(campId, actionType, troopType);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
@@ -498,7 +540,7 @@ export class Game {
 
     public resetState(keepLobby = false) {
         if (keepLobby) {
-            this.state = { ...this.state, entities: new Map(), troops: new Map(), regions: new Map(this.state.regions), map: { ...this.state.map } };
+            this.state = { ...this.state, entities: new Map(), troops: new Map(), regions: new Map(this.state.regions), pendingShipLaunch: null, map: { ...this.state.map } };
         } else {
             this.state = {
                 ...initialGameState,
@@ -507,7 +549,8 @@ export class Game {
                 troops: new Map(),
                 camps: new Map(),
                 regions: new Map(),
-                effects: new Map()
+                effects: new Map(),
+                pendingShipLaunch: null
             };
         }
         this.notifyListeners();
@@ -532,6 +575,8 @@ export class Game {
             s.troops.clear();
             s.camps.clear();
             s.regions.clear();
+            s.pendingShipLaunch = null;
+            s.pendingShipAttack = null;
             s.players.clear();
             if (s.vrPlayers) s.vrPlayers.clear();
             if (s.effects) s.effects.clear();

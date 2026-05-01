@@ -36,6 +36,27 @@ export interface EffectState extends PacketEffectCreate {
     startTime: number;
 }
 
+export interface CampState {
+    x: number;
+    y: number;
+    z: number;
+    troopIds: number[];
+    otherIds: number[];
+    ownerId: number;
+    captureProgress: number;
+    capturingPlayerId: number;
+    campType: number;
+}
+
+export interface PendingShipLaunch {
+    fromPortId: number;
+    boatType: number;
+}
+
+export interface PendingShipAttack {
+    shipId: number;
+}
+
 // interface pour l'état du jeu (mis à jour par le serveur via les messages réseau)
 // centrale et doit gérer tous les états du jeu
 export interface GameState {
@@ -45,7 +66,7 @@ export interface GameState {
     troops: Map<number, TroopState>;
     editor: EditorState;
     chat: ChatMessageData[];
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    camps: Map<number, CampState>;
     // regions territoriales (un camp appartient à exactement une region).
     // sert au rendu (couleur), au panneau d'info, et au highlight de contrôle total.
     regions: Map<number, { campIds: number[]; colorR: number; colorG: number; colorB: number; centerX: number; centerZ: number; controllingPlayerId: number }>;
@@ -65,6 +86,8 @@ export interface GameState {
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
     effects: Map<number, EffectState>;
     selectedCampId: number | null;
+    pendingShipLaunch: PendingShipLaunch | null;
+    pendingShipAttack: PendingShipAttack | null;
     map: {
         seed: number;
         radius: number;
@@ -128,6 +151,8 @@ export const initialGameState: GameState = {
     vrPlayers: new Map(),
     effects: new Map(),
     selectedCampId: null,
+    pendingShipLaunch: null,
+    pendingShipAttack: null,
     map: {
         seed: 1,
         radius: 35,

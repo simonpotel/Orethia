@@ -66,10 +66,27 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
 
         if (isMoving || !arrived.current) {
             if (isMoving) {
-                // dead reckoning basé sur la vélocité
-                pos.current.x += entity.velX * dt;
-                pos.current.y += entity.velY * dt;
-                pos.current.z += entity.velZ * dt;
+                const remainingX = entity.destX - pos.current.x;
+                const remainingY = entity.destY - pos.current.y;
+                const remainingZ = entity.destZ - pos.current.z;
+                const stepX = entity.velX * dt;
+                const stepY = entity.velY * dt;
+                const stepZ = entity.velZ * dt;
+                const remainingSq = remainingX * remainingX + remainingY * remainingY + remainingZ * remainingZ;
+                const stepSq = stepX * stepX + stepY * stepY + stepZ * stepZ;
+
+                if (stepSq >= remainingSq) {
+                    pos.current.set(entity.destX, entity.destY, entity.destZ);
+                    if (!arrived.current && onArrival && entity.finalAnimId >= 0) {
+                        arrived.current = true;
+                        onArrival(entity.finalAnimId);
+                    }
+                } else {
+                    // dead reckoning basé sur la vélocité
+                    pos.current.x += stepX;
+                    pos.current.y += stepY;
+                    pos.current.z += stepZ;
+                }
             } else {
                 // lerp vers la destination
                 const dx = entity.destX - pos.current.x;

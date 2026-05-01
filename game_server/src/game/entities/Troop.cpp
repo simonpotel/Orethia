@@ -109,12 +109,6 @@ float Troop::hitRadius() const {
     return range + 0.5f;
 }
 
-void Troop::setCampMarchRally(float rallyX, float rallyZ) {
-    pendingCampRallyX = rallyX;
-    pendingCampRallyZ = rallyZ;
-    marchRallyActive_ = true;
-}
-
 void Troop::onTick(float dt) {
     Entity::onTick(dt);
     const bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
@@ -130,6 +124,7 @@ void Troop::onTick(float dt) {
             int destCamp = pendingDestinationCampId;
             pendingDestinationCampId = -1;
             marchRallyActive_ = false;
+            clearNavigationPath();
             if (arriveCallback) {
                 arriveCallback(this, destCamp);
             }
@@ -146,6 +141,77 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     if (ownerId == 0 && (state.velX != 0.0f || state.velZ != 0.0f)) {
         freezeAt(state.x, state.y, state.z);
+    }
+
+    bool hasActiveMoveOrder = false;
+
+    if (pendingDestinationCampId == -1 && !navigationPath_.empty()) {
+        hasActiveMoveOrder = true;
+        if (state.velX == 0.0f && state.velZ == 0.0f) {
+            moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle());
+        }
+    }
+
+    if (pendingDestinationCampId != -1 && marchRallyActive_) {
+        constexpr float kCampResumeSq = 3.5f * 3.5f;
+        constexpr float kDestTolSq = 0.35f * 0.35f;
+        const float rdx = pendingCampRallyX - state.x;
+        const float rdz = pendingCampRallyZ - state.z;
+        const float distRallySq = rdx * rdx + rdz * rdz;
+
+        if (distRallySq > kCampResumeSq) {
+            hasActiveMoveOrder = true;
+            if (state.velX == 0.0f && state.velZ == 0.0f) {
+                if (patrolPause_ > 0.0f) {
+                    patrolPause_ -= dt;
+                } else if (!moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle())) {
+                    float nextX = pendingCampRallyX;
+                    float nextZ = pendingCampRallyZ;
+                    const bool foundNext = game::troop_utils::findTroopNavigationTarget(game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ, 0.55f);
+                    if (!foundNext) {
+                        state.velX = 0.0f;
+                        state.velZ = 0.0f;
+                        state.destX = state.x;
+                        state.destZ = state.z;
+                        patrolPause_ = 0.5f;
+                    } else {
+                        const float ddx = state.destX - nextX;
+                        const float ddz = state.destZ - nextZ;
+                        if (ddx * ddx + ddz * ddz > kDestTolSq) {
+                            moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (pendingDestinationCampId == -1 && campId == -1 && navigationPath_.empty()) {
+        constexpr float kOrderArriveSq = 1.0f * 1.0f;
+        constexpr float kDestTolSq = 0.35f * 0.35f;
+        const float dx = spawnX - state.x;
+        const float dz = spawnZ - state.z;
+        if (dx * dx + dz * dz > kOrderArriveSq) {
+            hasActiveMoveOrder = true;
+            if (state.velX == 0.0f && state.velZ == 0.0f) {
+                if (patrolPause_ > 0.0f) {
+                    patrolPause_ -= dt;
+                } else {
+                    float nextX = spawnX;
+                    float nextZ = spawnZ;
+                    const bool foundNext = game::troop_utils::findTroopNavigationTarget(game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, spawnX, spawnZ, nextX, nextZ, 0.55f);
+                    if (foundNext) {
+                        const float ddx = state.destX - nextX;
+                        const float ddz = state.destZ - nextZ;
+                        if (ddx * ddx + ddz * ddz > kDestTolSq) {
+                            moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                        }
+                    } else {
+                        patrolPause_ = 0.5f;
+                    }
+                }
+            }
+        }
     }
 
     // cooldown: hitSpeed = attaques par seconde
@@ -189,39 +255,14 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
             if (enemy) {
                 resetPatrolState();
                 seekNearestEnemy(game, enemy);
-            } else {
-                constexpr float kCampResumeSq = 3.5f * 3.5f;
-                constexpr float kDestTolSq = 0.35f * 0.35f;
-                float rdx = pendingCampRallyX - state.x;
-                float rdz = pendingCampRallyZ - state.z;
-                const float distRallySq = rdx * rdx + rdz * rdz;
-                if (distRallySq > kCampResumeSq) {
-                    if (state.velX != 0.0f || state.velZ != 0.0f) {
-                        return;
-                    }
-
-                    float nextX = pendingCampRallyX;
-                    float nextZ = pendingCampRallyZ;
-                    if (!game::troop_utils::findTroopNavigationTarget(game, game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ, 0.55f)) {
-                        state.velX = 0.0f;
-                        state.velZ = 0.0f;
-                        state.destX = state.x;
-                        state.destZ = state.z;
-                        return;
-                    }
-
-                    float ddx = state.destX - nextX;
-                    float ddz = state.destZ - nextZ;
-                    if (ddx * ddx + ddz * ddz > kDestTolSq) {
-                        moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
-                    }
-                }
             }
-        } else if (pendingDestinationCampId == -1) {
+        } else if (!hasActiveMoveOrder && pendingDestinationCampId == -1) {
             Troop* enemy = findNearestEnemy(game, getCombatSeekRadius());
             if (enemy) {
                 resetPatrolState();
                 seekNearestEnemy(game, enemy);
+            } else if (campId != -1) {
+                wanderNearCamp(game, dt);
             } else {
                 wanderNearCamp(game, dt);
             }

@@ -25,6 +25,7 @@
 #include "game/entities/troops/Tank.hpp"
 #include "game/entities/troops/AntiArmor.hpp"
 #include "game/entities/troops/Morter.hpp"
+#include "game/entities/vehicles/SailShip.hpp"
 #include "game/core/Player.hpp"
 #include "game/core/Players.hpp"
 #include "game/core/Network.hpp"
@@ -70,6 +71,7 @@ public:
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
     void onCampInteract(int clientSocket, PacketCampInteract* packet);
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
+    void onShipOrder(int clientSocket, PacketShipOrder* packet);
 
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }
@@ -115,12 +117,14 @@ public:
 
     // crée une troupe du type demandé
     Entity* spawnTroop(float x, float y, float z, int troopType);
+    Entity* spawnBoatFromPort(int portCampId, int destinationPortCampId, int boatType, bool pingPong = false, int ownerId = 0);
     void removeEntity(Entity* entity);
     void applyCampDamage(Troop* target, int damage);
     void spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration);
 
     bool isPositionWater(float x, float z) const;
     void snapPositionToLand(float& x, float& z) const;
+    bool findNearestWaterPosition(float x, float z, float& outX, float& outZ) const;
 
 private:
     LobbyManager* manager;
@@ -184,6 +188,7 @@ private:
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);
+    void tickNavalCombat(float deltaTime);
     void handleIncome(float deltaTime);
     
     // met en file d'attente un mouvement d'entité pour broadcast

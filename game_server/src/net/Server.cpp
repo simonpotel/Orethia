@@ -61,6 +61,7 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_LOBBY_START, std::bind(&Server::onLobbyStart, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_LEAVE, std::bind(&Server::onLobbyLeave, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_CHECK, std::bind(&Server::onLobbyCheck, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_SHIP_ORDER, std::bind(&Server::onShipOrderHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -383,6 +384,15 @@ void Server::onLobbyCheck(int clientSocket, void* data, int size) {
     response.started = game ? game->isStarted() : false;
     
     sendMessage(clientSocket, MessageType::S2C_LOBBY_STATUS, &response, sizeof(response));
+}
+
+void Server::onShipOrderHandler(int clientSocket, void* data, int size) {
+    if (size < (int)sizeof(PacketShipOrder)) return;
+    PacketShipOrder* packet = (PacketShipOrder*)data;
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onShipOrder(clientSocket, packet);
+    }
 }
 
 void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {

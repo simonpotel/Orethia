@@ -155,19 +155,14 @@ bool isTroopMoveSegmentClear(const Game& game, const EntityStorage& entities, co
     return true;
 }
 
-bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, float& outX, float& outZ, float radius) {
+bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, NavigationPath& outPath, float radius) {
+    outPath.clear();
+
     const float dx = destX - fromX;
     const float dz = destZ - fromZ;
     const float dist = std::sqrt(dx * dx + dz * dz);
     if (dist < 0.2f) {
-        outX = destX;
-        outZ = destZ;
-        return true;
-    }
-
-    if (isTroopMoveSegmentClear(game, entities, generatedMapTiles, fromX, fromZ, destX, destZ, radius)) {
-        outX = destX;
-        outZ = destZ;
+        outPath.push_back({destX, destZ});
         return true;
     }
 
@@ -186,12 +181,26 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
         cells[coord_utils::axialKey(cell.q, cell.r)] = cell;
     }
 
+    struct StaticObstacle {
+        float x = 0.0f;
+        float z = 0.0f;
+        float halfX = 0.0f;
+        float halfZ = 0.0f;
+    };
+    std::vector<StaticObstacle> obstacles;
+    obstacles.reserve(entities.size());
+
     for (const auto& pair : entities) {
         const Entity* entity = pair.second.get();
         if (!entity) continue;
 
         EntityState state = entity->getState();
-        if (!model_utils::isTerrainTileModel(state.modelPath)) continue;
+        if (!model_utils::isTerrainTileModel(state.modelPath)) {
+            if (dynamic_cast<const Troop*>(entity)) continue;
+            if (!state.collision || state.bbHalfX <= 0.0f || state.bbHalfZ <= 0.0f) continue;
+            obstacles.push_back({state.x, state.z, state.bbHalfX, state.bbHalfZ});
+            continue;
+        }
 
         NavCell cell;
         coord_utils::worldToAxialRounded(state.x, state.z, cell.q, cell.r);
@@ -201,6 +210,70 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
         cell.x = state.x;
         cell.z = state.z;
         cells[coord_utils::axialKey(cell.q, cell.r)] = cell;
+    }
+
+    auto terrainAt = [&](float x, float z) -> const NavCell* {
+        int q = 0;
+        int r = 0;
+        coord_utils::worldToAxialRounded(x, z, q, r);
+        auto it = cells.find(coord_utils::axialKey(q, r));
+        return it == cells.end() ? nullptr : &it->second;
+    };
+
+    auto isObstacleClear = [&](float x, float z) {
+        for (const StaticObstacle& obstacle : obstacles) {
+            const float ox = std::abs(x - obstacle.x);
+            const float oz = std::abs(z - obstacle.z);
+            if (ox < radius + obstacle.halfX && oz < radius + obstacle.halfZ) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    auto isTerrainStepBlockedFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ) {
+        const NavCell* from = terrainAt(stepFromX, stepFromZ);
+        const NavCell* to = terrainAt(stepToX, stepToZ);
+        if (!from || !to || from->water || to->water) return true;
+
+        const int levelDelta = std::abs(to->level - from->level);
+        if (levelDelta == 0) return false;
+
+        return !(from->slope || to->slope);
+    };
+
+    auto isMoveSegmentClearFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ) {
+        const float segmentDx = stepToX - stepFromX;
+        const float segmentDz = stepToZ - stepFromZ;
+        const float segmentDist = std::sqrt(segmentDx * segmentDx + segmentDz * segmentDz);
+        const int steps = std::max(1, static_cast<int>(std::ceil(segmentDist / 0.75f)));
+
+        float prevX = stepFromX;
+        float prevZ = stepFromZ;
+        for (int i = 1; i <= steps; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(steps);
+            const float x = stepFromX + segmentDx * t;
+            const float z = stepFromZ + segmentDz * t;
+
+            if (isTerrainStepBlockedFast(prevX, prevZ, x, z)) return false;
+            if (!isObstacleClear(x, z)) return false;
+
+            prevX = x;
+            prevZ = z;
+        }
+
+        return true;
+    };
+
+    if (isMoveSegmentClearFast(fromX, fromZ, destX, destZ)) {
+        constexpr float kMaxDirectStep = 8.0f;
+        const int segments = std::max(1, static_cast<int>(std::ceil(dist / kMaxDirectStep)));
+        outPath.reserve(static_cast<size_t>(segments));
+        for (int i = 1; i <= segments; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(segments);
+            outPath.push_back({fromX + dx * t, fromZ + dz * t});
+        }
+        return true;
     }
 
     int startQ = 0;
@@ -220,7 +293,7 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
         const NavCell& cell = it->second;
         if (cell.water) return false;
         if (allowEndpoint) return true;
-        return isTroopSpawnPositionClear(game, entities, cell.x, cell.z, radius);
+        return isObstacleClear(cell.x, cell.z);
     };
 
     if (!isCellWalkable(goalQ, goalR, false)) {
@@ -258,23 +331,33 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
     std::priority_queue<OpenNode, std::vector<OpenNode>, WorseOpenNode> open;
     std::unordered_map<uint64_t, uint64_t> cameFrom;
     std::unordered_map<uint64_t, float> gScore;
-    cameFrom.reserve(1024);
-    gScore.reserve(1024);
+    const size_t searchReserve = std::min(cells.size(), static_cast<size_t>(2048));
+    cameFrom.reserve(searchReserve);
+    gScore.reserve(searchReserve);
 
     const float startHeuristic = static_cast<float>(hexDist(startQ - goalQ, startR - goalR));
     open.push({startQ, startR, startHeuristic, 0.0f});
     gScore[startKey] = 0.0f;
 
+    const int directHexDistance = hexDist(startQ - goalQ, startR - goalR);
     bool foundPath = false;
+    uint64_t bestKey = startKey;
+    int bestHeuristic = directHexDistance;
     int iterations = 0;
-    constexpr int kMaxPathIterations = 9000;
-    while (!open.empty() && iterations++ < kMaxPathIterations) {
+    const int maxPathIterations = std::min(900, std::max(180, directHexDistance * 24));
+    while (!open.empty() && iterations++ < maxPathIterations) {
         const OpenNode current = open.top();
         open.pop();
         const uint64_t currentKey = coord_utils::axialKey(current.q, current.r);
 
         auto currentScoreIt = gScore.find(currentKey);
         if (currentScoreIt != gScore.end() && current.g > currentScoreIt->second + 0.001f) continue;
+
+        const int currentHeuristic = hexDist(current.q - goalQ, current.r - goalR);
+        if (currentHeuristic < bestHeuristic) {
+            bestHeuristic = currentHeuristic;
+            bestKey = currentKey;
+        }
 
         if (currentKey == goalKey) {
             foundPath = true;
@@ -294,7 +377,7 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
             const NavCell& nextCell = nextCellIt->second;
 
             if (!canStep(currentCell, nextCell)) continue;
-            if (!isTroopSpawnPositionClear(game, entities, nextCell.x, nextCell.z, radius)) continue;
+            if (!isObstacleClear(nextCell.x, nextCell.z)) continue;
 
             const float stepCost = 1.0f + (nextCell.slope ? 0.35f : 0.0f) + (std::abs(nextCell.level - currentCell.level) * 0.4f);
             const float tentativeG = current.g + stepCost;
@@ -308,7 +391,10 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
         }
     }
 
-    if (!foundPath) return false;
+    if (!foundPath) {
+        if (bestKey == startKey) return false;
+        goalKey = bestKey;
+    }
 
     std::vector<uint64_t> path;
     uint64_t cursor = goalKey;
@@ -322,24 +408,111 @@ bool findTroopNavigationTarget(const Game& game, const EntityStorage& entities, 
     std::reverse(path.begin(), path.end());
 
     if (path.size() <= 1) {
-        outX = destX;
-        outZ = destZ;
+        outPath.push_back({destX, destZ});
         return true;
     }
 
-    size_t bestIndex = 1;
-    const size_t maxLookAhead = std::min(path.size() - 1, static_cast<size_t>(5));
-    for (size_t i = 1; i <= maxLookAhead; ++i) {
+    std::vector<std::pair<float, float>> rawPath;
+    rawPath.reserve(path.size());
+    for (size_t i = 1; i < path.size(); ++i) {
         auto cellIt = cells.find(path[i]);
-        if (cellIt == cells.end()) break;
-        if (!isTroopMoveSegmentClear(game, entities, generatedMapTiles, fromX, fromZ, cellIt->second.x, cellIt->second.z, radius)) break;
-        bestIndex = i;
+        if (cellIt == cells.end()) return false;
+        rawPath.push_back({cellIt->second.x, cellIt->second.z});
     }
 
-    const NavCell& next = cells[path[bestIndex]];
-    outX = next.x;
-    outZ = next.z;
+    float cursorX = fromX;
+    float cursorZ = fromZ;
+    size_t waypointCursor = 0;
+    constexpr size_t kMaxWaypointLookAhead = 5;
+    constexpr size_t kMaxNavigationChunkWaypoints = 6;
+    while (waypointCursor < rawPath.size() && outPath.size() < kMaxNavigationChunkWaypoints) {
+        size_t best = waypointCursor;
+        const size_t lookAheadEnd = std::min(rawPath.size() - 1, waypointCursor + kMaxWaypointLookAhead);
+        for (size_t i = waypointCursor; i <= lookAheadEnd; ++i) {
+            if (!isMoveSegmentClearFast(cursorX, cursorZ, rawPath[i].first, rawPath[i].second)) break;
+            best = i;
+        }
+
+        const auto& waypoint = rawPath[best];
+        outPath.push_back(waypoint);
+        cursorX = waypoint.first;
+        cursorZ = waypoint.second;
+        waypointCursor = best + 1;
+    }
+
+    if (!outPath.empty()) {
+        const auto& last = outPath.back();
+        const float lastDx = destX - last.first;
+        const float lastDz = destZ - last.second;
+        if (lastDx * lastDx + lastDz * lastDz > 0.45f * 0.45f &&
+            isMoveSegmentClearFast(last.first, last.second, destX, destZ)) {
+            outPath.push_back({destX, destZ});
+        }
+    }
+
+    return !outPath.empty();
+}
+
+bool findTroopNavigationTarget(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, float& outX, float& outZ, float radius) {
+    NavigationPath path;
+    if (!findTroopNavigationPath(entities, generatedMapTiles, fromX, fromZ, destX, destZ, path, radius) || path.empty()) {
+        return false;
+    }
+
+    outX = path.front().first;
+    outZ = path.front().second;
     return true;
+}
+
+PacketTroopUpdate makeTroopUpdatePacket(const Troop* troop) {
+    PacketTroopUpdate up{};
+    if (!troop) return up;
+    up.troopState.id = troop->getId();
+    up.troopState.troopType = static_cast<int>(troop->getTroopType());
+    up.troopState.campId = troop->getCampId();
+    up.troopState.price = troop->getPrice();
+    up.troopState.hp = troop->getHp();
+    up.troopState.maxHp = troop->getMaxHp();
+    up.troopState.damage = troop->getDamage();
+    up.troopState.hitSpeed = troop->getHitSpeed();
+    up.troopState.buildTime = troop->getBuildTime();
+    up.troopState.walkSpeed = troop->getWalkSpeed();
+    up.troopState.range = troop->getRange();
+    return up;
+}
+
+void queryNearbyTroops(const EntityStorage& entities, const Troop& self, float radius,
+                       bool allowSameOwnerCombat,
+                       std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) {
+    outAllies.clear();
+    outEnemies.clear();
+    if (radius <= 0.0f) return;
+    const float rSq = radius * radius;
+
+    const int owner = self.getOwnerId();
+    const float ax = self.getState().x;
+    const float az = self.getState().z;
+
+    for (const auto& pair : entities) {
+        Troop* other = dynamic_cast<Troop*>(pair.second.get());
+        if (!other || other == &self) continue;
+        if (!other->isAlive()) continue;
+
+        const float dx = other->getState().x - ax;
+        const float dz = other->getState().z - az;
+        const float distSq = dx * dx + dz * dz;
+        if (distSq > rSq) continue;
+
+        const int otherOwner = other->getOwnerId();
+        if (otherOwner == owner) {
+            outAllies.push_back(other);
+            if (allowSameOwnerCombat) {
+                outEnemies.push_back(other);
+            }
+        } else {
+            outEnemies.push_back(other);
+        }
+    }
 }
 
 } // namespace game::troop_utils

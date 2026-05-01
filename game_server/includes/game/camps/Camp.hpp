@@ -15,11 +15,17 @@ class Troop;
 // entitées statiques et entitées dynamiques (animaux, personnages, etc.)
 class Camp {
 public:
+    enum class Kind : int {
+        Basic = 0,
+        Port = 1,
+    };
+
     Camp(Game& game, const std::string& name, float x, float y, float z);
     virtual ~Camp() = default;
 
     virtual void initialize() {}
     virtual void onTick(float deltaTime, const std::vector<Troop*>& troops) {}
+    virtual Kind getKind() const { return Kind::Basic; }
 
     // propriétés du camp
     int getCampId() const { return campId; }

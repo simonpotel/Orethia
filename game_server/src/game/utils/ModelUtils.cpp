@@ -50,4 +50,13 @@ bool getApproxStaticCollisionBounds(const std::string& modelPath, float scale, f
     return false;
 }
 
+const char* boatModelForType(int boatType) {
+    switch (boatType) {
+        case 0: return "destroyer_boat.glb";
+        case 1: return "frigates_boat.glb";
+        case 2: return "transports_boat.glb";
+        default: return nullptr;
+    }
+}
+
 }

@@ -142,6 +142,7 @@ void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_p
         packet.otherCount = 0;
         packet.captureProgress = camp->getCaptureProgress();
         packet.capturingPlayerId = camp->getCapturingPlayerId();
+        packet.campType = static_cast<int>(camp->getKind());
         
         // entités statiques du camp
         for (Entity* entity : camp->getStaticEntities()) {

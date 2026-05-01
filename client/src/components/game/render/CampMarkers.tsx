@@ -11,6 +11,7 @@ import {
 } from '@/game/grid';
 import { useGameState } from '@/hooks/useGameState';
 import type { EntityState, PacketMapTile } from '@/network/client/messageTypes';
+import type { CampState } from '@/store/stateTypes';
 
 const CAMP_ZONE_OFFSET_Y = 0.02;
 const CAMP_TILE_INSET = 1.0;
@@ -26,7 +27,7 @@ const HEX_NEIGHBOR_DIRS = [
 ] as const;
 
 interface CampMarkersProps {
-    camps: Map<number, { x: number; y: number; z: number; troopIds: number[]; otherIds: number[]; ownerId: number; captureProgress: number; capturingPlayerId: number }>;
+    camps: Map<number, CampState>;
     selfPlayerId: number | null;
     onCampClick: (campId: number) => void;
 }

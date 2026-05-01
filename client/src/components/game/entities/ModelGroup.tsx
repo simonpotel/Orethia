@@ -242,6 +242,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
     const isCamp = pathLower.includes('camp');
     const isTilePath = modelPath.includes('/tiles/');
     const isCampfire = pathLower.includes('campfire') || pathLower.includes('camp fire');
+    const isBoat = pathLower.includes('_boat.gl');
 
     const cleanModelPath = modelPath.replace('_camp.gltf', '.gltf');
     const { scene, animations } = useGLTF(`/models/${cleanModelPath}`);
@@ -269,8 +270,8 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         for (let i = 0; i < entities.length; i++) {
             const e = entities[i];
             const isMoving = e.velX !== 0 || e.velY !== 0 || e.velZ !== 0;
-            if (e.animId < 0 && !isMoving) staticList.push(e);
-            else animatedList.push(e);
+            if (isBoat || e.animId >= 0 || isMoving) animatedList.push(e);
+            else staticList.push(e);
         }
         return { staticEntities: staticList, animatedEntities: animatedList };
     }, [entities]);
