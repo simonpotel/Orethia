@@ -4,6 +4,7 @@
 #include <iostream>
 #include <algorithm>
 #include <cstring>
+#include <curl/curl.h>
 
 #ifdef _WIN32
     #pragma comment(lib, "ws2_32.lib")
@@ -386,5 +387,48 @@ void Server::onLobbyCheck(int clientSocket, void* data, int size) {
 
 void Server::sendMessage(int clientSocket, MessageType type, const void* data, int size) {
     Message::send(clientSocket, type, data, size);
+}
+
+void Server::reportMatchResult(int durationSeconds, const std::string& type, const std::vector<std::pair<int, std::string>>& matchPlayers) {
+    std::thread([durationSeconds, type, matchPlayers]() {
+        CURL* curl = curl_easy_init();
+        if (!curl) return;
+
+        const char* envUrl = std::getenv("AUTH_SERVER_URL");
+        const char* envSecret = std::getenv("INTERNAL_API_SECRET");
+        if (!envUrl) {
+            curl_easy_cleanup(curl);
+            return;
+        }
+
+        std::string url = std::string(envUrl) + "/match/report";
+
+        std::string json = "{";
+        json += "\"type\":\"" + type + "\",";
+        json += "\"durationSeconds\":" + std::to_string(durationSeconds) + ",";
+        json += "\"players\":[";
+        for (size_t i = 0; i < matchPlayers.size(); ++i) {
+            json += "{\"userId\":" + std::to_string(matchPlayers[i].first) + ",";
+            json += "\"result\":\"" + matchPlayers[i].second + "\"}";
+            if (i < matchPlayers.size() - 1) json += ",";
+        }
+        json += "]}";
+
+        struct curl_slist* headers = NULL;
+        headers = curl_slist_append(headers, "Content-Type: application/json");
+        if (envSecret) {
+            std::string authHeader = "X-Internal-Secret: " + std::string(envSecret);
+            headers = curl_slist_append(headers, authHeader.c_str());
+        }
+
+        curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, json.c_str());
+        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);
+
+        curl_easy_perform(curl);
+        curl_slist_free_all(headers);
+        curl_easy_cleanup(curl);
+    }).detach();
 }
 

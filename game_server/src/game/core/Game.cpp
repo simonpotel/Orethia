@@ -754,6 +754,15 @@ void Game::startGame() {
 
 void Game::onGameStarted() {
     gameStarted = true;
+    gameStartTime = std::chrono::steady_clock::now();
+    
+    for (int socket : clients) {
+        int playerId = players.getPlayerId(socket);
+        if (playerId > 0) {
+            playerToUserId[playerId] = manager->getServer()->getAuth()->getUserId(socket);
+        }
+    }
+    
     // attribue un camp à chaque joueur et initialise leur or
     players.assignCampsToPlayers(camps);
 
@@ -804,6 +813,25 @@ void Game::endGameWithReason(int winnerId, int reason) {
     packet.winnerId = winnerId;
     packet.reason = reason;
     network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
+    
+    if (gameStarted) {
+        auto now = std::chrono::steady_clock::now();
+        int durationSeconds = std::chrono::duration_cast<std::chrono::seconds>(now - gameStartTime).count();
+        
+        std::vector<std::pair<int, std::string>> matchPlayers;
+        for (const auto& pair : playerToUserId) {
+            int playerId = pair.first;
+            int userId = pair.second;
+            if (userId > 0) {
+                // If there's a winnerId > 0, compare with it. If it's a draw/abandon (winnerId=0), they all lose or whatever logic is wanted.
+                // Assuming reason=2 means all abandoned or something, draw. For ranked we just put "loss" if not winner.
+                std::string res = (playerId == winnerId) ? "win" : "loss";
+                matchPlayers.push_back({userId, res});
+            }
+        }
+        
+        manager->getServer()->reportMatchResult(durationSeconds, "ranked", matchPlayers);
+    }
 }
 
 void Game::onVRPositionReceive(int clientSocket, PacketVRPosition* position) {

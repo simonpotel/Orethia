@@ -63,6 +63,7 @@ public:
     // méthodes pour l'envoi vers les clients (utilisées par Auth)
     void sendMessage(int clientSocket, MessageType type, const void* data, int size);
     Auth* getAuth() { return &auth; }
+    void reportMatchResult(int durationSeconds, const std::string& type, const std::vector<std::pair<int, std::string>>& players);
 };
 
 #endif
