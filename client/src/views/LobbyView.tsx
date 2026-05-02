@@ -416,7 +416,7 @@ export function LobbyView() {
                 )}
                 <div className="absolute inset-0">
                     <Canvas
-                        shadows={false}
+                        shadows={true}
                         dpr={1.2}
                         gl={{ powerPreference: "high-performance", antialias: true }}
                     >
@@ -443,7 +443,7 @@ export function LobbyView() {
             </div>
             <div className="absolute inset-0">
                 <Canvas
-                    shadows={false}
+                    shadows={true}
                     dpr={1.2}
                     gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
                     frameloop="always"

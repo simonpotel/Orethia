@@ -182,6 +182,7 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
                     visible={false}
                     frustumCulled={false}
                     matrixAutoUpdate={false}
+                    receiveShadow
                 />
             ))}
         </group>
