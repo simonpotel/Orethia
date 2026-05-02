@@ -24,11 +24,18 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
             }`}
         >
             <div className="max-w-7xl mx-auto px-6 hidden md:grid md:grid-cols-3 items-center">
-                <div />
+                <div className="flex justify-start">
+                    <a href="/" aria-label="Orethia home">
+                        <img
+                            src="/Logo_O_orethia.svg"
+                            alt="Orethia"
+                            className="h-9 w-auto transition-transform duration-300 hover:scale-110"
+                            style={{ filter: 'drop-shadow(0 0 10px rgba(245,215,110,0.4))' }}
+                        />
+                    </a>
+                </div>
                 <nav className="flex justify-center items-center space-x-12 text-sm uppercase tracking-[0.25em]">
-                    <a href="#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">News</a>
-                    <a href="#game" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">Game</a>
-                    <a href="#community" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">Community</a>
+                    <a href="/#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">News</a>
                 </nav>
                 <div className="flex justify-end">
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
@@ -38,7 +45,9 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
             </div>
 
             <div className="max-w-7xl mx-auto px-6 flex md:hidden justify-between items-center">
-                <img src="/Logo_O_orethia.svg" alt="Orethia" className="h-8 w-auto" style={{ filter: 'drop-shadow(0 0 8px rgba(245,215,110,0.4))' }} />
+                <a href="/" aria-label="Orethia home">
+                    <img src="/Logo_O_orethia.svg" alt="Orethia" className="h-8 w-auto" style={{ filter: 'drop-shadow(0 0 8px rgba(245,215,110,0.4))' }} />
+                </a>
                 <button
                     className="text-[#F5D76E] bg-transparent border-none p-2"
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -54,9 +63,7 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
 
             {mobileMenuOpen && (
                 <div className="md:hidden absolute top-full left-0 w-full bg-[#080c0e] border-b border-[#F5D76E]/20 py-4 px-6 flex flex-col items-center space-y-4 text-center">
-                    <a href="#news" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">News</a>
-                    <a href="#game" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">Game</a>
-                    <a href="#community" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">Community</a>
+                    <a href="/#news" className="py-2 uppercase tracking-widest text-[#f4eef5] hover:text-[#F5D76E]">News</a>
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
                         Play Now
                     </Button>
