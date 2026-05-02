@@ -1,5 +1,5 @@
 import { Avatar } from '@/components/ui/Avatar';
-import { getRankFromElo } from '@/services/rankSystem';
+import { getRankAsset, getRankFromElo } from '@/services/rankSystem';
 import { type LeaderboardEntry } from '@/services/leaderboardService';
 
 interface LeaderboardRowProps {
@@ -79,15 +79,24 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
 
             {/* ELO */}
             {mode === 'ranked' && (
-                <div className="col-span-2 flex flex-col items-center">
-                    <span className="font-cinzel text-[#F5D76E] text-xl font-black drop-shadow-[0_0_8px_rgba(245,215,110,0.4)]">
-                        {entry.elo}
-                    </span>
+                <div className="col-span-2 flex items-center justify-center gap-3">
                     {rankInfo && (
-                        <span className="text-[8px] font-black tracking-[0.3em] uppercase mt-1" style={{ color: rankInfo.color }}>
-                            {rankInfo.tier} {rankInfo.division > 0 ? rankInfo.division : ''}
-                        </span>
+                        <img
+                            src={getRankAsset(rankInfo.tier)}
+                            alt={rankInfo.tier}
+                            className="h-10 w-10 object-contain opacity-90"
+                        />
                     )}
+                    <div className="flex flex-col items-center">
+                        <span className="font-cinzel text-[#F5D76E] text-xl font-black drop-shadow-[0_0_8px_rgba(245,215,110,0.4)]">
+                            {entry.elo}
+                        </span>
+                        {rankInfo && (
+                            <span className="text-[8px] font-black tracking-[0.3em] uppercase mt-1 text-center" style={{ color: rankInfo.color }}>
+                                {rankInfo.tier} {rankInfo.division > 0 ? rankInfo.division : ''}
+                            </span>
+                        )}
+                    </div>
                 </div>
             )}
 

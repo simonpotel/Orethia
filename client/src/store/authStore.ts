@@ -8,6 +8,17 @@ const GAME_SERVER_KEY = 'climatic_game_server';
 
 const IS_DEV = import.meta.env.ENV === 'dev';
 
+export interface DevLeaderboardEntry {
+    rank: number;
+    id: number;
+    pseudo: string;
+    avatar: string | null;
+    elo: number;
+    wins: number;
+    losses: number;
+    playtime: number;
+}
+
 const DEV_USER: SafeUser = {
     id: 1,
     email: 'dev@dev.local',
@@ -121,6 +132,52 @@ const DEV_GAME_SERVER = {
     port: Number(import.meta.env.VITE_GAME_SERVER_PORT ?? 3041),
     secure: import.meta.env.VITE_GAME_SERVER_SECURE === 'true',
 };
+
+export function getDevLeaderboard(mode: 'ranked' | 'unranked', user: SafeUser | null = DEV_USER): DevLeaderboardEntry[] {
+    const currentUser = user ?? DEV_USER;
+
+    const rankedEntries: DevLeaderboardEntry[] = [
+        {
+            rank: 1,
+            id: currentUser.id,
+            pseudo: currentUser.pseudo,
+            avatar: currentUser.avatar,
+            elo: currentUser.elo ?? 0,
+            wins: currentUser.ranked_wins ?? 0,
+            losses: currentUser.ranked_losses ?? 0,
+            playtime: currentUser.ranked_playtime ?? 0,
+        },
+        { rank: 2, id: 2, pseudo: 'VALTOR', avatar: '/avatars/viking.webp', elo: 4280, wins: 88, losses: 21, playtime: 43200 },
+        { rank: 3, id: 3, pseudo: 'AURELIA', avatar: '/avatars/healer.webp', elo: 3910, wins: 74, losses: 19, playtime: 38140 },
+        { rank: 4, id: 4, pseudo: 'TIDEBREAK', avatar: '/avatars/archer.webp', elo: 3520, wins: 69, losses: 24, playtime: 31540 },
+        { rank: 5, id: 5, pseudo: 'BLACKPINE', avatar: '/avatars/tank.webp', elo: 3010, wins: 53, losses: 18, playtime: 27210 },
+        { rank: 6, id: 6, pseudo: 'MISTRAL', avatar: '/avatars/support.webp', elo: 2645, wins: 41, losses: 16, playtime: 19300 },
+        { rank: 7, id: 7, pseudo: 'STONEVEIL', avatar: '/avatars/viking.webp', elo: 2280, wins: 35, losses: 18, playtime: 16680 },
+        { rank: 8, id: 8, pseudo: 'EMBER', avatar: '/avatars/healer.webp', elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+    ];
+
+    const unrankedEntries: DevLeaderboardEntry[] = [
+        {
+            rank: 1,
+            id: currentUser.id,
+            pseudo: currentUser.pseudo,
+            avatar: currentUser.avatar,
+            elo: currentUser.elo ?? 0,
+            wins: currentUser.unranked_wins ?? 0,
+            losses: currentUser.unranked_losses ?? 0,
+            playtime: currentUser.unranked_playtime ?? 0,
+        },
+        { rank: 2, id: 12, pseudo: 'RIVERHOLD', avatar: '/avatars/healer.webp', elo: 0, wins: 97, losses: 28, playtime: 55800 },
+        { rank: 3, id: 13, pseudo: 'WILLOW', avatar: '/avatars/support.webp', elo: 0, wins: 82, losses: 26, playtime: 49710 },
+        { rank: 4, id: 14, pseudo: 'FJORD', avatar: '/avatars/tank.webp', elo: 0, wins: 75, losses: 31, playtime: 45180 },
+        { rank: 5, id: 15, pseudo: 'NORTHWATCH', avatar: '/avatars/archer.webp', elo: 0, wins: 63, losses: 24, playtime: 34860 },
+        { rank: 6, id: 16, pseudo: 'DUNESTEP', avatar: '/avatars/viking.webp', elo: 0, wins: 58, losses: 29, playtime: 29700 },
+        { rank: 7, id: 17, pseudo: 'ELMWARD', avatar: '/avatars/healer.webp', elo: 0, wins: 47, losses: 20, playtime: 23820 },
+        { rank: 8, id: 18, pseudo: 'IRONMARCH', avatar: '/avatars/support.webp', elo: 0, wins: 38, losses: 16, playtime: 19410 },
+    ];
+
+    return mode === 'ranked' ? rankedEntries : unrankedEntries;
+}
 
 export interface AuthState {
     user: SafeUser | null;

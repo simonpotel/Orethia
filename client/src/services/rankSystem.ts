@@ -7,6 +7,13 @@ export interface RankInfo {
     threshold: number;
 }
 
+export interface RankTierBadge {
+    tier: RankTier;
+    threshold: number;
+    color: string;
+    asset: string;
+}
+
 export const RANKS: RankInfo[] = [
     { tier: 'Bronze', division: 1, color: '#cd7f32', threshold: 0 },
     { tier: 'Bronze', division: 2, color: '#cd7f32', threshold: 400 },
@@ -51,4 +58,33 @@ export function getNextRankThreshold(elo: number): number | null {
         }
     }
     return null;
+}
+
+const RANK_ASSETS: Record<RankTier, string> = {
+    Bronze: '/ui/BronzeRank.webp',
+    Silver: '/ui/SilverRank.webp',
+    Gold: '/ui/GoldRank.webp',
+    Platinum: '/ui/PlatiniumRank.webp',
+    Diamond: '/ui/DiamondRank.webp',
+    Champion: '/ui/ChampionRank.webp',
+    'Grand Champion': '/ui/GrandChampionRank.webp',
+    'Orethian Legend': '/ui/OrethianLegendRank.webp',
+};
+
+export function getRankAsset(tier: RankTier): string {
+    return RANK_ASSETS[tier];
+}
+
+export function getRankTierBadges(): RankTierBadge[] {
+    const seen = new Set<RankTier>();
+    return RANKS.filter((rank) => {
+        if (seen.has(rank.tier)) return false;
+        seen.add(rank.tier);
+        return true;
+    }).map((rank) => ({
+        tier: rank.tier,
+        threshold: rank.threshold,
+        color: rank.color,
+        asset: getRankAsset(rank.tier),
+    }));
 }
