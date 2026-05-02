@@ -16,6 +16,7 @@ import { Lightning } from '@/components/game/render/Lightning';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { CampMarkers } from '@/components/game/render/CampMarkers';
+import { TroopIndicators } from '@/components/game/render/TroopIndicators';
 import { Text as DreiText } from '@react-three/drei';
 import { XR, useXR, XROrigin } from '@react-three/xr';
 import { xrStore as store } from '@/store/xrStore';
@@ -256,6 +257,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             {weatherCurrent === 2 && <Snow />}
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
+                <TroopIndicators />
             </group>
             <CampMarkers
                 camps={camps}

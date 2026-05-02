@@ -87,6 +87,17 @@ export function StatusWidget() {
     const ownedCampCount = myRow?.camps ?? 0;
     const ownedPortCount = myRow?.ports ?? 0;
     const ownedRegionCount = myRow?.regions ?? 0;
+    // on garde aussi les totaux globaux pour afficher la progression réelle.
+    const totalCampCount = camps.size;
+    const totalRegionCount = regions.size;
+    // on compte les ports à part pour bien les distinguer des camps classiques.
+    const totalPortCount = useMemo(() => {
+        let count = 0;
+        camps.forEach((camp) => {
+            if (camp.campType === CampType.PORT) count++;
+        });
+        return count;
+    }, [camps]);
     const incomePerTick = ownedCampCount * (gameConfig.goldPerCamp ?? 0);
     const activePlayers = scoreboard.filter((row) => row.camps > 0).length;
     // on n'affiche pas de vrai countdown ici car le serveur n'expose pas encore ce timer.
@@ -102,8 +113,8 @@ export function StatusWidget() {
     ];
 
     const bottomStatTiles = [
-        { label: 'camps', value: `${ownedCampCount}`, tone: 'text-[#f4eef5]', icon: uiIcon('House'), iconAlt: 'Camps' },
-        { label: 'regions', value: `${ownedRegionCount}`, tone: 'text-[#60a5fa]', icon: uiIcon('Tree'), iconAlt: 'Regions' },
+        { label: 'camps', value: `${ownedCampCount}/${totalCampCount}`, tone: 'text-[#f4eef5]', icon: uiIcon('House'), iconAlt: 'Camps' },
+        { label: 'regions', value: `${ownedRegionCount}/${totalRegionCount}`, tone: 'text-[#60a5fa]', icon: uiIcon('Tree'), iconAlt: 'Regions' },
     ];
 
     return (
@@ -150,7 +161,7 @@ export function StatusWidget() {
                             <img src={uiIcon('Boat')} alt="Ports" className="h-5 w-5 shrink-0 object-contain opacity-95" />
                             <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">ports</div>
                         </div>
-                        <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">{ownedPortCount}</div>
+                        <div className="mt-0.5 text-[11px] font-black uppercase text-[#60a5fa]">{ownedPortCount}/{totalPortCount}</div>
                     </div>
                     <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
                         <div className="flex items-center gap-1.5">
