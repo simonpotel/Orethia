@@ -54,19 +54,11 @@ pipeline {
                 echo 'Stopping and removing existing containers...'
                 sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
                 script {
-                    try {
-                        timeout(time: 10, unit: 'SECONDS') {
-                            discordSend(
-                                webhookURL: "${DISCORD_WEBHOOK}",
-                                title: "${env.JOB_NAME}",
-                                description: "Stopping and removing existing containers... (prod is not anymore running)",
-                                result: 'UNSTABLE',
-                                link: env.BUILD_URL
-                            )
-                        }
-                    } catch (err) {
-                        echo "Discord notification failed: ${err.message}"
-                    }
+                    sendDiscordNotification(
+                        "${env.JOB_NAME}",
+                        "Stopping and removing existing containers... (prod is not anymore running)",
+                        "16776960" // Jaune / UNSTABLE
+                    )
                 }
             }
         }
@@ -138,49 +130,55 @@ pipeline {
     }
 
     post {
-    success {
-        echo 'Deployment completed successfully!'
-        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} ps'
-        script {
-            try {
-                timeout(time: 10, unit: 'SECONDS') {
-                    discordSend(
-                        webhookURL: "${DISCORD_WEBHOOK}",
-                        title: "${env.JOB_NAME}",
-                        description: "Deployment completed successfully!",
-                        result: 'SUCCESS',  
-                        link: env.BUILD_URL
-                    )
-                }
-            } catch (err) {
-                echo "Discord notification failed: ${err.message}"
+        success {
+            echo 'Deployment completed successfully!'
+            sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} ps'
+            script {
+                sendDiscordNotification(
+                    "✅ ${env.JOB_NAME}",
+                    "Deployment completed successfully!",
+                    "3066993" // Vert
+                )
             }
         }
-    }
-    failure {
-        echo 'Deployment failed!'
-        sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} logs --tail=100 || true'
-        script {
-            try {
-                timeout(time: 10, unit: 'SECONDS') {
-                    discordSend(
-                        webhookURL: "${DISCORD_WEBHOOK}",
-                        title: "❌ Deployment failed : ${env.JOB_NAME}",
-                        description: "Build #${env.BUILD_NUMBER} failed.",
-                        result: 'FAILURE',
-                        link: env.BUILD_URL
-                    )
-                }
-            } catch (err) {
-                echo "Discord notification failed: ${err.message}"
+        failure {
+            echo 'Deployment failed!'
+            sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} logs --tail=100 || true'
+            script {
+                sendDiscordNotification(
+                    "❌ Deployment failed : ${env.JOB_NAME}",
+                    "Build #${env.BUILD_NUMBER} failed.",
+                    "15158332" // Rouge
+                )
             }
         }
-    }
-    always {
-        cleanWs(cleanWhenNotBuilt: false,
-                deleteDirs: true,
-                disableDeferredWipeout: true,
-                notFailBuild: true)
+        always {
+            cleanWs(cleanWhenNotBuilt: false,
+                    deleteDirs: true,
+                    disableDeferredWipeout: true,
+                    notFailBuild: true)
+        }
     }
 }
+
+def sendDiscordNotification(String title, String description, String color) {
+    def json = """
+    {
+        "embeds": [{
+            "title": "${title}",
+            "description": "${description}",
+            "url": "${env.BUILD_URL}",
+            "color": ${color},
+            "footer": { "text": "Jenkins CI" }
+        }]
+    }
+    """
+    try {
+        // --max-time 10 : force l'arrêt après 10s
+        // --silent --show-error : n'affiche pas tout le log sauf si erreur
+        sh(script: "curl -X POST -H 'Content-Type: application/json' -d '${json.replace("'", "'\\''")}' --max-time 10 ${DISCORD_WEBHOOK}", returnStatus: true)
+    } catch (e) {
+        echo "Failed to send Discord notification: ${e.message}"
+    }
 }
+
