@@ -49,6 +49,15 @@ public:
     int getCapturingPlayerId() const { return capturingPlayerId; }
     void setCapturingPlayerId(int id) { capturingPlayerId = id; }
 
+    // timer de grâce avant neutralisation si la garnison disparaît
+    // (évite de perdre un camp sur un trou d'une frame entre deux renforts)
+    float getGarrisonGraceTimer() const { return garrisonGraceTimer; }
+    void setGarrisonGraceTimer(float value) { garrisonGraceTimer = value; }
+
+    // true si au moins une troupe vivante du propriétaire garde le camp
+    // (scanne les groupes attachés, early-exit dès qu'une unité valide est trouvée)
+    bool hasGarrison() const;
+
     
     
     // ajoute une entité statique au camp
@@ -79,6 +88,7 @@ protected:
 
     float captureProgress = 0.0f;
     int capturingPlayerId = 0; // joueur en train de capturer
+    float garrisonGraceTimer = 0.0f; // temps écoulé sans garnison
 };
 
 #endif
