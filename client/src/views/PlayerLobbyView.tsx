@@ -86,15 +86,17 @@ export function PlayerLobbyView({
 
                     <nav className="hidden xl:flex gap-10 ml-8">
                         <button
-                            className={`bg-transparent border-none cursor-pointer ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
+                            className={`bg-transparent border-none cursor-pointer flex items-center gap-2 ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenPlay}
                         >
+                            <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
                             PLAY
                         </button>
                         <button
-                            className={`bg-transparent border-none cursor-pointer inline-flex items-center ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
+                            className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenSocial}
                         >
+                            <img src="/ui/Heart.webp" alt="" className="w-5 h-5 object-contain" />
                             SOCIAL
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
@@ -103,28 +105,31 @@ export function PlayerLobbyView({
                             )}
                         </button>
                         <button
-                            className={`${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            className={`flex items-center gap-2 ${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
                             onClick={onOpenLobby}
                         >
+                            <img src="/ui/House.webp" alt="" className="w-5 h-5 object-contain" />
                             LOBBY
                         </button>
                         <button
-                            className={`${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
+                            className={`flex items-center gap-2 ${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
                             onClick={onOpenLeaderboard}
                         >
+                            <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
                             LEADERBOARD
                         </button>
                         <button
-                            className={`${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
+                            className={`flex items-center gap-2 ${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
                             onClick={onOpenProfile}
                         >
+                            <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
                             PROFILE
                         </button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
                     <div className="hidden sm:flex items-center gap-2 lg:gap-3 bg-[#263335] px-3 lg:px-4 py-1 lg:py-2 border border-[#314245] rounded-sm group cursor-pointer hover:border-[#F5D76E]/50 transition-colors">
-                        <img src="/Gold.webp" alt="Gold" className="w-5 h-5 lg:w-6 lg:h-6 rounded-full group-hover:scale-110 transition-transform" />
+                        <img src="/ui/Gold.webp" alt="Gold" className="w-5 h-5 lg:w-6 lg:h-6 rounded-full group-hover:scale-110 transition-transform" />
                         <span className="font-cinzel font-bold text-[#f4eef5] text-sm lg:text-lg">{MOCK_GOLD.toLocaleString()}</span>
                         <div className="w-[1px] h-4 lg:h-6 bg-[#314245] mx-1 lg:mx-2" />
                         <span className="text-lg lg:text-xl text-[#F5D76E] font-bold pb-1">+</span>

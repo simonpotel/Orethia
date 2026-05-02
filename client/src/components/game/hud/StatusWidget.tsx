@@ -23,6 +23,10 @@ function compactGold(value: number) {
     return `${value}`;
 }
 
+function uiIcon(baseName: string) {
+    return `/ui/${baseName}.webp`;
+}
+
 export function StatusWidget() {
     const selfPlayerId = useGameState((s) => s.multiplayer.selfPlayerId);
     const lobbyPlayers = useGameState((s) => s.multiplayer.players);
@@ -92,16 +96,19 @@ export function StatusWidget() {
             ? 'transport routing'
             : 'stable';
 
-    const statTiles = [
-        { label: 'gold', value: compactGold(myRow?.gold ?? 0), tone: 'text-[#F5D76E]' },
-        { label: 'income', value: `+${incomePerTick}`, tone: 'text-[#4ade80]' },
-        { label: 'camps', value: `${ownedCampCount}`, tone: 'text-[#f4eef5]' },
-        { label: 'regions', value: `${ownedRegionCount}`, tone: 'text-[#60a5fa]' },
+    const topStatTiles = [
+        { label: 'gold', value: compactGold(myRow?.gold ?? 0), tone: 'text-[#F5D76E]', icon: '/ui/Gold.webp', iconAlt: 'Gold' },
+        { label: '(income)', value: `+${incomePerTick}`, tone: 'text-[#4ade80]', icon: '/ui/Gold.webp', iconAlt: 'Income' },
+    ];
+
+    const bottomStatTiles = [
+        { label: 'camps', value: `${ownedCampCount}`, tone: 'text-[#f4eef5]', icon: uiIcon('House'), iconAlt: 'Camps' },
+        { label: 'regions', value: `${ownedRegionCount}`, tone: 'text-[#60a5fa]', icon: uiIcon('Tree'), iconAlt: 'Regions' },
     ];
 
     return (
         <div className="flex w-full items-start justify-between gap-2 sm:gap-3">
-            <div className={`${ui.panel} pointer-events-auto w-full max-w-[11.25rem] overflow-hidden`}>
+            <div className={`${ui.panel} pointer-events-auto w-full max-w-[13.5rem] overflow-hidden`}>
                 <div className={`flex items-center justify-between px-2 py-1.5 ${ui.panelHeader}`}>
                     <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">overview</span>
                     <span className="text-[9px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
@@ -109,26 +116,54 @@ export function StatusWidget() {
                     </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-px bg-[#1a2325] p-px sm:grid-cols-1">
-                    {statTiles.map((tile) => (
+                <div className="grid grid-cols-2 gap-px bg-[#1a2325] p-px">
+                    {topStatTiles.map((tile) => (
                         <div key={tile.label} className="bg-[#0d1417]/90 px-2 py-1.5">
-                            <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{tile.label}</div>
-                            <div className={`mt-0.5 text-[1.05rem] font-black uppercase tracking-[0.02em] ${tile.tone}`}>{tile.value}</div>
+                            <div className="flex items-center gap-2">
+                                <img src={tile.icon} alt={tile.iconAlt} className="h-7 w-7 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]" />
+                                <div className="min-w-0">
+                                    <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{tile.label}</div>
+                                    <div className={`mt-0.5 text-[1.05rem] font-black uppercase leading-none tracking-[0.02em] ${tile.tone}`}>{tile.value}</div>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-px border-t border-[#1a2325] bg-[#1a2325] p-px">
+                    {bottomStatTiles.map((tile) => (
+                        <div key={tile.label} className="bg-[#0d1417]/90 px-2 py-1.5">
+                            <div className="flex items-center gap-2">
+                                <img src={tile.icon} alt={tile.iconAlt} className="h-6 w-6 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]" />
+                                <div className="min-w-0">
+                                    <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{tile.label}</div>
+                                    <div className={`mt-0.5 text-[1rem] font-black uppercase leading-none tracking-[0.02em] ${tile.tone}`}>{tile.value}</div>
+                                </div>
+                            </div>
                         </div>
                     ))}
                 </div>
 
                 <div className="grid grid-cols-3 gap-px border-t border-[#1a2325] bg-[#1a2325] p-px">
                     <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
-                        <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">ports</div>
+                        <div className="flex items-center gap-1.5">
+                            <img src={uiIcon('Boat')} alt="Ports" className="h-5 w-5 shrink-0 object-contain opacity-95" />
+                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">ports</div>
+                        </div>
                         <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">{ownedPortCount}</div>
                     </div>
                     <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
-                        <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">cycle</div>
+                        <div className="flex items-center gap-1.5">
+                            <img src={uiIcon('Gold')} alt="Cycle" className="h-5 w-5 shrink-0 object-contain opacity-95" />
+                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">cycle</div>
+                        </div>
                         <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">{formatCycle(gameConfig.incomeInterval ?? 0)}</div>
                     </div>
                     <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
-                        <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">naval</div>
+                        <div className="flex items-center gap-1.5">
+                            <img src={uiIcon('Boat')} alt="Naval" className="h-5 w-5 shrink-0 object-contain opacity-95" />
+                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">naval</div>
+                        </div>
                         <div className={`mt-0.5 text-[11px] font-black uppercase ${pendingShipAttack ? 'text-[#d94848]' : pendingShipLaunch ? 'text-[#60a5fa]' : 'text-[#4ade80]'}`}>
                             {statusLabel}
                         </div>
@@ -167,10 +202,19 @@ export function StatusWidget() {
                                 </span>
                                 <div className="min-w-0">
                                     <div className="truncate font-bold text-[#f4eef5]">{row.pseudo}</div>
-                                    <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#60a5fa]">{row.regions} regions</div>
+                                    <div className="flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.14em] text-[#60a5fa]">
+                                        <img src={uiIcon('Tree')} alt="Regions" className="h-3.5 w-3.5 shrink-0 object-contain opacity-90" />
+                                        <span>{row.regions} regions</span>
+                                    </div>
                                 </div>
-                                <span className="text-center font-black text-[#f4eef5]">{row.camps}</span>
-                                <span className="text-center font-black text-[#4ade80]">{compactGold(row.gold)}</span>
+                                <span className="flex items-center justify-center gap-1 text-center font-black text-[#f4eef5]">
+                                    <img src={uiIcon('House')} alt="Camps" className="h-3.5 w-3.5 shrink-0 object-contain opacity-90" />
+                                    <span>{row.camps}</span>
+                                </span>
+                                <span className="flex items-center justify-center gap-1 text-center font-black text-[#4ade80]">
+                                    <img src={uiIcon('Gold')} alt="Gold" className="h-3.5 w-3.5 shrink-0 object-contain opacity-90" />
+                                    <span>{compactGold(row.gold)}</span>
+                                </span>
                             </div>
                         );
                     })}

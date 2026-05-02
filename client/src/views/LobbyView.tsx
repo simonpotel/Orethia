@@ -200,11 +200,32 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
 }) {
     const handleEntityClick = useCallback((entityId: number) => {
         const entity = game.state.entities.get(entityId);
-        if (entity && entity.modelPath === 'frigates_boat.glb') {
+        if (!entity) return;
+
+        if (entity.modelPath === 'frigates_boat.glb') {
             game.selectShipForAttack(entityId);
-        } else {
-            game.selectEntity(entityId);
+            return;
         }
+
+        // les assets de camp/tuile ne doivent jamais exposer leur modelPath dans le hud.
+        // si on clique un élément rattaché à un camp, on sélectionne le camp directement.
+        const pathLower = entity.modelPath.toLowerCase();
+        const looksLikeCampAsset =
+            pathLower.includes('camp') ||
+            pathLower.includes('/tiles/') ||
+            pathLower.includes('hex ') ||
+            pathLower.includes('building_');
+
+        if (looksLikeCampAsset) {
+            for (const [campId, camp] of game.state.camps) {
+                if (camp.otherIds.includes(entityId)) {
+                    game.selectCamp(campId);
+                    return;
+                }
+            }
+        }
+
+        game.selectEntity(entityId);
     }, []);
 
     const handleCampClick = useCallback((campId: number) => {
