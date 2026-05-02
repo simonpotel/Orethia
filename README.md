@@ -30,10 +30,23 @@
 
 ## Artwork
 
-| | |
-|:---:|:---:|
-| ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) |
-| ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) |
+| | | |
+|:---:|:---:|:---:|
+| ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) | ![Naval](./client/public/photos/Naval.webp) |
+| ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) | ![Fight](./client/public/photos/Fight.webp) |
+| ![Boats](./client/public/photos/Boats.webp) | ![Boats2](./client/public/photos/Boats2.webp) | |
+
+## Ranks
+
+| Bronze | Silver | Gold | Platinum | Diamond | Champion | Grand Champion | Legend |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| ![Bronze](./client/public/ui/BronzeRank.webp) | ![Silver](./client/public/ui/SilverRank.webp) | ![Gold](./client/public/ui/GoldRank.webp) | ![Platinum](./client/public/ui/PlatiniumRank.webp) | ![Diamond](./client/public/ui/DiamondRank.webp) | ![Champion](./client/public/ui/ChampionRank.webp) | ![Grand Champion](./client/public/ui/GrandChampionRank.webp) | ![Legend](./client/public/ui/OrethianLegendRank.webp) |
+
+## UI Assets
+
+| Sword | Heart | House | Gold | Beer | Axe |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.png) |
 
 ## Documentation
 
