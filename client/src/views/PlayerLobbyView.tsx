@@ -96,7 +96,7 @@ export function PlayerLobbyView({
                             className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
                             onClick={onOpenSocial}
                         >
-                            <img src="/ui/Heart.webp" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
                             SOCIAL
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
@@ -191,7 +191,7 @@ export function PlayerLobbyView({
                         <FeaturedCard
                             title="NAVAL BATTLE"
                             description="Command your fleet across mist-shrouded waters. Outmaneuver rival captains, claim contested territories, and rise as the sovereign of the tides."
-                            imageSrc="/warship.webp"
+                            imageSrc="/photos/Naval.webp"
                             label="LIMITED EVENT"
                             disabled
                             className="lg:flex-none lg:h-[260px]"
@@ -201,7 +201,7 @@ export function PlayerLobbyView({
                                 title="NORMAL"
                                 subtitle="Standard Match"
                                 description="Casual skirmishes without rank stakes. Refine your strategy, test new builds, and play at your own pace."
-                                imageSrc="/normal.webp"
+                                imageSrc="/photos/Boats.webp"
                                 onClick={onEnterNormal}
                                 colorScheme="gold"
                                 className="h-full"
@@ -211,7 +211,7 @@ export function PlayerLobbyView({
                                 title="RANKED"
                                 subtitle="Competitive Ladder"
                                 description="Climb the leaderboard through seasonal tiers. Earn exclusive rewards and prove your worth among the elite."
-                                imageSrc="/ranked.webp"
+                                imageSrc="/photos/Fight.webp"
                                 colorScheme="ranked"
                                 disabled
                                 className="h-full"
