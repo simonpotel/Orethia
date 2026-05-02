@@ -45,10 +45,10 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     }
 
     return (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[1px] z-[2000] pointer-events-auto p-3 sm:p-4">
+        <div className="fixed inset-x-3 bottom-3 z-[1200] flex justify-center pointer-events-none sm:inset-x-auto sm:right-4 sm:top-24 sm:bottom-4 sm:justify-end">
             <div
-                className={`${ui.panel} w-full flex flex-col max-h-[calc(100vh-1.5rem)] overflow-hidden animate-in zoom-in-95 duration-200`}
-                style={{ width: 'min(20rem, 100%)' }}
+                className={`${ui.panel} pointer-events-auto w-full flex flex-col overflow-hidden animate-in slide-in-from-right-4 duration-200`}
+                style={{ width: 'min(24rem, 100%)', maxHeight: 'min(calc(100vh - 7rem), 44rem)' }}
             >
                 <div className={`flex items-center justify-between px-3 py-2 ${ui.panelHeader}`}>
                     <h2 className={ui.label}>{isPort ? 'PORT' : 'CAMP'} #{campId}</h2>

@@ -1,7 +1,181 @@
+import { useMemo } from 'react';
+import { useGameState } from '@/hooks/useGameState';
+import { ui } from '@/components/ui/theme';
+import { CampType } from '@/network/client/messageTypes';
+
+type ScoreboardRow = {
+    id: number;
+    pseudo: string;
+    camps: number;
+    ports: number;
+    regions: number;
+    gold: number;
+};
+
+function formatCycle(seconds: number) {
+    if (seconds <= 0) return '--';
+    if (seconds < 10) return `${seconds.toFixed(1)}s`;
+    return `${Math.round(seconds)}s`;
+}
+
+function compactGold(value: number) {
+    if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+    return `${value}`;
+}
+
 export function StatusWidget() {
+    const selfPlayerId = useGameState((s) => s.multiplayer.selfPlayerId);
+    const lobbyPlayers = useGameState((s) => s.multiplayer.players);
+    const maxPlayers = useGameState((s) => s.multiplayer.maxPlayers);
+    const camps = useGameState((s) => s.camps);
+    const regions = useGameState((s) => s.regions);
+    const players = useGameState((s) => s.players);
+    const gameConfig = useGameState((s) => s.gameConfig);
+    const pendingShipLaunch = useGameState((s) => s.pendingShipLaunch);
+    const pendingShipAttack = useGameState((s) => s.pendingShipAttack);
+
+    const scoreboard = useMemo<ScoreboardRow[]>(() => {
+        // on reconstruit un tableau joueur lisible à partir de plusieurs morceaux de state.
+        const ids = new Set<number>();
+        const campsByPlayer = new Map<number, number>();
+        const portsByPlayer = new Map<number, number>();
+        const regionsByPlayer = new Map<number, number>();
+
+        lobbyPlayers.forEach((player) => ids.add(player.id));
+        players.forEach((_, playerId) => ids.add(playerId));
+
+        camps.forEach((camp) => {
+            if (camp.ownerId <= 0) return;
+            ids.add(camp.ownerId);
+            campsByPlayer.set(camp.ownerId, (campsByPlayer.get(camp.ownerId) ?? 0) + 1);
+            if (camp.campType === CampType.PORT) {
+                portsByPlayer.set(camp.ownerId, (portsByPlayer.get(camp.ownerId) ?? 0) + 1);
+            }
+        });
+
+        regions.forEach((region) => {
+            if (region.controllingPlayerId <= 0) return;
+            ids.add(region.controllingPlayerId);
+            regionsByPlayer.set(
+                region.controllingPlayerId,
+                (regionsByPlayer.get(region.controllingPlayerId) ?? 0) + 1,
+            );
+        });
+
+        return Array.from(ids)
+            .map((id) => ({
+                id,
+                pseudo: lobbyPlayers.find((player) => player.id === id)?.pseudo ?? `Commander ${id}`,
+                camps: campsByPlayer.get(id) ?? 0,
+                ports: portsByPlayer.get(id) ?? 0,
+                regions: regionsByPlayer.get(id) ?? 0,
+                gold: players.get(id)?.gold ?? 0,
+            }))
+            .sort((a, b) =>
+                b.camps - a.camps ||
+                b.regions - a.regions ||
+                b.gold - a.gold ||
+                a.id - b.id,
+            );
+    }, [camps, lobbyPlayers, players, regions]);
+
+    const myRow = scoreboard.find((row) => row.id === selfPlayerId) ?? null;
+    const ownedCampCount = myRow?.camps ?? 0;
+    const ownedPortCount = myRow?.ports ?? 0;
+    const ownedRegionCount = myRow?.regions ?? 0;
+    const incomePerTick = ownedCampCount * (gameConfig.goldPerCamp ?? 0);
+    const activePlayers = scoreboard.filter((row) => row.camps > 0).length;
+    // on n'affiche pas de vrai countdown ici car le serveur n'expose pas encore ce timer.
+    const statusLabel = pendingShipAttack
+        ? 'bombardment ready'
+        : pendingShipLaunch
+            ? 'transport routing'
+            : 'stable';
+
+    const statTiles = [
+        { label: 'gold', value: compactGold(myRow?.gold ?? 0), tone: 'text-[#F5D76E]' },
+        { label: 'income', value: `+${incomePerTick}`, tone: 'text-[#4ade80]' },
+        { label: 'camps', value: `${ownedCampCount}`, tone: 'text-[#f4eef5]' },
+        { label: 'regions', value: `${ownedRegionCount}`, tone: 'text-[#60a5fa]' },
+    ];
+
     return (
-        <div className="flex gap-4">
-            {/* Status Widget implementation moved to HUD folder - Placeholder */}
+        <div className="flex w-full items-start justify-between gap-2 sm:gap-3">
+            <div className={`${ui.panel} pointer-events-auto w-full max-w-[11.25rem] overflow-hidden`}>
+                <div className={`flex items-center justify-between px-2 py-1.5 ${ui.panelHeader}`}>
+                    <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">overview</span>
+                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
+                        {activePlayers}/{Math.max(maxPlayers || 0, scoreboard.length || 0)}
+                    </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-px bg-[#1a2325] p-px sm:grid-cols-1">
+                    {statTiles.map((tile) => (
+                        <div key={tile.label} className="bg-[#0d1417]/90 px-2 py-1.5">
+                            <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{tile.label}</div>
+                            <div className={`mt-0.5 text-[1.05rem] font-black uppercase tracking-[0.02em] ${tile.tone}`}>{tile.value}</div>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-px border-t border-[#1a2325] bg-[#1a2325] p-px">
+                    <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
+                        <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">ports</div>
+                        <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">{ownedPortCount}</div>
+                    </div>
+                    <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
+                        <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">cycle</div>
+                        <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">{formatCycle(gameConfig.incomeInterval ?? 0)}</div>
+                    </div>
+                    <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
+                        <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">naval</div>
+                        <div className={`mt-0.5 text-[11px] font-black uppercase ${pendingShipAttack ? 'text-[#d94848]' : pendingShipLaunch ? 'text-[#60a5fa]' : 'text-[#4ade80]'}`}>
+                            {statusLabel}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className={`${ui.panel} pointer-events-auto hidden w-[13rem] overflow-hidden lg:block`}>
+                <div className={`flex items-center justify-between px-2.5 py-1.5 ${ui.panelHeader}`}>
+                    <span className={ui.label}>battle board</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.22em] text-[#8b9ba0]">live</span>
+                </div>
+
+                <div className="flex flex-col p-1.5">
+                    {scoreboard.length === 0 && (
+                        <div className="px-2 py-3 text-xs text-[#8b9ba0]">
+                            waiting for player data
+                        </div>
+                    )}
+
+                    {scoreboard.map((row, index) => {
+                        const isSelf = row.id === selfPlayerId;
+                        const isEliminated = row.camps <= 0;
+
+                        return (
+                            <div
+                                key={row.id}
+                                className={`grid grid-cols-[1.2rem_minmax(0,1fr)_2rem_2.4rem] items-center gap-1.5 rounded-sm border px-1.5 py-1.5 text-[9px] uppercase tracking-[0.12em] ${
+                                    isSelf
+                                        ? 'border-[#F5D76E]/50 bg-[#F5D76E]/10'
+                                        : 'border-[#1a2325] bg-[#0d1417]/60'
+                                } ${isEliminated ? 'opacity-45' : ''}`}
+                            >
+                                <span className={`text-center font-black ${index === 0 ? 'text-[#F5D76E]' : 'text-[#8b9ba0]'}`}>
+                                    {index + 1}
+                                </span>
+                                <div className="min-w-0">
+                                    <div className="truncate font-bold text-[#f4eef5]">{row.pseudo}</div>
+                                    <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#60a5fa]">{row.regions} regions</div>
+                                </div>
+                                <span className="text-center font-black text-[#f4eef5]">{row.camps}</span>
+                                <span className="text-center font-black text-[#4ade80]">{compactGold(row.gold)}</span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
         </div>
     );
 }

@@ -3,33 +3,26 @@ import { game } from '@/store/gameStore';
 import { ChatWindow } from './ChatWindow';
 import { StatusWidget } from './StatusWidget';
 import { ActionHotbar } from './ActionHotbar';
-import { CampPanel } from './CampPanel';
 import { BOAT_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 
 export function GameHUD() {
-    const selectedCampId = useGameState(s => s.selectedCampId);
-    const camps = useGameState(s => s.camps);
-    const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
     const pendingShipLaunch = useGameState(s => s.pendingShipLaunch);
     const pendingShipAttack = useGameState(s => s.pendingShipAttack);
 
     return (
         <>
-            <div className="fixed inset-0 pointer-events-none z-40 flex flex-col justify-between p-4">
-                <div className="flex justify-start items-start">
-                </div>
-
-                <div className="flex justify-between items-end w-full">
+            <div className="fixed inset-0 pointer-events-none z-40 p-3 sm:p-4">
+                <div className="flex h-full flex-col justify-between gap-4">
                     <StatusWidget />
-                    
-                    <div className="absolute left-1/2 -translate-x-1/2 bottom-4">
+
+                    <div className="flex justify-center">
                         <ActionHotbar />
                     </div>
                 </div>
             </div>
-            
+
             <ChatWindow />
 
             {pendingShipLaunch && (
@@ -69,18 +62,6 @@ export function GameHUD() {
                     </div>
                 </div>
             )}
-
-            {selectedCampId !== null && camps.has(selectedCampId) && (
-                <CampPanel
-                    campId={selectedCampId}
-                    campData={camps.get(selectedCampId)!}
-                    allCamps={camps}
-                    selfPlayerId={selfPlayerId}
-                    onClose={() => game.selectCamp(null)}
-                />
-            )}
         </>
     );
 }
-
-

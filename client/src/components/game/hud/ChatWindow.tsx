@@ -57,7 +57,7 @@ export const ChatWindow = () => {
 
     if (isMinimized) {
         return (
-            <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[1000] pointer-events-auto">
+            <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-[1000] pointer-events-auto">
                 <Button variant="simple" size="sm" onClick={toggleMinimize} className="relative">
                     CHAT
                     {unreadCount > 0 && (
@@ -72,7 +72,7 @@ export const ChatWindow = () => {
 
     return (
         <div
-            className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 ${ui.panel} flex flex-col z-[1000] pointer-events-auto overflow-hidden`}
+            className={`fixed bottom-3 left-3 sm:bottom-4 sm:left-4 ${ui.panel} flex flex-col z-[1000] pointer-events-auto overflow-hidden`}
             style={{
                 width: 'min(22rem, calc(100vw - 1.5rem))',
                 height: 'min(24rem, calc(100vh - 1.5rem))',

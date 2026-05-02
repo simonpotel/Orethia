@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Billboard } from '@react-three/drei';
+import { Billboard, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import {
     axialToWorld,
@@ -17,6 +17,12 @@ const CAMP_ZONE_OFFSET_Y = 0.02;
 const CAMP_TILE_INSET = 1.0;
 const CAMP_ASSET_ZONE_MARGIN_HEX = 2;
 const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 3.2;
+const REGION_TILE_Y = 0.006;
+const OWNER_TILE_Y = 0.012;
+const SELECTED_TILE_Y = 0.018;
+const OWNER_TILE_SCALE = 0.72;
+const SELECTED_TILE_SCALE = 0.9;
+const LABEL_Y = 6.3 * CAMP_ZONE_SCALE;
 const HEX_NEIGHBOR_DIRS = [
     { q: 1, r: -1 },
     { q: 1, r: 0 },
@@ -35,6 +41,28 @@ interface CampMarkersProps {
 // table de correspondance campId -> region (couleur + état de contrôle).
 // permet de teinter visuellement les tuiles d'un camp aux couleurs de sa region.
 type RegionLookup = Map<number, { color: string; controllingPlayerId: number; regionId: number }>;
+
+function ownerTone(ownerId: number, selfPlayerId: number | null) {
+    if (ownerId === 0) {
+        return {
+            fill: '#94a3b8',
+            ring: '#cbd5e1',
+            text: '#e2e8f0',
+        };
+    }
+    if (ownerId === selfPlayerId) {
+        return {
+            fill: '#4ade80',
+            ring: '#bbf7d0',
+            text: '#dcfce7',
+        };
+    }
+    return {
+        fill: '#fb7185',
+        ring: '#fecdd3',
+        text: '#ffe4e6',
+    };
+}
 
 function buildCampTileGeometry(size: number): THREE.BufferGeometry {
     const geom = new THREE.CircleGeometry(size * CAMP_TILE_INSET, 6);
@@ -86,6 +114,14 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
     const mapTiles = useGameState((s) => s.map.tiles);
     const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
     const regions = useGameState((s) => s.regions);
+    const lobbyPlayers = useGameState((s) => s.multiplayer.players);
+    const selectedCampId = useGameState((s) => s.selectedCampId);
+
+    const playerNameById = useMemo(() => {
+        const out = new Map<number, string>();
+        for (const player of lobbyPlayers) out.set(player.id, player.pseudo);
+        return out;
+    }, [lobbyPlayers]);
 
     // construit la table campId -> info region. recalculée seulement quand les regions changent.
     const regionByCampId = useMemo<RegionLookup>(() => {
@@ -158,14 +194,21 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
             {campGeometries.map(({ campId, campData, snapped, groundY, localCellList }) => {
                 const isOwned = campData.ownerId === selfPlayerId;
                 const isNeutral = campData.ownerId === 0;
-                const ownerColor = isOwned ? '#22c55e' : isNeutral ? '#64748b' : '#e11d48';
+                const isSelected = selectedCampId === campId;
+                const ownerStyle = ownerTone(campData.ownerId, selfPlayerId);
+                const ownerColor = ownerStyle.fill;
                 const isBeingCaptured = campData.captureProgress > 0;
                 // info region pour ce camp : sert au tint des tuiles et au halo "region contrôlée"
                 const regionInfo = regionByCampId.get(campId);
                 const tileColor = regionInfo?.color ?? ownerColor;
                 // si l'intégralité de la region est contrôlée, on accentue l'opacité du tint
                 const regionFullyOwned = regionInfo && regionInfo.controllingPlayerId !== 0;
-                const tileOpacity = regionFullyOwned ? 0.28 : 0.12;
+                const regionOpacity = isSelected ? 0.2 : regionFullyOwned ? 0.16 : 0.1;
+                const ownerOpacity = isSelected ? 0.58 : isOwned ? 0.46 : isNeutral ? 0.34 : 0.42;
+                const ownerName = campData.ownerId === 0
+                    ? 'NEUTRAL'
+                    : (playerNameById.get(campData.ownerId) ?? `PLAYER ${campData.ownerId}`).toUpperCase();
+                const campLabel = `${campData.campType === 1 ? 'PORT' : 'CAMP'} #${campId}`;
 
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>
@@ -202,34 +245,99 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
 
                         {localCellList.map((cell) => {
                             return (
-                                <mesh
-                                    key={`hit-${cell.q},${cell.r}`}
-                                    geometry={campTileGeometry}
-                                    position={[cell.localX, cell.localY, cell.localZ]}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onCampClick(campId);
-                                    }}
-                                    onPointerOver={(e) => {
-                                        e.stopPropagation();
-                                        document.body.style.cursor = 'pointer';
-                                    }}
-                                    onPointerOut={() => {
-                                        document.body.style.cursor = 'auto';
-                                    }}
-                                >
-                                    <meshBasicMaterial
-                                        color={tileColor}
-                                        transparent
-                                        opacity={tileOpacity}
-                                        depthWrite={false}
-                                        depthTest={false}
-                                        side={THREE.DoubleSide}
-                                    />
-                                </mesh>
+                                <group key={`hit-${cell.q},${cell.r}`}>
+                                    <mesh
+                                        geometry={campTileGeometry}
+                                        position={[cell.localX, cell.localY + REGION_TILE_Y, cell.localZ]}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onCampClick(campId);
+                                        }}
+                                        onPointerOver={(e) => {
+                                            e.stopPropagation();
+                                            document.body.style.cursor = 'pointer';
+                                        }}
+                                        onPointerOut={() => {
+                                            document.body.style.cursor = 'auto';
+                                        }}
+                                    >
+                                        <meshBasicMaterial
+                                            color={tileColor}
+                                            transparent
+                                            opacity={regionOpacity}
+                                            depthWrite={false}
+                                            depthTest={false}
+                                            side={THREE.DoubleSide}
+                                        />
+                                    </mesh>
+
+                                    <mesh
+                                        geometry={campTileGeometry}
+                                        position={[cell.localX, cell.localY + OWNER_TILE_Y, cell.localZ]}
+                                        scale={[OWNER_TILE_SCALE, OWNER_TILE_SCALE, OWNER_TILE_SCALE]}
+                                    >
+                                        <meshBasicMaterial
+                                            color={ownerColor}
+                                            transparent
+                                            opacity={ownerOpacity}
+                                            depthWrite={false}
+                                            depthTest={false}
+                                            side={THREE.DoubleSide}
+                                        />
+                                    </mesh>
+
+                                    {isSelected && (
+                                        <mesh
+                                            geometry={campTileGeometry}
+                                            position={[cell.localX, cell.localY + SELECTED_TILE_Y, cell.localZ]}
+                                            scale={[SELECTED_TILE_SCALE, SELECTED_TILE_SCALE, SELECTED_TILE_SCALE]}
+                                        >
+                                            <meshBasicMaterial
+                                                color={ownerStyle.ring}
+                                                transparent
+                                                opacity={0.16}
+                                                depthWrite={false}
+                                                depthTest={false}
+                                                side={THREE.DoubleSide}
+                                            />
+                                        </mesh>
+                                    )}
+                                </group>
                             );
                         })}
 
+                        <Billboard follow position={[0, LABEL_Y, 0]}>
+                            <group>
+                                <mesh position={[0, 0.12, -0.04]}>
+                                    <planeGeometry args={[8.4, 2.55]} />
+                                    <meshBasicMaterial color="#081114" transparent opacity={0.56} depthWrite={false} depthTest={false} />
+                                </mesh>
+                                <Text
+                                    position={[0, 0.45, 0]}
+                                    fontSize={0.72}
+                                    color={ownerStyle.text}
+                                    letterSpacing={0.08}
+                                    outlineWidth={0.045}
+                                    outlineColor="#081114"
+                                    anchorX="center"
+                                    anchorY="middle"
+                                >
+                                    {ownerName}
+                                </Text>
+                                <Text
+                                    position={[0, -0.32, 0]}
+                                    fontSize={0.46}
+                                    color={tileColor}
+                                    letterSpacing={0.12}
+                                    outlineWidth={0.035}
+                                    outlineColor="#081114"
+                                    anchorX="center"
+                                    anchorY="middle"
+                                >
+                                    {campLabel}
+                                </Text>
+                            </group>
+                        </Billboard>
 
                         {isBeingCaptured && (
                             <Billboard follow position={[0, 7.2 * CAMP_ZONE_SCALE, 0]}>
