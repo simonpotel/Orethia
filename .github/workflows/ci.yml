@@ -8,7 +8,28 @@ on:
   workflow_dispatch:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      client: ${{ steps.filter.outputs.client }}
+      game_server: ${{ steps.filter.outputs.game_server }}
+      auth_server: ${{ steps.filter.outputs.auth_server }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            client:
+              - 'client/**'
+            game_server:
+              - 'game_server/**'
+            auth_server:
+              - 'auth_server/**'
+
   client:
+    needs: changes
+    if: ${{ needs.changes.outputs.client == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -29,8 +50,19 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Run Tests
+        run: npm test
+
   game_server:
+    needs: changes
+    if: ${{ needs.changes.outputs.game_server == 'true' }}
     runs-on: ubuntu-latest
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/game_server/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_COMPRESS: "true"
+      CCACHE_COMPRESSLEVEL: "6"
+      CCACHE_MAXSIZE: "500M"
     defaults:
       run:
         working-directory: game_server
@@ -43,12 +75,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libssl-dev libcurl4-openssl-dev cmake build-essential ccache
 
+      - name: Prepare ccache
+        run: mkdir -p .ccache
+
       - uses: actions/cache@v4
         with:
-          path: ~/.ccache
-          key: ${{ runner.os }}-ccache-${{ hashFiles('**/*.cpp', '**/*.h', 'CMakeLists.txt') }}
+          path: game_server/.ccache
+          key: ${{ runner.os }}-game-server-ccache-${{ github.ref_name }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-ccache-
+            ${{ runner.os }}-game-server-ccache-${{ github.ref_name }}-
+            ${{ runner.os }}-game-server-ccache-
+
+      - name: Configure ccache
+        run: |
+          ccache -z
+          ccache -p
 
       - name: Configure CMake
         run: cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DBUILD_TESTS=ON
@@ -56,5 +97,34 @@ jobs:
       - name: Build
         run: cmake --build build -j $(nproc)
 
+      - name: ccache stats
+        run: ccache -s
+
       - name: Run Tests
         run: ctest --test-dir build --output-on-failure
+
+  auth_server:
+    needs: changes
+    if: ${{ needs.changes.outputs.auth_server == 'true' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: auth_server
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: auth_server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Build
+        run: npm run build
+
+      - name: Run Tests
+        run: npm test
