@@ -52,7 +52,15 @@ pipeline {
         stage('Stop Existing Containers') {
             steps {
                 echo 'Stopping and removing existing containers...'
-                sh 'docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true'
+                sh '''
+                    docker-compose -p orethia -f ${DOCKER_COMPOSE_FILE} down --remove-orphans || true
+                    # Force remove any remaining containers for this project prefix
+                    CONTAINERS=$(docker ps -aq --filter name=orethia-)
+                    if [ ! -z "$CONTAINERS" ]; then
+                        echo "Removing remaining containers: $CONTAINERS"
+                        docker rm -f $CONTAINERS
+                    fi
+                '''
                 script {
                     sendDiscordNotification(
                         "${env.JOB_NAME}",
