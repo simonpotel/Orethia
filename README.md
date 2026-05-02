@@ -28,13 +28,7 @@
 ![Midjourney](https://img.shields.io/badge/Midjourney-black?style=for-the-badge&logo=midjourney&logoColor=white)
 ![GLTF](https://img.shields.io/badge/GLTF-FF3100.svg?style=for-the-badge&logo=khronosgroup&logoColor=white)
 
-## Artwork
-
-| | | |
-|:---:|:---:|:---:|
-| ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) | ![Naval](./client/public/photos/Naval.webp) |
-| ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) | ![Fight](./client/public/photos/Fight.webp) |
-| ![Boats](./client/public/photos/Boats.webp) | ![Boats2](./client/public/photos/Boats2.webp) | |
+# Assets
 
 ## Ranks
 
@@ -42,11 +36,22 @@
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | ![Bronze](./client/public/ui/BronzeRank.webp) | ![Silver](./client/public/ui/SilverRank.webp) | ![Gold](./client/public/ui/GoldRank.webp) | ![Platinum](./client/public/ui/PlatiniumRank.webp) | ![Diamond](./client/public/ui/DiamondRank.webp) | ![Champion](./client/public/ui/ChampionRank.webp) | ![Grand Champion](./client/public/ui/GrandChampionRank.webp) | ![Legend](./client/public/ui/OrethianLegendRank.webp) |
 
+## Artworks
+
+| | | |
+|:---:|:---:|:---:|
+| ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) | ![Naval](./client/public/photos/Naval.webp) |
+| ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) | ![Fight](./client/public/photos/Fight.webp) |
+| ![Boats](./client/public/photos/Boats.webp) | ![Boats2](./client/public/photos/Boats2.webp) 
 ## UI Assets
 
-| Sword | Heart | House | Gold | Beer | Axe |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.png) |
+| Sword | Heart | House | Gold | Beer | Axe | Support |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.png) | ![Support](./client/public/ui/Support.webp) |
+
+| Morter | Shield | Tree | Boat | Bow | Healer | |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| ![Morter](./client/public/ui/Morter.webp) | ![Shield](./client/public/ui/Shield.webp) | ![Tree](./client/public/ui/Tree.webp) | ![Boat](./client/public/ui/Boat.webp) | ![Bow](./client/public/ui/Bow.png) | ![Healer](./client/public/ui/Healer.png) | |
 
 ## Documentation
 
