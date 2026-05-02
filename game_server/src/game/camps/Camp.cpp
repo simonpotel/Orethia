@@ -1,5 +1,6 @@
 #include "game/camps/Camp.hpp"
 #include "game/core/Game.hpp"
+#include "game/entities/Troop.hpp"
 #include "game/entities/TroopGroup.hpp"
 
 Camp::Camp(Game& game, const std::string& name, float x, float y, float z) 
@@ -35,6 +36,19 @@ void Camp::attachGroup(TroopGroup* group) {
     if (!group) return;
     auto it = std::find(groups.begin(), groups.end(), group);
     if (it == groups.end()) groups.push_back(group);
+}
+
+bool Camp::hasGarrison() const {
+    // un camp neutre n'a pas besoin de garnison
+    if (ownerId == 0) return true;
+    // parcourt les groupes attachés et s'arrête dès qu'une troupe valide est trouvée
+    for (const TroopGroup* group : groups) {
+        if (!group || group->ownerId != ownerId) continue;
+        for (const Troop* t : group->troops) {
+            if (t && t->isAlive() && t->getOwnerId() == ownerId) return true;
+        }
+    }
+    return false;
 }
 
 bool Camp::detachGroup(TroopGroup* group) {
