@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { MatchController } from './match.controller';
 import { MatchService } from './match.service';
-import { DatabaseModule } from '../database/database.module';
+import { UsersModule } from '../users/users.module';
 
 @Module({
-    imports: [DatabaseModule],
+    imports: [UsersModule],
     controllers: [MatchController],
     providers: [MatchService],
 })

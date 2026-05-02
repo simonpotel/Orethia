@@ -1,15 +1,18 @@
 import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
-import { DatabaseService } from '../database/database.service';
 import {
     verifyPassword,
     hashPassword,
     burnCredentialTiming,
     passwordRowHasArgon2Wrap,
 } from '../utils/hashing';
-import { User, SafeUser, AuthResult, SessionListItem } from '../types/user.type';
+import { User, AuthResult, SessionListItem } from '../types/user.type';
 import { Token, ValidateResult } from '../types/token.type';
 import { RegisterDto, LoginDto } from '../dto/auth.dto';
 import { AuthRequestMeta } from '../types/session.type';
+import { UsersService } from '../users/users.service';
+import { ProfileService } from '../profile/profile.service';
+import { SessionsService } from './sessions.service';
+import { TokensService } from './tokens.service';
 
 function parseIntSafe(
     raw: string | undefined,
@@ -24,14 +27,14 @@ function parseIntSafe(
 }
 
 const rawLockoutMax = process.env.AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS;
-const rawLockoutMs = process.env.AUTH_SERVER_LOCKOUT_MS;
+const rawLockoutMs  = process.env.AUTH_SERVER_LOCKOUT_MS;
 
 if (!rawLockoutMax || !rawLockoutMs) {
     throw new Error('AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS and AUTH_SERVER_LOCKOUT_MS must be defined in the environment.');
 }
 
 const LOCKOUT_MAX = parseIntSafe(rawLockoutMax, NaN, { min: 1, max: 50 });
-const LOCKOUT_MS = parseIntSafe(rawLockoutMs, NaN, {
+const LOCKOUT_MS  = parseIntSafe(rawLockoutMs, NaN, {
     min: 1000,
     max: 24 * 60 * 60 * 1000,
 });
@@ -40,8 +43,8 @@ if (Number.isNaN(LOCKOUT_MAX) || Number.isNaN(LOCKOUT_MS)) {
     throw new Error('AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS and AUTH_SERVER_LOCKOUT_MS must be valid numbers.');
 }
 
-const GAME_SERVER_HOST = process.env.GAME_SERVER_HOST;
-const GAME_SERVER_PORT = process.env.GAME_SERVER_PORT;
+const GAME_SERVER_HOST   = process.env.GAME_SERVER_HOST;
+const GAME_SERVER_PORT   = process.env.GAME_SERVER_PORT;
 const GAME_SERVER_SECURE = process.env.GAME_SERVER_SECURE;
 
 if (!GAME_SERVER_HOST || !GAME_SERVER_PORT || !GAME_SERVER_SECURE) {
@@ -53,240 +56,232 @@ if (Number.isNaN(GS_PORT)) {
     throw new Error('GAME_SERVER_PORT must be a valid number.');
 }
 
+const ACCESS_TOKEN_TTL_MS  = 15 * 60 * 1000;
+const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+type TokenPair = {
+    access:  Token & { rawToken: string };
+    refresh: Token & { rawToken: string };
+};
+
 @Injectable()
 export class AuthService {
-    constructor(private readonly db: DatabaseService) { }
+    constructor(
+        private readonly usersService:    UsersService,
+        private readonly sessionsService: SessionsService,
+        private readonly tokensService:   TokensService,
+        private readonly profileService:  ProfileService,
+    ) {}
 
-    // register new user
     async register(dto: RegisterDto, meta: AuthRequestMeta): Promise<AuthResult> {
-        const existing = await this.db.findUserByEmail(dto.email);
+        const existing = await this.usersService.findByEmail(dto.email);
         if (existing) {
             await burnCredentialTiming();
             throw new BadRequestException('registration_failed');
         }
 
-        const user = await this.db.createUser({
-            email: dto.email,
-            pseudo: dto.pseudo,
+        const user    = await this.usersService.create({
+            email:    dto.email,
+            pseudo:   dto.pseudo,
             password: dto.password,
         });
-
-        const session = await this.db.createSession({
-            user_id: user.id,
-            label: meta.device_label,
+        const session = await this.sessionsService.create({
+            user_id:    user.id,
+            label:      meta.device_label,
             user_agent: meta.user_agent,
-            ip_hash: meta.ip_hash,
+            ip_hash:    meta.ip_hash,
         });
-
-        const tokens = await this.createTokenPair(user.id, session.id);
-        return await this.buildAuthResult(user, tokens);
+        const tokens  = await this.issueTokenPair(user.id, session.id);
+        return this.buildAuthResult(user, tokens);
     }
 
-    // login existing user
     async login(dto: LoginDto, meta: AuthRequestMeta): Promise<AuthResult> {
-        const user = await this.db.findUserByEmail(dto.email);
+        const user = await this.usersService.findByEmail(dto.email);
         if (!user) {
             await burnCredentialTiming();
             throw new UnauthorizedException('invalid credentials');
         }
 
-        if (user.locked_until && new Date(user.locked_until) > new Date()) {
+        if (this.isLocked(user)) {
             throw new UnauthorizedException('invalid credentials');
         }
 
         const valid = await verifyPassword(dto.password, user.salt, user.password);
         if (!valid) {
-            const n = await this.db.incrementFailedLogin(user.id);
-            if (n >= LOCKOUT_MAX) {
-                await this.db.setLockedUntil(user.id, new Date(Date.now() + LOCKOUT_MS));
-            }
+            await this.handleFailedLogin(user.id);
             throw new UnauthorizedException('invalid credentials');
         }
 
-        await this.db.resetLockout(user.id);
+        await this.usersService.resetLockout(user.id);
+        await this.maybeRehashPassword(user, dto.password);
 
-        if (!passwordRowHasArgon2Wrap(user.password)) {
-            const newHash = await hashPassword(dto.password, user.salt);
-            await this.db.updateUserPassword(user.id, newHash);
-        }
-
-        const session = await this.db.createSession({
-            user_id: user.id,
-            label: meta.device_label,
+        const session = await this.sessionsService.create({
+            user_id:    user.id,
+            label:      meta.device_label,
             user_agent: meta.user_agent,
-            ip_hash: meta.ip_hash,
+            ip_hash:    meta.ip_hash,
         });
-
-        const tokens = await this.createTokenPair(user.id, session.id);
-        return await this.buildAuthResult(user, tokens);
+        const tokens  = await this.issueTokenPair(user.id, session.id);
+        return this.buildAuthResult(user, tokens);
     }
 
-    // logout (revoke current session only)
     async logout(accessToken: string): Promise<{ success: boolean }> {
-        const token = await this.db.findToken(accessToken);
-        // strict: logout uniquement avec un token access (pas refresh)
-        if (!token || token.type !== 'access') {
-            throw new UnauthorizedException('invalid token');
-        }
-        await this.db.deleteSessionByIdForUser(token.session_id, token.user_id);
+        const token = await this.requireAccessToken(accessToken);
+        await this.sessionsService.deleteByIdForUser(token.session_id, token.user_id);
         return { success: true };
     }
 
-    // validate token (for other services)
-    async validate(accessToken: string): Promise<ValidateResult> {
-        const token = await this.db.findToken(accessToken);
-        if (!token || token.type !== 'access') {
-            return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
-        }
-
-        const user = await this.db.findUserById(token.user_id);
-        if (!user) {
-            return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
-        }
-
-        await this.db.touchSession(token.session_id);
-        return {
-            valid: true,
-            user_id: token.user_id,
-            pseudo: user.pseudo,
-            session_id: token.session_id,
-            type: token.type,
-            expires_at: token.expires_at,
-        };
+    async logoutAll(accessToken: string): Promise<{ success: boolean }> {
+        const token = await this.requireAccessToken(accessToken);
+        await this.sessionsService.deleteAllForUser(token.user_id);
+        return { success: true };
     }
 
-    // refresh tokens using refresh token
-    async refresh(refreshToken: string): Promise<AuthResult> {
-        const token = await this.db.findToken(refreshToken);
-        if (!token || token.type !== 'refresh') {
-            throw new UnauthorizedException('invalid refresh token');
-        }
-
-        const user = await this.db.findUserById(token.user_id);
-        if (!user) {
-            throw new UnauthorizedException('user not found');
-        }
-
-        await this.db.deleteTokensBySessionId(token.session_id);
-        await this.db.touchSession(token.session_id);
-
-        const accessExpiry = new Date(Date.now() + 15 * 60 * 1000);
-        const refreshExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-        const access = await this.db.createToken({
-            user_id: user.id,
-            session_id: token.session_id,
-            type: 'access',
-            expires_at: accessExpiry,
-        });
-
-        const refresh = await this.db.createToken({
-            user_id: user.id,
-            session_id: token.session_id,
-            type: 'refresh',
-            expires_at: refreshExpiry,
-        });
-
-        return await this.buildAuthResult(user, { access, refresh });
-    }
-
-    // list device sessions for current user
-    async listSessions(accessToken: string): Promise<SessionListItem[]> {
-        const token = await this.db.findToken(accessToken);
-        if (!token || token.type !== 'access') {
-            throw new UnauthorizedException('invalid token');
-        }
-        const rows = await this.db.listSessionsForUser(token.user_id);
-        return rows.map((s) => ({
-            id: s.id,
-            label: s.label,
-            user_agent: s.user_agent,
-            created_at: s.created_at,
-            last_seen_at: s.last_seen_at,
-            current: s.id === token.session_id,
-        }));
-    }
-
-    // revoke another device session
     async revokeSession(accessToken: string, targetSessionId: number): Promise<{ success: boolean }> {
-        const token = await this.db.findToken(accessToken);
-        if (!token || token.type !== 'access') {
-            throw new UnauthorizedException('invalid token');
-        }
-        const ok = await this.db.deleteSessionByIdForUser(targetSessionId, token.user_id);
+        const token = await this.requireAccessToken(accessToken);
+        const ok    = await this.sessionsService.deleteByIdForUser(targetSessionId, token.user_id);
         if (!ok) {
             throw new BadRequestException('session_not_found');
         }
         return { success: true };
     }
 
-    // logout everywhere
-    async logoutAll(accessToken: string): Promise<{ success: boolean }> {
-        const token = await this.db.findToken(accessToken);
+    async validate(accessToken: string): Promise<ValidateResult> {
+        const token = await this.tokensService.findByRaw(accessToken);
+        if (!token || token.type !== 'access') {
+            return this.invalidValidateResult();
+        }
+
+        const user = await this.usersService.findById(token.user_id);
+        if (!user) {
+            return this.invalidValidateResult();
+        }
+
+        await this.sessionsService.touch(token.session_id);
+        return {
+            valid:      true,
+            user_id:    token.user_id,
+            pseudo:     user.pseudo,
+            session_id: token.session_id,
+            type:       token.type,
+            expires_at: token.expires_at,
+        };
+    }
+
+    async refresh(refreshToken: string): Promise<AuthResult> {
+        const token = await this.tokensService.findByRaw(refreshToken);
+        if (!token || token.type !== 'refresh') {
+            throw new UnauthorizedException('invalid refresh token');
+        }
+
+        const user = await this.usersService.findById(token.user_id);
+        if (!user) {
+            throw new UnauthorizedException('user not found');
+        }
+
+        // rotation : invalide tous les tokens de la session puis en réémet une paire
+        await this.tokensService.deleteBySessionId(token.session_id);
+        await this.sessionsService.touch(token.session_id);
+
+        const tokens = await this.issueTokenPair(user.id, token.session_id);
+        return this.buildAuthResult(user, tokens);
+    }
+
+    async listSessions(accessToken: string): Promise<SessionListItem[]> {
+        const token = await this.requireAccessToken(accessToken);
+        const rows  = await this.sessionsService.listForUser(token.user_id);
+        return rows.map((s) => ({
+            id:           s.id,
+            label:        s.label,
+            user_agent:   s.user_agent,
+            created_at:   s.created_at,
+            last_seen_at: s.last_seen_at,
+            current:      s.id === token.session_id,
+        }));
+    }
+
+    // exige un access token valide, sinon 401
+    private async requireAccessToken(accessToken: string): Promise<Token> {
+        const token = await this.tokensService.findByRaw(accessToken);
         if (!token || token.type !== 'access') {
             throw new UnauthorizedException('invalid token');
         }
-        await this.db.deleteAllSessionsForUser(token.user_id);
-        return { success: true };
+        return token;
     }
 
-    // create access and refresh token pair
-    private async createTokenPair(
-        userId: number,
-        sessionId: number
-    ): Promise<{ access: Token & { rawToken: string }; refresh: Token & { rawToken: string } }> {
-        const accessExpiry = new Date(Date.now() + 15 * 60 * 1000);
-        const refreshExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    // vrai si le compte est actuellement verrouillé
+    private isLocked(user: User): boolean {
+        return !!user.locked_until && new Date(user.locked_until) > new Date();
+    }
 
-        const access = await this.db.createToken({
-            user_id: userId,
+    // incrémente le compteur d'échecs et verrouille au-delà du seuil
+    private async handleFailedLogin(userId: number): Promise<void> {
+        const n = await this.usersService.incrementFailedLogin(userId);
+        if (n >= LOCKOUT_MAX) {
+            await this.usersService.setLockedUntil(userId, new Date(Date.now() + LOCKOUT_MS));
+        }
+    }
+
+    // re-hash transparent en cas de format obsolète (migration argon2)
+    private async maybeRehashPassword(user: User, plain: string): Promise<void> {
+        if (passwordRowHasArgon2Wrap(user.password)) return;
+        const newHash = await hashPassword(plain, user.salt);
+        await this.usersService.updatePassword(user.id, newHash);
+    }
+
+    // émet une paire access/refresh pour une session
+    private async issueTokenPair(userId: number, sessionId: number): Promise<TokenPair> {
+        const accessExpiry  = new Date(Date.now() + ACCESS_TOKEN_TTL_MS);
+        const refreshExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+        const access  = await this.tokensService.create({
+            user_id:    userId,
             session_id: sessionId,
-            type: 'access',
+            type:       'access',
             expires_at: accessExpiry,
         });
-
-        const refresh = await this.db.createToken({
-            user_id: userId,
+        const refresh = await this.tokensService.create({
+            user_id:    userId,
             session_id: sessionId,
-            type: 'refresh',
+            type:       'refresh',
             expires_at: refreshExpiry,
         });
-
         return { access, refresh };
     }
 
-    // build auth response
-    private async buildAuthResult(
-        user: User,
-        tokens: { access: Token & { rawToken: string }; refresh: Token & { rawToken: string } }
-    ): Promise<AuthResult> {
-        const rank = await this.db.getUserRank(user.id);
-        const recentMatches = await this.db.getUserRecentMatches(user.id, 10);
+    // construit la réponse d'authentification (user safe + tokens + game server)
+    private async buildAuthResult(user: User, tokens: TokenPair): Promise<AuthResult> {
+        const { rank, recent_matches } = await this.profileService.getProfileSummary(user.id, 10);
 
         return {
             user: {
-                id: user.id,
-                email: user.email,
-                pseudo: user.pseudo,
-                avatar: user.avatar,
-                elo: user.elo,
-                unranked_wins: user.unranked_wins,
-                unranked_losses: user.unranked_losses,
+                id:                user.id,
+                email:             user.email,
+                pseudo:            user.pseudo,
+                avatar:            user.avatar,
+                elo:               user.elo,
+                unranked_wins:     user.unranked_wins,
+                unranked_losses:   user.unranked_losses,
                 unranked_playtime: user.unranked_playtime,
-                ranked_wins: user.ranked_wins,
-                ranked_losses: user.ranked_losses,
-                ranked_playtime: user.ranked_playtime,
-                rank: rank,
-                recent_matches: recentMatches,
-                created_at: user.created_at,
+                ranked_wins:       user.ranked_wins,
+                ranked_losses:     user.ranked_losses,
+                ranked_playtime:   user.ranked_playtime,
+                rank:              rank,
+                recent_matches:    recent_matches,
+                created_at:        user.created_at,
             },
-            access_token: tokens.access.rawToken,
+            access_token:  tokens.access.rawToken,
             refresh_token: tokens.refresh.rawToken,
             game_server: {
-                host: GAME_SERVER_HOST!,
-                port: GS_PORT,
+                host:   GAME_SERVER_HOST!,
+                port:   GS_PORT,
                 secure: GAME_SERVER_SECURE === 'true',
             },
         };
+    }
+
+    // résultat "invalid" canonique pour la validation de token
+    private invalidValidateResult(): ValidateResult {
+        return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
     }
 }
