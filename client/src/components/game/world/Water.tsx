@@ -259,6 +259,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const masks = useWavesMask();
     const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.webp');
     const { camera } = useThree();
+    const lastCoastMaskRef = useRef<THREE.Texture | null>(null);
 
     useMemo(() => {
         if (causticTex) {
