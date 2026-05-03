@@ -279,6 +279,15 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
         if (camera.type === 'OrthographicCamera') {
             materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
         }
+
+        if (masks && masks.coastMask !== lastCoastMaskRef.current) {
+            lastCoastMaskRef.current = masks.coastMask;
+            materialRef.current.uCoastMask = masks.coastMask;
+            materialRef.current.uCoveMask = masks.coveMask;
+            materialRef.current.uWaterMask = masks.waterMask;
+            materialRef.current.uExtent = masks.extent;
+            materialRef.current.uCenter.copy(masks.center);
+        }
     });
 
     return (
@@ -297,8 +306,8 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
                 uCoastMask={masks?.coastMask}
                 uCoveMask={masks?.coveMask}
                 uWaterMask={masks?.waterMask}
-                uExtent={masks?.extent ?? 500}
-                uCenter={masks?.center ?? new THREE.Vector2(0, 0)}
+                uExtent={masks?.extent}
+                uCenter={masks?.center}
                 transparent
                 depthWrite={true}
             />

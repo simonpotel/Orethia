@@ -1,4 +1,4 @@
-import { useEffect, useRef, useLayoutEffect, useMemo } from 'react';
+import { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameState } from '@/hooks/useGameState';
@@ -180,40 +180,34 @@ export function useWavesMask(): WavesMaskData | null {
         };
     }, [size]);
 
-    // 1. Precompute extent and center synchronously during render so they're available to consumers immediately
-    const { extent, center } = useMemo(() => {
-        if (!map.tiles || map.tiles.length === 0) return { extent: 500, center: new THREE.Vector2(0, 0) };
-        const tiles = map.tiles as PacketMapTile[];
-        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-        for (let i = 0; i < tiles.length; i++) {
-            const t = tiles[i];
-            const world = axialToWorld({ q: t.q, r: t.r }, 1.12);
-            if (world.x < minX) minX = world.x; if (world.x > maxX) maxX = world.x;
-            if (world.z < minZ) minZ = world.z; if (world.z > maxZ) maxZ = world.z;
-        }
-        const cX = (minX + maxX) / 2;
-        const cZ = (minZ + maxZ) / 2;
-        // Add significant padding (80 units) and quantize to 20-unit steps to prevent frequent camera jumps during spawning
-        const rawExtent = Math.max((maxX - minX) + 80, (maxZ - minZ) + 80) / 2;
-        const quantizedExtent = Math.ceil(rawExtent / 20) * 20;
-        return { extent: quantizedExtent, center: new THREE.Vector2(cX, cZ) };
-    }, [map.tiles]);
-
-    // Update masks when map changes - useLayoutEffect to ensure textures are ready before the browser paints
-    useLayoutEffect(() => {
+    // Update masks when map changes
+    useEffect(() => {
         if (!refs.current || !map.tiles) return;
         const { rtA, rtB, rtCove, rtWaterMask, scene, camera, postScene, postCamera, quad, dilateMat, simpleDilateMat, blurMat, instancedMesh, coveInstanced } = refs.current;
 
         const tiles = map.tiles as PacketMapTile[];
         
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        tiles.forEach(tile => {
+            const world = axialToWorld({ q: tile.q, r: tile.r }, 1.12);
+            minX = Math.min(minX, world.x); maxX = Math.max(maxX, world.x);
+            minZ = Math.min(minZ, world.z); maxZ = Math.max(maxZ, world.z);
+        });
+
+        const centerX = (minX + maxX) / 2;
+        const centerZ = (minZ + maxZ) / 2;
+        const width = (maxX - minX) + 60;
+        const depth = (maxZ - minZ) + 60;
+        const extent = Math.max(width, depth) / 2;
+
         refs.current.extent = extent;
-        refs.current.center.copy(center);
+        refs.current.center.set(centerX, centerZ);
 
         camera.left = -extent; camera.right = extent;
         camera.top = extent; camera.bottom = -extent;
-        camera.position.set(center.x, 1000, center.y);
+        camera.position.set(centerX, 1000, centerZ);
         camera.up.set(0, 0, -1);
-        camera.lookAt(center.x, 0, center.y);
+        camera.lookAt(centerX, 0, centerZ);
         camera.updateProjectionMatrix();
 
         const mat = new THREE.Matrix4();
@@ -240,6 +234,7 @@ export function useWavesMask(): WavesMaskData | null {
         if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
 
         gl.setRenderTarget(rtA);
+        // CRITICAL: Clear to PURE BLUE so that nothingness is treated as DEEP SEA
         gl.setClearColor(0x0000ff, 1); 
         gl.clear();
         gl.render(scene, camera);
@@ -299,14 +294,14 @@ export function useWavesMask(): WavesMaskData | null {
         blurMat.uniforms.tDiffuse.value = rtB.texture;
         blurMat.uniforms.uDir.value.set(0, 1); gl.setRenderTarget(rtCove); gl.render(postScene, postCamera);
         gl.setRenderTarget(null);
-    }, [map.tiles, gl, extent, center]);
+    }, [map.tiles, gl]);
 
     if (!refs.current) return null;
     return {
         coastMask: refs.current.rtA.texture,
         coveMask: refs.current.rtCove.texture,
         waterMask: refs.current.rtWaterMask.texture,
-        extent,
-        center
+        extent: refs.current.extent,
+        center: refs.current.center
     };
 }
