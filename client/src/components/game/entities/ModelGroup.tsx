@@ -335,7 +335,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         e.stopPropagation();
         const id = e.instanceId;
         const list = staticEntitiesRef.current;
-        if (id !== undefined && list[id]) onSelect(list[id].id);
+        if (id !== undefined && list[id]) onSelect(list[id].id, e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey);
     }, [onSelect]);
 
     return (
@@ -379,7 +379,7 @@ interface AnimatedInstanceProps {
     entity: EntityState;
     scene: THREE.Group;
     animations: THREE.AnimationClip[];
-    onSelect?: (id: number) => void;
+    onSelect?: (id: number, shiftKey: boolean) => void;
 }
 
 // memoized so each animated entity only re renders when its own
@@ -418,7 +418,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
     const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
         if (!onSelect) return;
         e.stopPropagation();
-        onSelect(entity.id);
+        onSelect(entity.id, e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey);
     }, [onSelect, entity.id]);
 
     return (

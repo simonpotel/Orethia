@@ -72,6 +72,7 @@ public:
     void onCampInteract(int clientSocket, PacketCampInteract* packet);
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
     void onShipOrder(int clientSocket, PacketShipOrder* packet);
+    void onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet);
 
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }

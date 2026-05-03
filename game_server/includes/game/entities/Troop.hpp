@@ -87,6 +87,7 @@ public:
     int getPendingDestinationCamp() const { return pendingDestinationCampId; }
     void setCampMarchRally(float rallyX, float rallyZ);
     void setPatrolAnchor(float x, float z);
+    void setMoveOrderAnchor(float x, float z);
     void setNavigationPath(const std::vector<std::pair<float, float>>& path);
     void clearNavigationPath();
     bool moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalAnimId);

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls as DreiOrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -22,36 +22,90 @@ export function IsometricControls({
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const { camera } = useThree();
 
-    useFrame(() => {
-        if (controlsRef.current && camera.type === 'OrthographicCamera') {
-            const orthoCam = camera as THREE.OrthographicCamera;
-            let currentZoom = orthoCam.zoom;
-            if (currentZoom < minZoom) currentZoom = minZoom;
+    // État des touches pour le mouvement clavier
+    const keys = useRef<Record<string, boolean>>({});
 
-            const MAX_MAP_RADIUS = 60;
-            const maxPanRadius = MAX_MAP_RADIUS * Math.max(0, 1 - (minZoom / currentZoom));
+    useEffect(() => {
+        const handleDown = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; };
+        const handleUp = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false; };
+        window.addEventListener('keydown', handleDown);
+        window.addEventListener('keyup', handleUp);
+        return () => {
+            window.removeEventListener('keydown', handleDown);
+            window.removeEventListener('keyup', handleUp);
+        };
+    }, []);
 
-            const target = controlsRef.current.target;
-            const dist = Math.sqrt(target.x * target.x + target.z * target.z);
+    const [isSpaceHeld, setIsSpaceHeld] = useState(false);
 
-            if (dist > maxPanRadius) {
-                let newX, newZ;
-                if (maxPanRadius === 0) {
-                    newX = 0;
-                    newZ = 0;
-                } else {
-                    newX = (target.x / dist) * maxPanRadius;
-                    newZ = (target.z / dist) * maxPanRadius;
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => { if (e.code === 'Space') setIsSpaceHeld(true); };
+        const handleKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') setIsSpaceHeld(false); };
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+        };
+    }, []);
+
+    useFrame((_, delta) => {
+        if (controlsRef.current) {
+            // Déplacement clavier (WASD / Flèches)
+            const speed = 15 * delta * (camera.type === 'OrthographicCamera' ? 10 / (camera as any).zoom : 1);
+            const moveX = (keys.current['d'] || keys.current['arrowright'] ? 1 : 0) - (keys.current['q'] || keys.current['a'] || keys.current['arrowleft'] ? 1 : 0);
+            const moveZ = (keys.current['s'] || keys.current['arrowdown'] ? 1 : 0) - (keys.current['z'] || keys.current['w'] || keys.current['arrowup'] ? 1 : 0);
+
+            if (moveX !== 0 || moveZ !== 0) {
+                // On déplace le target et la caméra en conservant l'angle
+                const target = controlsRef.current.target;
+                
+                // Calcul du vecteur de mouvement relatif à l'orientation de la caméra (horizontale)
+                const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+                forward.y = 0;
+                forward.normalize();
+                const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+                right.y = 0;
+                right.normalize();
+
+                const movement = right.multiplyScalar(moveX * speed).add(forward.multiplyScalar(moveZ * speed));
+                
+                target.add(movement);
+                camera.position.add(movement);
+                controlsRef.current.update();
+            }
+
+            if (camera.type === 'OrthographicCamera') {
+                const orthoCam = camera as THREE.OrthographicCamera;
+                let currentZoom = orthoCam.zoom;
+                if (currentZoom < minZoom) currentZoom = minZoom;
+
+                const MAX_MAP_RADIUS = 80;
+                const maxPanRadius = MAX_MAP_RADIUS * Math.max(0, 1 - (minZoom / currentZoom));
+
+                const target = controlsRef.current.target;
+                const dist = Math.sqrt(target.x * target.x + target.z * target.z);
+
+                if (dist > maxPanRadius) {
+                    let newX, newZ;
+                    if (maxPanRadius === 0) {
+                        newX = 0;
+                        newZ = 0;
+                    } else {
+                        newX = (target.x / dist) * maxPanRadius;
+                        newZ = (target.z / dist) * maxPanRadius;
+                    }
+
+                    const shiftX = newX - target.x;
+                    const shiftZ = newZ - target.z;
+
+                    target.x = newX;
+                    target.z = newZ;
+
+                    camera.position.x += shiftX;
+                    camera.position.z += shiftZ;
+                    controlsRef.current.update();
                 }
-
-                const shiftX = newX - target.x;
-                const shiftZ = newZ - target.z;
-
-                target.x = newX;
-                target.z = newZ;
-
-                camera.position.x += shiftX;
-                camera.position.z += shiftZ;
             }
         }
     });
@@ -73,9 +127,13 @@ export function IsometricControls({
             minAzimuthAngle={-Infinity}
             maxAzimuthAngle={Infinity}
             mouseButtons={{
-                LEFT: 2,           // clic gauche pour pan (déplacer la vue)
-                MIDDLE: 1,         // molette pour zoom
-                RIGHT: 0           // clic droit pour rotation (horizontale seulement)
+                LEFT: isSpaceHeld ? 2 : undefined, // Space + Clic Gauche = PAN (pour trackpad)
+                MIDDLE: 2,                        // Molette clic = PAN
+                RIGHT: undefined                  // Libéré pour les ordres de jeu
+            }}
+            touches={{
+                ONE: undefined,                   // Un doigt libéré pour la sélection
+                TWO: 2                            // Deux doigts = PAN / ZOOM
             }}
         />
     );

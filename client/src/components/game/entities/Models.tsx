@@ -7,6 +7,7 @@ import { useRenderStats } from '@/hooks/useRenderDebug';
 
 
 function ModelsComponent({ entities, onSelect }: ModelsProps) {
+    // onSelect signature: (id: number, shiftKey: boolean)
     const meshCountsRef = useRef<Record<string, number>>({});
     const prevGroupsRef = useRef<Record<string, EntityState[]>>({});
 

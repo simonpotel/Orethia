@@ -148,22 +148,30 @@ void World::loadDefault(Game& game) {
     }
 
     std::vector<AxialCell> pool;
-    for (const auto& t : tiles) {
-        int q = (int)t.q, r = (int)t.r;
-        if (game.getMapRadius() - hexDist(q, r) >= 3 && isHexDiscCampGround(q, r, kCampZoneRadiusHex, surfaceByCell, false)) pool.push_back({q, r});
+    for (int rSearch = kCampZoneRadiusHex; rSearch >= 1; rSearch--) {
+        for (const auto& t : tiles) {
+            int q = (int)t.q, r = (int)t.r;
+            if (game.getMapRadius() - hexDist(q, r) >= 3 && isHexDiscCampGround(q, r, rSearch, surfaceByCell, false)) {
+                pool.push_back({q, r});
+            }
+        }
+        if (pool.size() >= kCampCount) break; // Found enough candidates with this radius
     }
     std::shuffle(pool.begin(), pool.end(), rng);
 
     std::vector<AxialCell> selected;
     while (selected.size() < kCampCount && !pool.empty()) {
-        int bestD = -1; AxialCell bestC = pool[0];
-        for (const auto& c : pool) {
+        int bestD = -1;
+        int bestIdx = 0;
+        // Optimization: check a subset of the pool if it's too large, but here we just pick the furthest
+        for (int i = 0; i < (int)pool.size(); ++i) {
+            const auto& c = pool[i];
             int d = selected.empty() ? 9999 : 9999;
             for (const auto& s : selected) d = std::min(d, hexDist(c.q-s.q, c.r-s.r));
-            if (d > bestD) { bestD = d; bestC = c; }
+            if (d > bestD) { bestD = d; bestIdx = i; }
         }
-        selected.push_back(bestC);
-        pool.erase(std::remove_if(pool.begin(), pool.end(), [&](const auto& c){ return c.q == bestC.q && c.r == bestC.r; }), pool.end());
+        selected.push_back(pool[bestIdx]);
+        pool.erase(pool.begin() + bestIdx);
     }
 
     auto& mapTiles = game.getGeneratedMapTiles();

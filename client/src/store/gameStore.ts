@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -27,7 +27,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), regions: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, lobbyCountdown: null };
+        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), regions: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, lobbyCountdown: null, selectedTroopIds: new Set(), troopGroups: {} };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -174,7 +174,7 @@ export class Game {
                                 s.status = AppStatus.CONNECTED;
                                 const reasons = ["Lobby full", "Game already started", "Lobby not found"];
                                 s.multiplayer.lobbyJoinError = reasons[payload.reason - 1] || "Failed to join lobby";
-                                
+
                                 // Si le lobby est fermé ou inexistant, on le marque inactif pour griser le bouton
                                 if (payload.reason === 2 || payload.reason === 3) {
                                     s.multiplayer.inactiveLobbies.add(payload.lobbyId);
@@ -291,6 +291,8 @@ export class Game {
                             s.regions.clear();
                             s.pendingShipLaunch = null;
                             s.pendingShipAttack = null;
+                            s.selectedTroopIds = new Set();
+                            s.troopGroups = {};
                             break;
                         case MessageType.S2C_LOBBY_COUNTDOWN:
                             s.lobbyCountdown = payload.secondsLeft === -1 ? null : payload.secondsLeft;
@@ -440,6 +442,59 @@ export class Game {
         this.updateState(s => { s.selectedCampId = campId; });
     }
 
+    // sélectionne un ou plusieurs troops 
+    public selectTroops(troopIds: number[]) {
+        this.updateState(s => {
+            s.selectedTroopIds = new Set(troopIds);
+            s.selectedCampId = null;
+        });
+    }
+
+    // ajoute ou retire une troupe de la sélection courante
+    public toggleTroopSelection(troopId: number) {
+        this.updateState(s => {
+            const next = new Set(s.selectedTroopIds);
+            if (next.has(troopId)) next.delete(troopId);
+            else next.add(troopId);
+            s.selectedTroopIds = next;
+        });
+    }
+
+    public clearTroopSelection() {
+        if (this.state.selectedTroopIds.size === 0) return;
+        this.updateState(s => { s.selectedTroopIds = new Set(); });
+    }
+
+    // assigne les troupes sélectionnées au groupe num (1-9)
+    public setTroopGroup(num: number) {
+        const ids = Array.from(this.state.selectedTroopIds);
+        if (ids.length === 0) return;
+        this.updateState(s => { s.troopGroups = { ...s.troopGroups, [num]: ids }; });
+    }
+
+    // sélectionne le groupe num (1-9)
+    public selectTroopGroup(num: number) {
+        const ids = this.state.troopGroups[num];
+        if (!ids || ids.length === 0) return;
+        // filtre les troupes toujours en vie
+        const alive = ids.filter(id => this.state.troops.has(id));
+        if (alive.length === 0) return;
+        this.selectTroops(alive);
+    }
+
+    // envoie un ordre de déplacement libre pour les troupes sélectionnées
+    public sendTroopMoveTo(targetX: number, targetZ: number, mode: number = 0) {
+        const ids = Array.from(this.state.selectedTroopIds);
+        if (ids.length === 0) return;
+        const buffer = encodeTroopMoveTo(ids, targetX, targetZ, mode);
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_TROOP_MOVE_TO, data: buffer }, [buffer]);
+    }
+
+    // stop immédiat des troupes sélectionnées
+    public stopSelectedTroops() {
+        this.sendTroopMoveTo(0, 0, 1);
+    }
+
     public startShipDestinationSelection(fromPortId: number, boatType: number) {
         this.updateState(s => {
             s.pendingShipLaunch = { fromPortId, boatType };
@@ -505,8 +560,8 @@ export class Game {
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
             ...this.state,
-            multiplayer: { 
-                ...this.state.multiplayer, 
+            multiplayer: {
+                ...this.state.multiplayer,
                 lobbies: [...this.state.multiplayer.lobbies],
                 inactiveLobbies: new Set(this.state.multiplayer.inactiveLobbies)
             },
@@ -517,7 +572,9 @@ export class Game {
             regions: new Map(this.state.regions),
             players: this.state.players ? new Map(this.state.players) : new Map(),
             vrPlayers: this.state.vrPlayers ? new Map(this.state.vrPlayers) : new Map(),
-            effects: new Map(this.state.effects)
+            effects: new Map(this.state.effects),
+            selectedTroopIds: new Set(this.state.selectedTroopIds),
+            troopGroups: { ...this.state.troopGroups }
         };
         updater(newState);
         this.state = newState;

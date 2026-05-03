@@ -62,6 +62,7 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_LOBBY_LEAVE, std::bind(&Server::onLobbyLeave, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_LOBBY_CHECK, std::bind(&Server::onLobbyCheck, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_SHIP_ORDER, std::bind(&Server::onShipOrderHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_TROOP_MOVE_TO, std::bind(&Server::onTroopMoveToHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -392,6 +393,15 @@ void Server::onShipOrderHandler(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->onShipOrder(clientSocket, packet);
+    }
+}
+
+void Server::onTroopMoveToHandler(int clientSocket, void* data, int size) {
+    if (size < (int)sizeof(PacketTroopMoveTo)) return;
+    PacketTroopMoveTo* packet = (PacketTroopMoveTo*)data;
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onTroopMoveTo(clientSocket, packet);
     }
 }
 

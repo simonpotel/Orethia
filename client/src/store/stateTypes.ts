@@ -86,6 +86,8 @@ export interface GameState {
     vrPlayers: Map<number, PacketVRPlayerUpdate>;
     effects: Map<number, EffectState>;
     selectedCampId: number | null;
+    selectedTroopIds: Set<number>;
+    troopGroups: Record<number, number[]>;
     pendingShipLaunch: PendingShipLaunch | null;
     pendingShipAttack: PendingShipAttack | null;
     map: {
@@ -151,6 +153,8 @@ export const initialGameState: GameState = {
     vrPlayers: new Map(),
     effects: new Map(),
     selectedCampId: null,
+    selectedTroopIds: new Set<number>(),
+    troopGroups: {},
     pendingShipLaunch: null,
     pendingShipAttack: null,
     map: {
