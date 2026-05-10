@@ -138,6 +138,11 @@ void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_p
         packet.y = camp->getY();
         packet.z = camp->getZ();
         packet.ownerId = camp->getOwnerId();
+        
+        if (packet.ownerId > 0) {
+            std::cout << "[DEBUG] Network: Sending camp " << packet.campId << " to socket " << clientSocket << " with owner " << packet.ownerId << std::endl;
+        }
+        
         packet.troopCount = 0;
         packet.otherCount = 0;
         packet.captureProgress = camp->getCaptureProgress();

@@ -411,6 +411,7 @@ void Game::onTick(float deltaTime) {
                 const float t = camp->getGarrisonGraceTimer() + deltaTime;
                 if (t >= garrisonGracePeriod) {
                     // neutralisation: on coupe aussi toute capture en cours pour rester cohérent
+                    std::cout << "[DEBUG] Neutralizing camp " << camp->getCampId() << " (Owner was " << currentOwner << ") due to lack of garrison." << std::endl;
                     camp->setOwnerId(0);
                     camp->setGarrisonGraceTimer(0.0f);
                     camp->setCaptureProgress(0.0f);
