@@ -312,12 +312,12 @@ export function Lightning({
                 shadow-mapSize-height={shadowMapSize}
                 shadow-camera-near={0.5}
                 shadow-camera-far={600}
-                shadow-camera-left={-250}
-                shadow-camera-right={250}
-                shadow-camera-top={250}
-                shadow-camera-bottom={-250}
-                shadow-bias={0.0002}
-                shadow-normalBias={0.05}
+                shadow-camera-left={-235}
+                shadow-camera-right={235}
+                shadow-camera-top={235}
+                shadow-camera-bottom={-235}
+                shadow-bias={0.0001}
+                shadow-normalBias={0.04}
                 shadow-radius={6}
             />
 

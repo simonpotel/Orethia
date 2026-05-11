@@ -213,6 +213,8 @@ function GroundClickPlane() {
         <mesh
             geometry={groundPlaneGeometry}
             position={[0, -0.05, 0]}
+            castShadow={false}
+            receiveShadow={false}
             onPointerDown={handlePointerDown as any}
             onClick={(e) => {
                 const pendingTroopSend = game.state.pendingTroopSend;
@@ -423,7 +425,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 </>
             )}
             <IsometricCamera zoom={4} />
-            <Lightning timeOfDay={interpolatedTime} intensity={1} />
+            <Lightning timeOfDay={interpolatedTime} intensity={1} shadowMapSize={1536} />
             <GameWorld
                 entities={entities}
                 camps={camps}
@@ -686,7 +688,7 @@ export function LobbyView() {
             </div>
             <div className="absolute inset-0">
                 <Canvas
-                    shadows={true}
+                    shadows="percentage"
                     dpr={1.2}
                     gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
                     frameloop="always"

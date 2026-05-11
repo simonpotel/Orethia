@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, extend, useLoader, useThree } from '@react-three/fiber';
 import type { ThreeElement } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -76,14 +76,10 @@ float snoise(vec3 v) {
 `;
 
 const vertexShader = `
-  varying vec2 vUv;
-  varying vec3 vLocalPosition;
-  varying vec3 vPosition;
+  varying vec3 vWorldPosition;
   
   void main() {
-    vUv = uv;
-    vLocalPosition = position;
-    vPosition = (modelMatrix * vec4(position, 1.0)).xyz;
+    vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -115,14 +111,12 @@ const fragmentShader = `
   uniform float uWaveWidth;
   uniform float uWaveOffset;
 
-  varying vec2 vUv;
-  varying vec3 vLocalPosition;
-  varying vec3 vPosition;
+  varying vec3 vWorldPosition;
 
   ${noiseFunctions}
 
   void main() {
-    vec2 worldPos = vPosition.xz;
+    vec2 worldPos = vWorldPosition.xz;
     vec2 coastUV = vec2(
         (worldPos.x - uCenter.x) / (uExtent * 2.0) + 0.5,
         -(worldPos.y - uCenter.y) / (uExtent * 2.0) + 0.5
@@ -137,68 +131,81 @@ const fragmentShader = `
         if (!isWater) discard;
     }
 
-    // ---- Sparkles (Mixed Layers to break honeycomb repetition) ----
+    float gradSample = 0.0;
+    float outwardDist = 1.0;
+    bool hasCoastalDetail = false;
+
+    if (!isOutOfBounds) {
+        gradSample = texture2D(uCoastMask, coastUV).r;
+        outwardDist = clamp(1.0 - gradSample, 0.0, 1.0);
+        float waveStart = uWaveOffset;
+        float waveEnd = waveStart + 0.6;
+        hasCoastalDetail = outwardDist >= (waveStart - 0.08) && outwardDist <= (waveEnd + 0.08);
+    }
+
+    bool useFastWater = uZoom <= 6.0;
+
+    // ---- Sparkles ----
     vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.015;
-    
-    // Primary layer
     vec2 waterUV1 = worldPos * uWaterFreq * 0.04 + uTime * drift;
     float caustic1 = texture2D(uCausticTexture, waterUV1).r;
-    
-    // Secondary layer: different scale and opposite drift to break the grid
-    vec2 waterUV2 = worldPos * uWaterFreq * 0.032 - uTime * drift * 0.7 + vec2(12.5, 7.1);
-    float caustic2 = texture2D(uCausticTexture, waterUV2).r;
-    
-    // Combine them with a multiplicative approach for more "web-like" intersections
-    float causticVal = sqrt(caustic1 * caustic2) * 1.3;
-    
-    float sparkle = clamp((causticVal - uWaterBrightness) * (uWaterContrast * 0.6), 0.0, 1.0);
+    float causticVal = caustic1;
+    float sparkleMask = 1.0;
+    float breakMask = 1.0;
+    float waveAlpha = 0.0;
+
+    if (useFastWater) {
+        float waveStart = uWaveOffset;
+        float waveEnd = waveStart + 0.6;
+        float localDist = clamp((outwardDist - waveStart) / 0.6, 0.0, 1.0);
+        float inRange = clamp((outwardDist - waveStart) * 20.0, 0.0, 1.0) * clamp((waveEnd - outwardDist) * 20.0, 0.0, 1.0);
+        float wavePhase = sin(localDist * uWaveCount * 6.28318 - uTime * uWaveSpeed) * 0.5 + 0.5;
+        float waveBand = smoothstep(max(uWaveWidth, 0.76), 1.0, wavePhase);
+        float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
+        waveAlpha = waveBand * inRange * nearCoast * (uWaveOpacity * 0.82);
+        sparkleMask = 1.0 - waveAlpha * 0.7;
+    } else if (hasCoastalDetail) {
+        float coveSample = texture2D(uCoveMask, coastUV).r;
+        vec2 waterUV2 = worldPos * uWaterFreq * 0.032 - uTime * drift * 0.7 + vec2(12.5, 7.1);
+        float caustic2 = texture2D(uCausticTexture, waterUV2).r;
+        causticVal = sqrt(caustic1 * caustic2) * 1.3;
+
+        float waveStart = uWaveOffset;
+        float waveEnd = waveStart + 0.6;
+        float localDist = clamp((outwardDist - waveStart) / 0.6, 0.0, 1.0);
+        float inRange = clamp((outwardDist - waveStart) * 20.0, 0.0, 1.0) * clamp((waveEnd - outwardDist) * 20.0, 0.0, 1.0);
+
+        float wavePhase = sin(localDist * uWaveCount * 6.28318 - uTime * uWaveSpeed) * 0.5 + 0.5;
+        float baseThreshold = mix(uWaveWidth, 0.99, localDist);
+        float waveThreshold = mix(baseThreshold, 1.0, coveSample);
+        float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
+
+        float coastalNoise = snoise(vec3(worldPos.x * 0.18, worldPos.y * 0.18, uTime * 0.08)) * 0.5 + 0.5;
+        breakMask = clamp((coastalNoise - uWaveNoiseBreak * 2.8) * 10.0, 0.0, 1.0);
+        float broken = waveBand * breakMask;
+
+        float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
+        float fadeOut = clamp((1.0 - localDist) * 5.0, 0.0, 1.0);
+        float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
+        float coveFadeMask = 1.0 - coveSample;
+        float globalWaveMask = smoothstep(0.34, 0.72, coastalNoise);
+        float islandFilter = smoothstep(0.28, 0.62, coastalNoise);
+        waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask * globalWaveMask * islandFilter;
+
+        float uMask = clamp((abs(outwardDist - 0.5) - 0.3) * 10.0, 0.0, 1.0);
+        sparkleMask = mix(1.0, uMask, 1.0 - coveSample);
+    }
+
+    float sparkle = clamp((causticVal - uWaterBrightness) * (uWaterContrast * (useFastWater ? 0.42 : 0.6)), 0.0, 1.0);
     vec3 waterSparkleColor = vec3(sparkle);
-    
-    float totalSparkleAlpha = sparkle * uWaterOpacity;
-
-    // ---- Waves ----
-    float gradSample = isOutOfBounds ? 1.0 : texture2D(uCoastMask, coastUV).r;
-    float coveSample = isOutOfBounds ? 0.0 : texture2D(uCoveMask, coastUV).r;
-
-    float outwardDist = clamp(1.0 - gradSample, 0.0, 1.0);
-    
-    // Limits the wave to a specific band
-    float waveStart = uWaveOffset;
-    float waveEnd = uWaveOffset + 0.6;
-    float localDist = clamp((outwardDist - waveStart) / 0.6, 0.0, 1.0);
-    float inRange = clamp((outwardDist - waveStart) * 20.0, 0.0, 1.0) * clamp((waveEnd - outwardDist) * 20.0, 0.0, 1.0);
-
-    float wavePhase = sin(localDist * uWaveCount * 6.28318 - uTime * uWaveSpeed) * 0.5 + 0.5;
-    float baseThreshold = mix(uWaveWidth, 0.99, localDist);
-    float waveThreshold = mix(baseThreshold, 1.0, coveSample);
-    float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
-
-    float noiseValMid = snoise(vec3(worldPos.x * 0.28, worldPos.y * 0.28, uTime * 0.11)) * 0.5 + 0.5;
-    float breakMask = clamp((noiseValMid - uWaveNoiseBreak * 3.8) * 15.0, 0.0, 1.0);
-    float broken = waveBand * breakMask;
-
-    float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
-    float fadeOut = clamp((1.0 - localDist) * 5.0, 0.0, 1.0);
-    float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
-    float coveFadeMask = 1.0 - coveSample;
-
-    float noiseLow = snoise(vec3(worldPos.x * 0.04, worldPos.y * 0.04, uTime * 0.018)) * 0.5 + 0.5;
-    float globalWaveMask = smoothstep(0.38, 0.68, noiseLow);
-    float islandFilter = smoothstep(0.35, 0.58, noiseLow);
-
-    float waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask * globalWaveMask * islandFilter;
-
-    // ---- Caustic Masking (suppress caustics where waves are) ----
-    float uMask = clamp((abs(outwardDist - 0.5) - 0.3) * 10.0, 0.0, 1.0);
-    float sparkleMask = mix(1.0, uMask, 1.0 - coveSample);
-    
+    float totalSparkleAlpha = sparkle * uWaterOpacity * (useFastWater ? 0.9 : 1.0);
     vec3 caustics = waterSparkleColor * totalSparkleAlpha * sparkleMask * breakMask;
 
     vec3 finalColor = uBaseColor;
     finalColor += caustics;
     finalColor = mix(finalColor, uLineColor, waveAlpha);
 
-    gl_FragColor = vec4(finalColor, 0.98);
+    gl_FragColor = vec4(finalColor, 1.0);
     #include <colorspace_fragment>
   }
 `;
@@ -248,8 +255,6 @@ declare module '@react-three/fiber' {
             uExtent?: number;
             uCenter?: THREE.Vector2;
             uZoom?: number;
-            transparent?: boolean;
-            depthWrite?: boolean;
         };
     }
 }
@@ -258,36 +263,64 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
     const materialRef = useRef<any>(null);
     const masks = useWavesMask();
     const causticTex = useLoader(THREE.TextureLoader, '/textures/caustic.webp');
-    const { camera } = useThree();
-    const lastCoastMaskRef = useRef<THREE.Texture | null>(null);
+    const { gl, camera } = useThree();
+    const lastMaskStateRef = useRef<{ coastMask: THREE.Texture | null; coveMask: THREE.Texture | null; waterMask: THREE.Texture | null; extent: number; centerX: number; centerY: number }>({
+        coastMask: null,
+        coveMask: null,
+        waterMask: null,
+        extent: Number.NaN,
+        centerX: Number.NaN,
+        centerY: Number.NaN
+    });
 
-    useMemo(() => {
-        if (causticTex) {
-            causticTex.wrapS = causticTex.wrapT = THREE.RepeatWrapping;
-            causticTex.minFilter = THREE.LinearFilter;
-            causticTex.magFilter = THREE.LinearFilter;
-        }
-    }, [causticTex]);
+    useEffect(() => {
+        causticTex.wrapS = causticTex.wrapT = THREE.RepeatWrapping;
+        causticTex.generateMipmaps = true;
+        causticTex.minFilter = THREE.LinearMipmapLinearFilter;
+        causticTex.magFilter = THREE.LinearFilter;
+        causticTex.anisotropy = Math.min(gl.capabilities.getMaxAnisotropy(), 8);
+        causticTex.needsUpdate = true;
+    }, [causticTex, gl]);
 
     const colors = useMemo(() => getCycleColors(timeOfDay), [timeOfDay]);
+
+    useEffect(() => {
+        if (!materialRef.current || !masks) return;
+
+        const last = lastMaskStateRef.current;
+        const hasChanged =
+            last.coastMask !== masks.coastMask ||
+            last.coveMask !== masks.coveMask ||
+            last.waterMask !== masks.waterMask ||
+            last.extent !== masks.extent ||
+            last.centerX !== masks.center.x ||
+            last.centerY !== masks.center.y;
+
+        if (!hasChanged) return;
+
+        materialRef.current.uCoastMask = masks.coastMask;
+        materialRef.current.uCoveMask = masks.coveMask;
+        materialRef.current.uWaterMask = masks.waterMask;
+        materialRef.current.uExtent = masks.extent;
+        materialRef.current.uCenter.copy(masks.center);
+
+        lastMaskStateRef.current = {
+            coastMask: masks.coastMask,
+            coveMask: masks.coveMask,
+            waterMask: masks.waterMask,
+            extent: masks.extent,
+            centerX: masks.center.x,
+            centerY: masks.center.y
+        };
+    }, [masks]);
 
     useFrame((_, delta) => {
         if (!materialRef.current) return;
         materialRef.current.uTime += delta;
         materialRef.current.uBaseColor.lerp(colors.waterBase, 0.1);
         materialRef.current.uLineColor.lerp(colors.waterLine, 0.1);
-
         if (camera.type === 'OrthographicCamera') {
             materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
-        }
-
-        if (masks && masks.coastMask !== lastCoastMaskRef.current) {
-            lastCoastMaskRef.current = masks.coastMask;
-            materialRef.current.uCoastMask = masks.coastMask;
-            materialRef.current.uCoveMask = masks.coveMask;
-            materialRef.current.uWaterMask = masks.waterMask;
-            materialRef.current.uExtent = masks.extent;
-            materialRef.current.uCenter.copy(masks.center);
         }
     });
 
@@ -296,6 +329,8 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
             rotation={[-Math.PI / 2, 0, 0]}
             position={[0, -1.8, 0]} // Lowered slightly more for safety
             renderOrder={-10}
+            castShadow={false}
+            receiveShadow={false}
         >
             <planeGeometry args={[20000, 20000]} />
             <waterMaterial
@@ -309,8 +344,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
                 uWaterMask={masks?.waterMask}
                 uExtent={masks?.extent}
                 uCenter={masks?.center}
-                transparent
-                depthWrite={true}
+                uZoom={camera.type === 'OrthographicCamera' ? (camera as THREE.OrthographicCamera).zoom : 20}
             />
         </mesh>
     );
