@@ -68,11 +68,18 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
     const char* envMode = std::getenv("ENV");
     if (envMode && std::string(envMode) == "dev") {
         std::cout << "[AUTH] DEV mode: skipping auth validation for client " << clientSocket << std::endl;
-        authenticatedClients[clientSocket] = 1;
-        clientPseudos[clientSocket] = "DevPlayer";
+        
+        // Use clientSocket as a base for unique IDs in dev mode to avoid identity collision
+        // (Socket IDs are unique for the duration of the connection)
+        int devUserId = clientSocket; 
+        std::string devPseudo = "DevPlayer_" + std::to_string(clientSocket);
+        
+        authenticatedClients[clientSocket] = devUserId;
+        clientPseudos[clientSocket] = devPseudo;
+        
         PacketAuthResult response;
         response.success = true;
-        response.userId = 1;
+        response.userId = devUserId;
         server->sendMessage(clientSocket, MessageType::S2C_AUTH_RESULT, &response, sizeof(response));
         return;
     }

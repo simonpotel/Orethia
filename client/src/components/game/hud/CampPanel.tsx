@@ -16,14 +16,9 @@ interface CampPanelProps {
 export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }: CampPanelProps) {
     const isOwner = campData.ownerId === selfPlayerId;
     const isNeutral = campData.ownerId === 0;
-    const otherCampIds = Array.from(allCamps.keys()).filter(id => id !== campId).sort((a, b) => a - b);
     const isBeingCaptured = campData.captureProgress > 0;
     const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
     const isPort = campData.campType === CampType.PORT;
-    const getCampLabel = (id: number) => {
-        const target = allCamps.get(id);
-        return `${target?.campType === CampType.PORT ? 'PORT' : 'CAMP'} #${id}`;
-    };
     const regions = useGameState(s => s.regions);
 
     type RegionEntry = { regionId: number; color: string; campIds: number[]; controllingPlayerId: number };
@@ -171,23 +166,17 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                         </div>
                     )}
 
-                    {isOwner && otherCampIds.length > 0 && (
+                    {isOwner && campData.troopIds.length > 0 && (
                         <div className={`${ui.card} p-3`}>
                             <div className={`${ui.label} mb-2`}>LOGISTICS</div>
-                            <div className="grid grid-cols-2 gap-1.5">
-                                {otherCampIds.map(targetCampId => (
-                                    <Button
-                                        key={targetCampId}
-                                        variant="simple"
-                                        size="sm"
-                                        onClick={() => game.sendCampSendTroops(campId, targetCampId, 0, 0)}
-                                        className="justify-between"
-                                    >
-                                        <span>{getCampLabel(targetCampId)}</span>
-                                        <span>»</span>
-                                    </Button>
-                                ))}
-                            </div>
+                            <Button
+                                variant="success"
+                                size="sm"
+                                className="w-full"
+                                onClick={() => { game.startTroopSendSelection(campId); onClose(); }}
+                            >
+                                Send Troops
+                            </Button>
                         </div>
                     )}
                 </div>

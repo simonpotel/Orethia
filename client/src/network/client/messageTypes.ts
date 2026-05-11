@@ -52,7 +52,8 @@ export const MessageType = {
     // territoires : description statique des regions + notifications de contrôle
     S2C_REGION_LIST: 0x2F,
     S2C_REGION_CONTROL: 0x30,
-    C2S_SHIP_ORDER: 0x31
+    C2S_SHIP_ORDER: 0x31,
+    C2S_TROOP_MOVE_TO: 0x32
 } as const;
 
 export interface PacketAuthenticate {

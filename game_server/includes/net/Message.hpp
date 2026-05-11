@@ -59,7 +59,8 @@ enum class MessageType : int {
     // territoire : liste des regions et notification de prise de contrôle complète
     S2C_REGION_LIST = 0x2F,
     S2C_REGION_CONTROL = 0x30,
-    C2S_SHIP_ORDER = 0x31
+    C2S_SHIP_ORDER = 0x31,
+    C2S_TROOP_MOVE_TO = 0x32
 };
 
 struct PacketLobbyPlayers {
@@ -353,6 +354,14 @@ struct PacketRegionControl {
 struct PacketShipOrder {
     int shipId;
     int targetCampId; // -1 = cancel order
+};
+
+struct PacketTroopMoveTo {
+    int troopCount;    
+    int troopIds[50];  
+    float targetX;
+    float targetZ;
+    int mode;
 };
 
 #pragma pack(pop)

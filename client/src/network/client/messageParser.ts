@@ -541,7 +541,7 @@ export function parseS2CLobbyPlayers(buffer: ArrayBuffer): { id: number, pseudo:
     const count = view.getInt32(0, true);
     const players: { id: number, pseudo: string }[] = [];
     const decoder = new TextDecoder();
-    
+
     for (let i = 0; i < count; i++) {
         const offset = 4 + (i * 36);
         const id = view.getInt32(offset, true);
@@ -575,4 +575,18 @@ export function parseS2CLobbyStatus(buffer: ArrayBuffer): PacketLobbyStatus {
         exists: view.getUint8(4) !== 0,
         started: view.getUint8(5) !== 0,
     };
+}
+
+export function encodeTroopMoveTo(troopIds: number[], targetX: number, targetZ: number, mode: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(216);
+    const view = new DataView(buffer);
+    const count = Math.min(troopIds.length, 50);
+    view.setInt32(0, count, true);
+    for (let i = 0; i < count; i++) {
+        view.setInt32(4 + i * 4, troopIds[i], true);
+    }
+    view.setFloat32(204, targetX, true);
+    view.setFloat32(208, targetZ, true);
+    view.setInt32(212, mode, true);
+    return buffer;
 }

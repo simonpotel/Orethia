@@ -335,7 +335,7 @@ function ModelGroupComponent({ modelPath, entities, onSelect, onMeshCount }: Mod
         e.stopPropagation();
         const id = e.instanceId;
         const list = staticEntitiesRef.current;
-        if (id !== undefined && list[id]) onSelect(list[id].id);
+        if (id !== undefined && list[id]) onSelect(list[id].id, e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey);
     }, [onSelect]);
 
     return (
@@ -379,7 +379,7 @@ interface AnimatedInstanceProps {
     entity: EntityState;
     scene: THREE.Group;
     animations: THREE.AnimationClip[];
-    onSelect?: (id: number) => void;
+    onSelect?: (id: number, shiftKey: boolean) => void;
 }
 
 // memoized so each animated entity only re renders when its own
@@ -398,6 +398,15 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
     useEffect(() => {
         setLocalAnimId(entity.animId);
     }, [entity.animId, entity.destX, entity.destZ]);
+
+    useEffect(() => {
+        if (!groupRef.current) return;
+        if (!(window as any).__entityVisuals) (window as any).__entityVisuals = new Map();
+        (window as any).__entityVisuals.set(entity.id, groupRef.current);
+        return () => {
+            (window as any).__entityVisuals?.delete(entity.id);
+        };
+    }, [entity.id]);
 
     // animation transitions with fade in and fade out for smooth blending.
     useEffect(() => {
@@ -418,11 +427,11 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
     const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
         if (!onSelect) return;
         e.stopPropagation();
-        onSelect(entity.id);
+        onSelect(entity.id, e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey);
     }, [onSelect, entity.id]);
 
     return (
-        <group ref={groupRef} onClick={onSelect ? handleClick : undefined}>
+        <group ref={groupRef} name={`entity-${entity.id}`} onClick={onSelect ? handleClick : undefined}>
             <primitive object={clonedScene} />
         </group>
     );

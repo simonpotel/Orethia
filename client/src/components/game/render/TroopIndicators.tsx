@@ -72,7 +72,14 @@ function TroopIndicatorMarker({
         }
 
         root.visible = true;
-        root.position.set(entity.x, getIndicatorHeight(entity), entity.z);
+        
+        const visualGroup = (window as any).__entityVisuals?.get(troopId);
+        if (visualGroup) {
+            // Use the real-time interpolated position but apply our height logic
+            root.position.set(visualGroup.position.x, getIndicatorHeight(entity) - entity.y + visualGroup.position.y, visualGroup.position.z);
+        } else {
+            root.position.set(entity.x, getIndicatorHeight(entity), entity.z);
+        }
 
         const hpRatio = troop.maxHp > 0 ? THREE.MathUtils.clamp(troop.hp / troop.maxHp, 0, 1) : 0;
         const fillScaleX = Math.max(hpRatio, MIN_VISIBLE_FILL);

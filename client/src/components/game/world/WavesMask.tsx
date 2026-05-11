@@ -100,10 +100,12 @@ export function useWavesMask(): WavesMaskData | null {
         rtCove: THREE.WebGLRenderTarget;
         rtWaterMask: THREE.WebGLRenderTarget;
         scene: THREE.Scene;
+        coveScene: THREE.Scene;
         camera: THREE.OrthographicCamera;
         postScene: THREE.Scene;
         postCamera: THREE.OrthographicCamera;
         quad: THREE.Mesh;
+        copyMat: THREE.MeshBasicMaterial;
         dilateMat: THREE.ShaderMaterial;
         simpleDilateMat: THREE.ShaderMaterial;
         blurMat: THREE.ShaderMaterial;
@@ -121,6 +123,7 @@ export function useWavesMask(): WavesMaskData | null {
         const rtWaterMask = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 
         const scene = new THREE.Scene();
+        const coveScene = new THREE.Scene();
         const camera = new THREE.OrthographicCamera(-500, 500, 500, -500, 0.1, 2000);
         camera.position.set(0, 1000, 0);
 
@@ -128,6 +131,7 @@ export function useWavesMask(): WavesMaskData | null {
         const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
         postScene.add(quad);
+        const copyMat = new THREE.MeshBasicMaterial();
 
         const dilateMat = new THREE.ShaderMaterial({
             vertexShader: dilationVertex,
@@ -167,15 +171,23 @@ export function useWavesMask(): WavesMaskData | null {
 
         const coveMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
         const coveInstanced = new THREE.InstancedMesh(hexGeom, coveMat, 40000);
+        coveScene.add(coveInstanced);
 
         refs.current = {
-            rtA, rtB, rtCove, rtWaterMask, scene, camera, postScene, postCamera, quad,
+            rtA, rtB, rtCove, rtWaterMask, scene, coveScene, camera, postScene, postCamera, quad, copyMat,
             dilateMat, simpleDilateMat, blurMat, coveInstanced, instancedMesh,
             extent: 500, center: new THREE.Vector2(0, 0)
         };
 
         return () => {
             rtA.dispose(); rtB.dispose(); rtCove.dispose(); rtWaterMask.dispose();
+            copyMat.dispose();
+            dilateMat.dispose();
+            simpleDilateMat.dispose();
+            blurMat.dispose();
+            (instancedMesh.material as THREE.Material).dispose();
+            coveMat.dispose();
+            quad.geometry.dispose();
             hexGeom.dispose();
         };
     }, [size]);
@@ -183,7 +195,7 @@ export function useWavesMask(): WavesMaskData | null {
     // Update masks when map changes
     useEffect(() => {
         if (!refs.current || !map.tiles) return;
-        const { rtA, rtB, rtCove, rtWaterMask, scene, camera, postScene, postCamera, quad, dilateMat, simpleDilateMat, blurMat, instancedMesh, coveInstanced } = refs.current;
+        const { rtA, rtB, rtCove, rtWaterMask, scene, coveScene, camera, postScene, postCamera, quad, copyMat, dilateMat, simpleDilateMat, blurMat, instancedMesh, coveInstanced } = refs.current;
 
         const tiles = map.tiles as PacketMapTile[];
         
@@ -239,7 +251,9 @@ export function useWavesMask(): WavesMaskData | null {
         gl.clear();
         gl.render(scene, camera);
 
-        quad.material = new THREE.MeshBasicMaterial({ map: rtA.texture });
+        copyMat.map = rtA.texture;
+        copyMat.needsUpdate = true;
+        quad.material = copyMat;
         gl.setRenderTarget(rtWaterMask); gl.render(postScene, postCamera);
 
         quad.material = dilateMat;
@@ -280,8 +294,7 @@ export function useWavesMask(): WavesMaskData | null {
         coveInstanced.instanceMatrix.needsUpdate = true;
         gl.setRenderTarget(rtCove); gl.setClearColor(0x000000, 1); gl.clear();
         coveInstanced.renderOrder = 1;
-        const coveScene = new THREE.Scene();
-        coveScene.add(coveInstanced); gl.render(coveScene, camera);
+        gl.render(coveScene, camera);
 
         quad.material = simpleDilateMat;
         simpleDilateMat.uniforms.tDiffuse.value = rtCove.texture;

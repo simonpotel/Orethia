@@ -244,3 +244,108 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         network.sendCampEntities(socket, camps);
     }
 }
+
+void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    if (!players.hasPlayer(clientSocket)) return;
+    const int playerId = players.getPlayerId(clientSocket);
+
+    const int count = std::max(0, std::min(packet->troopCount, 50));
+    if (count == 0) return;
+
+    if (packet->mode == 1) {
+        for (int i = 0; i < count; i++) {
+            auto it = entities.find(packet->troopIds[i]);
+            if (it == entities.end()) continue;
+            Troop* troop = dynamic_cast<Troop*>(it->second.get());
+            if (!troop || !troop->isAlive() || troop->getOwnerId() != playerId) continue;
+            troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
+            troop->clearNavigationPath();
+            troop->setMoveOrderAnchor(troop->getState().x, troop->getState().z);
+        }
+        network.flushPendingMoves(entities);
+        return;
+    }
+
+    auto findFormationPosition = [this](float centerX, float centerZ, int slot, float& outX, float& outZ) {
+        constexpr float kGoldenAngle = 2.39996323f;
+        outX = centerX;
+        outZ = centerZ;
+        if (slot == 0) {
+            snapPositionToLand(outX, outZ);
+            return;
+        }
+        for (int ring = 0; ring < 5; ++ring) {
+            const float radius = 1.8f + static_cast<float>(ring) * 1.4f;
+            const int samples = 8 + ring * 4;
+            for (int i = 0; i < samples; ++i) {
+                const float angle = static_cast<float>(slot + i) * kGoldenAngle;
+                float cx = centerX + std::cos(angle) * radius;
+                float cz = centerZ + std::sin(angle) * radius;
+                snapPositionToLand(cx, cz);
+                if (game::troop_utils::isTroopSpawnPositionClear(*this, entities, cx, cz, 0.55f)) {
+                    outX = cx;
+                    outZ = cz;
+                    return;
+                }
+            }
+        }
+        snapPositionToLand(outX, outZ);
+    };
+
+    int slot = 0;
+    for (int i = 0; i < count; i++) {
+        auto it = entities.find(packet->troopIds[i]);
+        if (it == entities.end()) continue;
+        Troop* troop = dynamic_cast<Troop*>(it->second.get());
+        if (!troop || !troop->isAlive() || troop->getOwnerId() != playerId) continue;
+
+        float targetX, targetZ;
+        findFormationPosition(packet->targetX, packet->targetZ, slot++, targetX, targetZ);
+
+        if (troop->getCampId() != -1) {
+            removeTroopFromGroup(troop);
+            TroopGroup* freeGroup = createTroopGroup(playerId, -1);
+            freeGroup->troops.push_back(troop);
+            troop->setGroupId(freeGroup->id);
+            troop->setCampId(-1);
+        }
+
+        troop->setPendingDestinationCamp(-1);
+        troop->setMoveOrderAnchor(targetX, targetZ);
+
+        game::troop_utils::NavigationPath route;
+        if (!game::troop_utils::findTroopNavigationPath(
+                entities, generatedMapTiles,
+                troop->getState().x, troop->getState().z,
+                targetX, targetZ, route, 0.55f)) {
+            troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
+            continue;
+        }
+
+        troop->setNavigationPath(route);
+        if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
+            troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
+        }
+
+        PacketTroopUpdate up;
+        up.troopState.id = troop->getId();
+        up.troopState.troopType = static_cast<int>(troop->getTroopType());
+        up.troopState.campId = troop->getCampId();
+        up.troopState.price = troop->getPrice();
+        up.troopState.hp = troop->getHp();
+        up.troopState.maxHp = troop->getMaxHp();
+        up.troopState.damage = troop->getDamage();
+        up.troopState.hitSpeed = troop->getHitSpeed();
+        up.troopState.buildTime = troop->getBuildTime();
+        up.troopState.walkSpeed = troop->getWalkSpeed();
+        up.troopState.range = troop->getRange();
+        network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+    }
+
+    network.flushPendingMoves(entities);
+    for (int socket : clients) {
+        network.sendCampEntities(socket, camps);
+    }
+}

@@ -83,17 +83,7 @@ export function ActionHotbar() {
         return count;
     }, [camps, regionEntry, selfPlayerId]);
 
-    const otherCampIds = useMemo(() => {
-        if (selectedCampId === null) return [];
-        return Array.from(camps.keys())
-            .filter((id) => id !== selectedCampId)
-            .sort((a, b) => a - b);
-    }, [camps, selectedCampId]);
 
-    function getCampLabel(id: number) {
-        const target = camps.get(id);
-        return `${target?.campType === CampType.PORT ? 'port' : 'camp'} #${id}`;
-    }
 
     return (
         <div className={`${ui.panel} pointer-events-auto relative w-[min(44rem,calc(100vw-0.75rem))] overflow-hidden`}>
@@ -283,23 +273,18 @@ export function ActionHotbar() {
                     </div>
                 )}
 
-                {selectedCamp && selectedCampIsOwner && otherCampIds.length > 0 && (
+                {selectedCamp && selectedCampIsOwner && selectedCamp.troopIds.length > 0 && (
                     <div className="flex flex-col gap-1.5">
                         <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">logistics</div>
-                        <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 xl:grid-cols-4">
-                            {otherCampIds.map((targetCampId) => (
-                                <Button
-                                    key={targetCampId}
-                                    variant="simple"
-                                    size="sm"
-                                    onClick={() => selectedCampId !== null && game.sendCampSendTroops(selectedCampId, targetCampId, 0, 0)}
-                                    className="min-h-0 w-full justify-start gap-2 px-2 py-1.5 text-[9px]"
-                                >
-                                    <img src={camps.get(targetCampId)?.campType === CampType.PORT ? uiAsset('Boat') : uiAsset('House')} alt={getCampLabel(targetCampId)} className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span className="truncate">{getCampLabel(targetCampId)}</span>
-                                </Button>
-                            ))}
-                        </div>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            onClick={() => selectedCampId !== null && game.startTroopSendSelection(selectedCampId)}
+                            className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] w-full justify-center bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
+                        >
+                            <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                            <span>SEND TROOPS TO...</span>
+                        </Button>
                     </div>
                 )}
             </div>

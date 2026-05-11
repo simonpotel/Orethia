@@ -14,6 +14,13 @@ void Troop::setPatrolAnchor(float x, float z) {
     resetPatrolState();
 }
 
+void Troop::setMoveOrderAnchor(float x, float z) {
+    spawnX = x;
+    spawnZ = z;
+    resetPatrolState();
+    waitTime = 0.0f;
+}
+
 void Troop::setNavigationPath(const std::vector<std::pair<float, float>>& path) {
     navigationPath_ = path;
     navigationPathIndex_ = 0;

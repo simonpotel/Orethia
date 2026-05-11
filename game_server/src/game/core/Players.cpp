@@ -2,6 +2,7 @@
 #include "game/core/Player.hpp"
 #include "game/camps/Camp.hpp"
 #include <algorithm>
+#include <iostream>
 
 bool Players::addPlayer(int clientSocket, int& outPlayerId) {
     auto it = std::find(clientSockets.begin(), clientSockets.end(), clientSocket);
@@ -13,6 +14,7 @@ bool Players::addPlayer(int clientSocket, int& outPlayerId) {
     outPlayerId = nextPlayerId++;
     socketToPlayerId[clientSocket] = outPlayerId;
     players[outPlayerId] = std::make_unique<Player>(outPlayerId, 0);
+    std::cout << "[DEBUG] Added player " << outPlayerId << " for socket " << clientSocket << ". Total players: " << players.size() << std::endl;
     return true;
 }
 
@@ -47,6 +49,7 @@ int Players::getPlayerId(int clientSocket) const {
 
 void Players::assignCampsToPlayers(std::vector<std::unique_ptr<Camp>>& camps) {
     // attribue un camp à chaque joueur au début de partie
+    std::cout << "[DEBUG] Assigning camps to " << players.size() << " players. Total camps: " << camps.size() << std::endl;
     int playerIndex = 0;
     for (auto& pair : players) {
         int playerId = pair.first;
@@ -60,7 +63,10 @@ void Players::assignCampsToPlayers(std::vector<std::unique_ptr<Camp>>& camps) {
         
         // attribue le camp suivant à ce joueur
         if (playerIndex < (int)camps.size()) {
+            std::cout << "[DEBUG] Assigning camp " << camps[playerIndex]->getCampId() << " to player " << playerId << " (index " << playerIndex << ")" << std::endl;
             camps[playerIndex]->setOwnerId(playerId);
+        } else {
+            std::cout << "[DEBUG] WARNING: Not enough camps to assign to player " << playerId << std::endl;
         }
         playerIndex++;
     }

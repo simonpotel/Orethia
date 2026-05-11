@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
@@ -17,6 +17,9 @@ import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
 import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { CampMarkers } from '@/components/game/render/CampMarkers';
 import { TroopIndicators } from '@/components/game/render/TroopIndicators';
+import { SelectionRings } from '@/components/game/render/SelectionRings';
+import { SelectionBox } from '@/components/game/render/SelectionBox';
+import { TroopSelectionBar } from '@/components/game/hud/TroopSelectionBar';
 import { Text as DreiText } from '@react-three/drei';
 import { XR, useXR, XROrigin } from '@react-three/xr';
 import { xrStore as store } from '@/store/xrStore';
@@ -30,6 +33,7 @@ import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
 import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
+import { useRTSControls } from '@/hooks/useRTSControls';
 import * as THREE from 'three';
 const LOCOMOTION_CONFIG = {
     SPEED: 4.0,
@@ -192,6 +196,46 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
+const groundPlaneGeometry = new THREE.PlaneGeometry(400, 400);
+groundPlaneGeometry.rotateX(-Math.PI / 2);
+
+function GroundClickPlane() {
+    const handlePointerDown = useCallback((e: { button: number; point: THREE.Vector3; nativeEvent: PointerEvent }) => {
+        if (e.button === 2) {
+            e.nativeEvent.preventDefault();
+            if (game.state.selectedTroopIds.size > 0) {
+                game.sendTroopMoveTo(e.point.x, e.point.z, 0);
+            }
+        }
+    }, []);
+
+    return (
+        <mesh
+            geometry={groundPlaneGeometry}
+            position={[0, -0.05, 0]}
+            castShadow={false}
+            receiveShadow={false}
+            onPointerDown={handlePointerDown as any}
+            onClick={(e) => {
+                const pendingTroopSend = game.state.pendingTroopSend;
+                if (pendingTroopSend && pendingTroopSend.fromCampId === -1 && pendingTroopSend.toCampId === null) {
+                    game.sendTroopMoveTo(e.point.x, e.point.z, 0);
+                    game.cancelTroopSend();
+                    return; // Do not clear selection after issuing move
+                }
+                if (Date.now() - ((window as any).__lastBoxSelect || 0) < 100) {
+                    return; // Do not clear selection if a box select just completed
+                }
+                if (!e.nativeEvent.shiftKey && !e.nativeEvent.ctrlKey) {
+                    game.clearTroopSelection();
+                }
+            }}
+        >
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+    );
+}
+
 function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
@@ -199,7 +243,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
     timeOfDay?: number;
     weatherCurrent: number;
 }) {
-    const handleEntityClick = useCallback((entityId: number) => {
+    const handleEntityClick = useCallback((entityId: number, shiftKey: boolean) => {
         const entity = game.state.entities.get(entityId);
         if (!entity) return;
 
@@ -208,21 +252,21 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             return;
         }
 
+        if (game.state.troops.has(entityId)) {
+            if (shiftKey) {
+                game.toggleTroopSelection(entityId);
+            } else {
+                game.selectTroops([entityId]);
+            }
+            return;
+        }
+
         // les assets de camp/tuile ne doivent jamais exposer leur modelPath dans le hud.
         // si on clique un élément rattaché à un camp, on sélectionne le camp directement.
-        const pathLower = entity.modelPath.toLowerCase();
-        const looksLikeCampAsset =
-            pathLower.includes('camp') ||
-            pathLower.includes('/tiles/') ||
-            pathLower.includes('hex ') ||
-            pathLower.includes('building_');
-
-        if (looksLikeCampAsset) {
-            for (const [campId, camp] of game.state.camps) {
-                if (camp.otherIds.includes(entityId)) {
-                    game.selectCamp(campId);
-                    return;
-                }
+        for (const [campId, camp] of game.state.camps) {
+            if (camp.otherIds.includes(entityId)) {
+                game.selectCamp(campId);
+                return;
             }
         }
 
@@ -243,6 +287,19 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             }
             return;
         }
+        const pendingTroopSend = game.state.pendingTroopSend;
+        if (pendingTroopSend && pendingTroopSend.toCampId === null) {
+            if (pendingTroopSend.fromCampId === -1) {
+                const target = game.state.camps.get(campId);
+                if (target) {
+                    game.sendTroopMoveTo(target.x, target.z, 0);
+                    game.cancelTroopSend();
+                }
+            } else if (campId !== pendingTroopSend.fromCampId) {
+                game.setTroopSendDestination(campId);
+            }
+            return;
+        }
         game.selectCamp(campId);
     }, []);
 
@@ -255,6 +312,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
             {weatherCurrent === 1 && <Rain />}
             {weatherCurrent === 2 && <Snow />}
+            <GroundClickPlane />
             <group position={[0, 0.2, 0]}>
                 <Models entities={entities} onSelect={handleEntityClick} />
                 <TroopIndicators />
@@ -264,9 +322,63 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
                 selfPlayerId={selfPlayerId}
                 onCampClick={handleCampClick}
             />
+            <SelectionRings />
             <EffectOverlay />
         </SceneLoader>
     );
+}
+
+function BoxSelectProjector() {
+    const { camera, size } = useThree();
+    useEffect(() => {
+        const handle = (ev: Event) => {
+            const { minX, maxX, minY, maxY } = (ev as CustomEvent<{ minX: number; maxX: number; minY: number; maxY: number }>).detail;
+            const selected: number[] = [];
+            const v = new THREE.Vector3();
+            game.state.troops.forEach((_, troopId) => {
+                const entity = game.state.entities.get(troopId);
+                if (!entity) return;
+                v.set(entity.x, entity.y + 0.2, entity.z);
+                v.project(camera);
+                // NDC → pixels
+                const sx = (v.x * 0.5 + 0.5) * size.width;
+                const sy = (-v.y * 0.5 + 0.5) * size.height;
+                if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
+                    selected.push(troopId);
+                }
+            });
+            if (selected.length > 0) game.selectTroops(selected);
+        };
+        window.addEventListener('rts-box-select', handle);
+        return () => window.removeEventListener('rts-box-select', handle);
+    }, [camera, size]);
+    return null;
+}
+
+// centrage caméra via l'event DOM 'rts-camera-center'
+function RTSCameraCenter() {
+    const { camera } = useThree();
+    useEffect(() => {
+        const handle = (e: Event) => {
+            const { x, z } = (e as CustomEvent<{ x: number; z: number }>).detail;
+            // déplace la caméra pour centrer sur (x, z) en gardant son offset actuel
+            const controlsTarget = (camera as any)._target as THREE.Vector3 | undefined;
+            if (controlsTarget) {
+                const dx = x - controlsTarget.x;
+                const dz = z - controlsTarget.z;
+                camera.position.x += dx;
+                camera.position.z += dz;
+                controlsTarget.x = x;
+                controlsTarget.z = z;
+            } else {
+                camera.position.x = x;
+                camera.position.z = z;
+            }
+        };
+        window.addEventListener('rts-camera-center', handle);
+        return () => window.removeEventListener('rts-camera-center', handle);
+    }, [camera]);
+    return null;
 }
 
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
@@ -313,7 +425,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 </>
             )}
             <IsometricCamera zoom={4} />
-            <Lightning timeOfDay={interpolatedTime} intensity={1} />
+            <Lightning timeOfDay={interpolatedTime} intensity={1} shadowMapSize={1536} />
             <GameWorld
                 entities={entities}
                 camps={camps}
@@ -323,6 +435,8 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={4} maxZoom={100} />
+            <RTSCameraCenter />
+            <BoxSelectProjector />
         </>
     );
 }
@@ -381,33 +495,6 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
     );
 }
 
-const DesktopLobbyCanvas = memo(function DesktopLobbyCanvas({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay }: {
-    entities: Map<number, EntityState>;
-    camps: Map<number, CampState>;
-    selfPlayerId: number | null;
-    vrPlayers?: Map<number, PacketVRPlayerUpdate>;
-    weatherCurrent: number;
-    timeOfDay: number;
-}) {
-    return (
-        <div className="absolute inset-0">
-            <Canvas
-                shadows={true}
-                dpr={1.2}
-                gl={{ powerPreference: "high-performance", antialias: true }}
-            >
-                <DesktopScene
-                    entities={entities}
-                    camps={camps}
-                    selfPlayerId={selfPlayerId}
-                    vrPlayers={vrPlayers}
-                    weatherCurrent={weatherCurrent}
-                    timeOfDay={timeOfDay}
-                />
-            </Canvas>
-        </div>
-    );
-});
 
 function MatchOverlays() {
     const showStartMessage = useGameState((s) => s.showStartMessage);
@@ -468,6 +555,12 @@ function MatchOverlays() {
 
 
 
+interface BoxState {
+    active: boolean;
+    startX: number; startY: number;
+    endX: number; endY: number;
+}
+
 export function LobbyView() {
     // On n'utilise plus gameState entier pour éviter de tout re-rendre quand un effet pop
     const entities = useGameState(s => s.entities);
@@ -478,19 +571,110 @@ export function LobbyView() {
     const timeOfDay = useGameState(s => s.timeOfDay);
     const arMode = useGameState(s => s.arMode);
 
+    // box-select state
+    const [boxState, setBoxState] = useState<BoxState>({ active: false, startX: 0, startY: 0, endX: 0, endY: 0 });
+    const boxStartRef = useRef<{ x: number; y: number } | null>(null);
+    const canvasRef = useRef<HTMLDivElement>(null);
+
+    // raccourcis clavier RTS
+    useRTSControls();
+
+    // bloquer le menu contextuel sur le canvas (right-click = ordre de déplacement)
+    const spacePressed = useRef(false);
+    useEffect(() => {
+        const down = (e: KeyboardEvent) => { if (e.code === 'Space') spacePressed.current = true; };
+        const up = (e: KeyboardEvent) => { if (e.code === 'Space') spacePressed.current = false; };
+        window.addEventListener('keydown', down);
+        window.addEventListener('keyup', up);
+        return () => {
+            window.removeEventListener('keydown', down);
+            window.removeEventListener('keyup', up);
+        };
+    }, []);
+
+    useEffect(() => {
+        const el = canvasRef.current;
+        if (!el) return;
+        const prevent = (e: MouseEvent) => e.preventDefault();
+        el.addEventListener('contextmenu', prevent);
+        return () => el.removeEventListener('contextmenu', prevent);
+    }, []);
+
+    const handleCanvasPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+        if (e.button !== 0) return; // seulement clic gauche
+
+        if (spacePressed.current) return;
+
+        boxStartRef.current = { x: e.clientX, y: e.clientY };
+    }, []);
+
+    const handleCanvasPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+        if (!boxStartRef.current || !(e.buttons & 1)) return;
+        const dx = Math.abs(e.clientX - boxStartRef.current.x);
+        const dy = Math.abs(e.clientY - boxStartRef.current.y);
+        if (dx > 8 || dy > 8) {
+            setBoxState({
+                active: true,
+                startX: boxStartRef.current.x,
+                startY: boxStartRef.current.y,
+                endX: e.clientX,
+                endY: e.clientY
+            });
+        }
+    }, []);
+
+    const handleCanvasPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+        if (e.button !== 0) return;
+        if (boxState.active) {
+            // sélectionne toutes les troupes dans la boîte écran
+            const minX = Math.min(boxState.startX, boxState.endX);
+            const maxX = Math.max(boxState.startX, boxState.endX);
+            const minY = Math.min(boxState.startY, boxState.endY);
+            const maxY = Math.max(boxState.startY, boxState.endY);
+            // la conversion 3D→2D n'est pas disponible ici; on émet un event DOM
+            window.dispatchEvent(new CustomEvent('rts-box-select', { detail: { minX, maxX, minY, maxY } }));
+            (window as any).__lastBoxSelect = Date.now();
+        }
+        boxStartRef.current = null;
+        setBoxState(s => ({ ...s, active: false }));
+    }, [boxState]);
+
     if (!arMode) {
         return (
             <div className="relative w-screen h-screen bg-black overflow-hidden">
                 <GameHUD />
+                <TroopSelectionBar />
                 <MatchOverlays />
-                <DesktopLobbyCanvas
-                    entities={entities}
-                    camps={camps}
-                    selfPlayerId={selfPlayerId}
-                    vrPlayers={vrPlayers}
-                    weatherCurrent={weatherCurrent}
-                    timeOfDay={timeOfDay}
-                />
+                <div
+                    ref={canvasRef}
+                    className="absolute inset-0"
+                    onPointerDown={handleCanvasPointerDown}
+                    onPointerMove={handleCanvasPointerMove}
+                    onPointerUp={handleCanvasPointerUp}
+                >
+                    <Canvas
+                        shadows={true}
+                        dpr={1.2}
+                        gl={{ powerPreference: "high-performance", antialias: true }}
+                    >
+                        <DesktopScene
+                            entities={entities}
+                            camps={camps}
+                            selfPlayerId={selfPlayerId}
+                            vrPlayers={vrPlayers}
+                            weatherCurrent={weatherCurrent}
+                            timeOfDay={timeOfDay}
+                        />
+                    </Canvas>
+                    {boxState.active && (
+                        <SelectionBox
+                            startX={boxState.startX}
+                            startY={boxState.startY}
+                            endX={boxState.endX}
+                            endY={boxState.endY}
+                        />
+                    )}
+                </div>
             </div>
         );
     }
@@ -504,7 +688,7 @@ export function LobbyView() {
             </div>
             <div className="absolute inset-0">
                 <Canvas
-                    shadows={true}
+                    shadows="percentage"
                     dpr={1.2}
                     gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
                     frameloop="always"
