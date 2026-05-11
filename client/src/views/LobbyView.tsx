@@ -18,6 +18,7 @@ import { IsometricControls } from '@/components/game/render/IsometricControls';
 import { CampMarkers } from '@/components/game/render/CampMarkers';
 import { TroopIndicators } from '@/components/game/render/TroopIndicators';
 import { SelectionRings } from '@/components/game/render/SelectionRings';
+import { TroopOutlines } from '@/components/game/render/TroopOutlines';
 import { SelectionBox } from '@/components/game/render/SelectionBox';
 import { TroopSelectionBar } from '@/components/game/hud/TroopSelectionBar';
 import { Text as DreiText } from '@react-three/drei';
@@ -322,6 +323,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
                 selfPlayerId={selfPlayerId}
                 onCampClick={handleCampClick}
             />
+            <TroopOutlines />
             <SelectionRings />
             <EffectOverlay />
         </SceneLoader>

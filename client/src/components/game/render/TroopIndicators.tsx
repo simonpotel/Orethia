@@ -7,14 +7,22 @@ import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
 import { troopAsset, uiAsset } from '@/components/game/uiAssets';
 
-const BAR_WIDTH = 0.82;
-const BAR_HEIGHT = 0.12;
-const BAR_CENTER_X = -0.02;
-const HEART_X = -0.58;
-const TROOP_ICON_X = 0.62;
+const BAR_WIDTH = 1.23;
+const BAR_HEIGHT = 0.18;
+const BAR_CENTER_X = -0.03;
+const HEART_X = -0.87;
+const TROOP_ICON_X = 0.93;
+const ICON_SCALE = 0.4;
+const BORDER_W = 2.43;
+const BORDER_H = 0.57;
+const BG_W = 2.34;
+const BG_H = 0.48;
 const INDICATOR_Y_PADDING = 0.75;
 const INDICATOR_MIN_Y = 2.05;
 const INDICATOR_SCALE = 1.05;
+const ZOOM_REFERENCE = 20; // zoom orthographique "normal" (cf. IsometricCamera)
+const ZOOM_SCALE_MIN = 1.0;
+const ZOOM_SCALE_MAX = 2.5;
 const INDICATOR_BG_COLOR = '#081117';
 const INDICATOR_BORDER_COLOR = '#8aa4ad';
 const INDICATOR_EMPTY_COLOR = '#1f2937';
@@ -55,7 +63,7 @@ function TroopIndicatorMarker({
     const fillMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
     const troopIconMaterialRef = useRef<THREE.SpriteMaterial>(null);
 
-    useFrame(() => {
+    useFrame((state) => {
         // on lit directement le store live pour suivre les déplacements interpolés.
         const root = rootRef.current;
         const fill = fillRef.current;
@@ -72,7 +80,7 @@ function TroopIndicatorMarker({
         }
 
         root.visible = true;
-        
+
         const visualGroup = (window as any).__entityVisuals?.get(troopId);
         if (visualGroup) {
             // Use the real-time interpolated position but apply our height logic
@@ -80,6 +88,12 @@ function TroopIndicatorMarker({
         } else {
             root.position.set(entity.x, getIndicatorHeight(entity), entity.z);
         }
+
+        // garde une taille écran lisible quand on dézoome (caméra orthographique)
+        const cam = state.camera as THREE.OrthographicCamera;
+        const camZoom = cam.zoom || ZOOM_REFERENCE;
+        const zoomScale = THREE.MathUtils.clamp(ZOOM_REFERENCE / camZoom, ZOOM_SCALE_MIN, ZOOM_SCALE_MAX);
+        root.scale.setScalar(zoomScale);
 
         const hpRatio = troop.maxHp > 0 ? THREE.MathUtils.clamp(troop.hp / troop.maxHp, 0, 1) : 0;
         const fillScaleX = Math.max(hpRatio, MIN_VISIBLE_FILL);
@@ -101,8 +115,8 @@ function TroopIndicatorMarker({
         <group ref={rootRef} visible={false}>
             <Billboard follow>
                 <group scale={INDICATOR_SCALE}>
-                    <mesh position={[0.02, 0, -0.01]} renderOrder={40}>
-                        <planeGeometry args={[1.62, 0.38]} />
+                    <mesh position={[0.03, 0, -0.01]} renderOrder={40}>
+                        <planeGeometry args={[BORDER_W, BORDER_H]} />
                         <meshBasicMaterial
                             color={INDICATOR_BORDER_COLOR}
                             transparent
@@ -114,7 +128,7 @@ function TroopIndicatorMarker({
                     </mesh>
 
                     <mesh renderOrder={41}>
-                        <planeGeometry args={[1.56, 0.32]} />
+                        <planeGeometry args={[BG_W, BG_H]} />
                         <meshBasicMaterial
                             color={INDICATOR_BG_COLOR}
                             transparent
@@ -125,7 +139,7 @@ function TroopIndicatorMarker({
                         />
                     </mesh>
 
-                    <sprite position={[HEART_X, 0, 0.02]} scale={[0.23, 0.23, 0.23]} renderOrder={42}>
+                    <sprite position={[HEART_X, 0, 0.02]} scale={[ICON_SCALE, ICON_SCALE, ICON_SCALE]} renderOrder={42}>
                         <spriteMaterial
                             map={heartTexture}
                             transparent
@@ -160,7 +174,7 @@ function TroopIndicatorMarker({
                         />
                     </mesh>
 
-                    <sprite position={[TROOP_ICON_X, 0, 0.02]} scale={[0.23, 0.23, 0.23]} renderOrder={42}>
+                    <sprite position={[TROOP_ICON_X, 0, 0.02]} scale={[ICON_SCALE, ICON_SCALE, ICON_SCALE]} renderOrder={42}>
                         <spriteMaterial
                             ref={troopIconMaterialRef}
                             map={troopTextures.get(game.state.troops.get(troopId)?.troopType ?? TROOP_TYPES[0])}
