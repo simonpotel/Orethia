@@ -7,7 +7,7 @@ const REFRESH_TOKEN_KEY = 'climatic_refresh_token';
 const USER_KEY = 'climatic_user';
 const GAME_SERVER_KEY = 'climatic_game_server';
 
-const IS_DEV = import.meta.env.ENV === 'dev';
+const IS_DEV = true; // FORCED DEV MODE
 
 const DEV_TOKEN_KEY = 'orethia_dev_token';
 function getDevToken(): string {

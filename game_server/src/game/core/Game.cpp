@@ -706,8 +706,7 @@ void Game::removePlayer(int clientSocket) {
             if (playerId != -1) {
                 vr.removeVRPlayer(playerId);
 
-                const char* envMode = std::getenv("ENV");
-                const bool preserveOnDisconnect = envMode && std::strcmp(envMode, "dev") == 0;
+                const bool preserveOnDisconnect = true; // FORCED DEV MODE
 
                 if (gameStarted && !preserveOnDisconnect) {
                     for (auto& camp : camps) {
