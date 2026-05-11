@@ -143,20 +143,35 @@ const fragmentShader = `
         hasCoastalDetail = outwardDist >= (waveStart - 0.08) && outwardDist <= (waveEnd + 0.08);
     }
 
+    // Dès qu'on dézoome très loin (uZoom <= 3.0), on coupe absolument TOUS les calculs
+    if (uZoom <= 3.0) {
+        gl_FragColor = vec4(uBaseColor, 1.0);
+        #include <colorspace_fragment>
+        return;
+    }
+
+    // Fondu progressif des effets de l'eau entre un zoom de 3.0 (plat) et 5.0 (effets complets)
+    float zoomFade = smoothstep(3.0, 5.0, uZoom);
+
     bool useFastWater = uZoom <= 6.0;
 
     // ---- Sparkles ----
     // On augmente la vitesse (0.06 au lieu de 0.015) et uWaterSpeed pour un mouvement visible
     vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.06;
     
-    // On réduit les multiplicateurs de fréquence (0.025 et 0.02 au lieu de 0.08) pour grossir la taille des caustics
-    vec2 waterUV1 = worldPos * uWaterFreq * 0.025 + uTime * drift;
-    vec2 waterUV2 = worldPos * uWaterFreq * 0.02 - uTime * drift * 0.8 + vec2(17.3, 9.1);
+    float causticVal = 0.0;
     
+    vec2 waterUV1 = worldPos * uWaterFreq * 0.025 + uTime * drift;
     float caustic1 = texture2D(uCausticTexture, waterUV1).r;
-    float caustic2 = texture2D(uCausticTexture, waterUV2).r;
-    // On baisse le multiplicateur (1.15 au lieu de 1.5) pour rendre l'effet moins "blanc pur"
-    float causticVal = sqrt(caustic1 * caustic2) * 1.15;
+    
+    // On active la 2e couche uniquement quand on est assez zoomé (useFastWater = false)
+    if (!useFastWater) {
+        vec2 waterUV2 = worldPos * uWaterFreq * 0.02 - uTime * drift * 0.8 + vec2(17.3, 9.1);
+        float caustic2 = texture2D(uCausticTexture, waterUV2).r;
+        causticVal = sqrt(caustic1 * caustic2) * 1.15;
+    } else {
+        causticVal = caustic1 * 1.15;
+    }
     
     float sparkleMask = 1.0;
     float breakMask = 1.0;
@@ -186,11 +201,11 @@ const fragmentShader = `
         float waveThreshold = mix(baseThreshold, 1.0, coveSample);
         float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-        // Multi-scale animated breaks
-        float breakNoiseHi = snoise(vec3(worldPos.x * 3.0, worldPos.y * 3.0, uTime * 0.15));
-        float breakNoiseLo = snoise(vec3(worldPos.x * 0.6, worldPos.y * 0.6, uTime * 0.08));
-        float breakNoiseCombined = breakNoiseHi * 0.6 + breakNoiseLo * 0.4;
-        float noiseVal = breakNoiseCombined * 0.5 + 0.5;
+        // Multi-scale animated breaks (Optimisé pour ne plus lagguer)
+        // On utilise un seul snoise lourd et on simule le détail fin avec des sinus très légers
+        float breakNoiseLo = snoise(vec3(worldPos.x * 0.6, worldPos.y * 0.6, uTime * 0.08)) * 0.5 + 0.5;
+        float breakNoiseHi = sin(worldPos.x * 3.0 + uTime * 2.0) * sin(worldPos.y * 3.0 + uTime * 1.5) * 0.5 + 0.5;
+        float noiseVal = breakNoiseHi * 0.4 + breakNoiseLo * 0.6;
         
         breakMask = clamp((noiseVal - uWaveNoiseBreak * 3.0) * 20.0, 0.0, 1.0);
         float broken = waveBand * breakMask;
@@ -207,18 +222,19 @@ const fragmentShader = `
     }
 
     float sparkle = clamp((causticVal - uWaterBrightness) * uWaterContrast, 0.0, 1.0);
-    float totalSparkleAlpha = sparkle * uWaterOpacity;
+    // On multiplie par zoomFade pour faire apparaître les caustics en douceur
+    float totalSparkleAlpha = sparkle * uWaterOpacity * zoomFade;
     vec3 caustics = vec3(sparkle) * totalSparkleAlpha * sparkleMask * breakMask;
 
     vec3 finalColor = uBaseColor;
     
-    // Additive blending for caustics and waves
+    // Additive blending for caustics and waves, pondéré par le zoom
     finalColor += caustics;
-    finalColor += vec3(waveAlpha) * uLineColor;
+    finalColor += vec3(waveAlpha) * uLineColor * zoomFade;
     
-    // Optional gradient tint from original
+    // Optional gradient tint from original, pondéré par le zoom
     vec3 gradientColor = vec3(0.8, 0.7, 0.2);
-    finalColor += gradientColor * gradSample * 0.1;
+    finalColor += gradientColor * gradSample * 0.1 * zoomFade;
 
     gl_FragColor = vec4(finalColor, 1.0);
     #include <colorspace_fragment>
