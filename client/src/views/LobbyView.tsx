@@ -200,8 +200,8 @@ const groundPlaneGeometry = new THREE.PlaneGeometry(400, 400);
 groundPlaneGeometry.rotateX(-Math.PI / 2);
 
 function GroundClickPlane() {
-    const handlePointerDown = useCallback((e: { button: number; point: THREE.Vector3; nativeEvent: PointerEvent }) => {
-        if (e.button === 2) {
+    const handlePointerUp = useCallback((e: any) => {
+        if (e.button === 2 && e.delta <= 5) {
             e.nativeEvent.preventDefault();
             if (game.state.selectedTroopIds.size > 0) {
                 game.sendTroopMoveTo(e.point.x, e.point.z, 0);
@@ -215,7 +215,7 @@ function GroundClickPlane() {
             position={[0, -0.05, 0]}
             castShadow={false}
             receiveShadow={false}
-            onPointerDown={handlePointerDown as any}
+            onPointerUp={handlePointerUp}
             onClick={(e) => {
                 const pendingTroopSend = game.state.pendingTroopSend;
                 if (pendingTroopSend && pendingTroopSend.fromCampId === -1 && pendingTroopSend.toCampId === null) {
@@ -604,6 +604,9 @@ export function LobbyView() {
         if (e.button !== 0) return; // seulement clic gauche
 
         if (spacePressed.current) return;
+        
+        // La sélection multiple (box select) n'est active que si Shift est maintenu
+        if (!e.shiftKey) return;
 
         boxStartRef.current = { x: e.clientX, y: e.clientY };
     }, []);
