@@ -8,9 +8,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <queue>
 #include <random>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -62,6 +64,42 @@ namespace {
     bool isLandCell(int q, int r, const std::unordered_map<uint64_t, TileSurfaceInfo>& surfaceByCell) {
         auto it = surfaceByCell.find(((uint64_t)q << 32) | (uint32_t)r);
         return it != surfaceByCell.end() && it->second.isCampGround;
+    }
+
+    std::unordered_set<uint64_t> computeMainland(const std::unordered_map<uint64_t, TileSurfaceInfo>& surfaceByCell) {
+        std::unordered_set<uint64_t> visited;
+        std::unordered_set<uint64_t> best;
+
+        for (const auto& kv : surfaceByCell) {
+            if (!kv.second.isCampGround) continue;
+            if (visited.count(kv.first)) continue;
+
+            std::unordered_set<uint64_t> component;
+            std::queue<std::pair<int,int>> bfs;
+            const int startQ = (int)(kv.first >> 32);
+            const int startR = (int)(uint32_t)kv.first;
+            bfs.push({startQ, startR});
+            visited.insert(kv.first);
+            component.insert(kv.first);
+
+            while (!bfs.empty()) {
+                auto [cq, cr] = bfs.front(); bfs.pop();
+                for (int d = 0; d < 6; ++d) {
+                    const int nq = cq + kAxialDirs[d].q;
+                    const int nr = cr + kAxialDirs[d].r;
+                    const uint64_t key = ((uint64_t)nq << 32) | (uint32_t)nr;
+                    if (visited.count(key)) continue;
+                    auto it = surfaceByCell.find(key);
+                    if (it == surfaceByCell.end() || !it->second.isCampGround) continue;
+                    visited.insert(key);
+                    component.insert(key);
+                    bfs.push({nq, nr});
+                }
+            }
+
+            if (component.size() > best.size()) best = std::move(component);
+        }
+        return best;
     }
 
     bool findPortWaterLane(int q, int r, const std::vector<PacketMapTile>& tiles, AxialCell& outWater, uint8_t& outRotation, int& outRun) {
@@ -147,10 +185,13 @@ void World::loadDefault(Game& game) {
         if (water) waterTiles.push_back({(int)t.q, (int)t.r});
     }
 
+    const std::unordered_set<uint64_t> mainland = computeMainland(surfaceByCell);
     std::vector<AxialCell> pool;
     for (int rSearch = kCampZoneRadiusHex; rSearch >= 1; rSearch--) {
         for (const auto& t : tiles) {
             int q = (int)t.q, r = (int)t.r;
+            const uint64_t key = ((uint64_t)q << 32) | (uint32_t)r;
+            if (!mainland.empty() && !mainland.count(key)) continue; // jamais de camp sur une île
             if (game.getMapRadius() - hexDist(q, r) >= 3 && isHexDiscCampGround(q, r, rSearch, surfaceByCell, false)) {
                 pool.push_back({q, r});
             }
