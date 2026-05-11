@@ -36,11 +36,18 @@ export function IsometricControls({
         };
     }, []);
 
+    const [isShiftHeld, setIsShiftHeld] = useState(false);
     const [isSpaceHeld, setIsSpaceHeld] = useState(false);
 
     useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => { if (e.code === 'Space') setIsSpaceHeld(true); };
-        const handleKeyUp = (e: KeyboardEvent) => { if (e.code === 'Space') setIsSpaceHeld(false); };
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.code === 'Space') setIsSpaceHeld(true);
+            if (e.key === 'Shift') setIsShiftHeld(true);
+        };
+        const handleKeyUp = (e: KeyboardEvent) => {
+            if (e.code === 'Space') setIsSpaceHeld(false);
+            if (e.key === 'Shift') setIsShiftHeld(false);
+        };
         window.addEventListener('keydown', handleKeyDown);
         window.addEventListener('keyup', handleKeyUp);
         return () => {
@@ -127,9 +134,9 @@ export function IsometricControls({
             minAzimuthAngle={-Infinity}
             maxAzimuthAngle={Infinity}
             mouseButtons={{
-                LEFT: isSpaceHeld ? 2 : undefined, // Space + Clic Gauche = PAN (pour trackpad)
-                MIDDLE: 2,                        // Molette clic = PAN
-                RIGHT: undefined                  // Libéré pour les ordres de jeu
+                LEFT: (isShiftHeld && !isSpaceHeld) ? undefined : 2, // Left click + Move = PAN (unless Shift is held and Space is not)
+                MIDDLE: 2,                         // Middle click = PAN
+                RIGHT: 0                           // Right click + Move = ROTATE
             }}
             touches={{
                 ONE: undefined,                   // Un doigt libéré pour la sélection
