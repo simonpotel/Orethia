@@ -21,6 +21,8 @@ export function ActionHotbar() {
     const troopPrices = useGameState((s) => s.gameConfig.troopPrices);
     const pendingShipLaunch = useGameState((s) => s.pendingShipLaunch);
     const pendingShipAttack = useGameState((s) => s.pendingShipAttack);
+    const selectedTroopIds = useGameState((s) => s.selectedTroopIds);
+    const selectedGroundPoint = useGameState((s) => s.selectedGroundPoint);
 
     const selectedCamp = selectedCampId !== null ? camps.get(selectedCampId) ?? null : null;
     const selectedTroop = selectedEntityId !== null ? troops.get(selectedEntityId) ?? null : null;
@@ -43,7 +45,7 @@ export function ActionHotbar() {
     const entityLabel = selectedTroop
         ? TROOP_INFO[selectedTroop.troopType]?.name ?? 'troop'
         : selectedEntity?.modelPath?.replace('.glb', '').replace(/_/g, ' ') ?? 'entity';
-    const hasSelection = !!selectedCamp || !!selectedEntity || !!pendingShipLaunch || !!pendingShipAttack;
+    const hasSelection = !!selectedCamp || !!selectedEntity || !!pendingShipLaunch || !!pendingShipAttack || !!selectedGroundPoint;
 
     // on rassemble les infos utiles dans une seule ligne pour éviter un gros bloc en bas.
     const summaryChips = [
@@ -87,10 +89,13 @@ export function ActionHotbar() {
 
     return (
         <div className={`${ui.panel} pointer-events-auto relative w-[min(44rem,calc(100vw-0.75rem))] overflow-hidden`}>
-            {selectedCamp && (
+            {(selectedCamp || selectedGroundPoint) && (
                 <button
                     type="button"
-                    onClick={() => game.selectCamp(null)}
+                    onClick={() => {
+                        if (selectedCamp) game.selectCamp(null);
+                        if (selectedGroundPoint) game.clearGroundPoint();
+                    }}
                     className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-sm border border-[#3a352a] bg-[#14120f]/90 text-sm font-black text-[#8b9ba0] transition-colors hover:border-[#cba85d]/60 hover:text-[#f5d76e]"
                 >
                     ×
@@ -112,7 +117,8 @@ export function ActionHotbar() {
                                     {pendingShipAttack && `frigate #${pendingShipAttack.shipId}`}
                                     {!pendingShipAttack && pendingShipLaunch && `${boatLabel(pendingShipLaunch.boatType)} #${pendingShipLaunch.fromPortId}`}
                                     {!pendingShipAttack && !pendingShipLaunch && selectedCamp && `${selectedCampIsPort ? 'port' : 'camp'} #${selectedCampId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedEntity && entityLabel}
+                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedGroundPoint && `position ${Math.round(selectedGroundPoint.x)}, ${Math.round(selectedGroundPoint.z)}`}
+                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && !selectedGroundPoint && selectedEntity && entityLabel}
                                     {!hasSelection && 'none'}
                                 </div>
                             </div>
@@ -273,18 +279,86 @@ export function ActionHotbar() {
                     </div>
                 )}
 
-                {selectedCamp && selectedCampIsOwner && selectedCamp.troopIds.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">logistics</div>
-                        <Button
-                            variant="simple"
-                            size="sm"
-                            onClick={() => selectedCampId !== null && game.startTroopSendSelection(selectedCampId)}
-                            className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] w-full justify-center bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
-                        >
-                            <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                            <span>SEND TROOPS TO...</span>
-                        </Button>
+                {selectedCamp && (
+                    <div className="flex flex-col gap-1.5 mt-1">
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">actions</div>
+                        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                            {selectedTroopIds.size > 0 && (
+                                <Button
+                                    variant="simple"
+                                    size="sm"
+                                    onClick={() => {
+                                        if (selectedCampId !== null) {
+                                            game.sendTroopMoveTo(selectedCamp.x, selectedCamp.z, 0);
+                                            game.clearTroopSelection();
+                                        }
+                                    }}
+                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
+                                >
+                                    <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                    <span>SEND SELECTED TROOPS HERE</span>
+                                </Button>
+                            )}
+
+                            <Button
+                                variant="simple"
+                                size="sm"
+                                onClick={() => selectedCampId !== null && game.startTroopSendReverse(selectedCampId)}
+                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/10 text-[#f59e0b] transition-colors"
+                            >
+                                <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                <span>SEND TROOPS FROM A CAMP...</span>
+                            </Button>
+                            
+                            {selectedCampIsOwner && selectedCamp.troopIds.length > 0 && (
+                                <Button
+                                    variant="simple"
+                                    size="sm"
+                                    onClick={() => selectedCampId !== null && game.startTroopSendSelection(selectedCampId)}
+                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#60a5fa]/50 hover:bg-[#60a5fa]/10 text-[#60a5fa] transition-colors"
+                                >
+                                    <img src={uiAsset('Support')} alt="Deploy" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                    <span>DEPLOY TROOPS TO...</span>
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                )}
+                {selectedGroundPoint && (
+                    <div className="flex flex-col gap-1.5 mt-1">
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">actions</div>
+                        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                            {selectedTroopIds.size > 0 && (
+                                <Button
+                                    variant="simple"
+                                    size="sm"
+                                    onClick={() => {
+                                        game.sendTroopMoveTo(selectedGroundPoint.x, selectedGroundPoint.z, 0);
+                                        game.clearTroopSelection();
+                                        game.clearGroundPoint();
+                                    }}
+                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
+                                >
+                                    <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                    <span>SEND SELECTED TROOPS HERE</span>
+                                </Button>
+                            )}
+
+                            <Button
+                                variant="simple"
+                                size="sm"
+                                onClick={() => {
+                                    game.updateState(s => {
+                                        s.pendingTroopSendReverse = { toCampId: -1 }; // -1 indicates ground point
+                                        s.selectedCampId = null;
+                                    });
+                                }}
+                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/10 text-[#f59e0b] transition-colors"
+                            >
+                                <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                <span>SEND TROOPS FROM A CAMP...</span>
+                            </Button>
+                        </div>
                     </div>
                 )}
             </div>

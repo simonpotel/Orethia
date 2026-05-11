@@ -441,7 +441,15 @@ export class Game {
     }
 
     public selectCamp(campId: number | null) {
-        this.updateState(s => { s.selectedCampId = campId; });
+        this.updateState(s => { s.selectedCampId = campId; s.selectedGroundPoint = null; });
+    }
+
+    public selectGroundPoint(x: number, z: number) {
+        this.updateState(s => { s.selectedGroundPoint = { x, z }; s.selectedCampId = null; });
+    }
+
+    public clearGroundPoint() {
+        this.updateState(s => { s.selectedGroundPoint = null; });
     }
 
     // sélectionne un ou plusieurs troops 
@@ -552,13 +560,47 @@ export class Game {
     }
 
     public cancelTroopSend() {
-        this.updateState(s => { s.pendingTroopSend = null; });
+        this.updateState(s => { s.pendingTroopSend = null; s.pendingTroopSendReverse = null; });
     }
 
-    public confirmTroopSend(fromCampId: number, toCampId: number, counts: Record<number, number>) {
+    public startTroopSendReverse(toCampId: number) {
+        this.updateState(s => {
+            s.pendingTroopSendReverse = { toCampId };
+            s.selectedCampId = null;
+            s.pendingShipLaunch = null;
+            s.pendingShipAttack = null;
+        });
+    }
+
+    public setTroopSendReverseSource(fromCampId: number) {
+        this.updateState(s => {
+            if (s.pendingTroopSendReverse) {
+                s.pendingTroopSend = { 
+                    fromCampId, 
+                    toCampId: s.pendingTroopSendReverse.toCampId,
+                    x: s.pendingTroopSendReverse.x,
+                    z: s.pendingTroopSendReverse.z
+                };
+                s.pendingTroopSendReverse = null;
+            }
+        });
+    }
+
+    public confirmTroopSend(fromCampId: number, toCampId: number, counts: Record<number, number>, destX?: number, destZ?: number) {
         const camp = this.state.camps.get(fromCampId);
-        const destCamp = this.state.camps.get(toCampId);
-        if (!camp || !destCamp) return;
+        if (!camp) return;
+        
+        let targetX = destX;
+        let targetZ = destZ;
+
+        if (toCampId !== -1) {
+            const destCamp = this.state.camps.get(toCampId);
+            if (!destCamp) return;
+            targetX = destCamp.x;
+            targetZ = destCamp.z;
+        }
+
+        if (targetX === undefined || targetZ === undefined) return;
 
         const toSend: number[] = [];
         const sentByType: Record<number, number> = {};
@@ -577,7 +619,7 @@ export class Game {
         if (toSend.length > 0) {
             for (let i = 0; i < toSend.length; i += 50) {
                 const batch = toSend.slice(i, i + 50);
-                const buffer = encodeTroopMoveTo(batch, destCamp.x, destCamp.z, 0);
+                const buffer = encodeTroopMoveTo(batch, targetX, targetZ, 0);
                 this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_TROOP_MOVE_TO, data: buffer }, [buffer]);
             }
         }

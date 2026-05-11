@@ -60,6 +60,8 @@ export interface PendingShipAttack {
 export interface PendingTroopSend {
     fromCampId: number;
     toCampId: number | null;
+    x?: number;
+    z?: number;
 }
 
 // interface pour l'état du jeu (mis à jour par le serveur via les messages réseau)
@@ -93,9 +95,11 @@ export interface GameState {
     selectedCampId: number | null;
     selectedTroopIds: Set<number>;
     troopGroups: Record<number, number[]>;
+    selectedGroundPoint: { x: number, z: number } | null;
     pendingShipLaunch: PendingShipLaunch | null;
     pendingShipAttack: PendingShipAttack | null;
     pendingTroopSend: PendingTroopSend | null;
+    pendingTroopSendReverse: { toCampId: number, x?: number, z?: number } | null;
     map: {
         seed: number;
         radius: number;
@@ -161,9 +165,11 @@ export const initialGameState: GameState = {
     selectedCampId: null,
     selectedTroopIds: new Set<number>(),
     troopGroups: {},
+    selectedGroundPoint: null,
     pendingShipLaunch: null,
     pendingShipAttack: null,
     pendingTroopSend: null,
+    pendingTroopSendReverse: null,
     map: {
         seed: 1,
         radius: 35,
