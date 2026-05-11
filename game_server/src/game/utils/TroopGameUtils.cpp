@@ -126,10 +126,7 @@ bool isTroopTerrainStepBlocked(const EntityStorage& entities, const std::vector<
     const TerrainInfo to = sampleTerrain(entities, generatedMapTiles, toX, toZ);
     if (!from.found || !to.found || from.water || to.water) return true;
 
-    const int levelDelta = std::abs(to.level - from.level);
-    if (levelDelta == 0) return false;
-
-    return !(from.sloped || to.sloped);
+    return false;
 }
 
 bool isTroopMoveSegmentClear(const Game& game, const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float toX, float toZ, float radius) {
@@ -236,10 +233,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         const NavCell* to = terrainAt(stepToX, stepToZ);
         if (!from || !to || from->water || to->water) return true;
 
-        const int levelDelta = std::abs(to->level - from->level);
-        if (levelDelta == 0) return false;
-
-        return !(from->slope || to->slope);
+        return false;
     };
 
     auto isMoveSegmentClearFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ) {
@@ -322,10 +316,8 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     }
 
     auto canStep = [&](const NavCell& from, const NavCell& to) {
-        if (to.water) return false;
-        const int levelDelta = std::abs(to.level - from.level);
-        if (levelDelta == 0) return true;
-        return from.slope || to.slope;
+        (void)from;
+        return !to.water;
     };
 
     std::priority_queue<OpenNode, std::vector<OpenNode>, WorseOpenNode> open;
@@ -379,7 +371,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
             if (!canStep(currentCell, nextCell)) continue;
             if (!isObstacleClear(nextCell.x, nextCell.z)) continue;
 
-            const float stepCost = 1.0f + (nextCell.slope ? 0.35f : 0.0f) + (std::abs(nextCell.level - currentCell.level) * 0.4f);
+            const float stepCost = 1.0f;
             const float tentativeG = current.g + stepCost;
             auto oldScore = gScore.find(nk);
             if (oldScore != gScore.end() && tentativeG >= oldScore->second) continue;
