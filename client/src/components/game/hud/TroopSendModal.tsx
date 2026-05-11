@@ -13,6 +13,7 @@ interface TroopSendModalProps {
 export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
     const camps = useGameState(s => s.camps);
     const troops = useGameState(s => s.troops);
+    const pendingTroopSend = useGameState(s => s.pendingTroopSend);
 
     const fromCamp = camps.get(fromCampId);
     const toCamp = camps.get(toCampId);
@@ -36,7 +37,13 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
 
     const totalSelected = Object.values(selectedCounts).reduce((a, b) => a + b, 0);
     const availableTypes = TROOP_TYPES.filter(t => (availableByType[t] ?? 0) > 0);
-    const toLabel = toCamp?.campType === CampType.PORT ? 'PORT' : 'CAMP';
+    
+    let toLabel = '';
+    if (toCampId === -1) {
+        toLabel = `POSITION ${Math.round(pendingTroopSend?.x ?? 0)}, ${Math.round(pendingTroopSend?.z ?? 0)}`;
+    } else {
+        toLabel = `${toCamp?.campType === CampType.PORT ? 'PORT' : 'CAMP'} #${toCampId}`;
+    }
 
     const handleChange = (type: number, delta: number) => {
         setSelectedCounts(prev => {
@@ -46,7 +53,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
         });
     };
 
-    if (!fromCamp || !toCamp) return null;
+    if (!fromCamp || (toCampId !== -1 && !toCamp)) return null;
 
     return (
         <div className="fixed inset-0 z-[2200] flex items-center justify-center pointer-events-none">
@@ -55,7 +62,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                     <div>
                         <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#4ade80]">Send Troops</div>
                         <div className="text-[10px] font-black uppercase text-[#f4eef5]">
-                            Camp #{fromCampId} → {toLabel} #{toCampId}
+                            Camp #{fromCampId} → {toLabel}
                         </div>
                     </div>
                     <Button variant="simple" size="sm" onClick={() => game.cancelTroopSend()} className="px-2 min-h-0 h-6">
@@ -107,7 +114,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                         variant="success"
                         size="sm"
                         className="flex-1"
-                        onClick={() => game.confirmTroopSend(fromCampId, toCampId, selectedCounts)}
+                        onClick={() => game.confirmTroopSend(fromCampId, toCampId, selectedCounts, pendingTroopSend?.x, pendingTroopSend?.z)}
                         disabled={totalSelected === 0}
                     >
                         Send {totalSelected > 0 ? `(${totalSelected})` : ''}

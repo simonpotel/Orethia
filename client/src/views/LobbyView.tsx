@@ -229,6 +229,7 @@ function GroundClickPlane() {
                 }
                 if (!e.nativeEvent.shiftKey && !e.nativeEvent.ctrlKey) {
                     game.clearTroopSelection();
+                    game.selectGroundPoint(e.point.x, e.point.z);
                 }
             }}
         >
@@ -288,6 +289,15 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             }
             return;
         }
+
+        const pendingReverse = game.state.pendingTroopSendReverse;
+        if (pendingReverse) {
+            if (campId !== pendingReverse.toCampId) {
+                game.setTroopSendReverseSource(campId);
+            }
+            return;
+        }
+
         const pendingTroopSend = game.state.pendingTroopSend;
         if (pendingTroopSend && pendingTroopSend.toCampId === null) {
             if (pendingTroopSend.fromCampId === -1) {

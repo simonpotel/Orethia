@@ -51,10 +51,10 @@ export function GameHUD() {
                     <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
                         <div>
                             <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#4ade80]">
-                                {pendingTroopSend.fromCampId === -1 ? 'Choose destination position' : 'Choose destination camp'}
+                                Choose destination camp
                             </div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                {pendingTroopSend.fromCampId === -1 ? 'Sending selected troops' : `Sending troops from Camp #${pendingTroopSend.fromCampId}`}
+                                Sending troops from Camp #{pendingTroopSend.fromCampId}
                             </div>
                         </div>
                         <Button
@@ -69,6 +69,27 @@ export function GameHUD() {
 
             {pendingTroopSend?.toCampId != null && (
                 <TroopSendModal fromCampId={pendingTroopSend.fromCampId} toCampId={pendingTroopSend.toCampId} />
+            )}
+
+            {game.state.pendingTroopSendReverse && (
+                <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[2100] pointer-events-auto">
+                    <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
+                        <div>
+                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#f59e0b]">
+                                Choose source camp
+                            </div>
+                            <div className="text-[11px] font-black uppercase text-[#f4eef5]">
+                                Send troops to Camp #{game.state.pendingTroopSendReverse.toCampId}
+                            </div>
+                        </div>
+                        <Button
+                            onClick={() => game.cancelTroopSend()}
+                            className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] text-[9px] font-black uppercase tracking-wider shadow-none h-auto"
+                        >
+                            Cancel
+                        </Button>
+                    </div>
+                </div>
             )}
 
             {pendingShipAttack && (

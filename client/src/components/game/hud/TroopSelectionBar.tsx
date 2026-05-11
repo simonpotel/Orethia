@@ -88,13 +88,6 @@ export function TroopSelectionBar() {
                 {/* Commandes rapides */}
                 <div className="flex gap-1.5">
                     <button
-                        onClick={() => game.startTroopSendSelection(-1)}
-                        className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#4ade80]/60 text-[8px] font-black uppercase tracking-widest text-[#8b9ba0] hover:text-[#4ade80] transition-colors rounded-sm"
-                        title="Move to position"
-                    >
-                        MOVE TO...
-                    </button>
-                    <button
                         onClick={() => game.stopSelectedTroops()}
                         className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#e11d48]/60 text-[8px] font-black uppercase tracking-widest text-[#8b9ba0] hover:text-[#e11d48] transition-colors rounded-sm"
                         title="Stop [S]"
