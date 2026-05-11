@@ -395,38 +395,10 @@ void Game::onTick(float deltaTime) {
         const float captureRadius = 15.0f;
         const float captureRadiusSq = captureRadius * captureRadius;
         const float captureSpeed = 0.25f; // 4 secondes pour capturer (0.25 * 4 = 1.0)
-        const float garrisonGracePeriod = 30.0f; // délai avant neutralisation si plus de garnison
-
         const float cx = camp->getX();
         const float cz = camp->getZ();
         int currentOwner = camp->getOwnerId();
 
-        // règle de garnison: un camp possédé doit être gardé par au moins une unité
-        // sinon on accumule un timer; passé le délai, le camp redevient neutre
-        if (currentOwner != 0) {
-            if (camp->hasGarrison()) {
-                // garnison présente, on reset le timer (uniquement si non nul pour éviter d'écrire pour rien)
-                if (camp->getGarrisonGraceTimer() > 0.0f) camp->setGarrisonGraceTimer(0.0f);
-            } else {
-                const float t = camp->getGarrisonGraceTimer() + deltaTime;
-                if (t >= garrisonGracePeriod) {
-                    // neutralisation: on coupe aussi toute capture en cours pour rester cohérent
-                    std::cout << "[DEBUG] Neutralizing camp " << camp->getCampId() << " (Owner was " << currentOwner << ") due to lack of garrison." << std::endl;
-                    camp->setOwnerId(0);
-                    camp->setGarrisonGraceTimer(0.0f);
-                    camp->setCaptureProgress(0.0f);
-                    camp->setCapturingPlayerId(0);
-                    currentOwner = 0;
-                    campChanged = true;
-                } else {
-                    camp->setGarrisonGraceTimer(t);
-                }
-            }
-        } else if (camp->getGarrisonGraceTimer() > 0.0f) {
-            // camp neutre, le timer ne sert à rien
-            camp->setGarrisonGraceTimer(0.0f);
-        }
-        
         // compte les troupes de chaque joueur dans le rayon de capture
         std::map<int, int> playerTroopCount;
         for (Troop* t : aliveTroops) {
@@ -441,19 +413,20 @@ void Game::onTick(float deltaTime) {
             
             playerTroopCount[owner]++;
         }
-        
+
         // détermine qui devrait capturer
         int capturingPlayer = 0;
-        int maxCount = 0;
-        for (const auto& pair : playerTroopCount) {
-            if (pair.first != currentOwner && pair.second > maxCount) {
-                capturingPlayer = pair.first;
-                maxCount = pair.second;
+        // La capture n'est possible que si exactement un joueur est présent ET que ce n'est pas le propriétaire
+        // Cela gère naturellement le cas contesté (plusieurs joueurs) et le cas défendu (le propriétaire est là)
+        if (playerTroopCount.size() == 1) {
+            int uniquePlayer = playerTroopCount.begin()->first;
+            if (uniquePlayer != currentOwner) {
+                capturingPlayer = uniquePlayer;
             }
         }
         
-        // si personne ne capture ou si le propriétaire a des troupes, reset
-        if (capturingPlayer == 0 || (currentOwner != 0 && playerTroopCount[currentOwner] > 0)) {
+        // si personne ne capture (contestation, défense, ou vide), reset
+        if (capturingPlayer == 0) {
             if (camp->getCaptureProgress() > 0.0f) {
                 camp->setCaptureProgress(0.0f);
                 camp->setCapturingPlayerId(0);
