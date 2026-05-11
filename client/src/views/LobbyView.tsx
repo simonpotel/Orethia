@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
@@ -215,6 +215,15 @@ function GroundClickPlane() {
             position={[0, -0.05, 0]}
             onPointerDown={handlePointerDown as any}
             onClick={(e) => {
+                const pendingTroopSend = game.state.pendingTroopSend;
+                if (pendingTroopSend && pendingTroopSend.fromCampId === -1 && pendingTroopSend.toCampId === null) {
+                    game.sendTroopMoveTo(e.point.x, e.point.z, 0);
+                    game.cancelTroopSend();
+                    return; // Do not clear selection after issuing move
+                }
+                if (Date.now() - ((window as any).__lastBoxSelect || 0) < 100) {
+                    return; // Do not clear selection if a box select just completed
+                }
                 if (!e.nativeEvent.shiftKey && !e.nativeEvent.ctrlKey) {
                     game.clearTroopSelection();
                 }
@@ -252,19 +261,10 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
 
         // les assets de camp/tuile ne doivent jamais exposer leur modelPath dans le hud.
         // si on clique un élément rattaché à un camp, on sélectionne le camp directement.
-        const pathLower = entity.modelPath.toLowerCase();
-        const looksLikeCampAsset =
-            pathLower.includes('camp') ||
-            pathLower.includes('/tiles/') ||
-            pathLower.includes('hex ') ||
-            pathLower.includes('building_');
-
-        if (looksLikeCampAsset) {
-            for (const [campId, camp] of game.state.camps) {
-                if (camp.otherIds.includes(entityId)) {
-                    game.selectCamp(campId);
-                    return;
-                }
+        for (const [campId, camp] of game.state.camps) {
+            if (camp.otherIds.includes(entityId)) {
+                game.selectCamp(campId);
+                return;
             }
         }
 
@@ -282,6 +282,19 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             const target = game.state.camps.get(campId);
             if (target?.campType === CampType.PORT && campId !== pending.fromPortId) {
                 game.sendShipToPort(campId);
+            }
+            return;
+        }
+        const pendingTroopSend = game.state.pendingTroopSend;
+        if (pendingTroopSend && pendingTroopSend.toCampId === null) {
+            if (pendingTroopSend.fromCampId === -1) {
+                const target = game.state.camps.get(campId);
+                if (target) {
+                    game.sendTroopMoveTo(target.x, target.z, 0);
+                    game.cancelTroopSend();
+                }
+            } else if (campId !== pendingTroopSend.fromCampId) {
+                game.setTroopSendDestination(campId);
             }
             return;
         }
@@ -618,6 +631,7 @@ export function LobbyView() {
             const maxY = Math.max(boxState.startY, boxState.endY);
             // la conversion 3D→2D n'est pas disponible ici; on émet un event DOM
             window.dispatchEvent(new CustomEvent('rts-box-select', { detail: { minX, maxX, minY, maxY } }));
+            (window as any).__lastBoxSelect = Date.now();
         }
         boxStartRef.current = null;
         setBoxState(s => ({ ...s, active: false }));

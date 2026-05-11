@@ -57,6 +57,11 @@ export interface PendingShipAttack {
     shipId: number;
 }
 
+export interface PendingTroopSend {
+    fromCampId: number;
+    toCampId: number | null;
+}
+
 // interface pour l'état du jeu (mis à jour par le serveur via les messages réseau)
 // centrale et doit gérer tous les états du jeu
 export interface GameState {
@@ -90,6 +95,7 @@ export interface GameState {
     troopGroups: Record<number, number[]>;
     pendingShipLaunch: PendingShipLaunch | null;
     pendingShipAttack: PendingShipAttack | null;
+    pendingTroopSend: PendingTroopSend | null;
     map: {
         seed: number;
         radius: number;
@@ -157,6 +163,7 @@ export const initialGameState: GameState = {
     troopGroups: {},
     pendingShipLaunch: null,
     pendingShipAttack: null,
+    pendingTroopSend: null,
     map: {
         seed: 1,
         radius: 35,

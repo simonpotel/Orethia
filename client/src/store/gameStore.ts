@@ -52,6 +52,7 @@ export class Game {
                         s.regions.clear();
                         s.pendingShipLaunch = null;
                         s.pendingShipAttack = null;
+                        s.pendingTroopSend = null;
                         s.multiplayer.lobbies = [];
                     });
                     break;
@@ -291,6 +292,7 @@ export class Game {
                             s.regions.clear();
                             s.pendingShipLaunch = null;
                             s.pendingShipAttack = null;
+                            s.pendingTroopSend = null;
                             s.selectedTroopIds = new Set();
                             s.troopGroups = {};
                             break;
@@ -530,6 +532,57 @@ export class Game {
         if (!pending || pending.fromPortId === toPortId) return;
         this.sendCampSendTroops(pending.fromPortId, toPortId, 2, pending.boatType);
         this.updateState(s => { s.pendingShipLaunch = null; });
+    }
+
+    public startTroopSendSelection(fromCampId: number) {
+        this.updateState(s => {
+            s.pendingTroopSend = { fromCampId, toCampId: null };
+            s.selectedCampId = null;
+            s.pendingShipLaunch = null;
+            s.pendingShipAttack = null;
+        });
+    }
+
+    public setTroopSendDestination(toCampId: number) {
+        this.updateState(s => {
+            if (s.pendingTroopSend) {
+                s.pendingTroopSend = { ...s.pendingTroopSend, toCampId };
+            }
+        });
+    }
+
+    public cancelTroopSend() {
+        this.updateState(s => { s.pendingTroopSend = null; });
+    }
+
+    public confirmTroopSend(fromCampId: number, toCampId: number, counts: Record<number, number>) {
+        const camp = this.state.camps.get(fromCampId);
+        const destCamp = this.state.camps.get(toCampId);
+        if (!camp || !destCamp) return;
+
+        const toSend: number[] = [];
+        const sentByType: Record<number, number> = {};
+        for (const troopId of camp.troopIds) {
+            const troop = this.state.troops.get(troopId);
+            if (!troop) continue;
+            const type = troop.troopType;
+            const wanted = counts[type] ?? 0;
+            const sent = sentByType[type] ?? 0;
+            if (sent < wanted) {
+                toSend.push(troopId);
+                sentByType[type] = sent + 1;
+            }
+        }
+
+        if (toSend.length > 0) {
+            for (let i = 0; i < toSend.length; i += 50) {
+                const batch = toSend.slice(i, i + 50);
+                const buffer = encodeTroopMoveTo(batch, destCamp.x, destCamp.z, 0);
+                this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_TROOP_MOVE_TO, data: buffer }, [buffer]);
+            }
+        }
+
+        this.updateState(s => { s.pendingTroopSend = null; });
     }
 
     public sendCampInteract(campId: number, actionType: number, troopType: number = 0) {

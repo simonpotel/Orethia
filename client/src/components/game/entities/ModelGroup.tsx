@@ -399,6 +399,15 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
         setLocalAnimId(entity.animId);
     }, [entity.animId, entity.destX, entity.destZ]);
 
+    useEffect(() => {
+        if (!groupRef.current) return;
+        if (!(window as any).__entityVisuals) (window as any).__entityVisuals = new Map();
+        (window as any).__entityVisuals.set(entity.id, groupRef.current);
+        return () => {
+            (window as any).__entityVisuals?.delete(entity.id);
+        };
+    }, [entity.id]);
+
     // animation transitions with fade in and fade out for smooth blending.
     useEffect(() => {
         if (names.length === 0 || localAnimId < 0) return;
@@ -422,7 +431,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
     }, [onSelect, entity.id]);
 
     return (
-        <group ref={groupRef} onClick={onSelect ? handleClick : undefined}>
+        <group ref={groupRef} name={`entity-${entity.id}`} onClick={onSelect ? handleClick : undefined}>
             <primitive object={clonedScene} />
         </group>
     );
