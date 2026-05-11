@@ -60,7 +60,9 @@ enum class MessageType : int {
     S2C_REGION_LIST = 0x2F,
     S2C_REGION_CONTROL = 0x30,
     C2S_SHIP_ORDER = 0x31,
-    C2S_TROOP_MOVE_TO = 0x32
+    C2S_TROOP_MOVE_TO = 0x32,
+    S2C_PLAYER_ELIMINATED = 0x33,
+    S2C_TROOP_MODELS = 0x34
 };
 
 struct PacketLobbyPlayers {
@@ -295,6 +297,7 @@ struct PacketMapConfig {
     int seed;
     int radius;
     int waterPercent; // 0..100
+    int tileCount;    // nb de tiles que le client va recevoir pour cette map
 };
 
 struct PacketMapTile {
@@ -354,6 +357,19 @@ struct PacketRegionControl {
 struct PacketShipOrder {
     int shipId;
     int targetCampId; // -1 = cancel order
+};
+
+struct PacketPlayerEliminated {
+    int playerId;
+};
+
+// liste des modèles GLTF à précharger côté client pour éviter les chargements en pleine partie.
+struct PacketTroopModels {
+    int count;
+    struct TroopModelEntry {
+        int troopType;
+        char modelPath[256];
+    } entries[16];
 };
 
 struct PacketTroopMoveTo {

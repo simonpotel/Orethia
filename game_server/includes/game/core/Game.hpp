@@ -184,6 +184,7 @@ private:
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     std::map<int, int> playerToUserId;
+    std::set<int> eliminatedPlayers; // joueurs ayant perdu tous leurs camps ET toutes leurs troupes
     std::chrono::steady_clock::time_point gameStartTime;
     
     // boucle principale du jeu (60 FPS)

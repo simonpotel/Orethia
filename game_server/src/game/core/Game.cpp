@@ -610,7 +610,30 @@ bool Game::addPlayer(int clientSocket) {
     mapCfg.seed = mapSeed;
     mapCfg.radius = mapRadius;
     mapCfg.waterPercent = mapWaterPercent;
+    mapCfg.tileCount = (int)generatedMapTiles.size();
     Message::send(clientSocket, MessageType::S2C_MAP_CONFIG, &mapCfg, sizeof(mapCfg));
+
+    // liste des modèles GLTF de troupes à précharger côté client
+    {
+        const std::pair<TroopType, const char*> kTroopModels[] = {
+            { TroopType::VIKING,     "Characters/Viking.glb" },
+            { TroopType::SUPPORT,    "Characters/Support.glb" },
+            { TroopType::HEALER,     "Characters/Healer.glb" },
+            { TroopType::ARCHER,     "Characters/Archer.glb" },
+            { TroopType::TANK,       "Characters/tank.glb" },
+            { TroopType::ANTI_ARMOR, "Characters/anti-armor.glb" },
+            { TroopType::MORTER,     "Characters/morter.glb" },
+        };
+        PacketTroopModels modelsPkt;
+        std::memset(&modelsPkt, 0, sizeof(modelsPkt));
+        modelsPkt.count = (int)(sizeof(kTroopModels) / sizeof(kTroopModels[0]));
+        for (int i = 0; i < modelsPkt.count; ++i) {
+            modelsPkt.entries[i].troopType = (int)kTroopModels[i].first;
+            std::strncpy(modelsPkt.entries[i].modelPath, kTroopModels[i].second, 255);
+            modelsPkt.entries[i].modelPath[255] = '\0';
+        }
+        Message::send(clientSocket, MessageType::S2C_TROOP_MODELS, &modelsPkt, sizeof(modelsPkt));
+    }
 
     if (!generatedMapTiles.empty()) {
         std::vector<const void*> packets;
@@ -1186,16 +1209,21 @@ int Game::checkGameEnd() {
         return 0;
     }
 
-    std::set<int> playersWithCamps;
-    int totalNonNeutralCamps = 0;
     std::map<int, int> campCountPerPlayer;
-
     for (const auto& camp : camps) {
         int owner = camp->getOwnerId();
         if (owner == 0) continue;
-        totalNonNeutralCamps++;
-        playersWithCamps.insert(owner);
         campCountPerPlayer[owner]++;
+    }
+
+    // compte les troupes vivantes par owner (les troupes survivent à la perte du dernier camp).
+    std::map<int, int> troopCountPerPlayer;
+    for (const auto& kv : entities) {
+        Troop* troop = dynamic_cast<Troop*>(kv.second.get());
+        if (!troop || !troop->isAlive()) continue;
+        int owner = troop->getOwnerId();
+        if (owner <= 0) continue;
+        troopCountPerPlayer[owner]++;
     }
 
     std::set<int> activePlayers;
@@ -1204,13 +1232,29 @@ int Game::checkGameEnd() {
         if (pid > 0) activePlayers.insert(pid);
     }
 
-    if (totalNonNeutralCamps > 0 && playersWithCamps.size() == 1) {
-        int winnerId = *playersWithCamps.begin();
-        bool winnerIsConnected = activePlayers.find(winnerId) != activePlayers.end();
-        if (winnerIsConnected) {
-            endGameWithReason(winnerId, 0);
-            return winnerId;
+    // notifie l'élimination des joueurs qui n'ont plus ni camp ni troupe.
+    for (int pid : activePlayers) {
+        if (eliminatedPlayers.count(pid)) continue;
+        int campsOwned = campCountPerPlayer.count(pid) ? campCountPerPlayer[pid] : 0;
+        int troopsOwned = troopCountPerPlayer.count(pid) ? troopCountPerPlayer[pid] : 0;
+        if (campsOwned == 0 && troopsOwned == 0) {
+            eliminatedPlayers.insert(pid);
+            PacketPlayerEliminated pkt;
+            pkt.playerId = pid;
+            network.broadcast(MessageType::S2C_PLAYER_ELIMINATED, &pkt, sizeof(pkt));
         }
+    }
+
+    // joueurs encore en vie = connectés ET non éliminés
+    std::set<int> alivePlayers;
+    for (int pid : activePlayers) {
+        if (!eliminatedPlayers.count(pid)) alivePlayers.insert(pid);
+    }
+
+    if (alivePlayers.size() == 1) {
+        int winnerId = *alivePlayers.begin();
+        endGameWithReason(winnerId, 0);
+        return winnerId;
     }
 
     if ((int)clients.size() == 1) {

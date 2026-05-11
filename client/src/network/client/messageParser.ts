@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -210,7 +210,23 @@ export function parseMapConfig(buffer: ArrayBuffer): PacketMapConfig {
         seed: view.getInt32(0, true),
         radius: view.getInt32(4, true),
         waterPercent: view.getInt32(8, true),
+        tileCount: view.getInt32(12, true),
     };
+}
+
+// PacketTroopModels: int count + 16 * { int troopType + char[256] modelPath }
+export function parseTroopModels(buffer: ArrayBuffer): PacketTroopModels {
+    const view = new DataView(buffer);
+    const count = view.getInt32(0, true);
+    const entries = [];
+    const ENTRY_SIZE = 4 + 256;
+    for (let i = 0; i < count && i < 16; i++) {
+        const off = 4 + i * ENTRY_SIZE;
+        const troopType = view.getInt32(off, true);
+        const modelPath = decodeString(view, off + 4, 256);
+        entries.push({ troopType, modelPath });
+    }
+    return { entries };
 }
 
 export function parseMapTile(buffer: ArrayBuffer): PacketMapTile {
@@ -229,6 +245,13 @@ export function parsePlayerGoldUpdate(buffer: ArrayBuffer): { playerId: number; 
     return {
         playerId: view.getInt32(0, true),
         gold: view.getInt32(4, true)
+    };
+}
+
+export function parsePlayerEliminated(buffer: ArrayBuffer): { playerId: number } {
+    const view = new DataView(buffer);
+    return {
+        playerId: view.getInt32(0, true)
     };
 }
 
@@ -484,6 +507,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseMapTile(data);
             case MessageType.S2C_PLAYER_GOLD_UPDATE:
                 return parsePlayerGoldUpdate(data);
+            case MessageType.S2C_PLAYER_ELIMINATED:
+                return parsePlayerEliminated(data);
+            case MessageType.S2C_TROOP_MODELS:
+                return parseTroopModels(data);
             case MessageType.S2C_VR_PLAYER_UPDATE:
                 return parseVRPlayerUpdate(data);
             case MessageType.S2C_TROOP_CREATE:

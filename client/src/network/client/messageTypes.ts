@@ -53,7 +53,9 @@ export const MessageType = {
     S2C_REGION_LIST: 0x2F,
     S2C_REGION_CONTROL: 0x30,
     C2S_SHIP_ORDER: 0x31,
-    C2S_TROOP_MOVE_TO: 0x32
+    C2S_TROOP_MOVE_TO: 0x32,
+    S2C_PLAYER_ELIMINATED: 0x33,
+    S2C_TROOP_MODELS: 0x34
 } as const;
 
 export interface PacketAuthenticate {
@@ -199,6 +201,16 @@ export interface PacketMapConfig {
     seed: number;
     radius: number;
     waterPercent: number;
+    tileCount: number;
+}
+
+export interface PacketTroopModelEntry {
+    troopType: number;
+    modelPath: string;
+}
+
+export interface PacketTroopModels {
+    entries: PacketTroopModelEntry[];
 }
 
 export interface PacketMapTile {

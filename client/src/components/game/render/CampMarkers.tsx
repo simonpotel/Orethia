@@ -16,10 +16,11 @@ import type { CampState } from '@/store/stateTypes';
 const CAMP_ZONE_OFFSET_Y = 0.02;
 const CAMP_TILE_INSET = 1.0;
 const CAMP_ASSET_ZONE_MARGIN_HEX = 2;
-const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 3.2;
-const REGION_TILE_Y = 0.006;
-const OWNER_TILE_Y = 0.012;
-const SELECTED_TILE_Y = 0.018;
+const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 3.6;
+const REGION_TILE_Y = 0.002;
+const OWNER_TILE_Y = 0.004;
+const SELECTED_TILE_Y = 0.006;
+const HIT_OVERLAY_Y = 1.6; // hit mesh invisible posé bien au-dessus du terrain/arbres pour fiabilité du clic
 const OWNER_TILE_SCALE = 0.72;
 const SELECTED_TILE_SCALE = 0.9;
 const LABEL_Y = 6.3 * CAMP_ZONE_SCALE;
@@ -203,8 +204,8 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                 const tileColor = regionInfo?.color ?? ownerColor;
                 // si l'intégralité de la region est contrôlée, on accentue l'opacité du tint
                 const regionFullyOwned = regionInfo && regionInfo.controllingPlayerId !== 0;
-                const regionOpacity = isSelected ? 0.2 : regionFullyOwned ? 0.16 : 0.1;
-                const ownerOpacity = isSelected ? 0.58 : isOwned ? 0.46 : isNeutral ? 0.34 : 0.42;
+                const regionOpacity = isSelected ? 0.45 : regionFullyOwned ? 0.38 : 0.28;
+                const ownerOpacity = isSelected ? 0.82 : isOwned ? 0.7 : isNeutral ? 0.5 : 0.66;
                 const ownerName = campData.ownerId === 0
                     ? 'NEUTRAL'
                     : (playerNameById.get(campData.ownerId) ?? `PLAYER ${campData.ownerId}`).toUpperCase();
@@ -215,8 +216,9 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                         {/* Hit area centrale large: rend le clic fiable quel que soit l'angle caméra. */}
                         <mesh
                             geometry={campTileGeometry}
-                            position={[0, CAMP_ZONE_OFFSET_Y + 0.05, 0]}
+                            position={[0, HIT_OVERLAY_Y, 0]}
                             scale={[CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS]}
+                            renderOrder={50}
                             onPointerDown={(e) => {
                                 e.stopPropagation();
                                 onCampClick(campId);
@@ -246,9 +248,15 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                         {localCellList.map((cell) => {
                             return (
                                 <group key={`hit-${cell.q},${cell.r}`}>
+                                    {/* Hit mesh invisible posé haut: capture le clic même si un arbre cache la zone visible. */}
                                     <mesh
                                         geometry={campTileGeometry}
-                                        position={[cell.localX, cell.localY + REGION_TILE_Y, cell.localZ]}
+                                        position={[cell.localX, HIT_OVERLAY_Y, cell.localZ]}
+                                        renderOrder={50}
+                                        onPointerDown={(e) => {
+                                            e.stopPropagation();
+                                            onCampClick(campId);
+                                        }}
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             onCampClick(campId);
@@ -260,6 +268,20 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                                         onPointerOut={() => {
                                             document.body.style.cursor = 'auto';
                                         }}
+                                    >
+                                        <meshBasicMaterial
+                                            color={ownerColor}
+                                            transparent
+                                            opacity={0.001}
+                                            depthWrite={false}
+                                            depthTest={false}
+                                            side={THREE.DoubleSide}
+                                        />
+                                    </mesh>
+
+                                    <mesh
+                                        geometry={campTileGeometry}
+                                        position={[cell.localX, cell.localY + REGION_TILE_Y, cell.localZ]}
                                     >
                                         <meshBasicMaterial
                                             color={tileColor}

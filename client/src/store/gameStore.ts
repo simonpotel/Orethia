@@ -3,6 +3,7 @@ import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTro
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
+import { useGLTF } from '@react-three/drei';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
 // incrémental : le composant Terrain ne met à jour que les nouvelles matrices
@@ -27,7 +28,7 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), regions: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, lobbyCountdown: null, selectedTroopIds: new Set(), troopGroups: {} };
+        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), regions: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, eliminatedPlayers: new Set(), lobbyCountdown: null, selectedTroopIds: new Set(), troopGroups: {} };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -198,7 +199,32 @@ export class Game {
                             s.map.radius = payload.radius;
                             s.map.waterPercent = payload.waterPercent;
                             s.map.tiles = [];
+                            s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
                             break;
+                        case MessageType.S2C_TROOP_MODELS: {
+                            // précharge tous les GLTF de troupes en arrière-plan pour éviter un lag in-game.
+                            const entries = (payload.entries ?? []) as { troopType: number; modelPath: string }[];
+                            const urls = entries.map((e) => `/models/${e.modelPath}`);
+                            Promise.all(
+                                urls.map((url) =>
+                                    new Promise<void>((resolve) => {
+                                        try {
+                                            (useGLTF as unknown as { preload: (u: string) => void }).preload(url);
+                                            // useGLTF.preload est synchrone côté API mais le téléchargement est async ;
+                                            // on résout immédiatement, le suivi fin du DL n'étant pas exposé.
+                                            resolve();
+                                        } catch {
+                                            resolve();
+                                        }
+                                    })
+                                )
+                            ).finally(() => {
+                                this.updateState((st) => {
+                                    st.mapLoad.troopModelsReady = true;
+                                });
+                            });
+                            break;
+                        }
                         case MessageType.S2C_CHAT_LIST:
                             if (payload.messages) s.chat = payload.messages;
                             break;
@@ -295,6 +321,7 @@ export class Game {
                             s.pendingTroopSend = null;
                             s.selectedTroopIds = new Set();
                             s.troopGroups = {};
+                            s.eliminatedPlayers = new Set();
                             break;
                         case MessageType.S2C_LOBBY_COUNTDOWN:
                             s.lobbyCountdown = payload.secondsLeft === -1 ? null : payload.secondsLeft;
@@ -309,6 +336,12 @@ export class Game {
                             const current = s.players.get(payload.playerId) || { gold: 0 };
                             s.players.set(payload.playerId, { ...current, gold: payload.gold });
                             break;
+                        case MessageType.S2C_PLAYER_ELIMINATED: {
+                            const next = new Set(s.eliminatedPlayers);
+                            next.add(payload.playerId);
+                            s.eliminatedPlayers = next;
+                            break;
+                        }
                         case MessageType.S2C_GAME_CONFIG:
                             s.gameConfig = {
                                 troopPrices: payload.troopPrices,

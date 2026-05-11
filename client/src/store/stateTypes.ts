@@ -82,6 +82,7 @@ export interface GameState {
     showWorldLoading: boolean;
     winnerId: number | null;
     gameEndReason: number | null;
+    eliminatedPlayers: Set<number>;
     lobbyCountdown: number | null;
     isRaining?: boolean;
     isSnowing?: boolean;
@@ -105,6 +106,10 @@ export interface GameState {
         radius: number;
         waterPercent: number;
         tiles: PacketMapTile[];
+    };
+    mapLoad: {
+        totalTiles: number;       // 0 = inconnu, sinon nb attendu (depuis S2C_MAP_CONFIG)
+        troopModelsReady: boolean; // true quand tous les modèles de troupes sont préchargés
     };
     arMode: boolean;
     debugExpanded: boolean;
@@ -152,6 +157,7 @@ export const initialGameState: GameState = {
     showWorldLoading: false,
     winnerId: null,
     gameEndReason: null,
+    eliminatedPlayers: new Set<number>(),
     lobbyCountdown: null,
     isRaining: false,
     isSnowing: false,
@@ -175,6 +181,10 @@ export const initialGameState: GameState = {
         radius: 35,
         waterPercent: 10,
         tiles: []
+    },
+    mapLoad: {
+        totalTiles: 0,
+        troopModelsReady: false,
     },
     arMode: false,
     debugExpanded: false,

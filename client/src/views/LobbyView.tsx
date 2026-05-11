@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/Button';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
+import { MapLoadingOverlay } from '@/components/game/hud/MapLoadingOverlay';
 import { CampType, type EntityState, type PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import type { CampState } from '@/store/stateTypes';
 import { game } from '@/store/gameStore';
@@ -511,6 +512,9 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 function MatchOverlays() {
     const showStartMessage = useGameState((s) => s.showStartMessage);
     const winnerId = useGameState((s) => s.winnerId);
+    const selfPlayerIdHud = useGameState((s) => s.multiplayer.selfPlayerId);
+    const eliminatedPlayers = useGameState((s) => s.eliminatedPlayers);
+    const isSelfEliminated = selfPlayerIdHud !== null && eliminatedPlayers.has(selfPlayerIdHud);
     const lobbyCountdown = useGameState((s) => s.lobbyCountdown);
 
     return (
@@ -537,6 +541,26 @@ function MatchOverlays() {
                             </div>
                             <div className="mt-2 text-3xl font-black uppercase tracking-[0.12em] text-[#F5D76E]">
                                 engage
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <MapLoadingOverlay />
+
+            {isSelfEliminated && winnerId === null && (
+                <div className="absolute inset-0 z-[250] flex items-center justify-center pointer-events-none">
+                    <div className={`${ui.panel} border border-[#7f1d1d] bg-[#0d1417]/92 px-10 py-6 shadow-[0_18px_40px_rgba(0,0,0,0.55)]`}>
+                        <div className="text-center">
+                            <div className="text-[10px] font-black uppercase tracking-[0.32em] text-[#fca5a5]">
+                                defeat
+                            </div>
+                            <div className="mt-2 text-3xl font-black uppercase tracking-[0.12em] text-[#ef4444]">
+                                vous avez perdu
+                            </div>
+                            <div className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#8b9ba0]">
+                                spectate jusqu'à la fin du match
                             </div>
                         </div>
                     </div>
