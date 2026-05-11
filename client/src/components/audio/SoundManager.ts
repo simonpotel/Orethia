@@ -20,6 +20,17 @@ export class SoundManager {
         }
     }
 
+    public static async init() {
+        // Preload UX sounds
+        await this.preloadSound('click', '/audio/sfx/click.mp3');
+        await this.preloadSound('hover', '/audio/sfx/hover.mp3');
+        
+        // Preload Combat & Effect sounds
+        await this.preloadSound('hit', '/audio/sfx/hit.mp3');
+        await this.preloadSound('arrow', '/audio/sfx/arrow.mp3');
+        await this.preloadSound('spell', '/audio/sfx/spell.mp3');
+    }
+
     public static playSound(name: string, volume: number = 1.0) {
         if (!this.audioContext) return;
 

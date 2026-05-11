@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import { SoundManager } from '@/components/audio/SoundManager';
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'success' | 'cyber' | 'gold' | 'simple';
 
@@ -62,8 +63,23 @@ export function Button({
     variant = 'primary',
     size = 'md',
     isModern: _isModern,
+    onClick,
+    onMouseEnter,
     ...props
 }: ButtonProps) {
+    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (!props.disabled) {
+            SoundManager.playSound('click');
+        }
+        if (onClick) onClick(e);
+    };
+
+    const handleMouseEnter = (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (!props.disabled) {
+            SoundManager.playSound('hover', 0.5);
+        }
+        if (onMouseEnter) onMouseEnter(e);
+    };
     if (variant === 'simple') {
         const simpleSize = {
             sm: 'min-h-7 px-3 py-1 text-[10px]',
@@ -74,6 +90,8 @@ export function Button({
         return (
             <button
                 {...props}
+                onClick={handleClick}
+                onMouseEnter={handleMouseEnter}
                 className={`inline-flex items-center justify-center gap-2 rounded-sm border border-[#3a352a] bg-[#14120f]/80 font-cinzel font-semibold uppercase tracking-[0.12em] text-[#d8d2c4] shadow-sm transition-colors duration-150 hover:border-[#cba85d]/60 hover:bg-[#211c12] hover:text-[#f5d76e] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${simpleSize} ${className}`}
             >
                 {children}
@@ -86,6 +104,8 @@ export function Button({
     return (
         <button
             {...props}
+            onClick={handleClick}
+            onMouseEnter={handleMouseEnter}
             style={{ ...SIZE_VARS[size], ...(props.style ?? {}) }}
             className={`group relative inline-flex items-center justify-center bg-transparent border-none p-0 drop-shadow-[0_8px_16px_rgba(0,0,0,0.4)] select-none transition-transform duration-100 ease-[cubic-bezier(0.4,0,0.2,1)] active:scale-[0.96] ${props.disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
         >
