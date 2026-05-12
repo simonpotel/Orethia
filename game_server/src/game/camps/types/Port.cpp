@@ -34,7 +34,6 @@ void Port::initialize() {
 }
 
 void Port::onInteract(int actionType, int boatType) {
-    if (actionType == 2) {
-        game.spawnBoatFromPort(getCampId(), -1, boatType, true);
-    }
+    (void)actionType;
+    (void)boatType;
 }

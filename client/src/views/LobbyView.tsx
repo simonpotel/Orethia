@@ -205,6 +205,10 @@ function GroundClickPlane() {
     const handlePointerUp = useCallback((e: any) => {
         if (e.button === 2 && e.delta <= 5) {
             e.nativeEvent.preventDefault();
+            if (game.state.pendingShipAttack) {
+                game.sendShipMoveTo(e.point.x, e.point.z);
+                return;
+            }
             if (game.state.selectedTroopIds.size > 0) {
                 game.sendTroopMoveTo(e.point.x, e.point.z, 0);
             }
@@ -219,6 +223,10 @@ function GroundClickPlane() {
             receiveShadow={false}
             onPointerUp={handlePointerUp}
             onClick={(e) => {
+                if (game.state.pendingShipAttack) {
+                    game.sendShipMoveTo(e.point.x, e.point.z);
+                    return;
+                }
                 const pendingTroopSend = game.state.pendingTroopSend;
                 if (pendingTroopSend && pendingTroopSend.fromCampId === -1 && pendingTroopSend.toCampId === null) {
                     game.sendTroopMoveTo(e.point.x, e.point.z, 0);
@@ -250,7 +258,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
         const entity = game.state.entities.get(entityId);
         if (!entity) return;
 
-        if (entity.modelPath === 'frigates_boat.glb') {
+        if (entity.modelPath === 'frigates_boat.glb' || entity.modelPath === 'destroyer_boat.glb') {
             game.selectShipForAttack(entityId);
             return;
         }

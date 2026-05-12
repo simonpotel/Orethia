@@ -538,11 +538,39 @@ export class Game {
         this.sendTroopMoveTo(0, 0, 1);
     }
 
+    public selectedTroopsOnCamp(campId: number): number[] {
+        const camp = this.state.camps.get(campId);
+        if (!camp) return [];
+
+        const ids: number[] = [];
+        for (const troopId of this.state.selectedTroopIds) {
+            if (!camp.troopIds.includes(troopId)) continue;
+            const troop = this.state.troops.get(troopId);
+            if (!troop || troop.campId !== campId) continue;
+            ids.push(troopId);
+        }
+        if (ids.length > 0) return ids;
+
+        return camp.troopIds.filter((troopId) => {
+            const troop = this.state.troops.get(troopId);
+            return troop?.campId === campId;
+        });
+    }
+
     public startShipDestinationSelection(fromPortId: number, boatType: number) {
+        const troopIds = this.selectedTroopsOnCamp(fromPortId);
+        if (troopIds.length === 0) return;
         this.updateState(s => {
-            s.pendingShipLaunch = { fromPortId, boatType };
+            s.pendingShipLaunch = { fromPortId, boatType, troopIds };
             s.selectedCampId = null;
         });
+    }
+
+    public launchShipFromPort(fromPortId: number, boatType: number) {
+        const troopIds = this.selectedTroopsOnCamp(fromPortId);
+        if (troopIds.length === 0) return;
+        this.sendCampSendTroops(fromPortId, -1, 2, boatType, troopIds);
+        this.updateState(s => { s.selectedCampId = null; });
     }
 
     public cancelShipDestinationSelection() {
@@ -560,18 +588,22 @@ export class Game {
         this.updateState(s => { s.pendingShipAttack = null; });
     }
 
-    public sendShipOrder(targetCampId: number) {
+    public sendShipOrder(targetCampId: number, targetX: number = 0, targetZ: number = 0) {
         const pending = this.state.pendingShipAttack;
         if (!pending) return;
-        const buffer = encodeShipOrder(pending.shipId, targetCampId);
+        const buffer = encodeShipOrder(pending.shipId, targetCampId, targetX, targetZ);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_SHIP_ORDER, data: buffer }, [buffer]);
         this.updateState(s => { s.pendingShipAttack = null; });
+    }
+
+    public sendShipMoveTo(targetX: number, targetZ: number) {
+        this.sendShipOrder(-2, targetX, targetZ);
     }
 
     public sendShipToPort(toPortId: number) {
         const pending = this.state.pendingShipLaunch;
         if (!pending || pending.fromPortId === toPortId) return;
-        this.sendCampSendTroops(pending.fromPortId, toPortId, 2, pending.boatType);
+        this.sendCampSendTroops(pending.fromPortId, toPortId, 2, pending.boatType, pending.troopIds);
         this.updateState(s => { s.pendingShipLaunch = null; });
     }
 
@@ -665,8 +697,8 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_INTERACT, data: buffer }, [buffer]);
     }
 
-    public sendCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0) {
-        const buffer = encodeCampSendTroops(fromCampId, toCampId, mode, count);
+    public sendCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0, troopIds: number[] = []) {
+        const buffer = encodeCampSendTroops(fromCampId, toCampId, mode, count, troopIds);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CAMP_SEND_TROOPS, data: buffer }, [buffer]);
     }
 

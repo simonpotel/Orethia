@@ -51,6 +51,7 @@ export interface CampState {
 export interface PendingShipLaunch {
     fromPortId: number;
     boatType: number;
+    troopIds: number[];
 }
 
 export interface PendingShipAttack {

@@ -1,5 +1,14 @@
 #include "game/entities/Troop.hpp"
 
+void Troop::setPendingDestinationCamp(int campId) {
+    pendingDestinationCampId = campId;
+    if (campId == -1) {
+        marchRallyActive_ = false;
+        arriveCallback = nullptr;
+        clearNavigationPath();
+    }
+}
+
 void Troop::setCampMarchRally(float rallyX, float rallyZ) {
     pendingCampRallyX = rallyX;
     pendingCampRallyZ = rallyZ;
@@ -9,6 +18,9 @@ void Troop::setCampMarchRally(float rallyX, float rallyZ) {
 void Troop::setPatrolAnchor(float x, float z) {
     spawnX = x;
     spawnZ = z;
+    pendingDestinationCampId = -1;
+    marchRallyActive_ = false;
+    arriveCallback = nullptr;
     waitTime = WAIT_DURATION;
     clearNavigationPath();
     resetPatrolState();
@@ -17,6 +29,10 @@ void Troop::setPatrolAnchor(float x, float z) {
 void Troop::setMoveOrderAnchor(float x, float z) {
     spawnX = x;
     spawnZ = z;
+    pendingDestinationCampId = -1;
+    marchRallyActive_ = false;
+    arriveCallback = nullptr;
+    clearNavigationPath();
     resetPatrolState();
     waitTime = 0.0f;
 }

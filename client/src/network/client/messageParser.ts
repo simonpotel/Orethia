@@ -306,13 +306,18 @@ export function encodeCampInteract(campId: number, actionType: number, troopType
     return buffer;
 }
 
-export function encodeCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0): ArrayBuffer {
-    const buffer = new ArrayBuffer(16);
+export function encodeCampSendTroops(fromCampId: number, toCampId: number, mode: number = 0, count: number = 0, troopIds: number[] = []): ArrayBuffer {
+    const buffer = new ArrayBuffer(220);
     const view = new DataView(buffer);
+    const troopCount = Math.min(troopIds.length, 50);
     view.setInt32(0, fromCampId, true);
     view.setInt32(4, toCampId, true);
     view.setInt32(8, mode, true);
     view.setInt32(12, count, true);
+    view.setInt32(16, troopCount, true);
+    for (let i = 0; i < troopCount; i++) {
+        view.setInt32(20 + i * 4, troopIds[i], true);
+    }
     return buffer;
 }
 
@@ -587,11 +592,13 @@ export function encodeLobbyCheck(lobbyId: number): ArrayBuffer {
     return buffer;
 }
 
-export function encodeShipOrder(shipId: number, targetCampId: number): ArrayBuffer {
-    const buffer = new ArrayBuffer(8);
+export function encodeShipOrder(shipId: number, targetCampId: number, targetX: number = 0, targetZ: number = 0): ArrayBuffer {
+    const buffer = new ArrayBuffer(16);
     const view = new DataView(buffer);
     view.setInt32(0, shipId, true);
     view.setInt32(4, targetCampId, true);
+    view.setFloat32(8, targetX, true);
+    view.setFloat32(12, targetZ, true);
     return buffer;
 }
 

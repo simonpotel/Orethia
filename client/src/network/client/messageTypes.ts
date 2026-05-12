@@ -259,6 +259,8 @@ export interface PacketCampSendTroops {
     toCampId: number;
     mode: number; // 0 = all troops
     count: number;
+    troopCount?: number;
+    troopIds?: number[];
 }
 
 // types de troupes (synchro avec server TroopType enum)
@@ -378,4 +380,6 @@ export interface PacketLobbyStatus {
 export interface PacketShipOrder {
     shipId: number;
     targetCampId: number; // -1 = cancel
+    targetX: number;
+    targetZ: number;
 }

@@ -42,6 +42,17 @@ export function ActionHotbar() {
     const selectedCampIsOwner = selectedCamp?.ownerId === selfPlayerId;
     const selectedCampIsPort = selectedCamp?.campType === CampType.PORT;
     const selectedCampIsNeutral = selectedCamp?.ownerId === 0;
+    const selectedPortTroopCount = selectedCampId !== null && selectedCampIsPort
+        ? Array.from(selectedTroopIds).filter((troopId) => {
+            const troop = troops.get(troopId);
+            return troop?.campId === selectedCampId && (selectedCamp?.troopIds.includes(troopId) ?? false);
+        }).length
+        : 0;
+    const availablePortTroopCount = selectedCampIsPort
+        ? selectedCamp?.troopIds.filter((troopId) => troops.get(troopId)?.campId === selectedCampId).length ?? 0
+        : 0;
+    const shipCrewCount = selectedPortTroopCount > 0 ? selectedPortTroopCount : availablePortTroopCount;
+    const canLaunchShip = selectedCampIsOwner && selectedCampIsPort && shipCrewCount > 0;
     const entityLabel = selectedTroop
         ? TROOP_INFO[selectedTroop.troopType]?.name ?? 'troop'
         : selectedEntity?.modelPath?.replace('.glb', '').replace(/_/g, ' ') ?? 'entity';
@@ -54,6 +65,7 @@ export function ActionHotbar() {
         selectedTroop ? { label: 'rng', value: `${selectedTroop.range.toFixed(1)}`, tone: 'text-[#60a5fa]', icon: uiAsset('Bow') } : null,
         selectedTroop ? { label: 'spd', value: `${selectedTroop.walkSpeed.toFixed(1)}`, tone: 'text-[#F5D76E]', icon: uiAsset('Support') } : null,
         selectedCamp ? { label: 'troops', value: `${selectedCamp.troopIds.length}`, tone: 'text-[#4ade80]', icon: uiAsset('House') } : null,
+        selectedCampIsPort ? { label: 'crew', value: `${shipCrewCount}`, tone: shipCrewCount > 0 ? 'text-[#4ade80]' : 'text-[#ef4444]', icon: uiAsset('Support') } : null,
         selectedCamp ? { label: 'def', value: `${selectedCamp.otherIds.length}`, tone: 'text-[#60a5fa]', icon: uiAsset('Shield') } : null,
     ].filter(Boolean) as Array<{ label: string; value: string; tone: string; icon: string }>;
 
@@ -114,7 +126,7 @@ export function ActionHotbar() {
                             <div className="min-w-0">
                                 <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">selection</div>
                                 <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#f4eef5]">
-                                    {pendingShipAttack && `frigate #${pendingShipAttack.shipId}`}
+                                    {pendingShipAttack && `ship #${pendingShipAttack.shipId}`}
                                     {!pendingShipAttack && pendingShipLaunch && `${boatLabel(pendingShipLaunch.boatType)} #${pendingShipLaunch.fromPortId}`}
                                     {!pendingShipAttack && !pendingShipLaunch && selectedCamp && `${selectedCampIsPort ? 'port' : 'camp'} #${selectedCampId}`}
                                     {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedGroundPoint && `position ${Math.round(selectedGroundPoint.x)}, ${Math.round(selectedGroundPoint.z)}`}
@@ -259,13 +271,14 @@ export function ActionHotbar() {
                                 key={type}
                                 variant="simple"
                                 size="sm"
+                                disabled={!canLaunchShip}
                                 onClick={() => {
-                                    if (selectedCampId === null) return;
+                                    if (selectedCampId === null || !canLaunchShip) return;
                                     if (type === BoatType.TRANSPORT) {
                                         game.startShipDestinationSelection(selectedCampId, type);
                                         return;
                                     }
-                                    game.sendCampInteract(selectedCampId, 2, type);
+                                    game.launchShipFromPort(selectedCampId, type);
                                 }}
                                 className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
                             >

@@ -247,8 +247,10 @@ struct PacketCampInteract {
 struct PacketCampSendTroops {
     int fromCampId;
     int toCampId;
-    int mode;   // 0 = all troops, 2 = ship all troops port->port
+    int mode;   // 0 = all troops
     int count;  // mode 2: boat type
+    int troopCount;
+    int troopIds[50];
 };
 
 // état d'une troupe (stats de combat)
@@ -357,6 +359,8 @@ struct PacketRegionControl {
 struct PacketShipOrder {
     int shipId;
     int targetCampId; // -1 = cancel order
+    float targetX;
+    float targetZ;
 };
 
 struct PacketPlayerEliminated {
