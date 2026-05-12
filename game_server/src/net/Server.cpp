@@ -360,8 +360,14 @@ void Server::onLobbyStart(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (!game) return;
     
-    // Seul le joueur 1 (créateur) peut lancer la partie
-    if (game->getPlayerId(clientSocket) == 1) {
+    // Seul le créateur ou le premier joueur peut lancer la partie
+    int pid = game->getPlayerId(clientSocket);
+    std::cout << "[LOBBY] Player " << pid << " requested start for game #" << game->getId() << std::endl;
+    
+    // On autorise si c'est le joueur 1 (créateur standard) 
+    // ou si c'est un lobby de matchmaking (isCustom=true) et qu'il est le premier
+    if (pid == 1 || (game->isCustom() && pid > 0)) {
+        std::cout << "[LOBBY] Starting game #" << game->getId() << " now!" << std::endl;
         game->startGame();
     }
 }

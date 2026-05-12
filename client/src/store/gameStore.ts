@@ -319,6 +319,8 @@ export class Game {
                             break;
                         }
                         case MessageType.S2C_GAME_START:
+                            console.log("[Network] S2C_GAME_START received! Transitioning to PLAYING status.");
+                            s.status = AppStatus.PLAYING;
                             s.gameStarted = true;
                             s.showStartMessage = true;
                             s.lobbyCountdown = null;
@@ -442,7 +444,7 @@ export class Game {
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
     public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean) {
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; });
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
         const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
@@ -821,6 +823,7 @@ export class Game {
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
             s.multiplayer.isCustomLobby = false;
+            s.multiplayer.lobbyCode = null;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };

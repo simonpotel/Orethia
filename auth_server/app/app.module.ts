@@ -8,6 +8,7 @@ import { LeaderboardModule } from './leaderboard/leaderboard.module';
 import { MatchModule } from './match/match.module';
 import { ProfileModule } from './profile/profile.module';
 import { UsersModule } from './users/users.module';
+import { MatchmakingModule } from './matchmaking/matchmaking.module';
 
 // global throttle; stricter limits on auth/login and auth/register in controller
 @Module({
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module';
         LeaderboardModule,
         MatchModule,
         ProfileModule,
+        MatchmakingModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
