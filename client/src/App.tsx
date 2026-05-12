@@ -19,6 +19,8 @@ const LobbyView = lazy(() => import('@/views/LobbyView').then(m => ({ default: m
 const EditorView = lazy(() => import('@/views/EditorView').then(m => ({ default: m.EditorView })));
 const GameEndView = lazy(() => import('@/views/GameEndView').then(m => ({ default: m.GameEndView })));
 const PlayerLobbyView = lazy(() => import('@/views/PlayerLobbyView').then(m => ({ default: m.PlayerLobbyView })));
+const MatchmakingQueueView = lazy(() => import('@/views/MatchmakingQueueView').then(m => ({ default: m.MatchmakingQueueView })));
+
 
 function LandingPage() {
     const navigate = useNavigate();
@@ -34,7 +36,9 @@ function GameApp() {
     const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
     
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser' | 'profile' | 'leaderboard'>('hub');
+    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser' | 'profile' | 'leaderboard' | 'queue'>('hub');
+    const [queueMode, setQueueMode] = useState<'ranked' | 'unranked'>('ranked');
+
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
     const { code: urlLobbyCode } = useParams<{ code: string }>();
@@ -82,10 +86,14 @@ function GameApp() {
     // Pour un lobby normal (PLAY/browser), on passe en mode 'browser' qui rend la vue 3D en attendant l'auto-start serveur.
     const isCustomLobby = useGameState(s => s.multiplayer.isCustomLobby);
     useEffect(() => {
-        if (status === AppStatus.IN_LOBBY && !gameStarted) {
+        if (status === AppStatus.IN_LOBBY && !gameStarted && viewMode !== 'queue') {
+            // Force return to appropriate menu if entering lobby from browser
             setViewMode(isCustomLobby ? 'lobby' : 'browser');
         }
-    }, [status, gameStarted, isCustomLobby]);
+        if (status === AppStatus.GAME_END && viewMode === 'queue') {
+            setViewMode('hub');
+        }
+    }, [status, gameStarted, isCustomLobby, viewMode]);
 
     // Tentative de rejoindre via URL si on est connecté et que le socket est prêt
     useEffect(() => {
@@ -133,7 +141,17 @@ function GameApp() {
                             onOpenProfile={() => setViewMode('profile')}
                             onOpenLeaderboard={() => setViewMode('leaderboard')}
                             onEnterNormal={() => setViewMode('browser')}
+                            onEnterRanked={() => { setQueueMode('ranked'); setViewMode('queue'); }}
                             onLogout={logout}
+
+                        />
+                    );
+                }
+                if (viewMode === 'queue') {
+                    return (
+                        <MatchmakingQueueView 
+                            mode={queueMode} 
+                            onCancel={() => setViewMode('hub')} 
                         />
                     );
                 }
@@ -148,6 +166,7 @@ function GameApp() {
                             onOpenProfile={() => setViewMode('profile')}
                             onOpenLeaderboard={() => setViewMode('leaderboard')}
                             onEnterNormal={() => setViewMode('browser')}
+                            onEnterRanked={() => { setQueueMode('ranked'); setViewMode('queue'); }}
                             onLogout={logout}
                         />
                     );
@@ -163,6 +182,7 @@ function GameApp() {
                             onOpenProfile={() => setViewMode('profile')}
                             onOpenLeaderboard={() => setViewMode('leaderboard')}
                             onEnterNormal={() => setViewMode('browser')}
+                            onEnterRanked={() => { setQueueMode('ranked'); setViewMode('queue'); }}
                             onLogout={logout}
                         />
                     );
@@ -178,6 +198,7 @@ function GameApp() {
                             onOpenProfile={() => setViewMode('profile')}
                             onOpenLeaderboard={() => setViewMode('leaderboard')}
                             onEnterNormal={() => setViewMode('browser')}
+                            onEnterRanked={() => { setQueueMode('ranked'); setViewMode('queue'); }}
                             onLogout={logout}
                         />
                     );
@@ -193,6 +214,7 @@ function GameApp() {
                             onOpenProfile={() => setViewMode('profile')}
                             onOpenLeaderboard={() => setViewMode('leaderboard')}
                             onEnterNormal={() => setViewMode('browser')}
+                            onEnterRanked={() => { setQueueMode('ranked'); setViewMode('queue'); }}
                             onLogout={logout}
                         />
                     );
@@ -207,11 +229,18 @@ function GameApp() {
                 );
 
             case AppStatus.WAITING_JOINT:
+                if (viewMode === 'queue') {
+                    return <MatchmakingQueueView mode={queueMode} onCancel={() => { game.returnToMenu(); setViewMode('hub'); }} />;
+                }
                 return <LoadingView message="Joining lobby..." />;
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
                 
+                if (viewMode === 'queue') {
+                    return <MatchmakingQueueView mode={queueMode} onCancel={() => { game.returnToMenu(); setViewMode('hub'); }} />;
+                }
+
                 // Si la partie a commencé, on affiche toujours la vue 3D
                 if (gameStarted) {
                     return <LobbyView />;
@@ -229,7 +258,9 @@ function GameApp() {
                             onOpenProfile={() => setViewMode('profile')}
                             onOpenLeaderboard={() => setViewMode('leaderboard')}
                             onEnterNormal={() => setViewMode('browser')}
+                            onEnterRanked={() => { setQueueMode('ranked'); setViewMode('queue'); }}
                             onLogout={logout}
+
                         />
                     );
                 }
@@ -239,6 +270,9 @@ function GameApp() {
 
             case AppStatus.EDITOR:
                 return <EditorView />;
+
+            case AppStatus.PLAYING:
+                return <LobbyView />;
 
             case AppStatus.GAME_END:
                 return <GameEndView />;
