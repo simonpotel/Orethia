@@ -143,13 +143,36 @@ const fragmentShader = `
         hasCoastalDetail = outwardDist >= (waveStart - 0.08) && outwardDist <= (waveEnd + 0.08);
     }
 
+    // Dès qu'on dézoome très loin (uZoom <= 3.0), on coupe absolument TOUS les calculs
+    if (uZoom <= 3.0) {
+        gl_FragColor = vec4(uBaseColor, 1.0);
+        #include <colorspace_fragment>
+        return;
+    }
+
+    // Fondu progressif des effets de l'eau entre un zoom de 3.0 (plat) et 5.0 (effets complets)
+    float zoomFade = smoothstep(3.0, 5.0, uZoom);
+
     bool useFastWater = uZoom <= 6.0;
 
     // ---- Sparkles ----
-    vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.015;
-    vec2 waterUV1 = worldPos * uWaterFreq * 0.04 + uTime * drift;
+    // On augmente la vitesse (0.06 au lieu de 0.015) et uWaterSpeed pour un mouvement visible
+    vec2 drift = vec2(cos(uWaterAngle), sin(uWaterAngle)) * uWaterSpeed * 0.06;
+    
+    float causticVal = 0.0;
+    
+    vec2 waterUV1 = worldPos * uWaterFreq * 0.025 + uTime * drift;
     float caustic1 = texture2D(uCausticTexture, waterUV1).r;
-    float causticVal = caustic1;
+    
+    // On active la 2e couche uniquement quand on est assez zoomé (useFastWater = false)
+    if (!useFastWater) {
+        vec2 waterUV2 = worldPos * uWaterFreq * 0.02 - uTime * drift * 0.8 + vec2(17.3, 9.1);
+        float caustic2 = texture2D(uCausticTexture, waterUV2).r;
+        causticVal = sqrt(caustic1 * caustic2) * 1.15;
+    } else {
+        causticVal = caustic1 * 1.15;
+    }
+    
     float sparkleMask = 1.0;
     float breakMask = 1.0;
     float waveAlpha = 0.0;
@@ -166,44 +189,52 @@ const fragmentShader = `
         sparkleMask = 1.0 - waveAlpha * 0.7;
     } else if (hasCoastalDetail) {
         float coveSample = texture2D(uCoveMask, coastUV).r;
-        vec2 waterUV2 = worldPos * uWaterFreq * 0.032 - uTime * drift * 0.7 + vec2(12.5, 7.1);
-        float caustic2 = texture2D(uCausticTexture, waterUV2).r;
-        causticVal = sqrt(caustic1 * caustic2) * 1.3;
-
+        
         float waveStart = uWaveOffset;
         float waveEnd = waveStart + 0.6;
         float localDist = clamp((outwardDist - waveStart) / 0.6, 0.0, 1.0);
         float inRange = clamp((outwardDist - waveStart) * 20.0, 0.0, 1.0) * clamp((waveEnd - outwardDist) * 20.0, 0.0, 1.0);
 
         float wavePhase = sin(localDist * uWaveCount * 6.28318 - uTime * uWaveSpeed) * 0.5 + 0.5;
+        
         float baseThreshold = mix(uWaveWidth, 0.99, localDist);
         float waveThreshold = mix(baseThreshold, 1.0, coveSample);
         float waveBand = clamp((wavePhase - waveThreshold) * 40.0, 0.0, 1.0);
 
-        float coastalNoise = snoise(vec3(worldPos.x * 0.18, worldPos.y * 0.18, uTime * 0.08)) * 0.5 + 0.5;
-        breakMask = clamp((coastalNoise - uWaveNoiseBreak * 2.8) * 10.0, 0.0, 1.0);
+        // Multi-scale animated breaks (Optimisé pour ne plus lagguer)
+        // On utilise un seul snoise lourd et on simule le détail fin avec des sinus très légers
+        float breakNoiseLo = snoise(vec3(worldPos.x * 0.6, worldPos.y * 0.6, uTime * 0.08)) * 0.5 + 0.5;
+        float breakNoiseHi = sin(worldPos.x * 3.0 + uTime * 2.0) * sin(worldPos.y * 3.0 + uTime * 1.5) * 0.5 + 0.5;
+        float noiseVal = breakNoiseHi * 0.4 + breakNoiseLo * 0.6;
+        
+        breakMask = clamp((noiseVal - uWaveNoiseBreak * 3.0) * 20.0, 0.0, 1.0);
         float broken = waveBand * breakMask;
 
         float fadeIn = clamp(localDist * 8.0, 0.0, 1.0);
         float fadeOut = clamp((1.0 - localDist) * 5.0, 0.0, 1.0);
         float nearCoast = clamp(gradSample * 3.0, 0.0, 1.0);
-        float coveFadeMask = 1.0 - coveSample;
-        float globalWaveMask = smoothstep(0.34, 0.72, coastalNoise);
-        float islandFilter = smoothstep(0.28, 0.62, coastalNoise);
-        waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity * coveFadeMask * globalWaveMask * islandFilter;
+        
+        waveAlpha = broken * fadeIn * fadeOut * inRange * nearCoast * uWaveOpacity;
 
+        // U-shaped mask — sparkles near coast (rivers) + deep water, suppressed in wave zone
         float uMask = clamp((abs(outwardDist - 0.5) - 0.3) * 10.0, 0.0, 1.0);
         sparkleMask = mix(1.0, uMask, 1.0 - coveSample);
     }
 
-    float sparkle = clamp((causticVal - uWaterBrightness) * (uWaterContrast * (useFastWater ? 0.42 : 0.6)), 0.0, 1.0);
-    vec3 waterSparkleColor = vec3(sparkle);
-    float totalSparkleAlpha = sparkle * uWaterOpacity * (useFastWater ? 0.9 : 1.0);
-    vec3 caustics = waterSparkleColor * totalSparkleAlpha * sparkleMask * breakMask;
+    float sparkle = clamp((causticVal - uWaterBrightness) * uWaterContrast, 0.0, 1.0);
+    // On multiplie par zoomFade pour faire apparaître les caustics en douceur
+    float totalSparkleAlpha = sparkle * uWaterOpacity * zoomFade;
+    vec3 caustics = vec3(sparkle) * totalSparkleAlpha * sparkleMask * breakMask;
 
     vec3 finalColor = uBaseColor;
+    
+    // Additive blending for caustics and waves, pondéré par le zoom
     finalColor += caustics;
-    finalColor = mix(finalColor, uLineColor, waveAlpha);
+    finalColor += vec3(waveAlpha) * uLineColor * zoomFade;
+    
+    // Optional gradient tint from original, pondéré par le zoom
+    vec3 gradientColor = vec3(0.8, 0.7, 0.2);
+    finalColor += gradientColor * gradSample * 0.1 * zoomFade;
 
     gl_FragColor = vec4(finalColor, 1.0);
     #include <colorspace_fragment>
@@ -224,11 +255,11 @@ const WaterMaterial = shaderMaterial(
         uZoom: 20.0,
 
         uWaterOpacity: 0.15,
-        uWaterSpeed: 0.3,
+        uWaterSpeed: 1.2,
         uWaterFreq: 0.9,
         uWaterAngle: 0.0,
-        uWaterBrightness: 0.29,
-        uWaterContrast: 17.5,
+        uWaterBrightness: 0.25,
+        uWaterContrast: 10.0,
 
         uWaveSpeed: 2.0,
         uWaveCount: 4.0,
