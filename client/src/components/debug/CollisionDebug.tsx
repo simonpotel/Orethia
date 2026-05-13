@@ -1,7 +1,7 @@
 import { memo, useRef } from 'react';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
-import { useRenderStats } from '@/hooks/useRenderDebug';
+import { useShowHitboxes } from '@/hooks/useRenderDebug';
 import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
 import { useFrame } from '@react-three/fiber';
 
@@ -63,7 +63,7 @@ interface CollisionDebugProps {
 }
 
 export function CollisionDebug({ entities }: CollisionDebugProps) {
-    const { showHitboxes } = useRenderStats();
+    const showHitboxes = useShowHitboxes();
     if (!showHitboxes) return null;
 
     const collidable: EntityState[] = [];

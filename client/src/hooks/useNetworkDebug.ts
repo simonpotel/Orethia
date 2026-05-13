@@ -5,8 +5,10 @@ import { networkDebugStore, type LoggedMessage } from '@/store/networkDebugStore
 
 // hook pour activer la capture des messages réseau
 // doit être appelé dans un composant toujours monté (ex: Debug)
-export function useNetworkCapture() {
+export function useNetworkCapture(enabled: boolean) {
     useEffect(() => {
+        if (!enabled) return;
+
         // active le mode debug sur le worker
         game.worker.postMessage({ type: 'ENABLE_DEBUG', enabled: true });
 
@@ -21,7 +23,7 @@ export function useNetworkCapture() {
             game.worker.postMessage({ type: 'ENABLE_DEBUG', enabled: false });
             game.onDebugMessage = null;
         };
-    }, []);
+    }, [enabled]);
 }
 
 // hook pour accéder aux messages capturés avec réactivité
