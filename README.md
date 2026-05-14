@@ -42,7 +42,8 @@
 |:---:|:---:|:---:|
 | ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) | ![Naval](./client/public/photos/Naval.webp) |
 | ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) | ![Fight](./client/public/photos/Fight.webp) |
-| ![Boats](./client/public/photos/Boats.webp) | ![Boats2](./client/public/photos/Boats2.webp) 
+| ![Boats](./client/public/photos/Boats.webp) | ![Boats2](./client/public/photos/Boats2.webp) | ![Snow](./client/public/photos/Snow.webp) | ![Snow2House](./client/public/photos/Snow2House.png) |
+
 ## UI Assets
 
 | Sword | Heart | House | Gold | Beer | Axe | Support |
