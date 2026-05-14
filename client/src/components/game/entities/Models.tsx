@@ -21,6 +21,18 @@ function decorLod(modelPath: string): 'always' | 'tiny' | 'small' {
     ) {
         return 'tiny';
     }
+
+    // EXCEPTION: Les assets massifs (POIs) doivent être visibles de loin
+    if (
+        path.includes('/stonehenge_rocks/') ||
+        path.includes('/rock_arches/') ||
+        path.includes('/rock_walls/') ||
+        path.includes('/bricks/') ||
+        path.includes('/block_rocks/')
+    ) {
+        return 'always';
+    }
+
     if (
         path.includes('/bushes/') ||
         path.includes('/rocks/') ||

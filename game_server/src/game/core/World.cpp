@@ -215,32 +215,13 @@ void World::loadDefault(Game& game) {
         pool.erase(pool.begin() + bestIdx);
     }
 
-    auto& mapTiles = game.getGeneratedMapTiles();
-    auto getTilePath = [](const std::string& m) {
-        std::string s = "base/";
-        if (m.find("road") != std::string::npos) s = "roads/";
-        else if (m.find("coast") != std::string::npos) s = "coast/";
-        else if (m.find("river") != std::string::npos) s = "rivers/";
-        return "KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Assets/gltf/tiles/" + s + m + "_camp.gltf";
-    };
-
     for (const auto& c : selected) {
         const auto [x, z] = axialToWorld(c.q, c.r);
         uint8_t rot = 0, lvl = 0;
-        auto it = std::find_if(mapTiles.begin(), mapTiles.end(), [&](const auto& t){ return t.q == c.q && t.r == c.r; });
-        if (it != mapTiles.end()) { rot = it->rotation; lvl = it->level; }
+        auto it = std::find_if(tiles.begin(), tiles.end(), [&](const auto& t){ return t.q == c.q && t.r == c.r; });
+        if (it != tiles.end()) { rot = it->rotation; lvl = it->level; }
 
-        Basic* camp = game.addCampTyped<Basic>(x, kTerrainBaseY + lvl * 0.5f + kCampGroundYOffset - kLobbyModelsGroupY, z, rot);
-        for (int dq = -kCampZoneRadiusHex; dq <= kCampZoneRadiusHex; dq++) {
-            for (int dr = std::max(-kCampZoneRadiusHex, -dq-kCampZoneRadiusHex); dr <= std::min(kCampZoneRadiusHex, -dq+kCampZoneRadiusHex); dr++) {
-                auto it = std::find_if(mapTiles.begin(), mapTiles.end(), [&](const auto& t){ return (int)t.q == c.q+dq && (int)t.r == c.r+dr; });
-                if (it != mapTiles.end()) {
-                    const auto t = *it; const auto [tx, tz] = axialToWorld(c.q+dq, c.r+dr);
-                    camp->addEntity(game.createStaticEntity(tx, kTerrainBaseY + t.level * 0.5f, tz, 0, -(t.rotation * 3.14159f) / 3.0f, 0, 1.0f, -1, getTilePath(t.mesh)));
-                    mapTiles.erase(it);
-                }
-            }
-        }
+        game.addCampTyped<Basic>(x, kTerrainBaseY + lvl * 0.5f + kCampGroundYOffset - kLobbyModelsGroupY, z, rot);
     }
 
     std::vector<PortCandidate> portPool;
@@ -303,8 +284,8 @@ void World::loadDefault(Game& game) {
         const float berthX = waterCenterX;
         const float berthZ = waterCenterZ;
         uint8_t lvl = 0;
-        auto it = std::find_if(mapTiles.begin(), mapTiles.end(), [&](const auto& t){ return t.q == candidate.land.q && t.r == candidate.land.r; });
-        if (it != mapTiles.end()) lvl = it->level;
+        auto it = std::find_if(tiles.begin(), tiles.end(), [&](const auto& t){ return t.q == candidate.land.q && t.r == candidate.land.r; });
+        if (it != tiles.end()) lvl = it->level;
 
         const float dockRotY = std::atan2(nx, nz) - 1.57079633f;
         game.addCampTyped<Port>(

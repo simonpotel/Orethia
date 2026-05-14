@@ -34,8 +34,9 @@ uint8_t BiomeModule::compute(int i, const StateInfo& s) const {
                            (std::strstr(TILES[s.type].name, "COAST") != nullptr);
     
     // score combinant latitude et relief local
-    float snowScore = northFactor * 0.75f + elevNoise * 0.25f;
-    if (!isWaterOrCoast && snowScore > 0.55f) biome = 3; // neige
+    // On augmente le poids de la latitude et on baisse le seuil pour étendre la neige vers le sud
+    float snowScore = northFactor * 0.85f + elevNoise * 0.35f;
+    if (!isWaterOrCoast && snowScore > 0.40f) biome = 3; // neige (seuil abaissé de 0.55 à 0.40)
 
     return biome;
 }
