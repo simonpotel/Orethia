@@ -247,12 +247,17 @@ function GroundClickPlane() {
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }: {
+function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, lightningEnabled, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
     timeOfDay?: number;
     weatherCurrent: number;
+    lightningEnabled: boolean;
+    waterEnabled: boolean;
+    terrainEnabled: boolean;
+    entitiesEnabled: boolean;
+    markersEnabled: boolean;
 }) {
     const handleEntityClick = useCallback((entityId: number, shiftKey: boolean) => {
         const entity = game.state.entities.get(entityId);
@@ -325,8 +330,8 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
 
     return (
         <SceneLoader>
-            <Terrain />
-            <Water timeOfDay={timeOfDay} />
+            {terrainEnabled && <Terrain />}
+            {waterEnabled && <Water timeOfDay={timeOfDay} />}
             <Wind />
             <Birds />
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
@@ -334,16 +339,19 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent }:
             {weatherCurrent === 2 && <Snow />}
             <GroundClickPlane />
             <group position={[0, 0.2, 0]}>
-                <Models entities={entities} onSelect={handleEntityClick} />
-                <TroopIndicators />
+                {entitiesEnabled && <Models entities={entities} onSelect={handleEntityClick} />}
+                {markersEnabled && <TroopIndicators />}
             </group>
-            <CampMarkers
-                camps={camps}
-                selfPlayerId={selfPlayerId}
-                onCampClick={handleCampClick}
-            />
-            <TroopOutlines />
-            <SelectionRings />
+            {markersEnabled && (
+                <CampMarkers
+                    camps={camps}
+                    selfPlayerId={selfPlayerId}
+                    onCampClick={handleCampClick}
+                    terrainEnabled={terrainEnabled}
+                />
+            )}
+            {markersEnabled && <TroopOutlines />}
+            {markersEnabled && <SelectionRings />}
             <EffectOverlay />
         </SceneLoader>
     );
@@ -402,15 +410,16 @@ function RTSCameraCenter() {
     return null;
 }
 
-function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, shadowsEnabled }: {
+function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, options }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
     timeOfDay: number;
-    shadowsEnabled: boolean;
+    options: import('@/store/stateTypes').ClientOptions;
 }) {
+    const { shadowsEnabled, lightningEnabled, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled } = options;
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
     const lastQuantRef = useRef(-1);
@@ -447,13 +456,20 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 </>
             )}
             <IsometricCamera zoom={4} />
-            <Lightning timeOfDay={interpolatedTime} intensity={1} shadowMapSize={1536} shadowsEnabled={shadowsEnabled} />
+            {lightningEnabled && (
+                <Lightning timeOfDay={interpolatedTime} intensity={1} shadowMapSize={1536} shadowsEnabled={shadowsEnabled} />
+            )}
             <GameWorld
                 entities={entities}
                 camps={camps}
                 selfPlayerId={selfPlayerId}
                 timeOfDay={interpolatedTime}
                 weatherCurrent={weatherCurrent}
+                lightningEnabled={lightningEnabled}
+                waterEnabled={waterEnabled}
+                terrainEnabled={terrainEnabled}
+                entitiesEnabled={entitiesEnabled}
+                markersEnabled={markersEnabled}
             />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={4} maxZoom={100} />
@@ -463,15 +479,16 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
     );
 }
 
-function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, shadowsEnabled }: {
+function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, options }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
     vrPlayers?: Map<number, PacketVRPlayerUpdate>;
     weatherCurrent: number;
     timeOfDay: number;
-    shadowsEnabled: boolean;
+    options: import('@/store/stateTypes').ClientOptions;
 }) {
+    const { shadowsEnabled, lightningEnabled, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled } = options;
     const [interpolatedTime, setInterpolatedTime] = useState(timeOfDay);
     const localTimeRef = useRef(timeOfDay);
     const lastQuantRef = useRef(-1);
@@ -503,7 +520,9 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
         <>
             <XRLocomotion />
             <group scale={AR_SCALE} position={AR_OFFSET}>
-                <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} shadowsEnabled={shadowsEnabled} />
+                {lightningEnabled && (
+                    <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} shadowsEnabled={shadowsEnabled} />
+                )}
                 <Sun />
                 <GameWorld
                     entities={entities}
@@ -511,6 +530,11 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
                     selfPlayerId={selfPlayerId}
                     timeOfDay={interpolatedTime}
                     weatherCurrent={weatherCurrent}
+                    lightningEnabled={lightningEnabled}
+                    waterEnabled={waterEnabled}
+                    terrainEnabled={terrainEnabled}
+                    entitiesEnabled={entitiesEnabled}
+                    markersEnabled={markersEnabled}
                 />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
@@ -616,7 +640,7 @@ export function LobbyView() {
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
     const arMode = useGameState(s => s.arMode);
-    const shadowsEnabled = useGameState(s => s.options.shadowsEnabled);
+    const options = useGameState(s => s.options);
 
     // box-select state
     const [boxState, setBoxState] = useState<BoxState>({ active: false, startX: 0, startY: 0, endX: 0, endY: 0 });
@@ -703,7 +727,7 @@ export function LobbyView() {
                     onPointerUp={handleCanvasPointerUp}
                 >
                     <Canvas
-                        shadows={shadowsEnabled}
+                        shadows={options.shadowsEnabled}
                         dpr={1.2}
                         gl={{ powerPreference: "high-performance", antialias: true }}
                     >
@@ -714,7 +738,7 @@ export function LobbyView() {
                             vrPlayers={vrPlayers}
                             weatherCurrent={weatherCurrent}
                             timeOfDay={timeOfDay}
-                            shadowsEnabled={shadowsEnabled}
+                            options={options}
                         />
                     </Canvas>
                     {boxState.active && (
@@ -739,7 +763,7 @@ export function LobbyView() {
             </div>
             <div className="absolute inset-0">
                 <Canvas
-                    shadows={shadowsEnabled ? "percentage" : false}
+                    shadows={options.shadowsEnabled ? "percentage" : false}
                     dpr={1.2}
                     gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
                     frameloop="always"
@@ -752,7 +776,7 @@ export function LobbyView() {
                             vrPlayers={vrPlayers}
                             weatherCurrent={weatherCurrent}
                             timeOfDay={timeOfDay}
-                            shadowsEnabled={shadowsEnabled}
+                            options={options}
                         />
                     </XR>
                 </Canvas>

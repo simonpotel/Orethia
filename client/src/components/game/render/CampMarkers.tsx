@@ -37,6 +37,7 @@ interface CampMarkersProps {
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
     onCampClick: (campId: number) => void;
+    terrainEnabled: boolean;
 }
 
 // table de correspondance campId -> region (couleur + état de contrôle).
@@ -110,7 +111,7 @@ type CampGeometry = {
     localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }>;
 };
 
-export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersProps) {
+export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }: CampMarkersProps) {
     const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
     const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
@@ -279,50 +280,54 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                                         />
                                     </mesh>
 
-                                    <mesh
-                                        geometry={campTileGeometry}
-                                        position={[cell.localX, cell.localY + REGION_TILE_Y, cell.localZ]}
-                                    >
-                                        <meshBasicMaterial
-                                            color={tileColor}
-                                            transparent
-                                            opacity={regionOpacity}
-                                            depthWrite={false}
-                                            depthTest={false}
-                                            side={THREE.DoubleSide}
-                                        />
-                                    </mesh>
+                                    {terrainEnabled && (
+                                        <>
+                                            <mesh
+                                                geometry={campTileGeometry}
+                                                position={[cell.localX, cell.localY + REGION_TILE_Y, cell.localZ]}
+                                            >
+                                                <meshBasicMaterial
+                                                    color={tileColor}
+                                                    transparent
+                                                    opacity={regionOpacity}
+                                                    depthWrite={false}
+                                                    depthTest={false}
+                                                    side={THREE.DoubleSide}
+                                                />
+                                            </mesh>
 
-                                    <mesh
-                                        geometry={campTileGeometry}
-                                        position={[cell.localX, cell.localY + OWNER_TILE_Y, cell.localZ]}
-                                        scale={[OWNER_TILE_SCALE, OWNER_TILE_SCALE, OWNER_TILE_SCALE]}
-                                    >
-                                        <meshBasicMaterial
-                                            color={ownerColor}
-                                            transparent
-                                            opacity={ownerOpacity}
-                                            depthWrite={false}
-                                            depthTest={false}
-                                            side={THREE.DoubleSide}
-                                        />
-                                    </mesh>
+                                            <mesh
+                                                geometry={campTileGeometry}
+                                                position={[cell.localX, cell.localY + OWNER_TILE_Y, cell.localZ]}
+                                                scale={[OWNER_TILE_SCALE, OWNER_TILE_SCALE, OWNER_TILE_SCALE]}
+                                            >
+                                                <meshBasicMaterial
+                                                    color={ownerColor}
+                                                    transparent
+                                                    opacity={ownerOpacity}
+                                                    depthWrite={false}
+                                                    depthTest={false}
+                                                    side={THREE.DoubleSide}
+                                                />
+                                            </mesh>
 
-                                    {isSelected && (
-                                        <mesh
-                                            geometry={campTileGeometry}
-                                            position={[cell.localX, cell.localY + SELECTED_TILE_Y, cell.localZ]}
-                                            scale={[SELECTED_TILE_SCALE, SELECTED_TILE_SCALE, SELECTED_TILE_SCALE]}
-                                        >
-                                            <meshBasicMaterial
-                                                color={ownerStyle.ring}
-                                                transparent
-                                                opacity={0.16}
-                                                depthWrite={false}
-                                                depthTest={false}
-                                                side={THREE.DoubleSide}
-                                            />
-                                        </mesh>
+                                            {isSelected && (
+                                                <mesh
+                                                    geometry={campTileGeometry}
+                                                    position={[cell.localX, cell.localY + SELECTED_TILE_Y, cell.localZ]}
+                                                    scale={[SELECTED_TILE_SCALE, SELECTED_TILE_SCALE, SELECTED_TILE_SCALE]}
+                                                >
+                                                    <meshBasicMaterial
+                                                        color={ownerStyle.ring}
+                                                        transparent
+                                                        opacity={0.16}
+                                                        depthWrite={false}
+                                                        depthTest={false}
+                                                        side={THREE.DoubleSide}
+                                                    />
+                                                </mesh>
+                                            )}
+                                        </>
                                     )}
                                 </group>
                             );

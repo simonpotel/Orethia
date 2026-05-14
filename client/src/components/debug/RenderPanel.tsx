@@ -2,6 +2,8 @@ import { Panel } from '@/components/ui/Panel';
 import { ui } from '@/components/ui/theme';
 import { useRenderStats, useRenderActions } from '@/hooks/useRenderDebug';
 import { Button } from '@/components/ui/Button';
+import { useGameState } from '@/hooks/useGameState';
+import { game } from '@/store/gameStore';
 
 interface RenderPanelProps {
     onClose: () => void;
@@ -10,6 +12,8 @@ interface RenderPanelProps {
 export function RenderPanel({ onClose }: RenderPanelProps) {
     const stats = useRenderStats();
     const { toggleModelVisibility, toggleAll } = useRenderActions();
+    const options = useGameState(s => s.options);
+    const isDev = import.meta.env.DEV;
 
     const estimatedModelDrawCalls = stats.modelDetails.reduce((sum, d) => sum + d.meshCount, 0);
     const allHidden = stats.modelDetails.length > 0 && stats.hiddenModels.size >= stats.modelDetails.length;
@@ -112,6 +116,36 @@ export function RenderPanel({ onClose }: RenderPanelProps) {
                         })}
                     </div>
                 </div>
+
+                {isDev && (
+                    <div className="bg-[#050507] border-2 border-[#0d0d0f] p-4 rounded-sm flex flex-col gap-3">
+                        <div className="flex items-center justify-between">
+                            <span className={ui.label}>Engine Dichotomy (DEV)</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                            {[
+                                { key: 'lightningEnabled', label: 'Lightning' },
+                                { key: 'waterEnabled', label: 'Water' },
+                                { key: 'terrainEnabled', label: 'Terrain' },
+                                { key: 'entitiesEnabled', label: 'Models' },
+                                { key: 'markersEnabled', label: 'Markers' },
+                                { key: 'shadowsEnabled', label: 'Shadows' }
+                            ].map((opt) => {
+                                const active = (options as any)[opt.key];
+                                return (
+                                    <Button
+                                        key={opt.key}
+                                        onClick={() => game.setOption(opt.key as any, !active)}
+                                        className={`px-3 py-2 rounded-sm text-[10px] font-black transition-all border-none shadow-none h-auto flex items-center justify-between ${active ? 'bg-[#4ade80]/10 text-[#4ade80] hover:bg-[#4ade80]/20' : 'bg-[#d94848]/10 text-[#d94848] hover:bg-[#d94848]/20'}`}
+                                    >
+                                        <span className="uppercase tracking-widest">{opt.label}</span>
+                                        <span className="text-[8px] opacity-60">{active ? 'ON' : 'OFF'}</span>
+                                    </Button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
             </div>
         </Panel>
     );

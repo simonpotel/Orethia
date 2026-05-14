@@ -130,6 +130,12 @@ export interface ClientOptions {
     colorBlindMode: ColorBlindMode;
     colorBlindIntensity: number;
     shadowsEnabled: boolean;
+    // Debug/Performance dichotomy (only visible in DEV)
+    lightningEnabled: boolean;
+    waterEnabled: boolean;
+    terrainEnabled: boolean;
+    entitiesEnabled: boolean;
+    markersEnabled: boolean;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -200,7 +206,12 @@ export const initialGameState: GameState = {
         sfxVolume: 50,
         colorBlindMode: 'none',
         colorBlindIntensity: 100,
-        shadowsEnabled: true
+        shadowsEnabled: true,
+        lightningEnabled: true,
+        waterEnabled: true,
+        terrainEnabled: true,
+        entitiesEnabled: true,
+        markersEnabled: true
     }
 };
 

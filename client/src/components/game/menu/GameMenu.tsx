@@ -62,6 +62,44 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                             onChange={(val) => game.setOption('shadowsEnabled', val)}
                                         />
                                     </div>
+
+                                    {import.meta.env.DEV && (
+                                        <>
+                                            <h3 className={ui.label + " mt-4 text-[#F5D76E]"}>Debug Performance (Dichotomy)</h3>
+                                            <div className={ui.card + " p-4 grid grid-cols-1 sm:grid-cols-2 gap-4"}>
+                                                <Switch
+                                                    label="Lightning"
+                                                    description="Engine dynamic lighting"
+                                                    checked={options.lightningEnabled}
+                                                    onChange={(val) => game.setOption('lightningEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Water"
+                                                    description="Water surface rendering"
+                                                    checked={options.waterEnabled}
+                                                    onChange={(val) => game.setOption('waterEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Terrain"
+                                                    description="World tiles rendering"
+                                                    checked={options.terrainEnabled}
+                                                    onChange={(val) => game.setOption('terrainEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Models"
+                                                    description="3D Entities rendering"
+                                                    checked={options.entitiesEnabled}
+                                                    onChange={(val) => game.setOption('entitiesEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Markers"
+                                                    description="UI Indicators and Camp names"
+                                                    checked={options.markersEnabled}
+                                                    onChange={(val) => game.setOption('markersEnabled', val)}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             )}
                             {activeTab === 'accessibility' && (
