@@ -5,19 +5,19 @@ import { RenderPanel } from '@/components/debug/RenderPanel';
 import { InterpolationPanel } from '@/components/debug/InterpolationPanel';
 import { useNetworkCapture } from '@/hooks/useNetworkDebug';
 import { useInterpolationCapture } from '@/hooks/useInterpolationDebug';
-import { useRenderStats, useRenderActions } from '@/hooks/useRenderDebug';
+import { useShowHitboxes, useRenderActions } from '@/hooks/useRenderDebug';
 
 // composant principal de debug qui gère tous les panneaux
 export function Debug() {
     const [showNetwork, setShowNetwork] = useState(false);
     const [showRender, setShowRender] = useState(false);
     const [showInterpolation, setShowInterpolation] = useState(false);
-    const { showHitboxes } = useRenderStats();
+    const showHitboxes = useShowHitboxes();
     const { toggleHitboxes } = useRenderActions();
 
-    // active la capture des messages réseau et interpolation (même si les panels sont fermés)
-    useNetworkCapture();
-    useInterpolationCapture();
+    // Expensive captures run only while their panels are open.
+    useNetworkCapture(showNetwork);
+    useInterpolationCapture(showInterpolation);
 
     return (
         <>

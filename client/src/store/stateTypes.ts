@@ -51,6 +51,7 @@ export interface CampState {
 export interface PendingShipLaunch {
     fromPortId: number;
     boatType: number;
+    troopIds: number[];
 }
 
 export interface PendingShipAttack {
@@ -128,6 +129,13 @@ export interface ClientOptions {
     sfxVolume: number;
     colorBlindMode: ColorBlindMode;
     colorBlindIntensity: number;
+    shadowsEnabled: boolean;
+    // Debug/Performance dichotomy (only visible in DEV)
+    lightningEnabled: boolean;
+    waterEnabled: boolean;
+    terrainEnabled: boolean;
+    entitiesEnabled: boolean;
+    markersEnabled: boolean;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -197,7 +205,13 @@ export const initialGameState: GameState = {
         musicVolume: 50,
         sfxVolume: 50,
         colorBlindMode: 'none',
-        colorBlindIntensity: 100
+        colorBlindIntensity: 100,
+        shadowsEnabled: true,
+        lightningEnabled: true,
+        waterEnabled: true,
+        terrainEnabled: true,
+        entitiesEnabled: true,
+        markersEnabled: true
     }
 };
 

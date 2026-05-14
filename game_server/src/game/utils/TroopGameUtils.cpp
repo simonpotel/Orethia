@@ -15,6 +15,13 @@ namespace model_utils = game::model;
 
 namespace game::troop_utils {
 
+struct TerrainInfo {
+    bool found = false;
+    bool water = true;
+    bool sloped = false;
+    int level = 0;
+};
+
 void resolveTroopStaticCollisions(Troop* troop, const EntityStorage& entities) {
     if (!troop || !troop->isAlive()) return;
 
@@ -121,40 +128,6 @@ static TerrainInfo sampleTerrain(const EntityStorage& entities, const std::vecto
     return info;
 }
 
-bool isTroopTerrainStepBlocked(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float toX, float toZ) {
-    const TerrainInfo from = sampleTerrain(entities, generatedMapTiles, fromX, fromZ);
-    const TerrainInfo to = sampleTerrain(entities, generatedMapTiles, toX, toZ);
-    if (!from.found || !to.found || from.water || to.water) return true;
-
-    const int levelDelta = std::abs(to.level - from.level);
-    if (levelDelta == 0) return false;
-
-    return !(from.sloped || to.sloped);
-}
-
-bool isTroopMoveSegmentClear(const Game& game, const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float toX, float toZ, float radius) {
-    const float dx = toX - fromX;
-    const float dz = toZ - fromZ;
-    const float dist = std::sqrt(dx * dx + dz * dz);
-    const int steps = std::max(1, static_cast<int>(std::ceil(dist / 0.45f)));
-
-    float prevX = fromX;
-    float prevZ = fromZ;
-    for (int i = 1; i <= steps; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(steps);
-        const float x = fromX + dx * t;
-        const float z = fromZ + dz * t;
-
-        if (isTroopTerrainStepBlocked(entities, generatedMapTiles, prevX, prevZ, x, z)) return false;
-        if (!isTroopSpawnPositionClear(game, entities, x, z, radius)) return false;
-
-        prevX = x;
-        prevZ = z;
-    }
-
-    return true;
-}
-
 bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, NavigationPath& outPath, float radius) {
     outPath.clear();
 
@@ -236,10 +209,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         const NavCell* to = terrainAt(stepToX, stepToZ);
         if (!from || !to || from->water || to->water) return true;
 
-        const int levelDelta = std::abs(to->level - from->level);
-        if (levelDelta == 0) return false;
-
-        return !(from->slope || to->slope);
+        return false;
     };
 
     auto isMoveSegmentClearFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ) {
@@ -322,10 +292,8 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     }
 
     auto canStep = [&](const NavCell& from, const NavCell& to) {
-        if (to.water) return false;
-        const int levelDelta = std::abs(to.level - from.level);
-        if (levelDelta == 0) return true;
-        return from.slope || to.slope;
+        (void)from;
+        return !to.water;
     };
 
     std::priority_queue<OpenNode, std::vector<OpenNode>, WorseOpenNode> open;
@@ -379,7 +347,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
             if (!canStep(currentCell, nextCell)) continue;
             if (!isObstacleClear(nextCell.x, nextCell.z)) continue;
 
-            const float stepCost = 1.0f + (nextCell.slope ? 0.35f : 0.0f) + (std::abs(nextCell.level - currentCell.level) * 0.4f);
+            const float stepCost = 1.0f;
             const float tentativeG = current.g + stepCost;
             auto oldScore = gScore.find(nk);
             if (oldScore != gScore.end() && tentativeG >= oldScore->second) continue;

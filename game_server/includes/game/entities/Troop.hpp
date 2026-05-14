@@ -82,8 +82,9 @@ public:
 
     using ArriveCallback = std::function<void(Troop* troop, int campId)>;
     void setArriveCallback(ArriveCallback cb) { arriveCallback = cb; }
+    void clearArriveCallback() { arriveCallback = nullptr; }
 
-    void setPendingDestinationCamp(int campId) { pendingDestinationCampId = campId; }
+    void setPendingDestinationCamp(int campId);
     int getPendingDestinationCamp() const { return pendingDestinationCampId; }
     void setCampMarchRally(float rallyX, float rallyZ);
     void setPatrolAnchor(float x, float z);

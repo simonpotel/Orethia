@@ -45,6 +45,9 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
             pos.current.set(entity.x, entity.y, entity.z);
             lastAuth.current = { x: entity.x, y: entity.y, z: entity.z };
             arrived.current = false;
+            if (onAnimChange && entity.animId >= 0) {
+                onAnimChange(entity.animId);
+            }
         }
 
         {
@@ -79,6 +82,7 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
                     pos.current.set(entity.destX, entity.destY, entity.destZ);
                     if (!arrived.current && onArrival && entity.finalAnimId >= 0) {
                         arrived.current = true;
+                        lastAnimId.current = entity.finalAnimId;
                         onArrival(entity.finalAnimId);
                     }
                 } else {
@@ -102,6 +106,7 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
                     pos.current.set(entity.destX, entity.destY, entity.destZ);
                     if (!arrived.current && onArrival && entity.finalAnimId >= 0) {
                         arrived.current = true;
+                        lastAnimId.current = entity.finalAnimId;
                         onArrival(entity.finalAnimId);
                     }
                 } else {

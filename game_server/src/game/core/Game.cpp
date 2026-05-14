@@ -370,6 +370,7 @@ void Game::onTick(float deltaTime) {
     aliveTroops.reserve(entities.size());
     for (auto& pair : entities) {
         if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (passengerTroopIds.find(t->getId()) != passengerTroopIds.end()) continue;
             if (t->isAlive()) aliveTroops.push_back(t);
         }
     }
@@ -381,6 +382,7 @@ void Game::onTick(float deltaTime) {
     aliveTroops.clear();
     for (auto& pair : entities) {
         if (Troop* t = dynamic_cast<Troop*>(pair.second.get())) {
+            if (passengerTroopIds.find(t->getId()) != passengerTroopIds.end()) continue;
             if (t->isAlive()) aliveTroops.push_back(t);
         }
     }
@@ -942,19 +944,6 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
         }
         
         if (packet->actionType == 2) {
-            if (camp->getKind() != Camp::Kind::Port) return;
-            int boatType = packet->troopType;
-            if (boatType < 0 || boatType > 1) return;
-
-            SailShip* ship = dynamic_cast<SailShip*>(
-                spawnBoatFromPort(camp->getCampId(), -1, boatType, true, playerId)
-            );
-            if (!ship) return;
-
-            PacketEntityCreate createPacket;
-            createPacket.state = ship->getState();
-            network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
-            network.flushPendingMoves(entities);
             return;
         }
 

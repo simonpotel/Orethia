@@ -1,18 +1,71 @@
-import { useMemo, memo, useEffect, useCallback, useRef } from 'react';
+import { useMemo, memo, useEffect, useCallback, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
 import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
-import { useRenderStats } from '@/hooks/useRenderDebug';
+import { useHiddenModels } from '@/hooks/useRenderDebug';
 
+const TINY_DECOR_MIN_ZOOM = 13;
+const SMALL_DECOR_MIN_ZOOM = 8;
+
+function decorLod(modelPath: string): 'always' | 'tiny' | 'small' {
+    const path = modelPath.toLowerCase();
+    if (!path.includes('assets nature/')) return 'always';
+    if (
+        path.includes('/flowers/') ||
+        path.includes('/grass3d/') ||
+        path.includes('/mushrooms/') ||
+        path.includes('/reeds/')
+    ) {
+        return 'tiny';
+    }
+    if (
+        path.includes('/bushes/') ||
+        path.includes('/rocks/') ||
+        path.includes('/cactus/') ||
+        path.includes('/stumps/')
+    ) {
+        return 'small';
+    }
+    return 'always';
+}
+
+function shouldRenderAtZoom(modelPath: string, zoom: number) {
+    const lod = decorLod(modelPath);
+    if (lod === 'tiny') return zoom >= TINY_DECOR_MIN_ZOOM;
+    if (lod === 'small') return zoom >= SMALL_DECOR_MIN_ZOOM;
+    return true;
+}
 
 function ModelsComponent({ entities, onSelect }: ModelsProps) {
     // onSelect signature: (id: number, shiftKey: boolean)
+    const { camera } = useThree();
+    const initialZoom = (camera as THREE.OrthographicCamera).zoom ?? 20;
+    const [lodZoom, setLodZoom] = useState(initialZoom);
+    const lodZoomRef = useRef(initialZoom);
     const meshCountsRef = useRef<Record<string, number>>({});
     const prevGroupsRef = useRef<Record<string, EntityState[]>>({});
 
     // on s'abonne pour savoir ce qu'il faut cacher
-    const { hiddenModels } = useRenderStats();
+    const hiddenModels = useHiddenModels();
+
+    useFrame(() => {
+        const zoom = (camera as THREE.OrthographicCamera).zoom ?? 20;
+        const prev = lodZoomRef.current;
+        const crossedTiny = (prev < TINY_DECOR_MIN_ZOOM && zoom >= TINY_DECOR_MIN_ZOOM) ||
+            (prev >= TINY_DECOR_MIN_ZOOM && zoom < TINY_DECOR_MIN_ZOOM);
+        const crossedSmall = (prev < SMALL_DECOR_MIN_ZOOM && zoom >= SMALL_DECOR_MIN_ZOOM) ||
+            (prev >= SMALL_DECOR_MIN_ZOOM && zoom < SMALL_DECOR_MIN_ZOOM);
+
+        if (crossedTiny || crossedSmall) {
+            lodZoomRef.current = zoom;
+            setLodZoom(zoom);
+        } else {
+            lodZoomRef.current = zoom;
+        }
+    });
 
     // regroupe toutes les entités (troupes incluses) par modelPath
     const groups = useMemo(() => {
@@ -66,6 +119,7 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
             {groupEntries.map(([path, list]) => {
                 // si le modèle est masqué, on ne le rend pas (gain de perf total)
                 if (hiddenModels.has(path)) return null;
+                if (!shouldRenderAtZoom(path, lodZoom)) return null;
 
                 return (
                     <ModelGroup

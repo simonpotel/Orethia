@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useInterpolationStates, debugStore } from '@/hooks/useInterpolationDebug';
+import { useInterpolationStates, useInterpolationVisualizerEnabled, debugStore } from '@/hooks/useInterpolationDebug';
 import { game } from '@/store/gameStore';
 import { Window } from '@/components/ui/Window';
 import { Section } from '@/components/ui/Section';
@@ -12,6 +12,7 @@ interface InterpolationPanelProps {
 
 export function InterpolationPanel({ onClose }: InterpolationPanelProps) {
     const entities = useInterpolationStates();
+    const showVisualizer = useInterpolationVisualizerEnabled();
     const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const selected = entities.find(e => e.id === selectedId);
@@ -147,7 +148,7 @@ export function InterpolationPanel({ onClose }: InterpolationPanelProps) {
                     {/* boutons */}
                     <div className="flex gap-2">
                         <Button onClick={() => debugStore.toggleVisualizer()} variant="secondary" className="flex-1">
-                            {debugStore.showVisualizer ? 'Hide 3D' : 'Show 3D'}
+                            {showVisualizer ? 'Hide 3D' : 'Show 3D'}
                         </Button>
                         <Button onClick={() => debugStore.clear()} variant="danger" className="flex-1">
                             Clear

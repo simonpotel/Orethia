@@ -45,6 +45,7 @@ class DebugStore {
     }
 
     get = () => this.snapshot;
+    getVisualizer = () => this.showVisualizer;
     clear = () => {
         this.data.clear();
         this.snapshot = [];
@@ -63,10 +64,12 @@ class DebugStore {
 export const debugStore = new DebugStore();
 
 // hook de capture
-export function useInterpolationCapture() {
+export function useInterpolationCapture(enabled: boolean) {
     const originalRef = useRef<typeof game.handleWorkerBatch | null>(null);
 
     useEffect(() => {
+        if (!enabled) return;
+
         originalRef.current = game.handleWorkerBatch.bind(game);
 
         game.handleWorkerBatch = function(updates: any[]) {
@@ -81,10 +84,14 @@ export function useInterpolationCapture() {
         return () => {
             if (originalRef.current) game.handleWorkerBatch = originalRef.current;
         };
-    }, []);
+    }, [enabled]);
 }
 
 // hook d'accès aux données
 export function useInterpolationStates() {
     return useSyncExternalStore(debugStore.subscribe, debugStore.get);
+}
+
+export function useInterpolationVisualizerEnabled() {
+    return useSyncExternalStore(debugStore.subscribe, debugStore.getVisualizer);
 }

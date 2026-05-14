@@ -1,6 +1,6 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Billboard, useTexture } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TROOP_TYPES } from '@/network/client/messageTypes';
 import { useGameState } from '@/hooks/useGameState';
@@ -29,6 +29,7 @@ const INDICATOR_EMPTY_COLOR = '#1f2937';
 const INDICATOR_LOW_HP_COLOR = '#ef4444';
 const INDICATOR_HIGH_HP_COLOR = '#22c55e';
 const MIN_VISIBLE_FILL = 0.0001;
+const MIN_RENDER_ZOOM = 9;
 const tempColor = new THREE.Color();
 const lowHpColor = new THREE.Color(INDICATOR_LOW_HP_COLOR);
 const highHpColor = new THREE.Color(INDICATOR_HIGH_HP_COLOR);
@@ -193,6 +194,10 @@ function TroopIndicatorMarker({
 const MemoTroopIndicatorMarker = memo(TroopIndicatorMarker);
 
 export function TroopIndicators() {
+    const { camera } = useThree();
+    const initialVisible = ((camera as THREE.OrthographicCamera).zoom ?? ZOOM_REFERENCE) >= MIN_RENDER_ZOOM;
+    const [showIndicators, setShowIndicators] = useState(initialVisible);
+    const showIndicatorsRef = useRef(initialVisible);
     const troopIds = useGameState(troopIdsSelector);
     const troopTexturePaths = useMemo(() => TROOP_TYPES.map((type) => troopAsset(type)), []);
     const textures = useTexture([uiAsset('Heart'), ...troopTexturePaths]) as THREE.Texture[];
@@ -210,6 +215,17 @@ export function TroopIndicators() {
         });
         return next;
     }, [textures]);
+
+    useFrame(() => {
+        const zoom = (camera as THREE.OrthographicCamera).zoom ?? ZOOM_REFERENCE;
+        const nextVisible = zoom >= MIN_RENDER_ZOOM;
+        if (nextVisible !== showIndicatorsRef.current) {
+            showIndicatorsRef.current = nextVisible;
+            setShowIndicators(nextVisible);
+        }
+    });
+
+    if (!showIndicators) return null;
 
     return (
         <group>

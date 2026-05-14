@@ -33,7 +33,7 @@ export function GameHUD() {
                         <div>
                             <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#60a5fa]">Choose destination port</div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                {BOAT_INFO[pendingShipLaunch.boatType]?.name ?? 'Ship'} from PORT #{pendingShipLaunch.fromPortId}
+                                {BOAT_INFO[pendingShipLaunch.boatType]?.name ?? 'Ship'} from PORT #{pendingShipLaunch.fromPortId} / CREW {pendingShipLaunch.troopIds.length}
                             </div>
                         </div>
                         <Button
@@ -96,9 +96,9 @@ export function GameHUD() {
                 <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[2100] pointer-events-auto">
                     <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
                         <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#e11d48]">Choose target port to bombard</div>
+                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#e11d48]">Choose water destination</div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                Frigate #{pendingShipAttack.shipId}
+                                Ship #{pendingShipAttack.shipId}
                             </div>
                         </div>
                         <Button

@@ -20,6 +20,19 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
     const isPort = campData.campType === CampType.PORT;
     const regions = useGameState(s => s.regions);
+    const troops = useGameState(s => s.troops);
+    const selectedTroopIds = useGameState(s => s.selectedTroopIds);
+    const selectedPortTroopCount = isPort
+        ? Array.from(selectedTroopIds).filter((troopId) => {
+            const troop = troops.get(troopId);
+            return troop?.campId === campId && campData.troopIds.includes(troopId);
+        }).length
+        : 0;
+    const availablePortTroopCount = isPort
+        ? campData.troopIds.filter((troopId) => troops.get(troopId)?.campId === campId).length
+        : 0;
+    const shipCrewCount = selectedPortTroopCount > 0 ? selectedPortTroopCount : availablePortTroopCount;
+    const canLaunchShip = isOwner && isPort && shipCrewCount > 0;
 
     type RegionEntry = { regionId: number; color: string; campIds: number[]; controllingPlayerId: number };
     let regionEntry: RegionEntry | null = null;
@@ -144,11 +157,13 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                                     return (
                                         <Button
                                             key={type}
+                                            disabled={!canLaunchShip}
                                             onClick={() => {
+                                                if (!canLaunchShip) return;
                                                 if (type === BoatType.TRANSPORT) {
                                                     game.startShipDestinationSelection(campId, type);
                                                 } else {
-                                                    game.sendCampInteract(campId, 2, type);
+                                                    game.launchShipFromPort(campId, type);
                                                     onClose(); // Optional: close the panel when buying a combat ship
                                                 }
                                             }}

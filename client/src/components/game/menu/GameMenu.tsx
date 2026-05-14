@@ -6,6 +6,8 @@ import { game } from '@/store/gameStore';
 import { Window } from '@/components/ui/Window';
 import { ui } from '@/components/ui/theme';
 
+import { Switch } from '@/components/ui/Switch';
+
 interface GameMenuProps {
     onClose: () => void;
     onDisconnect: () => void;
@@ -14,7 +16,7 @@ interface GameMenuProps {
 export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
     const [view, setView] = useState<'main' | 'options'>('main');
     const { options } = useGameState();
-    const [activeTab, setActiveTab] = useState<'graphics' | 'audio'>('graphics');
+    const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio'>('graphics');
 
     if (view === 'options') {
         return (
@@ -28,7 +30,15 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                 onClick={() => setActiveTab('graphics')}
                                 className={activeTab === 'graphics' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
                             >
-                                Graphics & Accessibility
+                                Graphics
+                            </Button>
+                            <Button
+                                variant="simple"
+                                size="sm"
+                                onClick={() => setActiveTab('accessibility')}
+                                className={activeTab === 'accessibility' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
+                            >
+                                Accessibility
                             </Button>
                             <Button
                                 variant="simple"
@@ -42,6 +52,57 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
 
                         <div className="flex flex-col lg:flex-row gap-6">
                             {activeTab === 'graphics' && (
+                                <div className="flex flex-col gap-4 w-full max-w-2xl">
+                                    <h3 className={ui.label}>Graphics Settings</h3>
+                                    <div className={ui.card + " p-4"}>
+                                        <Switch
+                                            label="Enable Shadows"
+                                            description="Dynamic lighting and shadows"
+                                            checked={options.shadowsEnabled}
+                                            onChange={(val) => game.setOption('shadowsEnabled', val)}
+                                        />
+                                    </div>
+
+                                    {import.meta.env.DEV && (
+                                        <>
+                                            <h3 className={ui.label + " mt-4 text-[#F5D76E]"}>Debug Performance (Dichotomy)</h3>
+                                            <div className={ui.card + " p-4 grid grid-cols-1 sm:grid-cols-2 gap-4"}>
+                                                <Switch
+                                                    label="Lightning"
+                                                    description="Engine dynamic lighting"
+                                                    checked={options.lightningEnabled}
+                                                    onChange={(val) => game.setOption('lightningEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Water"
+                                                    description="Water surface rendering"
+                                                    checked={options.waterEnabled}
+                                                    onChange={(val) => game.setOption('waterEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Terrain"
+                                                    description="World tiles rendering"
+                                                    checked={options.terrainEnabled}
+                                                    onChange={(val) => game.setOption('terrainEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Models"
+                                                    description="3D Entities rendering"
+                                                    checked={options.entitiesEnabled}
+                                                    onChange={(val) => game.setOption('entitiesEnabled', val)}
+                                                />
+                                                <Switch
+                                                    label="Markers"
+                                                    description="UI Indicators and Camp names"
+                                                    checked={options.markersEnabled}
+                                                    onChange={(val) => game.setOption('markersEnabled', val)}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                            {activeTab === 'accessibility' && (
                                 <>
                                     <div className="flex flex-col gap-4 w-full lg:w-1/2">
                                         <h3 className={ui.label}>Color Correction</h3>

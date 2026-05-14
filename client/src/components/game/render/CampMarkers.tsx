@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { Billboard, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import type { ThreeEvent } from '@react-three/fiber';
 import {
     axialToWorld,
     DEFAULT_HEX_SIZE,
@@ -17,12 +18,9 @@ const CAMP_ZONE_OFFSET_Y = 0.02;
 const CAMP_TILE_INSET = 1.0;
 const CAMP_ASSET_ZONE_MARGIN_HEX = 2;
 const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 3.6;
-const REGION_TILE_Y = 0.002;
-const OWNER_TILE_Y = 0.004;
-const SELECTED_TILE_Y = 0.006;
-const HIT_OVERLAY_Y = 1.6; // hit mesh invisible posé bien au-dessus du terrain/arbres pour fiabilité du clic
-const OWNER_TILE_SCALE = 0.72;
-const SELECTED_TILE_SCALE = 0.9;
+const HIT_OVERLAY_Y = 1.6;
+const RING_TILE_Y = 0.003;
+const FILL_TILE_Y = 0.001;
 const LABEL_Y = 6.3 * CAMP_ZONE_SCALE;
 const HEX_NEIGHBOR_DIRS = [
     { q: 1, r: -1 },
@@ -33,40 +31,46 @@ const HEX_NEIGHBOR_DIRS = [
     { q: 0, r: -1 },
 ] as const;
 
+const _ipos = new THREE.Vector3();
+const _iscl = new THREE.Vector3();
+const _irot = new THREE.Quaternion();
+const _imat = new THREE.Matrix4();
+
 interface CampMarkersProps {
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
     onCampClick: (campId: number) => void;
+    terrainEnabled: boolean;
 }
 
-// table de correspondance campId -> region (couleur + état de contrôle).
-// permet de teinter visuellement les tuiles d'un camp aux couleurs de sa region.
 type RegionLookup = Map<number, { color: string; controllingPlayerId: number; regionId: number }>;
 
 function ownerTone(ownerId: number, selfPlayerId: number | null) {
     if (ownerId === 0) {
-        return {
-            fill: '#94a3b8',
-            ring: '#cbd5e1',
-            text: '#e2e8f0',
-        };
+        return { fill: '#94a3b8', ring: '#cbd5e1', text: '#e2e8f0' };
     }
     if (ownerId === selfPlayerId) {
-        return {
-            fill: '#4ade80',
-            ring: '#bbf7d0',
-            text: '#dcfce7',
-        };
+        return { fill: '#4ade80', ring: '#bbf7d0', text: '#dcfce7' };
     }
-    return {
-        fill: '#fb7185',
-        ring: '#fecdd3',
-        text: '#ffe4e6',
-    };
+    return { fill: '#fb7185', ring: '#fecdd3', text: '#ffe4e6' };
 }
 
-function buildCampTileGeometry(size: number): THREE.BufferGeometry {
+function buildCampHitGeometry(size: number): THREE.BufferGeometry {
     const geom = new THREE.CircleGeometry(size * CAMP_TILE_INSET, 6);
+    geom.rotateX(-Math.PI / 2);
+    geom.rotateY(HEX_OVERLAY_Y_ALIGN);
+    return geom;
+}
+
+function buildCampRingGeometry(size: number): THREE.BufferGeometry {
+    const geom = new THREE.RingGeometry(size * 0.80, size * CAMP_TILE_INSET, 6);
+    geom.rotateX(-Math.PI / 2);
+    geom.rotateY(HEX_OVERLAY_Y_ALIGN);
+    return geom;
+}
+
+function buildCampFillGeometry(size: number): THREE.BufferGeometry {
+    const geom = new THREE.CircleGeometry(size * 0.78, 6);
     geom.rotateX(-Math.PI / 2);
     geom.rotateY(HEX_OVERLAY_Y_ALIGN);
     return geom;
@@ -102,15 +106,161 @@ function expandAxialCells(seed: Set<string>, margin: number): Set<string> {
     return out;
 }
 
+type CellData = { q: number; r: number; localX: number; localZ: number; localY: number };
+
 type CampGeometry = {
     campId: number;
     campData: CampMarkersProps['camps'] extends Map<number, infer V> ? V : never;
     snapped: ReturnType<typeof snapWorldToHexCenter>;
     groundY: number;
-    localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }>;
+    localCellList: CellData[];
+    perimeterCellList: CellData[];
 };
 
-export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersProps) {
+interface CampCellsInstancedProps {
+    allCells: CellData[];
+    perimeterCells: CellData[];
+    hitGeometry: THREE.BufferGeometry;
+    ringGeometry: THREE.BufferGeometry;
+    fillGeometry: THREE.BufferGeometry;
+    ringColor: string;
+    ringOpacity: number;
+    fillColor: string;
+    isSelected: boolean;
+    terrainEnabled: boolean;
+    campId: number;
+    onCampClick: (id: number) => void;
+}
+
+function CampCellsInstanced({
+    allCells,
+    perimeterCells,
+    hitGeometry,
+    ringGeometry,
+    fillGeometry,
+    ringColor,
+    ringOpacity,
+    fillColor,
+    isSelected,
+    terrainEnabled,
+    campId,
+    onCampClick,
+}: CampCellsInstancedProps) {
+    const hitCount  = allCells.length;
+    const ringCount = perimeterCells.length;
+    const hitRef  = useRef<THREE.InstancedMesh>(null);
+    const ringRef = useRef<THREE.InstancedMesh>(null);
+    const fillRef = useRef<THREE.InstancedMesh>(null);
+
+    const hitMat = useMemo(() => new THREE.MeshBasicMaterial({
+        transparent: true, opacity: 0.001,
+        depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    }), []);
+
+    const ringMat = useMemo(() => new THREE.MeshBasicMaterial({
+        color: ringColor, transparent: true, opacity: ringOpacity,
+        depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    }), [ringColor, ringOpacity]);
+
+    const fillMat = useMemo(() => new THREE.MeshBasicMaterial({
+        color: fillColor, transparent: true, opacity: 0.10,
+        depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+    }), [fillColor]);
+
+    useEffect(() => {
+        return () => {
+            hitMat.dispose();
+            ringMat.dispose();
+            fillMat.dispose();
+        };
+    }, [hitMat, ringMat, fillMat]);
+
+    useLayoutEffect(() => {
+        _irot.identity();
+
+        const hit = hitRef.current;
+        if (hit) {
+            _iscl.setScalar(1);
+            for (let i = 0; i < hitCount; i++) {
+                const cell = allCells[i];
+                _ipos.set(cell.localX, cell.localY + HIT_OVERLAY_Y, cell.localZ);
+                _imat.compose(_ipos, _irot, _iscl);
+                hit.setMatrixAt(i, _imat);
+            }
+            hit.count = hitCount;
+            hit.instanceMatrix.needsUpdate = true;
+        }
+
+        const ring = ringRef.current;
+        if (ring) {
+            _iscl.setScalar(1);
+            for (let i = 0; i < ringCount; i++) {
+                const cell = perimeterCells[i];
+                _ipos.set(cell.localX, cell.localY + RING_TILE_Y, cell.localZ);
+                _imat.compose(_ipos, _irot, _iscl);
+                ring.setMatrixAt(i, _imat);
+            }
+            ring.count = ringCount;
+            ring.instanceMatrix.needsUpdate = true;
+        }
+
+        const fill = fillRef.current;
+        if (fill && isSelected) {
+            _iscl.setScalar(1);
+            for (let i = 0; i < hitCount; i++) {
+                const cell = allCells[i];
+                _ipos.set(cell.localX, cell.localY + FILL_TILE_Y, cell.localZ);
+                _imat.compose(_ipos, _irot, _iscl);
+                fill.setMatrixAt(i, _imat);
+            }
+            fill.count = hitCount;
+            fill.instanceMatrix.needsUpdate = true;
+        }
+    }, [allCells, perimeterCells, hitCount, ringCount, isSelected]);
+
+    const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        onCampClick(campId);
+    }, [campId, onCampClick]);
+
+    const handlePointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        onCampClick(campId);
+    }, [campId, onCampClick]);
+
+    const handlePointerOver = useCallback((e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        document.body.style.cursor = 'pointer';
+    }, []);
+
+    const handlePointerOut = useCallback(() => {
+        document.body.style.cursor = 'auto';
+    }, []);
+
+    return (
+        <>
+            <instancedMesh
+                ref={hitRef}
+                args={[hitGeometry, hitMat, hitCount]}
+                renderOrder={50}
+                onClick={handleClick}
+                onPointerDown={handlePointerDown}
+                onPointerOver={handlePointerOver}
+                onPointerOut={handlePointerOut}
+            />
+            {terrainEnabled && (
+                <>
+                    <instancedMesh ref={ringRef} args={[ringGeometry, ringMat, ringCount]} />
+                    {isSelected && (
+                        <instancedMesh ref={fillRef} args={[fillGeometry, fillMat, hitCount]} />
+                    )}
+                </>
+            )}
+        </>
+    );
+}
+
+export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }: CampMarkersProps) {
     const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
     const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
@@ -124,7 +274,6 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
         return out;
     }, [lobbyPlayers]);
 
-    // construit la table campId -> info region. recalculée seulement quand les regions changent.
     const regionByCampId = useMemo<RegionLookup>(() => {
         const out: RegionLookup = new Map();
         regions.forEach((region, regionId) => {
@@ -138,21 +287,22 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
         });
         return out;
     }, [regions]);
+
     const terrainBaseY = -1;
     const campYOffset = 0.06;
-    const campTileGeometry = useMemo(() => buildCampTileGeometry(DEFAULT_HEX_SIZE), []);
+
+    const hitGeometry  = useMemo(() => buildCampHitGeometry(DEFAULT_HEX_SIZE),  []);
+    const ringGeometry = useMemo(() => buildCampRingGeometry(DEFAULT_HEX_SIZE), []);
+    const fillGeometry = useMemo(() => buildCampFillGeometry(DEFAULT_HEX_SIZE), []);
+
     const tileByKey = useMemo(() => {
         const m = new Map<string, PacketMapTile>();
         const tiles = mapTiles as PacketMapTile[] | undefined;
         if (!tiles) return m;
-        for (const t of tiles) {
-            m.set(`${t.q},${t.r}`, t);
-        }
+        for (const t of tiles) m.set(`${t.q},${t.r}`, t);
         return m;
     }, [mapTiles]);
 
-    // Heavy geometry computation memoized — only reruns when camps/tiles/entities change,
-    // not on every React render caused by time or lighting updates.
     const campGeometries = useMemo<CampGeometry[]>(() => {
         return campList.map(([campId, campData]) => {
             const snapped = snapWorldToHexCenter(campData.x, campData.z, DEFAULT_HEX_SIZE);
@@ -169,7 +319,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
             }
             const zoneCells = expandAxialCells(seedCells, CAMP_ASSET_ZONE_MARGIN_HEX);
 
-            const localCellList: Array<{ q: number; r: number; localX: number; localZ: number; localY: number }> = [];
+            const localCellList: CellData[] = [];
             for (const key of zoneCells) {
                 const cell = parseAxialKey(key);
                 const localAxial = { q: cell.q - snapped.axial.q, r: cell.r - snapped.axial.r };
@@ -180,32 +330,37 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
                 localCellList.push({ q: cell.q, r: cell.r, localX: local.x, localZ: local.z, localY });
             }
 
-            return { campId, campData, snapped, groundY, localCellList };
+            const perimeterCellList = localCellList.filter(cell => {
+                for (const d of HEX_NEIGHBOR_DIRS) {
+                    if (!zoneCells.has(axialKey(cell.q + d.q, cell.r + d.r))) return true;
+                }
+                return false;
+            });
+
+            return { campId, campData, snapped, groundY, localCellList, perimeterCellList };
         });
     }, [campList, mapTiles, tileByKey, entities]);
 
     useEffect(() => {
         return () => {
-            campTileGeometry.dispose();
+            hitGeometry.dispose();
+            ringGeometry.dispose();
+            fillGeometry.dispose();
         };
-    }, [campTileGeometry]);
+    }, [hitGeometry, ringGeometry, fillGeometry]);
 
     return (
         <group>
-            {campGeometries.map(({ campId, campData, snapped, groundY, localCellList }) => {
+            {campGeometries.map(({ campId, campData, snapped, groundY, localCellList, perimeterCellList }) => {
                 const isOwned = campData.ownerId === selfPlayerId;
                 const isNeutral = campData.ownerId === 0;
                 const isSelected = selectedCampId === campId;
                 const ownerStyle = ownerTone(campData.ownerId, selfPlayerId);
                 const ownerColor = ownerStyle.fill;
                 const isBeingCaptured = campData.captureProgress > 0;
-                // info region pour ce camp : sert au tint des tuiles et au halo "region contrôlée"
                 const regionInfo = regionByCampId.get(campId);
                 const tileColor = regionInfo?.color ?? ownerColor;
-                // si l'intégralité de la region est contrôlée, on accentue l'opacité du tint
-                const regionFullyOwned = regionInfo && regionInfo.controllingPlayerId !== 0;
-                const regionOpacity = isSelected ? 0.45 : regionFullyOwned ? 0.38 : 0.28;
-                const ownerOpacity = isSelected ? 0.82 : isOwned ? 0.7 : isNeutral ? 0.5 : 0.66;
+                const ringOpacity = isSelected ? 0.75 : isOwned ? 0.55 : isNeutral ? 0.35 : 0.50;
                 const ownerName = campData.ownerId === 0
                     ? 'NEUTRAL'
                     : (playerNameById.get(campData.ownerId) ?? `PLAYER ${campData.ownerId}`).toUpperCase();
@@ -213,120 +368,33 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick }: CampMarkersPro
 
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>
-                        {/* Hit area centrale large: rend le clic fiable quel que soit l'angle caméra. */}
                         <mesh
-                            geometry={campTileGeometry}
+                            geometry={hitGeometry}
                             position={[0, HIT_OVERLAY_Y, 0]}
                             scale={[CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS]}
                             renderOrder={50}
-                            onPointerDown={(e) => {
-                                e.stopPropagation();
-                                onCampClick(campId);
-                            }}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onCampClick(campId);
-                            }}
-                            onPointerOver={(e) => {
-                                e.stopPropagation();
-                                document.body.style.cursor = 'pointer';
-                            }}
-                            onPointerOut={() => {
-                                document.body.style.cursor = 'auto';
-                            }}
+                            onPointerDown={(e) => { e.stopPropagation(); onCampClick(campId); }}
+                            onClick={(e) => { e.stopPropagation(); onCampClick(campId); }}
+                            onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+                            onPointerOut={() => { document.body.style.cursor = 'auto'; }}
                         >
-                            <meshBasicMaterial
-                                color={ownerColor}
-                                transparent
-                                opacity={0.001}
-                                depthWrite={false}
-                                depthTest={false}
-                                side={THREE.DoubleSide}
-                            />
+                            <meshBasicMaterial transparent opacity={0.001} depthWrite={false} depthTest={false} />
                         </mesh>
 
-                        {localCellList.map((cell) => {
-                            return (
-                                <group key={`hit-${cell.q},${cell.r}`}>
-                                    {/* Hit mesh invisible posé haut: capture le clic même si un arbre cache la zone visible. */}
-                                    <mesh
-                                        geometry={campTileGeometry}
-                                        position={[cell.localX, HIT_OVERLAY_Y, cell.localZ]}
-                                        renderOrder={50}
-                                        onPointerDown={(e) => {
-                                            e.stopPropagation();
-                                            onCampClick(campId);
-                                        }}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onCampClick(campId);
-                                        }}
-                                        onPointerOver={(e) => {
-                                            e.stopPropagation();
-                                            document.body.style.cursor = 'pointer';
-                                        }}
-                                        onPointerOut={() => {
-                                            document.body.style.cursor = 'auto';
-                                        }}
-                                    >
-                                        <meshBasicMaterial
-                                            color={ownerColor}
-                                            transparent
-                                            opacity={0.001}
-                                            depthWrite={false}
-                                            depthTest={false}
-                                            side={THREE.DoubleSide}
-                                        />
-                                    </mesh>
-
-                                    <mesh
-                                        geometry={campTileGeometry}
-                                        position={[cell.localX, cell.localY + REGION_TILE_Y, cell.localZ]}
-                                    >
-                                        <meshBasicMaterial
-                                            color={tileColor}
-                                            transparent
-                                            opacity={regionOpacity}
-                                            depthWrite={false}
-                                            depthTest={false}
-                                            side={THREE.DoubleSide}
-                                        />
-                                    </mesh>
-
-                                    <mesh
-                                        geometry={campTileGeometry}
-                                        position={[cell.localX, cell.localY + OWNER_TILE_Y, cell.localZ]}
-                                        scale={[OWNER_TILE_SCALE, OWNER_TILE_SCALE, OWNER_TILE_SCALE]}
-                                    >
-                                        <meshBasicMaterial
-                                            color={ownerColor}
-                                            transparent
-                                            opacity={ownerOpacity}
-                                            depthWrite={false}
-                                            depthTest={false}
-                                            side={THREE.DoubleSide}
-                                        />
-                                    </mesh>
-
-                                    {isSelected && (
-                                        <mesh
-                                            geometry={campTileGeometry}
-                                            position={[cell.localX, cell.localY + SELECTED_TILE_Y, cell.localZ]}
-                                            scale={[SELECTED_TILE_SCALE, SELECTED_TILE_SCALE, SELECTED_TILE_SCALE]}
-                                        >
-                                            <meshBasicMaterial
-                                                color={ownerStyle.ring}
-                                                transparent
-                                                opacity={0.16}
-                                                depthWrite={false}
-                                                depthTest={false}
-                                                side={THREE.DoubleSide}
-                                            />
-                                        </mesh>
-                                    )}
-                                </group>
-                            );
-                        })}
+                        <CampCellsInstanced
+                            allCells={localCellList}
+                            perimeterCells={perimeterCellList}
+                            hitGeometry={hitGeometry}
+                            ringGeometry={ringGeometry}
+                            fillGeometry={fillGeometry}
+                            ringColor={tileColor}
+                            ringOpacity={ringOpacity}
+                            fillColor={ownerStyle.ring}
+                            isSelected={isSelected}
+                            terrainEnabled={terrainEnabled}
+                            campId={campId}
+                            onCampClick={onCampClick}
+                        />
 
                         <Billboard follow position={[0, LABEL_Y, 0]}>
                             <group>

@@ -94,6 +94,14 @@ class RenderDebugStore {
         return this.stats;
     };
 
+    getHiddenModels = (): Set<string> => {
+        return this.stats.hiddenModels;
+    };
+
+    getShowHitboxes = (): boolean => {
+        return this.stats.showHitboxes;
+    };
+
     // abonnement aux changements
     subscribe = (listener: () => void): (() => void) => {
         this.listeners.add(listener);

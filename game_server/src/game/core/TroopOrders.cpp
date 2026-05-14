@@ -43,12 +43,87 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
     };
 
     Camp* fromCamp = findCampById(packet->fromCampId);
-    Camp* toCamp = findCampById(packet->toCampId);
-    if (!fromCamp || !toCamp) return;
-    if (fromCamp == toCamp) return;
+    Camp* toCamp = packet->toCampId >= 0 ? findCampById(packet->toCampId) : nullptr;
+    if (!fromCamp) return;
 
     const int fromOwner = fromCamp->getOwnerId();
     if (fromOwner != playerId) return;
+
+    if (packet->mode == 2) {
+        if (fromCamp->getKind() != Camp::Kind::Port) return;
+
+        const int boatType = packet->count;
+        if (boatType < 0 || boatType > 2) return;
+        if (boatType == 2) {
+            if (!toCamp || fromCamp == toCamp || toCamp->getKind() != Camp::Kind::Port) return;
+        } else {
+            toCamp = nullptr;
+        }
+
+        const int requestedCount = std::max(0, std::min(packet->troopCount, 50));
+        if (requestedCount == 0) return;
+
+        std::vector<Troop*> troopsToSend;
+        std::set<int> troopIdsToSend;
+        for (int i = 0; i < requestedCount; ++i) {
+            const int troopId = packet->troopIds[i];
+            if (!troopIdsToSend.insert(troopId).second) continue;
+
+            auto entityIt = entities.find(troopId);
+            if (entityIt == entities.end()) continue;
+
+            Troop* troop = dynamic_cast<Troop*>(entityIt->second.get());
+            if (!troop || !troop->isAlive()) continue;
+            if (troop->getOwnerId() != playerId) continue;
+            if (troop->getCampId() != fromCamp->getCampId()) continue;
+
+            bool belongsToPortGroup = false;
+            for (TroopGroup* group : fromCamp->getGroups()) {
+                if (!group) continue;
+                if (std::find(group->troops.begin(), group->troops.end(), troop) != group->troops.end()) {
+                    belongsToPortGroup = true;
+                    break;
+                }
+            }
+            if (!belongsToPortGroup) continue;
+
+            troopsToSend.push_back(troop);
+        }
+
+        if (troopsToSend.empty()) return;
+
+        const int destinationCampId = toCamp ? toCamp->getCampId() : -1;
+        SailShip* ship = dynamic_cast<SailShip*>(spawnBoatFromPort(fromCamp->getCampId(), destinationCampId, boatType, false, playerId));
+        if (!ship) return;
+
+        TroopGroup* transitGroup = createTroopGroup(playerId, -1);
+        for (Troop* troop : troopsToSend) {
+            removeTroopFromGroup(troop);
+            transitGroup->troops.push_back(troop);
+            troop->setGroupId(transitGroup->id);
+            troop->setCampId(-1);
+            troop->setPendingDestinationCamp(destinationCampId);
+            troop->freezeAt(ship->getState().x, ship->getState().y + 1.15f, ship->getState().z);
+
+            PacketTroopUpdate up = makeTroopUpdate(troop);
+            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+        }
+
+        ship->setTransportPassengers(troopsToSend, destinationCampId, transitGroup->id);
+
+        PacketEntityCreate createPacket;
+        createPacket.state = ship->getState();
+        network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
+
+        network.flushPendingMoves(entities);
+        for (int socket : clients) {
+            network.sendCampEntities(socket, camps);
+        }
+        return;
+    }
+
+    if (!toCamp) return;
+    if (fromCamp == toCamp) return;
 
     std::vector<Troop*> troopsToSend;
     std::set<int> troopIdsToSend;
@@ -91,38 +166,6 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
     }
 
     if (troopsToSend.empty()) return;
-
-    if (packet->mode == 2) {
-        if (fromCamp->getKind() != Camp::Kind::Port || toCamp->getKind() != Camp::Kind::Port) return;
-
-        SailShip* ship = dynamic_cast<SailShip*>(spawnBoatFromPort(fromCamp->getCampId(), toCamp->getCampId(), packet->count, false, playerId));
-        if (!ship) return;
-
-        TroopGroup* transitGroup = createTroopGroup(playerId, -1);
-        for (Troop* t : troopsToSend) {
-            removeTroopFromGroup(t);
-            transitGroup->troops.push_back(t);
-            t->setGroupId(transitGroup->id);
-            t->setCampId(-1);
-            t->setPendingDestinationCamp(toCamp->getCampId());
-            t->freezeAt(ship->getState().x, ship->getState().y + 1.15f, ship->getState().z);
-
-            PacketTroopUpdate up = makeTroopUpdate(t);
-            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
-        }
-
-        ship->setTransportPassengers(troopsToSend, toCamp->getCampId(), transitGroup->id);
-
-        PacketEntityCreate createPacket;
-        createPacket.state = ship->getState();
-        network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
-
-        network.flushPendingMoves(entities);
-        for (int socket : clients) {
-            network.sendCampEntities(socket, camps);
-        }
-        return;
-    }
 
     if (packet->mode != 0) {
         int count = packet->count;
@@ -228,6 +271,7 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         if (!game::troop_utils::findTroopNavigationPath(entities, generatedMapTiles, troop->getState().x, troop->getState().z, targetX, targetZ, route, 0.55f)) {
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
+            troop->setMoveOrderAnchor(st.x, st.z);
             continue;
         }
 
@@ -235,6 +279,7 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
+            troop->setMoveOrderAnchor(st.x, st.z);
         }
     }
 
@@ -254,10 +299,20 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
     const int count = std::max(0, std::min(packet->troopCount, 50));
     if (count == 0) return;
 
+    std::set<int> passengerTroopIds;
+    for (auto& pair : entities) {
+        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
+        if (!ship) continue;
+        for (Troop* passenger : ship->getPassengers()) {
+            if (passenger) passengerTroopIds.insert(passenger->getId());
+        }
+    }
+
     if (packet->mode == 1) {
         for (int i = 0; i < count; i++) {
             auto it = entities.find(packet->troopIds[i]);
             if (it == entities.end()) continue;
+            if (passengerTroopIds.find(packet->troopIds[i]) != passengerTroopIds.end()) continue;
             Troop* troop = dynamic_cast<Troop*>(it->second.get());
             if (!troop || !troop->isAlive() || troop->getOwnerId() != playerId) continue;
             troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
@@ -298,6 +353,7 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
     for (int i = 0; i < count; i++) {
         auto it = entities.find(packet->troopIds[i]);
         if (it == entities.end()) continue;
+        if (passengerTroopIds.find(packet->troopIds[i]) != passengerTroopIds.end()) continue;
         Troop* troop = dynamic_cast<Troop*>(it->second.get());
         if (!troop || !troop->isAlive() || troop->getOwnerId() != playerId) continue;
 
@@ -321,12 +377,14 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
                 troop->getState().x, troop->getState().z,
                 targetX, targetZ, route, 0.55f)) {
             troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
+            troop->setMoveOrderAnchor(troop->getState().x, troop->getState().z);
             continue;
         }
 
         troop->setNavigationPath(route);
         if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
             troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
+            troop->setMoveOrderAnchor(troop->getState().x, troop->getState().z);
         }
 
         PacketTroopUpdate up;

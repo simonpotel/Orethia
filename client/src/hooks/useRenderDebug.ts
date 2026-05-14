@@ -9,6 +9,20 @@ export function useRenderStats(): RenderStats {
     );
 }
 
+export function useHiddenModels(): Set<string> {
+    return useSyncExternalStore(
+        renderDebugStore.subscribe,
+        renderDebugStore.getHiddenModels
+    );
+}
+
+export function useShowHitboxes(): boolean {
+    return useSyncExternalStore(
+        renderDebugStore.subscribe,
+        renderDebugStore.getShowHitboxes
+    );
+}
+
 // actions pour modifier la visibilité
 export function useRenderActions() {
     return {

@@ -139,8 +139,17 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     // tick des buffs
     tickBuff(dt);
 
-    if (ownerId == 0 && (state.velX != 0.0f || state.velZ != 0.0f)) {
-        freezeAt(state.x, state.y, state.z);
+    if (ownerId == 0) {
+        if (state.velX != 0.0f || state.velZ != 0.0f || !navigationPath_.empty() || pendingDestinationCampId != -1) {
+            freezeAt(state.x, state.y, state.z);
+            setMoveOrderAnchor(state.x, state.z);
+        }
+        int oldAnim = state.animId;
+        setAnimId(getAnimIdle());
+        if (state.animId != oldAnim && cb.onAnimChanged) {
+            cb.onAnimChanged(this);
+        }
+        return;
     }
 
     bool hasActiveMoveOrder = false;

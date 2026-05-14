@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -223,6 +223,7 @@ interface Props {
     intensity?: number;
     shadowMapSize?: number;
     enableFog?: boolean;
+    shadowsEnabled?: boolean;
 }
 
 export function Lightning({
@@ -230,6 +231,7 @@ export function Lightning({
     intensity = 1,
     shadowMapSize = 2048,
     enableFog = true,
+    shadowsEnabled = true,
 }: Props) {
     const quantT = Math.round(timeOfDay * 600) / 600;
     const colors = useMemo(() => getCycleColors(quantT), [quantT]);
@@ -298,6 +300,15 @@ export function Lightning({
         }
     });
 
+    useEffect(() => {
+        return () => {
+            if (sceneFogBoundRef.current) {
+                sceneFogBoundRef.current.fog = null;
+            }
+        };
+    }, []);
+
+
     return (
         <group ref={groupRef} name="viking-day-cycle">
             <ambientLight ref={ambientRef} color={colors.ambient} intensity={colors.ambI * intensity} />
@@ -307,7 +318,7 @@ export function Lightning({
                 position={celestial}
                 color={colors.sun}
                 intensity={colors.sunI * intensity}
-                castShadow
+                castShadow={shadowsEnabled}
                 shadow-mapSize-width={shadowMapSize}
                 shadow-mapSize-height={shadowMapSize}
                 shadow-camera-near={0.5}
