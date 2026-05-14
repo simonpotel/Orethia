@@ -9,7 +9,7 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-enable_testing()
+include(GoogleTest)
 
 file(GLOB_RECURSE SERVER_SOURCES 
     ${PROJECT_SOURCE_DIR}/src/*.cpp
@@ -34,7 +34,7 @@ function(add_server_test TEST_NAME TEST_FILE)
         CURL::libcurl
     )
     
-    add_test(NAME ${TEST_NAME} COMMAND ${TEST_NAME})
+    gtest_discover_tests(${TEST_NAME})
 endfunction()
 
 add_server_test(test_single_game test_single_game.cpp)
