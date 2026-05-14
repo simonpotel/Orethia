@@ -62,7 +62,8 @@ enum class MessageType : int {
     C2S_SHIP_ORDER = 0x31,
     C2S_TROOP_MOVE_TO = 0x32,
     S2C_PLAYER_ELIMINATED = 0x33,
-    S2C_TROOP_MODELS = 0x34
+    S2C_TROOP_MODELS = 0x34,
+    S2C_INCOME_TIMER = 0x35
 };
 
 struct PacketLobbyPlayers {
@@ -315,6 +316,10 @@ struct PacketGameConfig {
     int troopPrices[7];     // VIKING..ANTI_ARMOR, MORTER
     int goldPerCamp;
     float incomeInterval;
+};
+
+struct PacketIncomeTimer {
+    float timeUntilNextIncome;  // secondes restantes avant le prochain revenu
 };
 
 struct MessageHeader {

@@ -455,6 +455,10 @@ export function parseRegionControl(buffer: ArrayBuffer): PacketRegionControl {
     };
 }
 
+export function parseIncomeTimer(buffer: ArrayBuffer) {
+    return { timeUntilNextIncome: new DataView(buffer).getFloat32(0, true) };
+}
+
 export function parseGameConfig(buffer: ArrayBuffer): PacketGameConfig {
     const view = new DataView(buffer);
     const troopPrices: number[] = [];
@@ -534,6 +538,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseAuthResult(data);
             case MessageType.S2C_GAME_CONFIG:
                 return parseGameConfig(data);
+            case MessageType.S2C_INCOME_TIMER:
+                return parseIncomeTimer(data);
             case MessageType.S2C_REGION_LIST:
                 return parseRegion(data);
             case MessageType.S2C_REGION_CONTROL:

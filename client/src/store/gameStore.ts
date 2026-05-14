@@ -366,6 +366,9 @@ export class Game {
                                 incomeInterval: payload.incomeInterval,
                             };
                             break;
+                        case MessageType.S2C_INCOME_TIMER:
+                            s.nextIncomeIn = payload.timeUntilNextIncome;
+                            break;
                         case MessageType.S2C_VR_PLAYER_UPDATE:
                             if (payload.isActive) {
                                 s.vrPlayers.set(payload.playerId, payload);

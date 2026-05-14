@@ -55,7 +55,8 @@ export const MessageType = {
     C2S_SHIP_ORDER: 0x31,
     C2S_TROOP_MOVE_TO: 0x32,
     S2C_PLAYER_ELIMINATED: 0x33,
-    S2C_TROOP_MODELS: 0x34
+    S2C_TROOP_MODELS: 0x34,
+    S2C_INCOME_TIMER: 0x35
 } as const;
 
 export interface PacketAuthenticate {
@@ -346,6 +347,10 @@ export interface PacketGameConfig {
     troopPrices: number[];
     goldPerCamp: number;
     incomeInterval: number;
+}
+
+export interface PacketIncomeTimer {
+    timeUntilNextIncome: number;
 }
 
 // description statique d'une region (envoyée 1x par region au join)

@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
 import { TROOP_INFO, TROOP_TYPES, CampType } from '@/network/client/messageTypes';
+import { troopAsset } from '@/components/game/uiAssets';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 
@@ -80,7 +81,9 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                             const count = selectedCounts[type] ?? 0;
                             return (
                                 <div key={type} className="flex items-center gap-2 px-2 py-1.5 bg-[#1a2325] rounded-sm border border-[#263335]">
-                                    <div className="w-1.5 h-5 rounded-full shrink-0" style={{ backgroundColor: info.color }} />
+                                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm" style={{ backgroundColor: `${info.color}22` }}>
+                                        <img src={troopAsset(type)} alt={info.name} className="h-5 w-5 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" />
+                                    </div>
                                     <span className="text-[10px] font-black uppercase tracking-wider text-[#f4eef5] flex-1 min-w-0 truncate">{info.name}</span>
                                     <span className="text-[9px] text-[#8b9ba0] shrink-0">/{max}</span>
                                     <div className="flex items-center gap-1 shrink-0">

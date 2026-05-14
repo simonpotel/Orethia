@@ -119,6 +119,7 @@ export interface GameState {
         goldPerCamp: number;
         incomeInterval: number;
     };
+    nextIncomeIn: number; // secondes restantes avant le prochain revenu (0 = inconnu)
     options: ClientOptions;
 }
 
@@ -201,6 +202,7 @@ export const initialGameState: GameState = {
         goldPerCamp: 0,
         incomeInterval: 0,
     },
+    nextIncomeIn: 0,
     options: {
         musicVolume: 50,
         sfxVolume: 50,

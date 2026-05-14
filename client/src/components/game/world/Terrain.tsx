@@ -74,10 +74,10 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
     }, [loaded]);
 
     const texGroup = useTexture([
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval.png',
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Summer.png',
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Fall.png',
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Winter.png',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval.webp',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Summer.webp',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Fall.webp',
+        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Winter.webp',
     ]);
 
     const materialsByKey = useMemo(() => {

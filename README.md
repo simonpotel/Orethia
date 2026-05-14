@@ -48,11 +48,11 @@
 
 | Sword | Heart | House | Gold | Beer | Axe | Support |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.png) | ![Support](./client/public/ui/Support.webp) |
+| ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.webp) | ![Support](./client/public/ui/Support.webp) |
 
 | Morter | Shield | Tree | Boat | Bow | Healer | |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Morter](./client/public/ui/Morter.webp) | ![Shield](./client/public/ui/Shield.webp) | ![Tree](./client/public/ui/Tree.webp) | ![Boat](./client/public/ui/Boat.webp) | ![Bow](./client/public/ui/Bow.png) | ![Healer](./client/public/ui/Healer.png) | |
+| ![Morter](./client/public/ui/Morter.webp) | ![Shield](./client/public/ui/Shield.webp) | ![Tree](./client/public/ui/Tree.webp) | ![Boat](./client/public/ui/Boat.webp) | ![Bow](./client/public/ui/Bow.webp) | ![Healer](./client/public/ui/Healer.webp) | |
 
 ## Documentation
 

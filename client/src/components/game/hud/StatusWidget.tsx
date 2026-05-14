@@ -22,6 +22,7 @@ function formatCycle(seconds: number) {
 }
 
 function compactGold(value: number) {
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
     if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
     return `${value}`;
 }
@@ -40,11 +41,9 @@ export function StatusWidget() {
     const troops = useGameState((s) => s.troops);
     const eliminatedPlayers = useGameState((s) => s.eliminatedPlayers);
     const gameConfig = useGameState((s) => s.gameConfig);
-    const pendingShipLaunch = useGameState((s) => s.pendingShipLaunch);
-    const pendingShipAttack = useGameState((s) => s.pendingShipAttack);
+    const nextIncomeIn = useGameState((s) => s.nextIncomeIn);
 
     const scoreboard = useMemo<ScoreboardRow[]>(() => {
-        // on reconstruit un tableau joueur lisible à partir de plusieurs morceaux de state.
         const ids = new Set<number>();
         const campsByPlayer = new Map<number, number>();
         const portsByPlayer = new Map<number, number>();
@@ -71,7 +70,6 @@ export function StatusWidget() {
             );
         });
 
-        // troupes par joueur + détail par type. ownerId déduit du camp d'attache de la troupe.
         const troopsByPlayer = new Map<number, Map<number, number>>();
         troops.forEach((troop) => {
             const camp = camps.get(troop.campId);
@@ -96,7 +94,7 @@ export function StatusWidget() {
                 }
                 return {
                     id,
-                    pseudo: lobbyPlayers.find((player) => player.id === id)?.pseudo ?? `Commander ${id}`,
+                    pseudo: lobbyPlayers.find((p) => p.id === id)?.pseudo ?? `Commander ${id}`,
                     camps: campsByPlayer.get(id) ?? 0,
                     ports: portsByPlayer.get(id) ?? 0,
                     regions: regionsByPlayer.get(id) ?? 0,
@@ -114,168 +112,125 @@ export function StatusWidget() {
             );
     }, [camps, lobbyPlayers, players, regions, troops]);
 
-    const myRow = scoreboard.find((row) => row.id === selfPlayerId) ?? null;
-    const ownedCampCount = myRow?.camps ?? 0;
-    const ownedPortCount = myRow?.ports ?? 0;
-    const ownedRegionCount = myRow?.regions ?? 0;
-    // on garde aussi les totaux globaux pour afficher la progression réelle.
     const totalCampCount = camps.size;
     const totalRegionCount = regions.size;
-    // on compte les ports à part pour bien les distinguer des camps classiques.
     const totalPortCount = useMemo(() => {
         let count = 0;
-        camps.forEach((camp) => {
-            if (camp.campType === CampType.PORT) count++;
-        });
+        camps.forEach((camp) => { if (camp.campType === CampType.PORT) count++; });
         return count;
     }, [camps]);
-    const incomePerTick = ownedCampCount * (gameConfig.goldPerCamp ?? 0);
-    const activePlayers = scoreboard.filter((row) => !eliminatedPlayers.has(row.id) && (row.camps > 0 || row.troopsTotal > 0)).length;
-    // on n'affiche pas de vrai countdown ici car le serveur n'expose pas encore ce timer.
-    const statusLabel = pendingShipAttack
-        ? 'bombardment ready'
-        : pendingShipLaunch
-            ? 'transport routing'
-            : 'stable';
 
-    const topStatTiles = [
-        { label: 'gold', value: compactGold(myRow?.gold ?? 0), tone: 'text-[#F5D76E]', icon: '/ui/Gold.webp', iconAlt: 'Gold' },
-        { label: '(income)', value: `+${incomePerTick}`, tone: 'text-[#4ade80]', icon: '/ui/Gold.webp', iconAlt: 'Income' },
-    ];
-
-    const bottomStatTiles = [
-        { label: 'camps', value: `${ownedCampCount}/${totalCampCount}`, tone: 'text-[#f4eef5]', icon: uiIcon('House'), iconAlt: 'Camps' },
-        { label: 'regions', value: `${ownedRegionCount}/${totalRegionCount}`, tone: 'text-[#60a5fa]', icon: uiIcon('Tree'), iconAlt: 'Regions' },
-    ];
+    const activePlayers = scoreboard.filter(
+        (row) => !eliminatedPlayers.has(row.id) && (row.camps > 0 || row.troopsTotal > 0)
+    ).length;
 
     return (
-        <div className="flex w-full items-start justify-between gap-2 sm:gap-3">
-            <div className={`${ui.panel} pointer-events-auto w-full max-w-[13.5rem] overflow-hidden`}>
-                <div className={`flex items-center justify-between px-2 py-1.5 ${ui.panelHeader}`}>
-                    <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">overview</span>
+        <div className={`${ui.panel} pointer-events-auto w-[22rem] overflow-hidden`}>
+            {/* header */}
+            <div className={`flex items-center justify-between px-2.5 py-1.5 ${ui.panelHeader}`}>
+                <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">game</span>
+                <div className="flex items-center gap-2">
                     <span className="text-[9px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                         {activePlayers}/{Math.max(maxPlayers || 0, scoreboard.length || 0)}
                     </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-px bg-[#1a2325] p-px">
-                    {topStatTiles.map((tile) => (
-                        <div key={tile.label} className="bg-[#0d1417]/90 px-2 py-1.5">
-                            <div className="flex items-center gap-2">
-                                <img src={tile.icon} alt={tile.iconAlt} className="h-7 w-7 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]" />
-                                <div className="min-w-0">
-                                    <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{tile.label}</div>
-                                    <div className={`mt-0.5 text-[1.05rem] font-black uppercase leading-none tracking-[0.02em] ${tile.tone}`}>{tile.value}</div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div className="grid grid-cols-2 gap-px border-t border-[#1a2325] bg-[#1a2325] p-px">
-                    {bottomStatTiles.map((tile) => (
-                        <div key={tile.label} className="bg-[#0d1417]/90 px-2 py-1.5">
-                            <div className="flex items-center gap-2">
-                                <img src={tile.icon} alt={tile.iconAlt} className="h-6 w-6 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]" />
-                                <div className="min-w-0">
-                                    <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{tile.label}</div>
-                                    <div className={`mt-0.5 text-[1rem] font-black uppercase leading-none tracking-[0.02em] ${tile.tone}`}>{tile.value}</div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                <div className="grid grid-cols-3 gap-px border-t border-[#1a2325] bg-[#1a2325] p-px">
-                    <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                            <img src={uiIcon('Boat')} alt="Ports" className="h-5 w-5 shrink-0 object-contain opacity-95" />
-                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">ports</div>
-                        </div>
-                        <div className="mt-0.5 text-[11px] font-black uppercase text-[#60a5fa]">{ownedPortCount}/{totalPortCount}</div>
-                    </div>
-                    <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                            <img src={uiIcon('Gold')} alt="Cycle" className="h-5 w-5 shrink-0 object-contain opacity-95" />
-                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">cycle</div>
-                        </div>
-                        <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">{formatCycle(gameConfig.incomeInterval ?? 0)}</div>
-                    </div>
-                    <div className="bg-[#0d1417]/90 px-1.5 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                            <img src={uiIcon('Boat')} alt="Naval" className="h-5 w-5 shrink-0 object-contain opacity-95" />
-                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">naval</div>
-                        </div>
-                        <div className={`mt-0.5 text-[11px] font-black uppercase ${pendingShipAttack ? 'text-[#d94848]' : pendingShipLaunch ? 'text-[#60a5fa]' : 'text-[#4ade80]'}`}>
-                            {statusLabel}
-                        </div>
-                    </div>
+                    <span className="text-[9px] font-black uppercase tracking-[0.22em] text-[#8b9ba0]">live</span>
                 </div>
             </div>
 
-            <div className={`${ui.panel} pointer-events-auto hidden w-[19rem] overflow-hidden lg:block`}>
-                <div className={`flex items-center justify-between px-2.5 py-1.5 ${ui.panelHeader}`}>
-                    <span className={ui.label}>battle board</span>
-                    <span className="text-[10px] font-black uppercase tracking-[0.22em] text-[#8b9ba0]">live</span>
-                </div>
+            {/* global stats bar */}
+            <div className="flex items-center gap-3 border-b border-[#1a2325] bg-[#0a0f10]/70 px-2.5 py-1">
+                <span className="flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#f4eef5]">
+                    <img src={uiIcon('House')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                    {totalCampCount}
+                </span>
+                <span className="flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#60a5fa]">
+                    <img src={uiIcon('Tree')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                    {totalRegionCount}
+                </span>
+                <span className="flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#60a5fa]">
+                    <img src={uiIcon('Boat')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                    {totalPortCount}
+                </span>
+                <span className="ml-auto flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#8b9ba0]">
+                    cycle {formatCycle(gameConfig.incomeInterval ?? 0)}
+                </span>
+                <span className="flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#4ade80]">
+                    <img src={uiIcon('Gold')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                    {nextIncomeIn > 0 ? formatCycle(nextIncomeIn) : '--'}
+                </span>
+            </div>
 
-                <div className="flex flex-col p-1.5">
-                    {scoreboard.length === 0 && (
-                        <div className="px-2 py-3 text-xs text-[#8b9ba0]">
-                            waiting for player data
-                        </div>
-                    )}
+            {/* player rows */}
+            <div className="flex flex-col gap-px bg-[#1a2325] p-px">
+                {scoreboard.length === 0 && (
+                    <div className="bg-[#0d1417]/90 px-2.5 py-3 text-xs text-[#8b9ba0]">
+                        waiting for player data
+                    </div>
+                )}
 
-                    {scoreboard.map((row, index) => {
-                        const isSelf = row.id === selfPlayerId;
-                        const isEliminated = eliminatedPlayers.has(row.id) || (row.camps <= 0 && row.troopsTotal <= 0);
+                {scoreboard.map((row, index) => {
+                    const isSelf = row.id === selfPlayerId;
+                    const isEliminated = eliminatedPlayers.has(row.id) || (row.camps <= 0 && row.troopsTotal <= 0);
+                    const income = row.camps * (gameConfig.goldPerCamp ?? 0);
 
-                        return (
-                            <div
-                                key={row.id}
-                                className={`flex flex-col gap-1 rounded-sm border px-1.5 py-1.5 text-[9px] uppercase tracking-[0.12em] ${
-                                    isSelf
-                                        ? 'border-[#F5D76E]/50 bg-[#F5D76E]/10'
-                                        : 'border-[#1a2325] bg-[#0d1417]/60'
-                                } ${isEliminated ? 'opacity-45' : ''}`}
-                            >
-                                <div className="grid grid-cols-[1.2rem_minmax(0,1fr)_2rem_2rem_2rem] items-center gap-1.5">
-                                    <span className={`text-center font-black ${index === 0 ? 'text-[#F5D76E]' : 'text-[#8b9ba0]'}`}>
-                                        {index + 1}
-                                    </span>
-                                    <div className="min-w-0 truncate font-bold text-[#f4eef5]">{row.pseudo}</div>
-                                    <span className="flex items-center justify-center gap-1 font-black text-[#60a5fa]" title="regions">
-                                        <img src={uiIcon('Tree')} alt="Regions" className="h-3.5 w-3.5 shrink-0 object-contain opacity-90" />
-                                        <span>{row.regions}</span>
-                                    </span>
-                                    <span className="flex items-center justify-center gap-1 font-black text-[#f4eef5]" title="camps">
-                                        <img src={uiIcon('House')} alt="Camps" className="h-3.5 w-3.5 shrink-0 object-contain opacity-90" />
-                                        <span>{row.camps}</span>
-                                    </span>
-                                    <span className="flex items-center justify-center gap-1 font-black text-[#fb7185]" title="troupes">
-                                        <img src={uiIcon('Sword')} alt="Troops" className="h-3.5 w-3.5 shrink-0 object-contain opacity-90" />
-                                        <span>{row.troopsTotal}</span>
-                                    </span>
-                                </div>
+                    return (
+                        <div
+                            key={row.id}
+                            className={`flex flex-col gap-1 px-2 py-1.5 ${
+                                isSelf ? 'bg-[#F5D76E]/10 outline outline-1 outline-[#F5D76E]/40' : 'bg-[#0d1417]/90'
+                            } ${isEliminated ? 'opacity-45' : ''}`}
+                        >
+                            {/* row top: rank · name · gold · income */}
+                            <div className="flex items-center gap-1.5">
+                                <span className={`w-4 shrink-0 text-center text-[9px] font-black ${index === 0 ? 'text-[#F5D76E]' : 'text-[#8b9ba0]'}`}>
+                                    {index + 1}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#f4eef5]">
+                                    {row.pseudo}
+                                </span>
+                                <span className="flex items-center gap-0.5 text-[9px] font-black text-[#F5D76E]">
+                                    <img src={uiIcon('Gold')} alt="" className="h-3 w-3 object-contain opacity-90" />
+                                    {compactGold(row.gold)}
+                                </span>
+                                <span className="text-[9px] font-black text-[#4ade80]">
+                                    +{income}
+                                </span>
+                            </div>
 
+                            {/* row bottom: camps · regions · ports */}
+                            <div className="flex items-center gap-2 pl-5">
+                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#f4eef5]" title="camps">
+                                    <img src={uiIcon('House')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                                    {row.camps}/{totalCampCount}
+                                </span>
+                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#60a5fa]" title="regions">
+                                    <img src={uiIcon('Tree')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                                    {row.regions}/{totalRegionCount}
+                                </span>
+                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#60a5fa]" title="ports">
+                                    <img src={uiIcon('Boat')} alt="" className="h-3 w-3 object-contain opacity-80" />
+                                    {row.ports}/{totalPortCount}
+                                </span>
+
+                                {/* troupes par type (compact) */}
                                 {row.troopsTotal > 0 && (
-                                    <div className="flex flex-wrap items-center gap-1.5 pl-[1.7rem]">
+                                    <div className="ml-auto flex flex-wrap items-center gap-1">
                                         {TROOP_TYPES.map((type) => {
                                             const n = row.troopsByType[type] ?? 0;
                                             if (n <= 0) return null;
                                             return (
-                                                <span key={type} className="inline-flex items-center gap-0.5 rounded-sm bg-[#0a1014]/80 px-1 py-0.5 text-[9px] font-black text-[#f4eef5]">
-                                                    <img src={troopAsset(type)} alt="" className="h-3 w-3 object-contain" />
-                                                    <span>{n}</span>
+                                                <span key={type} className="inline-flex items-center gap-0.5 rounded-sm bg-[#0a1014]/80 px-1 py-0.5 text-[8px] font-black text-[#f4eef5]">
+                                                    <img src={troopAsset(type)} alt="" className="h-2.5 w-2.5 object-contain" />
+                                                    {n}
                                                 </span>
                                             );
                                         })}
                                     </div>
                                 )}
                             </div>
-                        );
-                    })}
-                </div>
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );

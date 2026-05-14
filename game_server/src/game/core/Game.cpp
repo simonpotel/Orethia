@@ -504,8 +504,19 @@ void Game::onTick(float deltaTime) {
 void Game::handleIncome(float deltaTime) {
     // on ne donne de l'argent que si la partie a commencé
     if (!gameStarted) return;
-    
+
     incomeTimer += deltaTime;
+
+    // broadcast S2C_INCOME_TIMER toutes les secondes pour que le client affiche un countdown précis
+    incomeTimerBroadcastAccum += deltaTime;
+    if (incomeTimerBroadcastAccum >= 1.0f) {
+        incomeTimerBroadcastAccum -= 1.0f;
+        float remaining = incomeInterval - incomeTimer;
+        if (remaining < 0.0f) remaining = 0.0f;
+        PacketIncomeTimer tp;
+        tp.timeUntilNextIncome = remaining;
+        network.broadcast(MessageType::S2C_INCOME_TIMER, &tp, sizeof(tp));
+    }
     // on distribue les revenus périodiquement (configuré dynamiquement)
     if (incomeTimer >= incomeInterval) {
         incomeTimer = 0.0f;
