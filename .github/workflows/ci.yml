@@ -16,16 +16,44 @@ jobs:
       auth_server: ${{ steps.filter.outputs.auth_server }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
         with:
-          filters: |
-            client:
-              - 'client/**'
-            game_server:
-              - 'game_server/**'
-            auth_server:
-              - 'auth_server/**'
+          fetch-depth: 2
+
+      - name: Detect changed paths
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE=${{ github.event.pull_request.base.sha }}
+          else
+            BASE=$(git rev-parse HEAD^1 2>/dev/null || echo "")
+          fi
+
+          if [ -z "$BASE" ]; then
+            echo "client=true"  >> $GITHUB_OUTPUT
+            echo "game_server=true" >> $GITHUB_OUTPUT
+            echo "auth_server=true" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          CHANGED=$(git diff --name-only "$BASE" HEAD)
+
+          if echo "$CHANGED" | grep -q '^client/'; then
+            echo "client=true" >> $GITHUB_OUTPUT
+          else
+            echo "client=false" >> $GITHUB_OUTPUT
+          fi
+
+          if echo "$CHANGED" | grep -q '^game_server/'; then
+            echo "game_server=true" >> $GITHUB_OUTPUT
+          else
+            echo "game_server=false" >> $GITHUB_OUTPUT
+          fi
+
+          if echo "$CHANGED" | grep -q '^auth_server/'; then
+            echo "auth_server=true" >> $GITHUB_OUTPUT
+          else
+            echo "auth_server=false" >> $GITHUB_OUTPUT
+          fi
 
   client:
     needs: changes

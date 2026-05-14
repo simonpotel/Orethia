@@ -15,6 +15,13 @@ namespace model_utils = game::model;
 
 namespace game::troop_utils {
 
+struct TerrainInfo {
+    bool found = false;
+    bool water = true;
+    bool sloped = false;
+    int level = 0;
+};
+
 void resolveTroopStaticCollisions(Troop* troop, const EntityStorage& entities) {
     if (!troop || !troop->isAlive()) return;
 
@@ -119,37 +126,6 @@ static TerrainInfo sampleTerrain(const EntityStorage& entities, const std::vecto
     }
 
     return info;
-}
-
-bool isTroopTerrainStepBlocked(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float toX, float toZ) {
-    const TerrainInfo from = sampleTerrain(entities, generatedMapTiles, fromX, fromZ);
-    const TerrainInfo to = sampleTerrain(entities, generatedMapTiles, toX, toZ);
-    if (!from.found || !to.found || from.water || to.water) return true;
-
-    return false;
-}
-
-bool isTroopMoveSegmentClear(const Game& game, const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float toX, float toZ, float radius) {
-    const float dx = toX - fromX;
-    const float dz = toZ - fromZ;
-    const float dist = std::sqrt(dx * dx + dz * dz);
-    const int steps = std::max(1, static_cast<int>(std::ceil(dist / 0.45f)));
-
-    float prevX = fromX;
-    float prevZ = fromZ;
-    for (int i = 1; i <= steps; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(steps);
-        const float x = fromX + dx * t;
-        const float z = fromZ + dz * t;
-
-        if (isTroopTerrainStepBlocked(entities, generatedMapTiles, prevX, prevZ, x, z)) return false;
-        if (!isTroopSpawnPositionClear(game, entities, x, z, radius)) return false;
-
-        prevX = x;
-        prevZ = z;
-    }
-
-    return true;
 }
 
 bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<PacketMapTile>& generatedMapTiles, float fromX, float fromZ, float destX, float destZ, NavigationPath& outPath, float radius) {
