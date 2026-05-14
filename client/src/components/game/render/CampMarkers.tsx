@@ -322,9 +322,10 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
             const localCellList: CellData[] = [];
             for (const key of zoneCells) {
                 const cell = parseAxialKey(key);
+                const tile = tileByKey.get(key);
+                if (tile?.mesh === 'hex_water') continue;
                 const localAxial = { q: cell.q - snapped.axial.q, r: cell.r - snapped.axial.r };
                 const local = axialToWorld(localAxial, DEFAULT_HEX_SIZE);
-                const tile = tileByKey.get(key);
                 const level = tile?.level ?? centerLevel;
                 const localY = (level - centerLevel) * 0.5 + CAMP_ZONE_OFFSET_Y;
                 localCellList.push({ q: cell.q, r: cell.r, localX: local.x, localZ: local.z, localY });
