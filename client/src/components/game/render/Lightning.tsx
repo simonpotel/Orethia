@@ -223,6 +223,7 @@ interface Props {
     intensity?: number;
     shadowMapSize?: number;
     enableFog?: boolean;
+    shadowsEnabled?: boolean;
 }
 
 export function Lightning({
@@ -230,6 +231,7 @@ export function Lightning({
     intensity = 1,
     shadowMapSize = 2048,
     enableFog = true,
+    shadowsEnabled = true,
 }: Props) {
     const quantT = Math.round(timeOfDay * 600) / 600;
     const colors = useMemo(() => getCycleColors(quantT), [quantT]);
@@ -307,7 +309,7 @@ export function Lightning({
                 position={celestial}
                 color={colors.sun}
                 intensity={colors.sunI * intensity}
-                castShadow
+                castShadow={shadowsEnabled}
                 shadow-mapSize-width={shadowMapSize}
                 shadow-mapSize-height={shadowMapSize}
                 shadow-camera-near={0.5}

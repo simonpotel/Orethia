@@ -4,6 +4,7 @@ import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
 import { useGLTF } from '@react-three/drei';
+import { PreferencesService } from '@/services/preferencesService';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
 // incrémental : le composant Terrain ne met à jour que les nouvelles matrices
@@ -28,7 +29,23 @@ export class Game {
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
-        this.state = { ...initialGameState, entities: new Map(), troops: new Map(), camps: new Map(), regions: new Map(), gameStarted: false, showStartMessage: false, winnerId: null, gameEndReason: null, eliminatedPlayers: new Set(), lobbyCountdown: null, selectedTroopIds: new Set(), troopGroups: {} };
+        const savedOptions = PreferencesService.load();
+        this.state = { 
+            ...initialGameState, 
+            entities: new Map(), 
+            troops: new Map(), 
+            camps: new Map(), 
+            regions: new Map(), 
+            gameStarted: false, 
+            showStartMessage: false, 
+            winnerId: null, 
+            gameEndReason: null, 
+            eliminatedPlayers: new Set(), 
+            lobbyCountdown: null, 
+            selectedTroopIds: new Set(), 
+            troopGroups: {},
+            options: savedOptions
+        };
 
         this.worker.onmessage = (e) => {
             const msg = e.data;
@@ -888,6 +905,7 @@ export class Game {
     public setOption<K extends keyof import('@/store/stateTypes').ClientOptions>(key: K, value: import('@/store/stateTypes').ClientOptions[K]) {
         this.updateState(s => {
             s.options[key] = value;
+            PreferencesService.save(s.options);
         });
     }
 }
