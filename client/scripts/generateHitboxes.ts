@@ -260,8 +260,7 @@ function generateHPP(models: ModelResult[]): string {
         const hash = fnv1a64(m.modelPath);
         const n = Object.keys(m.animations).length;
         L.push(`    case ${hash}ULL: // ${m.modelPath}`);
-        L.push(`        if (animIndex < 0 || animIndex >= ${n})`);
-        L.push(`            throw std::out_of_range("${m.modelPath}: anim " + std::to_string(animIndex) + " hors [0,${n})");`);
+        L.push(`        if (animIndex < 0 || animIndex >= ${n}) return ${m.cppName}_HITBOXES[0];`);
         L.push(`        return ${m.cppName}_HITBOXES[static_cast<size_t>(animIndex)];`);
     }
     L.push('    default:');
