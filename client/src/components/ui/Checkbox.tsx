@@ -1,5 +1,4 @@
-import React from 'react';
-import { palette } from './theme';
+
 
 interface CheckboxProps {
     checked: boolean;

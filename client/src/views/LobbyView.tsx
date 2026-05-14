@@ -247,13 +247,12 @@ function GroundClickPlane() {
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, lightningEnabled, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled }: {
+function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
     timeOfDay?: number;
     weatherCurrent: number;
-    lightningEnabled: boolean;
     waterEnabled: boolean;
     terrainEnabled: boolean;
     entitiesEnabled: boolean;
@@ -465,7 +464,6 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 selfPlayerId={selfPlayerId}
                 timeOfDay={interpolatedTime}
                 weatherCurrent={weatherCurrent}
-                lightningEnabled={lightningEnabled}
                 waterEnabled={waterEnabled}
                 terrainEnabled={terrainEnabled}
                 entitiesEnabled={entitiesEnabled}
@@ -530,7 +528,6 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
                     selfPlayerId={selfPlayerId}
                     timeOfDay={interpolatedTime}
                     weatherCurrent={weatherCurrent}
-                    lightningEnabled={lightningEnabled}
                     waterEnabled={waterEnabled}
                     terrainEnabled={terrainEnabled}
                     entitiesEnabled={entitiesEnabled}
