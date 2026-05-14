@@ -187,7 +187,7 @@ void World::loadDefault(Game& game) {
 
     const std::unordered_set<uint64_t> mainland = computeMainland(surfaceByCell);
     std::vector<AxialCell> pool;
-    for (int rSearch = kCampZoneRadiusHex; rSearch >= 1; rSearch--) {
+    for (int rSearch = kCampZoneRadiusHex; rSearch >= 2; rSearch--) {
         for (const auto& t : tiles) {
             int q = (int)t.q, r = (int)t.r;
             const uint64_t key = ((uint64_t)q << 32) | (uint32_t)r;

@@ -56,7 +56,7 @@ std::vector<ZoneType> ZonemapModule::compute(std::mt19937& rng) const {
     for (int k = 0; k < islandCount; k++) {
         // angle équidistant autour de la carte + perturbation aléatoire
         float angle = ((float)k * 2.0f * (float)M_PI / (float)std::max(1, islandCount)) + dist01(rng) * 0.8f - 0.4f;
-        float dist  = (float)innerRadius * (0.60f + dist01(rng) * 0.10f); // distance par rapport au centre
+        float dist  = (float)innerRadius * (0.72f + dist01(rng) * 0.12f); // distance accrue par rapport au centre pour éviter la collision avec l'île principale
 
         AxialCell center = roundHex(dist * std::cos(angle), dist * std::sin(angle));
         if (m_ctx.getCoordIndex(center.q, center.r) < 0) continue; // hors limites

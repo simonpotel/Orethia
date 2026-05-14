@@ -45,6 +45,15 @@ inline bool isDecorableMesh(const char* mesh) {
     return name.find("grass") != std::string::npos;
 }
 
+// un mesh est considéré comme de l'eau ou une côte (périmètre de l'île)
+inline bool isWaterOrCoastMesh(const char* mesh) {
+    if (!mesh) return true;
+    const std::string name = mesh;
+    return name.find("water") != std::string::npos || 
+           name.find("coast") != std::string::npos || 
+           name.find("river") != std::string::npos;
+}
+
 // clé axiale 64 bits pour ensembles d'exclusion
 inline uint64_t axialKey(int q, int r) {
     return (static_cast<uint64_t>(static_cast<uint32_t>(q)) << 32) |
@@ -154,12 +163,32 @@ void BiomeDecorator::decorate(Game& game,
     // indépendants du décor.
     std::mt19937 rng(static_cast<uint32_t>(mapSeed) ^ 0xd5c4e7bau);
 
+    // identifie toutes les tuiles d'eau/côte pour le calcul de distance au périmètre
+    std::unordered_set<uint64_t> waterTiles;
+    for (const auto& tile : tiles) {
+        if (isWaterOrCoastMesh(tile.mesh)) {
+            waterTiles.insert(axialKey(tile.q, tile.r));
+        }
+    }
+
     for (const auto& tile : tiles) {
         if (!isDecorableMesh(tile.mesh)) continue;
 
         const int q = static_cast<int>(tile.q);
         const int r = static_cast<int>(tile.r);
         if (excluded.count(axialKey(q, r)) > 0) continue;
+
+        // vérifie la distance minimale de 2 tiles par rapport au périmètre (eau/côte)
+        bool tooCloseToWater = false;
+        for (int dq = -2; dq <= 2 && !tooCloseToWater; ++dq) {
+            for (int dr = std::max(-2, -dq - 2); dr <= std::min(2, -dq + 2); ++dr) {
+                if (waterTiles.count(axialKey(q + dq, r + dr)) > 0) {
+                    tooCloseToWater = true;
+                    break;
+                }
+            }
+        }
+        if (tooCloseToWater) continue;
 
         const BiomeDef& def = getBiomeDef(biomeFromByte(tile.biome));
 
