@@ -207,8 +207,7 @@ function computeAnimHalfExtents(scene: THREE.Group, animations: THREE.AnimationC
 
 // transforme un chemin modèle en nom c++ valide (ex: Characters/Viking.glb -> CHARACTERS_VIKING)
 function toCppName(modelPath: string): string {
-    return modelPath
-        .replace(/\.glb$/i, '')
+    return path.basename(modelPath, '.glb')
         .replace(/[^a-zA-Z0-9]/g, '_')
         .toUpperCase();
 }
@@ -250,6 +249,7 @@ function generateHPP(models: ModelResult[]): string {
             L.push(`    { ${a.halfX}f, ${a.halfY}f, ${a.halfZ}f }, // ${idx}: ${a.name}`);
         }
         L.push('}};');
+        L.push(`constexpr float ${m.cppName}_GLTF_BOUNDING_HEIGHT = ${m.model.halfY * 2.0}f;`);
         L.push('');
     }
 
