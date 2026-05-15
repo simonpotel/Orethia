@@ -206,79 +206,6 @@ void Game::onTick(float deltaTime) {
         }
     }
 
-    std::vector<int> transportShipsToRemove;
-    for (auto& pair : entities) {
-        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
-        if (!ship || !ship->hasTransportArrived()) continue;
-
-        Camp* dest = getCampById(ship->getDestinationCampId());
-        TroopGroup* transitGroup = findTroopGroupById(ship->getTransitGroupId());
-        TroopGroup* destGroup = nullptr;
-        int ownerId = 0;
-        for (Troop* passenger : ship->getPassengers()) {
-            if (passenger && passenger->isAlive()) {
-                ownerId = passenger->getOwnerId();
-                break;
-            }
-        }
-
-        if (dest && ownerId > 0 && dest->getOwnerId() == ownerId) {
-            destGroup = createTroopGroup(ownerId, dest->getCampId());
-            dest->attachGroup(destGroup);
-        }
-
-        int slot = 0;
-        for (Troop* passenger : ship->getPassengers()) {
-            if (!passenger || !passenger->isAlive()) continue;
-
-            if (transitGroup) {
-                auto it = std::find(transitGroup->troops.begin(), transitGroup->troops.end(), passenger);
-                if (it != transitGroup->troops.end()) transitGroup->troops.erase(it);
-            }
-
-            float targetX = dest ? dest->getX() : passenger->getState().x;
-            float targetZ = dest ? dest->getZ() : passenger->getState().z;
-            const float angle = static_cast<float>(slot++) * 2.39996323f;
-            targetX += std::cos(angle) * 4.5f;
-            targetZ += std::sin(angle) * 4.5f;
-            snapPositionToLand(targetX, targetZ);
-
-            const float targetY = dest ? dest->getY() : 0.0f;
-            passenger->freezeAt(targetX, targetY, targetZ);
-            passenger->setPendingDestinationCamp(-1);
-            passenger->setPatrolAnchor(targetX, targetZ);
-
-            if (destGroup) {
-                destGroup->troops.push_back(passenger);
-                passenger->setGroupId(destGroup->id);
-                passenger->setCampId(dest->getCampId());
-            } else {
-                passenger->setGroupId(-1);
-                passenger->setCampId(-1);
-            }
-
-            PacketTroopUpdate up = troop_utils::makeTroopUpdatePacket(passenger);
-            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
-        }
-
-        destroyTroopGroupIfEmpty(transitGroup);
-        transportShipsToRemove.push_back(ship->getId());
-        ship->clearTransportArrived();
-    }
-
-    for (int shipId : transportShipsToRemove) {
-        entities.erase(shipId);
-        PacketEntityDelete ed;
-        ed.id = shipId;
-        network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
-    }
-
-    if (!transportShipsToRemove.empty()) {
-        for (int socket : clients) {
-            network.sendCampEntities(socket, camps);
-        }
-    }
-
     std::vector<Troop*> troops;
     troops.reserve(entities.size());
     for (auto& pair : entities) {
@@ -1060,6 +987,79 @@ void Game::removeTroopFromGroup(Troop* troop) {
     if (it != g->troops.end()) g->troops.erase(it);
     troop->setGroupId(-1);
     destroyTroopGroupIfEmpty(g);
+}
+
+bool Game::disembarkTransportShip(SailShip* ship) {
+    if (!ship || ship->getBoatType() != 2 || !ship->hasTransportArrived()) return false;
+
+    Camp* dest = getCampById(ship->getDestinationCampId());
+    if (!dest || dest->getKind() != Camp::Kind::Port) return false;
+
+    TroopGroup* transitGroup = findTroopGroupById(ship->getTransitGroupId());
+    TroopGroup* destGroup = nullptr;
+    int ownerId = 0;
+    for (Troop* passenger : ship->getPassengers()) {
+        if (passenger && passenger->isAlive()) {
+            ownerId = passenger->getOwnerId();
+            break;
+        }
+    }
+    if (ownerId <= 0) return false;
+
+    if (dest->getOwnerId() == ownerId) {
+        destGroup = createTroopGroup(ownerId, dest->getCampId());
+        dest->attachGroup(destGroup);
+    }
+
+    int slot = 0;
+    for (Troop* passenger : ship->getPassengers()) {
+        if (!passenger || !passenger->isAlive()) continue;
+
+        if (transitGroup) {
+            auto it = std::find(transitGroup->troops.begin(), transitGroup->troops.end(), passenger);
+            if (it != transitGroup->troops.end()) transitGroup->troops.erase(it);
+        }
+
+        float targetX = dest->getX();
+        float targetZ = dest->getZ();
+        const float angle = static_cast<float>(slot++) * 2.39996323f;
+        targetX += std::cos(angle) * 4.5f;
+        targetZ += std::sin(angle) * 4.5f;
+        snapPositionToLand(targetX, targetZ);
+
+        passenger->freezeAt(targetX, dest->getY(), targetZ);
+        passenger->setPendingDestinationCamp(-1);
+        passenger->setPatrolAnchor(targetX, targetZ);
+
+        if (destGroup) {
+            destGroup->troops.push_back(passenger);
+            passenger->setGroupId(destGroup->id);
+            passenger->setCampId(dest->getCampId());
+        } else {
+            passenger->setGroupId(-1);
+            passenger->setCampId(-1);
+        }
+
+        PacketTroopUpdate up = troop_utils::makeTroopUpdatePacket(passenger);
+        network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+    }
+
+    destroyTroopGroupIfEmpty(transitGroup);
+
+    const int shipId = ship->getId();
+    ship->clearTransportArrived();
+    entities.erase(shipId);
+
+    PacketEntityDelete ed;
+    ed.id = shipId;
+    network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+
+    network.flushPendingMoves(entities);
+    for (int socket : clients) {
+        network.sendCampEntities(socket, camps);
+    }
+
+    return true;
 }
 
 Entity* Game::spawnTroop(float x, float y, float z, int troopType) {

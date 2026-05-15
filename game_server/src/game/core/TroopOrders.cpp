@@ -35,6 +35,17 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
     if (!players.hasPlayer(clientSocket)) return;
     const int playerId = players.getPlayerId(clientSocket);
 
+    if (packet->mode == 3) {
+        auto shipIt = entities.find(packet->count);
+        if (shipIt == entities.end()) return;
+
+        SailShip* ship = dynamic_cast<SailShip*>(shipIt->second.get());
+        if (!ship || ship->getBoatType() != 2 || ship->getOwnerId() != playerId) return;
+
+        disembarkTransportShip(ship);
+        return;
+    }
+
     auto findCampById = [this](int campId) -> Camp* {
         auto it = std::find_if(camps.begin(), camps.end(), [campId](const std::unique_ptr<Camp>& c) {
             return c->getCampId() == campId;
@@ -65,6 +76,8 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
 
         std::vector<Troop*> troopsToSend;
         std::set<int> troopIdsToSend;
+        constexpr float kPortCrewRadius = 18.0f;
+        constexpr float kPortCrewRadiusSq = kPortCrewRadius * kPortCrewRadius;
         for (int i = 0; i < requestedCount; ++i) {
             const int troopId = packet->troopIds[i];
             if (!troopIdsToSend.insert(troopId).second) continue;
@@ -75,7 +88,6 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
             Troop* troop = dynamic_cast<Troop*>(entityIt->second.get());
             if (!troop || !troop->isAlive()) continue;
             if (troop->getOwnerId() != playerId) continue;
-            if (troop->getCampId() != fromCamp->getCampId()) continue;
 
             bool belongsToPortGroup = false;
             for (TroopGroup* group : fromCamp->getGroups()) {
@@ -85,7 +97,16 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
                     break;
                 }
             }
-            if (!belongsToPortGroup) continue;
+
+            bool isLooseTroopAtPort = false;
+            if (!belongsToPortGroup && troop->getCampId() == -1) {
+                const EntityState st = troop->getState();
+                const float dx = st.x - fromCamp->getX();
+                const float dz = st.z - fromCamp->getZ();
+                isLooseTroopAtPort = dx * dx + dz * dz <= kPortCrewRadiusSq;
+            }
+
+            if (!belongsToPortGroup && !isLooseTroopAtPort) continue;
 
             troopsToSend.push_back(troop);
         }
