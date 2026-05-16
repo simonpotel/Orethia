@@ -102,4 +102,22 @@ export class UsersService {
             [userId]
         );
     }
+
+    async getLastRankedMatchAt(userId: number): Promise<Date | null> {
+        const { rows } = await this.db.query(
+            `SELECT MAX(m.created_at) AS last_match_at
+             FROM match_players mp
+             JOIN matches m ON m.id = mp.match_id
+             WHERE mp.user_id = $1 AND m.type = 'ranked'`,
+            [userId]
+        );
+        if (!rows[0]?.last_match_at) {
+            return null;
+        }
+        return new Date(rows[0].last_match_at);
+    }
+
+    async setElo(userId: number, elo: number): Promise<void> {
+        await this.db.query('UPDATE users SET elo = $1 WHERE id = $2', [elo, userId]);
+    }
 }

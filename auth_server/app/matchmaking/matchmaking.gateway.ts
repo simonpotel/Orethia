@@ -11,6 +11,7 @@ import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
 import { MatchmakingService } from './matchmaking.service';
+import { RankService } from './rank.service';
 import { UsersService } from '../users/users.service';
 
 type MatchmakingSocketData = { userId: number };
@@ -25,15 +26,14 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
     server: Server;
 
     private readonly connectedSocketsByUser = new Map<number, MatchmakingSocket>();
-    // Store ongoing matches to handle host creating the lobby
-    private readonly pendingMatches = new Map<string, { hostId: number, guestId: number }>();
+    private readonly pendingMatches = new Map<string, { hostId: number; guestId: number; type: 'ranked' | 'unranked' }>();
 
     constructor(
         private readonly authService: AuthService,
         private readonly matchmakingService: MatchmakingService,
+        private readonly rankService: RankService,
         private readonly usersService: UsersService,
     ) {
-        // Start processing queue periodically
         setInterval(() => this.processQueueAndNotify(), 3000);
     }
 
@@ -69,29 +69,31 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
     @SubscribeMessage('join_queue')
     async onJoinQueue(
         @ConnectedSocket() client: MatchmakingSocket,
-        @MessageBody() payload: { type: 'ranked' | 'unranked' }
+        @MessageBody() payload: { type: 'ranked' | 'unranked' },
     ): Promise<{ ok: boolean }> {
         const userId = client.data.userId;
         const user = await this.usersService.findById(userId);
 
         if (!user) return { ok: false };
 
-        // Ensure user is not already in queue
         this.matchmakingService.removeFromQueue(userId.toString());
 
-        const elo = payload.type === 'ranked' ? user.elo : 0; // Unranked elo doesn't matter much for matching
+        let elo = user.elo;
+
+        if (payload.type === 'ranked') {
+            const lastRankedAt = await this.usersService.getLastRankedMatchAt(userId);
+            const decayedElo = this.rankService.applyDecay(elo, lastRankedAt);
+            if (decayedElo !== elo) {
+                await this.usersService.setElo(userId, decayedElo);
+                elo = decayedElo;
+            }
+        }
 
         this.matchmakingService.addToQueue({
-            groupId: userId.toString(),
+            userId: userId.toString(),
             type: payload.type,
-            players: [{
-                userId: userId.toString(),
-                elo: elo,
-                totalMatches: (user.ranked_wins || 0) + (user.ranked_losses || 0),
-            }],
-            averageElo: elo,
-            highestElo: elo,
-            lowestElo: elo,
+            elo,
+            totalMatches: (user.ranked_wins || 0) + (user.ranked_losses || 0),
             searchStartTime: Date.now(),
         });
 
@@ -111,16 +113,15 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
     @SubscribeMessage('match_lobby_created')
     async onMatchLobbyCreated(
         @ConnectedSocket() client: MatchmakingSocket,
-        @MessageBody() payload: { matchId: string, code: string }
+        @MessageBody() payload: { matchId: string; code: string },
     ): Promise<void> {
         const userId = client.data.userId;
         const matchInfo = this.pendingMatches.get(payload.matchId);
 
         if (matchInfo && matchInfo.hostId === userId) {
-            // Forward the code to the guest
             const guestSocket = this.connectedSocketsByUser.get(matchInfo.guestId);
             if (guestSocket) {
-                guestSocket.emit('match_ready', { code: payload.code, type: 'ranked' }); // Assume ranked for now, or fetch from matchInfo
+                guestSocket.emit('match_ready', { code: payload.code, type: matchInfo.type });
             }
             this.pendingMatches.delete(payload.matchId);
         }
@@ -130,27 +131,22 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
         const matches = this.matchmakingService.processQueue();
 
         for (const match of matches) {
-            // Assumes 1v1 for now
-            const groupA = match.teamA[0];
-            const groupB = match.teamB[0];
-            
-            const playerAId = parseInt(groupA.groupId, 10);
-            const playerBId = parseInt(groupB.groupId, 10);
+            const playerAId = parseInt(match.playerA.userId, 10);
+            const playerBId = parseInt(match.playerB.userId, 10);
 
             const socketA = this.connectedSocketsByUser.get(playerAId);
             const socketB = this.connectedSocketsByUser.get(playerBId);
 
             if (socketA && socketB) {
-                // Designate A as host, B as guest
-                this.pendingMatches.set(match.matchId, { hostId: playerAId, guestId: playerBId });
+                this.pendingMatches.set(match.matchId, {
+                    hostId: playerAId,
+                    guestId: playerBId,
+                    type: match.type,
+                });
 
-                // Tell A to create the lobby
                 socketA.emit('match_found_host', { matchId: match.matchId, type: match.type });
-                // Tell B to wait for the code
                 socketB.emit('match_found_guest', { matchId: match.matchId, type: match.type });
             } else {
-                // Someone disconnected while in queue or during processing, we should ideally put the other back in queue
-                // but for simplicity, just log it.
                 if (socketA) socketA.emit('match_error', { reason: 'Opponent disconnected' });
                 if (socketB) socketB.emit('match_error', { reason: 'Opponent disconnected' });
             }

@@ -1,162 +1,211 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MatchmakingGroup, Match } from './matchmaking.types';
+import { QueuedPlayer, Match } from './matchmaking.types';
 import { RankService } from './rank.service';
 import { Rank } from './matchmaking.types';
 import { randomUUID } from 'crypto';
 
 @Injectable()
 export class MatchmakingService {
+    private static readonly WAIT_TIER_1_MS = 30_000;
+    private static readonly WAIT_TIER_2_MS = 90_000;
+    private static readonly FORCE_MATCH_MS = 180_000;
+    private static readonly HIGH_ELO_WAIT_MS = 120_000;
+    private static readonly ELO_BUCKET_SIZE = 50;
+    private static readonly MAX_RANKED_DELTA = 400;
+
     private readonly logger = new Logger(MatchmakingService.name);
-    private queue: MatchmakingGroup[] = [];
+    private queue: QueuedPlayer[] = [];
 
-    constructor(private readonly rankService: RankService) {}
-
-    /**
-     * Adds a group (or solo player) to the matchmaking queue.
-     * @param group The group to add
-     */
-    public addToQueue(group: MatchmakingGroup): void {
-        this.rankService.validatePremadeGroup(group.players);
+    public addToQueue(player: QueuedPlayer): void {
         this.queue.push({
-            ...group,
+            ...player,
             searchStartTime: Date.now(),
         });
-        this.logger.log(`Group ${group.groupId} joined queue. Average Elo: ${group.averageElo}`);
-        
-        // We rely on the Gateway's setInterval to process and notify
+        this.logger.log(`Player ${player.userId} joined ${player.type} queue (Elo: ${player.elo})`);
     }
 
-    /**
-     * Removes a group from the queue.
-     * @param groupId The ID of the group to remove
-     */
-    public removeFromQueue(groupId: string): void {
-        this.queue = this.queue.filter(g => g.groupId !== groupId);
-        this.logger.log(`Group ${groupId} left queue.`);
+    public removeFromQueue(userId: string): void {
+        this.queue = this.queue.filter((p) => p.userId !== userId);
+        this.logger.log(`Player ${userId} left queue.`);
     }
 
-    /**
-     * Calculates the allowed Elo delta based on wait time.
-     * @param waitTimeMs Wait time in milliseconds
-     * @param averageElo The average Elo of the group
-     * @returns The allowed Elo delta, or Infinity for High Elo exception
-     */
-    public getAllowedDelta(waitTimeMs: number, averageElo: number): number {
-        const waitTimeSeconds = waitTimeMs / 1000;
+    public getAllowedDelta(waitTimeMs: number, elo: number): number {
+        const waitSeconds = waitTimeMs / 1000;
+        const highEloThreshold = RankService.ELO_THRESHOLDS[Rank.GRAND_CHAMPION];
 
-        // Exception for Grand Champion and Orethian Legend (>= 3300)
-        if (averageElo >= RankService.ELO_THRESHOLDS[Rank.GRAND_CHAMPION] && waitTimeSeconds >= 120) {
-            // Infinity indicates no upper bound (or any bound), but will be handled specially
-            // They can face any player >= 3300
-            return Infinity; 
+        if (elo >= highEloThreshold && waitSeconds >= MatchmakingService.HIGH_ELO_WAIT_MS / 1000) {
+            return Infinity;
         }
-
-        if (waitTimeSeconds < 30) {
+        if (waitSeconds < MatchmakingService.WAIT_TIER_1_MS / 1000) {
             return 100;
-        } else if (waitTimeSeconds < 90) {
-            return 200;
-        } else {
-            return 400; // Strict limit at 90s+
         }
+        if (waitSeconds < MatchmakingService.WAIT_TIER_2_MS / 1000) {
+            return 200;
+        }
+        return MatchmakingService.MAX_RANKED_DELTA;
     }
 
-    /**
-     * Checks if two groups can match with each other based on their respective allowed deltas.
-     */
-    private canMatch(groupA: MatchmakingGroup, groupB: MatchmakingGroup, now: number): boolean {
-        // Must be queueing for the same type of match
-        if (groupA.type !== groupB.type) {
-            return false;
+    private shouldForceMatch(waitA: number, waitB: number, queueSize: number): boolean {
+        if (waitA >= MatchmakingService.FORCE_MATCH_MS || waitB >= MatchmakingService.FORCE_MATCH_MS) {
+            return true;
         }
+        if (
+            queueSize === 2 &&
+            waitA >= MatchmakingService.WAIT_TIER_2_MS &&
+            waitB >= MatchmakingService.WAIT_TIER_2_MS
+        ) {
+            return true;
+        }
+        return false;
+    }
 
-        // Unranked matches ignore Elo rules and can match immediately
-        if (groupA.type === 'unranked') {
+    private canMatchRanked(a: QueuedPlayer, b: QueuedPlayer, now: number, queueSize: number): boolean {
+        const waitA = now - a.searchStartTime;
+        const waitB = now - b.searchStartTime;
+
+        if (this.shouldForceMatch(waitA, waitB, queueSize)) {
             return true;
         }
 
-        // Simple logic assuming 1v1 groups or groups representing an entire team.
-
-        // For a real game, you might combine smaller groups to form a team,
-        // but this logic assumes matching one entity to another entity (e.g. 1v1, or full team vs full team).
-        
-        const waitTimeA = now - groupA.searchStartTime;
-        const waitTimeB = now - groupB.searchStartTime;
-
-        const deltaA = this.getAllowedDelta(waitTimeA, groupA.averageElo);
-        const deltaB = this.getAllowedDelta(waitTimeB, groupB.averageElo);
-
-        const eloDiff = Math.abs(groupA.averageElo - groupB.averageElo);
-
-        // High Elo exception check
-        const isHighEloA = groupA.averageElo >= RankService.ELO_THRESHOLDS[Rank.GRAND_CHAMPION];
-        const isHighEloB = groupB.averageElo >= RankService.ELO_THRESHOLDS[Rank.GRAND_CHAMPION];
-
-        if (deltaA === Infinity && deltaB === Infinity) {
-            return isHighEloA && isHighEloB;
+        const highEloThreshold = RankService.ELO_THRESHOLDS[Rank.GRAND_CHAMPION];
+        const bothHighElo = a.elo >= highEloThreshold && b.elo >= highEloThreshold;
+        if (
+            bothHighElo &&
+            waitA >= MatchmakingService.HIGH_ELO_WAIT_MS &&
+            waitB >= MatchmakingService.HIGH_ELO_WAIT_MS
+        ) {
+            return true;
         }
 
-        if (deltaA === Infinity) {
-            // A has no limit, so A can match with B if B's delta allows it AND B is also high Elo
-            return eloDiff <= deltaB && isHighEloB;
+        const deltaA = this.getAllowedDelta(waitA, a.elo);
+        const deltaB = this.getAllowedDelta(waitB, b.elo);
+
+        if (deltaA === Infinity || deltaB === Infinity) {
+            return bothHighElo;
         }
 
-        if (deltaB === Infinity) {
-            // B has no limit, so B can match with A if A's delta allows it AND A is also high Elo
-            return eloDiff <= deltaA && isHighEloA;
-        }
-
-        // Mutual agreement: both deltas must allow the elo difference
-        return eloDiff <= deltaA && eloDiff <= deltaB;
+        const eloDiff = Math.abs(a.elo - b.elo);
+        return eloDiff <= Math.min(deltaA, deltaB);
     }
 
-    /**
-     * Processes the queue to find matches.
-     * Should be called periodically via a Cron or Interval.
-     */
-    public processQueue(): Match[] {
-        const matchesCreated: Match[] = [];
-        const now = Date.now();
+    private canMatch(a: QueuedPlayer, b: QueuedPlayer, now: number, queueSize: number): boolean {
+        if (a.type !== b.type) {
+            return false;
+        }
+        if (a.type === 'unranked') {
+            return true;
+        }
+        return this.canMatchRanked(a, b, now, queueSize);
+    }
 
-        // Sort queue by wait time (longest waiting first)
-        this.queue.sort((a, b) => a.searchStartTime - b.searchStartTime);
+    private getEloBucket(elo: number): number {
+        return Math.floor(elo / MatchmakingService.ELO_BUCKET_SIZE);
+    }
 
-        const matchedIndices = new Set<number>();
+    private findPartner(
+        player: QueuedPlayer,
+        candidates: QueuedPlayer[],
+        matched: Set<string>,
+        now: number,
+    ): QueuedPlayer | null {
+        const queueSize = candidates.length;
 
-        for (let i = 0; i < this.queue.length; i++) {
-            if (matchedIndices.has(i)) continue;
+        if (player.type === 'unranked') {
+            for (const other of candidates) {
+                if (other.userId === player.userId || matched.has(other.userId)) {
+                    continue;
+                }
+                return other;
+            }
+            return null;
+        }
 
-            const groupA = this.queue[i];
+        const searchRadius = MatchmakingService.MAX_RANKED_DELTA;
+        const minBucket = this.getEloBucket(player.elo - searchRadius);
+        const maxBucket = this.getEloBucket(player.elo + searchRadius);
 
-            for (let j = i + 1; j < this.queue.length; j++) {
-                if (matchedIndices.has(j)) continue;
+        const buckets = new Map<number, QueuedPlayer[]>();
+        for (const candidate of candidates) {
+            if (matched.has(candidate.userId) || candidate.userId === player.userId) {
+                continue;
+            }
+            const bucket = this.getEloBucket(candidate.elo);
+            if (bucket < minBucket || bucket > maxBucket) {
+                continue;
+            }
+            const list = buckets.get(bucket) ?? [];
+            list.push(candidate);
+            buckets.set(bucket, list);
+        }
 
-                const groupB = this.queue[j];
-
-                if (this.canMatch(groupA, groupB, now)) {
-                    // Match found!
-                    matchedIndices.add(i);
-                    matchedIndices.add(j);
-
-                    const match: Match = {
-                        matchId: randomUUID(),
-                        type: groupA.type,
-                        teamA: [groupA],
-
-                        teamB: [groupB],
-                        averageEloA: groupA.averageElo,
-                        averageEloB: groupB.averageElo,
-                    };
-
-                    matchesCreated.push(match);
-                    this.logger.log(`Match created: ${match.matchId} (Elo A: ${groupA.averageElo}, Elo B: ${groupB.averageElo})`);
-                    break; // Move to next groupA
+        let best: QueuedPlayer | null = null;
+        for (let bucket = minBucket; bucket <= maxBucket; bucket++) {
+            for (const other of buckets.get(bucket) ?? []) {
+                if (!this.canMatch(player, other, now, queueSize)) {
+                    continue;
+                }
+                if (!best || other.searchStartTime < best.searchStartTime) {
+                    best = other;
                 }
             }
         }
 
-        // Remove matched groups from queue
-        this.queue = this.queue.filter((_, index) => !matchedIndices.has(index));
+        if (best) {
+            return best;
+        }
 
-        return matchesCreated;
+        // Force-match or tiny queue: fall back to a full scan (rare path).
+        if (queueSize > 3) {
+            return null;
+        }
+
+        for (const other of candidates) {
+            if (other.userId === player.userId || matched.has(other.userId)) {
+                continue;
+            }
+            if (this.canMatch(player, other, now, queueSize)) {
+                if (!best || other.searchStartTime < best.searchStartTime) {
+                    best = other;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    public processQueue(): Match[] {
+        const matches: Match[] = [];
+        const now = Date.now();
+        const matched = new Set<string>();
+
+        const byWait = [...this.queue].sort((a, b) => a.searchStartTime - b.searchStartTime);
+
+        for (const player of byWait) {
+            if (matched.has(player.userId)) {
+                continue;
+            }
+
+            const partner = this.findPartner(player, this.queue, matched, now);
+            if (!partner) {
+                continue;
+            }
+
+            matched.add(player.userId);
+            matched.add(partner.userId);
+
+            matches.push({
+                matchId: randomUUID(),
+                type: player.type,
+                playerA: player,
+                playerB: partner,
+            });
+
+            this.logger.log(
+                `Match created: ${player.userId} vs ${partner.userId} (${player.type}, Elo ${player.elo} vs ${partner.elo})`,
+            );
+        }
+
+        this.queue = this.queue.filter((p) => !matched.has(p.userId));
+        return matches;
     }
 }

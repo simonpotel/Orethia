@@ -9,36 +9,25 @@ export enum Rank {
     ORETHIAN_LEGEND = 'ORETHIAN_LEGEND',
 }
 
-export interface PlayerStats {
-    userId: string;
-    elo: number;
-    totalMatches: number; // to check if in placements
-    lastRankedMatchDate: Date; // to calculate decay
-}
-
+/** Player snapshot used by the Elo calculator after a match. */
 export interface MatchmakingPlayer {
     userId: string;
     elo: number;
     totalMatches: number;
 }
 
-export interface MatchmakingGroup {
-    groupId: string;
+/** Solo player waiting in the matchmaking queue. */
+export interface QueuedPlayer {
+    userId: string;
     type: 'ranked' | 'unranked';
-
-    players: MatchmakingPlayer[];
-    averageElo: number;
-    highestElo: number;
-    lowestElo: number;
-    searchStartTime: number; // timestamp in ms
+    elo: number;
+    totalMatches: number;
+    searchStartTime: number;
 }
 
 export interface Match {
     matchId: string;
     type: 'ranked' | 'unranked';
-
-    teamA: MatchmakingGroup[];
-    teamB: MatchmakingGroup[];
-    averageEloA: number;
-    averageEloB: number;
+    playerA: QueuedPlayer;
+    playerB: QueuedPlayer;
 }
