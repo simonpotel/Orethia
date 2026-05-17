@@ -200,6 +200,7 @@ private:
     void destroyTroopGroupIfEmpty(TroopGroup* group);
     TroopGroup* findTroopGroupById(int groupId);
     void removeTroopFromGroup(Troop* troop);
+    bool disembarkTransportShip(SailShip* ship);
     
     float incomeTimer = 0.0f;
     float incomeTimerBroadcastAccum = 0.0f; // accumule le temps pour broadcast S2C_INCOME_TIMER chaque seconde

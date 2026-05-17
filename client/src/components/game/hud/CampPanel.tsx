@@ -25,11 +25,17 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const selectedPortTroopCount = isPort
         ? Array.from(selectedTroopIds).filter((troopId) => {
             const troop = troops.get(troopId);
-            return troop?.campId === campId && campData.troopIds.includes(troopId);
+            const entity = game.state.entities.get(troopId);
+            const isAttachedToPort = troop?.campId === campId && campData.troopIds.includes(troopId);
+            if (isAttachedToPort) return true;
+            if (!troop || !entity || troop.campId !== -1) return false;
+            const dx = entity.x - campData.x;
+            const dz = entity.z - campData.z;
+            return dx * dx + dz * dz <= 18 * 18;
         }).length
         : 0;
     const availablePortTroopCount = isPort
-        ? campData.troopIds.filter((troopId) => troops.get(troopId)?.campId === campId).length
+        ? game.selectedTroopsOnCamp(campId).length
         : 0;
     const shipCrewCount = selectedPortTroopCount > 0 ? selectedPortTroopCount : availablePortTroopCount;
     const canLaunchShip = isOwner && isPort && shipCrewCount > 0;

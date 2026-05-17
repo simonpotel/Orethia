@@ -562,19 +562,38 @@ export class Game {
         const camp = this.state.camps.get(campId);
         if (!camp) return [];
 
+        const isLooseTroopAtCamp = (troopId: number): boolean => {
+            const troop = this.state.troops.get(troopId);
+            const entity = this.state.entities.get(troopId);
+            if (!troop || !entity || troop.campId !== -1) return false;
+
+            const dx = entity.x - camp.x;
+            const dz = entity.z - camp.z;
+            return dx * dx + dz * dz <= 18 * 18;
+        };
+
         const ids: number[] = [];
         for (const troopId of this.state.selectedTroopIds) {
-            if (!camp.troopIds.includes(troopId)) continue;
             const troop = this.state.troops.get(troopId);
-            if (!troop || troop.campId !== campId) continue;
+            if (!troop) continue;
+            const isAttachedToCamp = troop.campId === campId && camp.troopIds.includes(troopId);
+            if (!isAttachedToCamp && !isLooseTroopAtCamp(troopId)) continue;
             ids.push(troopId);
         }
         if (ids.length > 0) return ids;
 
-        return camp.troopIds.filter((troopId) => {
+        const campTroopIds = camp.troopIds.filter((troopId) => {
             const troop = this.state.troops.get(troopId);
             return troop?.campId === campId;
         });
+        const knownCampTroops = new Set(campTroopIds);
+        const looseTroopIds: number[] = [];
+        for (const troopId of this.state.troops.keys()) {
+            if (knownCampTroops.has(troopId)) continue;
+            if (isLooseTroopAtCamp(troopId)) looseTroopIds.push(troopId);
+        }
+
+        return [...campTroopIds, ...looseTroopIds];
     }
 
     public startShipDestinationSelection(fromPortId: number, boatType: number) {
@@ -625,6 +644,15 @@ export class Game {
         if (!pending || pending.fromPortId === toPortId) return;
         this.sendCampSendTroops(pending.fromPortId, toPortId, 2, pending.boatType, pending.troopIds);
         this.updateState(s => { s.pendingShipLaunch = null; });
+    }
+
+    public disembarkTransportShip(shipId: number) {
+        this.sendCampSendTroops(-1, -1, 3, shipId, []);
+        this.updateState(s => {
+            if (s.editor.selectedEntityId === shipId) {
+                s.editor.selectedEntityId = null;
+            }
+        });
     }
 
     public startTroopSendSelection(fromCampId: number) {

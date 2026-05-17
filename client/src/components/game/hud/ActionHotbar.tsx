@@ -42,14 +42,21 @@ export function ActionHotbar() {
     const selectedCampIsOwner = selectedCamp?.ownerId === selfPlayerId;
     const selectedCampIsPort = selectedCamp?.campType === CampType.PORT;
     const selectedCampIsNeutral = selectedCamp?.ownerId === 0;
+    const selectedEntityIsTransportShip = selectedEntity?.modelPath === BOAT_INFO[BoatType.TRANSPORT]?.model;
     const selectedPortTroopCount = selectedCampId !== null && selectedCampIsPort
         ? Array.from(selectedTroopIds).filter((troopId) => {
             const troop = troops.get(troopId);
-            return troop?.campId === selectedCampId && (selectedCamp?.troopIds.includes(troopId) ?? false);
+            const entity = entities.get(troopId);
+            const isAttachedToPort = troop?.campId === selectedCampId && (selectedCamp?.troopIds.includes(troopId) ?? false);
+            if (isAttachedToPort) return true;
+            if (!troop || !entity || troop.campId !== -1 || !selectedCamp) return false;
+            const dx = entity.x - selectedCamp.x;
+            const dz = entity.z - selectedCamp.z;
+            return dx * dx + dz * dz <= 18 * 18;
         }).length
         : 0;
     const availablePortTroopCount = selectedCampIsPort
-        ? selectedCamp?.troopIds.filter((troopId) => troops.get(troopId)?.campId === selectedCampId).length ?? 0
+        ? game.selectedTroopsOnCamp(selectedCampId ?? -1).length
         : 0;
     const shipCrewCount = selectedPortTroopCount > 0 ? selectedPortTroopCount : availablePortTroopCount;
     const canLaunchShip = selectedCampIsOwner && selectedCampIsPort && shipCrewCount > 0;
@@ -334,6 +341,22 @@ export function ActionHotbar() {
                                     <span>DEPLOY TROOPS TO...</span>
                                 </Button>
                             )}
+                        </div>
+                    </div>
+                )}
+                {!selectedCamp && selectedEntity && selectedEntityIsTransportShip && (
+                    <div className="flex flex-col gap-1.5 mt-1">
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">transport</div>
+                        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                            <Button
+                                variant="simple"
+                                size="sm"
+                                onClick={() => game.disembarkTransportShip(selectedEntity.id)}
+                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#34d399]/50 hover:bg-[#34d399]/10 text-[#34d399] transition-colors"
+                            >
+                                <img src={uiAsset('Support')} alt="Disembark" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                <span>DISEMBARK TROOPS</span>
+                            </Button>
                         </div>
                     </div>
                 )}
