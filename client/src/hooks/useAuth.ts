@@ -16,6 +16,7 @@ export function useAuth() {
     return {
         user: state.user,
         accessToken: state.accessToken,
+        gameServer: state.gameServer,
         isAuthenticated: state.isAuthenticated,
         isLoading: state.isLoading,
         error: state.error,

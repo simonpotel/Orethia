@@ -39,7 +39,7 @@ function GameApp() {
     const [activeQueue, setActiveQueue] = useState<'ranked' | 'unranked' | null>(null);
 
 
-    const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
+    const { isAuthenticated, isLoading, error, user, gameServer, login, register, logout, clearError } = useAuth();
     const { code: urlLobbyCode } = useParams<{ code: string }>();
     const [hasAttemptedUrlJoin, setHasAttemptedUrlJoin] = useState(false);
 
@@ -62,20 +62,17 @@ function GameApp() {
             return;
         }
 
-        if (isAuthenticated && status === AppStatus.DISCONNECTED && user && !connectPostedRef.current) {
-            const state = authStore.getState();
-            if (state.gameServer) {
-                connectPostedRef.current = true;
-                game.worker.postMessage({
-                    type: 'CONNECT',
-                    host: state.gameServer.host,
-                    port: state.gameServer.port,
-                    secure: state.gameServer.secure,
-                    token: state.accessToken
-                });
-            }
+        if (isAuthenticated && status === AppStatus.DISCONNECTED && user && gameServer && !connectPostedRef.current) {
+            connectPostedRef.current = true;
+            game.worker.postMessage({
+                type: 'CONNECT',
+                host: gameServer.host,
+                port: gameServer.port,
+                secure: gameServer.secure,
+                token: authStore.getState().accessToken
+            });
         }
-    }, [isAuthenticated, status, user]);
+    }, [isAuthenticated, status, user, gameServer]);
 
     useEffect(() => {
         if (status === AppStatus.IN_LOBBY && !gameStarted && !activeQueue) {
