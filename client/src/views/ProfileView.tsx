@@ -23,10 +23,16 @@ function formatJoined(date: string): string {
 }
 
 function formatShortDate(date: string): string {
-    return new Date(date).toLocaleDateString(undefined, {
+    const d = new Date(date);
+    const dateStr = d.toLocaleDateString(undefined, {
         day: '2-digit',
         month: 'short',
     });
+    const timeStr = d.toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+    return `${dateStr} ${timeStr}`;
 }
 
 function formatRankLabel(tier: string, division: number): string {
@@ -131,7 +137,7 @@ export function ProfileView() {
             <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5 pb-6">
                 <section className="relative overflow-hidden rounded-sm border border-[#314245] bg-[linear-gradient(145deg,rgba(17,22,24,0.98),rgba(10,14,16,0.94))] shadow-2xl">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(245,215,110,0.08),_transparent_45%)] pointer-events-none" />
-                    <div className="relative z-10 grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:items-center lg:p-8">
+                    <div className="relative z-10 grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-[auto_1fr] lg:items-center lg:p-8">
                         <div className="flex min-w-0 items-center gap-4 sm:gap-5">
                             <ParticlesWrapper theme="gold" density={16} alwaysOn>
                                 <Avatar
@@ -142,9 +148,9 @@ export function ProfileView() {
                                     className="h-24 w-24 shrink-0 shadow-[0_0_30px_rgba(245,215,110,0.18)] sm:h-28 sm:w-28"
                                 />
                             </ParticlesWrapper>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                                 <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#8b9ba0]">profile</p>
-                                <h1 className="mt-2 truncate font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-[#F5D76E] sm:text-5xl">
+                                <h1 className="mt-2 font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-[#F5D76E] sm:text-5xl whitespace-nowrap">
                                     {user.pseudo}
                                 </h1>
                                 <div className="mt-4 flex flex-wrap gap-2">
@@ -177,7 +183,7 @@ export function ProfileView() {
                             />
                             <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.36em] text-[#8b9ba0]">current rank</p>
                             <p
-                                className="mt-3 font-cinzel text-3xl font-black uppercase tracking-[0.12em] sm:text-4xl"
+                                className="mt-3 w-full break-words text-center font-cinzel text-2xl font-black uppercase tracking-[0.1em] sm:text-3xl px-2"
                                 style={{ color: currentRank.color }}
                             >
                                 {formatRankLabel(currentRank.tier, currentRank.division)}
@@ -232,7 +238,7 @@ export function ProfileView() {
                 </section>
 
                 <section className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_320px_320px]">
-                    <div className="rounded-sm border border-[#314245] bg-[#0d1214]/92 p-5 sm:p-6">
+                    <div className="rounded-sm border border-[#314245] bg-[#0d1214]/92 pt-5 px-5 pb-2 sm:pt-6 sm:px-6 sm:pb-3">
                         <div className="flex flex-col gap-4 border-b border-[#314245]/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">ranks</p>
@@ -257,10 +263,13 @@ export function ProfileView() {
                                             alt={badge.tier}
                                             className="mx-auto h-16 w-16 object-contain"
                                         />
-                                        <p className="mt-3 text-center font-cinzel text-xl font-black uppercase leading-tight tracking-[0.08em]" style={{ color: badge.color }}>
+                                        <p
+                                            className="mt-3 text-center font-cinzel text-xs sm:text-sm font-black uppercase leading-tight tracking-[0.04em] break-words"
+                                            style={{ color: badge.color }}
+                                        >
                                             {badge.tier}
                                         </p>
-                                        <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.24em] text-[#8b9ba0]">
+                                        <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#8b9ba0] break-words">
                                             {badge.threshold}+ elo
                                         </p>
                                     </div>
@@ -309,11 +318,15 @@ export function ProfileView() {
                                 const isWin = match.result === 'win';
                                 const eloDiff = (match.elo_after !== null && match.elo_before !== null) ? (match.elo_after - match.elo_before) : 0;
                                 const eloSign = eloDiff > 0 ? '+' : '';
+                                const matchRank = getRankFromElo(match.elo_after ?? match.elo_before ?? user.elo ?? 0);
 
                                 return (
                                     <div
                                         key={match.id}
-                                        className="relative overflow-hidden rounded-sm border border-[#ffffff]/6 bg-[#0d1214] px-4 py-4 transition-colors hover:border-[#314245] hover:bg-[#12191c]"
+                                        className={`relative overflow-hidden rounded-sm border px-4 py-4 transition-all duration-300 ${match.type === 'ranked'
+                                            ? 'border-blue-500/20 bg-[#0c1013] hover:border-blue-500/40 hover:bg-[#0e161c] hover:shadow-[0_0_15px_rgba(59,130,246,0.05)]'
+                                            : 'border-[#ffffff]/6 bg-[#0d1214] hover:border-[#314245] hover:bg-[#12191c]'
+                                            }`}
                                     >
                                         <div
                                             className="absolute inset-y-0 left-0 w-[3px]"
@@ -324,24 +337,41 @@ export function ProfileView() {
                                             }}
                                         />
 
-                                        <div className="flex items-start justify-between gap-4 pl-2">
-                                            <div className="min-w-0">
-                                                <div className="flex flex-wrap items-center gap-3">
-                                                    <span
-                                                        className="font-cinzel text-2xl font-black uppercase tracking-[0.18em]"
-                                                        style={{ color: isWin ? '#93c5fd' : '#fca5a5' }}
-                                                    >
-                                                        {isWin ? 'victory' : 'defeat'}
-                                                    </span>
-                                                    <span className="rounded-sm border border-[#314245] bg-[#111618] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.26em] text-[#8b9ba0]">
-                                                        {match.type}
-                                                    </span>
-                                                </div>
+                                        <div className="flex items-center justify-between gap-4 pl-2">
+                                            <div className="flex items-center gap-4 min-w-0">
+                                                {match.type === 'ranked' ? (
+                                                    <img 
+                                                        src={getRankAsset(matchRank.tier)} 
+                                                        alt={matchRank.tier} 
+                                                        className="w-11 h-11 object-contain drop-shadow-[0_0_8px_rgba(96,165,250,0.2)] shrink-0"
+                                                    />
+                                                ) : (
+                                                    <img 
+                                                        src="/ui/Sword.webp" 
+                                                        alt="Normal Match" 
+                                                        className="w-10 h-10 object-contain opacity-40 brightness-75 shrink-0 mx-0.5" 
+                                                    />
+                                                )}
 
-                                                <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-[#8b9ba0]">
-                                                    <span>{formatPlaytime(match.duration_seconds)}</span>
-                                                    <span className="text-white/15">•</span>
-                                                    <span>{formatShortDate(match.created_at)}</span>
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                        <span
+                                                            className="font-cinzel text-2xl font-black uppercase tracking-[0.15em]"
+                                                            style={{ color: isWin ? '#93c5fd' : '#fca5a5' }}
+                                                        >
+                                                            {isWin ? 'victory' : 'defeat'}
+                                                        </span>
+                                                        <span className={`font-cinzel text-xs font-bold tracking-[0.2em] ${match.type === 'ranked' ? 'text-[#60a5fa]' : 'text-[#8b9ba0]'
+                                                            }`}>
+                                                            {match.type === 'ranked' ? 'RANKED' : 'UNRANKED'}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-[#8b9ba0]">
+                                                        <span>{formatPlaytime(match.duration_seconds)}</span>
+                                                        <span className="text-white/15">•</span>
+                                                        <span>{formatShortDate(match.created_at)}</span>
+                                                    </div>
                                                 </div>
                                             </div>
 

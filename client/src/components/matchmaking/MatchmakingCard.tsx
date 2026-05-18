@@ -1,4 +1,6 @@
 import { useMatchmaking } from '@/hooks/useMatchmaking';
+import { useAuth } from '@/hooks/useAuth';
+import { getRankFromElo, getRankAsset } from '@/services/rankSystem';
 
 interface MatchmakingCardProps {
     mode: 'ranked' | 'unranked' | null;
@@ -13,47 +15,106 @@ function formatTime(seconds: number): string {
 
 export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
     const { status, elapsedSeconds, queueStatus, matchFound } = useMatchmaking(mode);
+    const { user } = useAuth();
 
     if (!mode || matchFound) return null;
 
+    const isRanked = mode === 'ranked';
+    const activeColor = isRanked ? '#60a5fa' : '#F5D76E';
+    const activeGlow = isRanked ? 'rgba(96,165,250,0.25)' : 'rgba(245,215,110,0.2)';
+    const userRank = getRankFromElo(user?.elo ?? 0);
+
     return (
-        <div className="fixed bottom-6 right-6 z-50 w-[280px] bg-[#080c0e]/95 backdrop-blur-md border border-[#314245] rounded-sm shadow-2xl p-4 flex flex-col gap-3 font-lato">
-            <div className="flex items-center justify-between">
-                <span className="text-[#F5D76E] text-xs font-bold tracking-[0.2em] uppercase font-cinzel">
-                    {mode}
-                </span>
-                <span className="text-[#f4eef5] text-lg font-bold tabular-nums">
-                    {formatTime(elapsedSeconds)}
-                </span>
+        <div 
+            className="fixed bottom-6 right-6 z-[200] w-[340px] overflow-hidden rounded-sm border backdrop-blur-xl bg-[#080c0e]/95 shadow-[0_15px_50px_rgba(0,0,0,0.9)] p-5 flex flex-col gap-4 font-cinzel transition-all duration-300 transform translate-y-0"
+            style={{ 
+                borderColor: `${activeColor}40`,
+                boxShadow: `0 10px 40px -10px ${activeGlow}`
+            }}
+        >
+            {/* Background glowing gradient overlay */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <div 
+                    className="absolute -top-12 -left-12 w-32 h-32 rounded-full opacity-10 filter blur-2xl animate-pulse"
+                    style={{ background: activeColor, animationDuration: '4s' }}
+                />
+                <div className="absolute bottom-0 right-0 left-0 h-[2px] bg-gradient-to-r from-transparent via-[#F5D76E]/30 to-transparent" />
             </div>
 
-            <div className="text-[#a8b5b8] text-xs uppercase tracking-wider">
-                {status}
-            </div>
+            {/* Main content row */}
+            <div className="relative z-10 flex items-center gap-4">
+                {/* Sonar Radar Matchmaking Scanner */}
+                <div className="relative flex items-center justify-center w-14 h-14 shrink-0 bg-[#0e1619] border border-[#314245] rounded-sm p-1">
+                    <div 
+                        className="absolute inset-2 rounded-full border opacity-20 animate-ping" 
+                        style={{ borderColor: activeColor }} 
+                    />
+                    <div 
+                        className="absolute inset-1.5 rounded-full border-2 border-t-transparent animate-spin" 
+                        style={{ borderColor: activeColor, borderTopColor: 'transparent', animationDuration: '1.5s' }} 
+                    />
+                    <img 
+                        src={isRanked ? getRankAsset(userRank.tier) : "/ui/Sword.webp"} 
+                        className={`${isRanked ? 'w-8 h-8' : 'w-6 h-6'} object-contain drop-shadow-[0_0_5px_rgba(245,215,110,0.4)] animate-pulse`} 
+                        alt="" 
+                        style={{ animationDuration: '2s' }}
+                    />
+                </div>
 
-            {queueStatus && !matchFound && (
-                <div className="flex flex-col gap-1 text-xs text-[#a8b5b8]">
-                    <div>
-                        Players: <span className="text-[#F5D76E] font-bold">{queueStatus.queueSize}</span>
+                {/* Queue status & info */}
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <div className="flex items-center justify-between">
+                        <span 
+                            className="text-xs font-black tracking-[0.18em] uppercase"
+                            style={{ color: activeColor }}
+                        >
+                            {isRanked ? 'COMPETITIVE QUEUE' : 'CASUAL QUEUE'}
+                        </span>
+                        <span className="text-[#f4eef5] text-lg font-bold font-lato tabular-nums tracking-normal drop-shadow-[0_0_6px_rgba(255,255,255,0.2)]">
+                            {formatTime(elapsedSeconds)}
+                        </span>
                     </div>
-                    {queueStatus.queueSize < 2 ? (
-                        <div className="italic">Waiting for another player...</div>
-                    ) : queueStatus.forceStartInMs !== null && queueStatus.forceStartInMs > 0 ? (
-                        <div>
-                            Starts in <span className="text-[#F5D76E] font-bold">{Math.ceil(queueStatus.forceStartInMs / 1000)}s</span>
+
+                    <div className="text-[#a8b5b8] text-[10px] font-bold uppercase tracking-[0.15em] truncate">
+                        {status}
+                    </div>
+
+                    {queueStatus && !matchFound && (
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8b9ba0]">
+                            {isRanked && (
+                                <>
+                                    <div>
+                                        RANK: <span style={{ color: userRank.color }} className="font-bold">{userRank.tier} {userRank.division > 0 ? userRank.division : ''}</span>
+                                    </div>
+                                    <span className="text-white/10">•</span>
+                                </>
+                            )}
+                            <div>
+                                PLAYERS: <span className="text-[#f4eef5]" style={{ color: activeColor }}>{queueStatus.queueSize}</span>
+                            </div>
+                            <span className="text-white/10">•</span>
+                            {queueStatus.queueSize < 2 ? (
+                                <div className="lowercase italic tracking-normal text-[#8b9ba0]/60">waiting...</div>
+                            ) : queueStatus.forceStartInMs !== null && queueStatus.forceStartInMs > 0 ? (
+                                <div>
+                                    STARTS IN <span className="text-white font-bold" style={{ color: activeColor }}>{Math.ceil(queueStatus.forceStartInMs / 1000)}S</span>
+                                </div>
+                            ) : (
+                                <div className="animate-pulse" style={{ color: activeColor }}>STARTING...</div>
+                            )}
                         </div>
-                    ) : (
-                        <div className="text-[#F5D76E]">Starting...</div>
                     )}
                 </div>
-            )}
+            </div>
 
+            {/* Cancel Button */}
             {!matchFound && (
                 <button
                     onClick={onCancel}
-                    className="mt-1 px-3 py-1.5 text-xs uppercase tracking-widest border border-[#5a2828] text-[#d88a8a] hover:bg-[#5a2828]/30 hover:text-[#f4eef5] transition-colors rounded-sm"
+                    className="relative z-10 w-full bg-transparent border border-[#d94848]/40 hover:border-[#ff5e5e]/80 text-[#d94848] hover:text-[#ff5e5e] font-bold text-xs uppercase tracking-[0.2em] py-2 px-3 transition-all duration-300 rounded-sm cursor-pointer hover:bg-[#d94848]/5 active:scale-[0.98] overflow-hidden group"
                 >
-                    Cancel
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#d94848]/0 via-[#d94848]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    CANCEL QUEUE
                 </button>
             )}
         </div>

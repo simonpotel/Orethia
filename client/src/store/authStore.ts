@@ -140,6 +140,21 @@ const DEV_USER: SafeUser = {
     created_at: new Date().toISOString(),
 };
 
+export interface DevFriend {
+    userId: number;
+    pseudo: string;
+    status: 'pending_in' | 'pending_out' | 'accepted' | 'blocked';
+    lastEventAt: string;
+}
+
+export const FAKE_DEV_FRIENDS: DevFriend[] = [
+    { userId: 9901, pseudo: 'VALTOR', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9902, pseudo: 'AURELIA', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9903, pseudo: 'TIDEBREAK', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9904, pseudo: 'MISTRAL', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9905, pseudo: 'EMBER', status: 'accepted', lastEventAt: new Date().toISOString() },
+];
+
 const DEV_GAME_SERVER = {
     host: import.meta.env.VITE_GAME_SERVER_HOST ?? 'localhost',
     port: Number(import.meta.env.VITE_GAME_SERVER_PORT ?? 3041),
