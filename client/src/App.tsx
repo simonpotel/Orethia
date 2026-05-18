@@ -78,10 +78,16 @@ function GameApp() {
     }, [isAuthenticated, status, user]);
 
     useEffect(() => {
-        if (status === AppStatus.IN_LOBBY && !gameStarted) {
+        if (status === AppStatus.IN_LOBBY && !gameStarted && !activeQueue) {
             setViewMode('lobby');
         }
-    }, [status, gameStarted]);
+    }, [status, gameStarted, activeQueue]);
+
+    useEffect(() => {
+        if (status === AppStatus.PLAYING || status === AppStatus.GAME_END) {
+            setActiveQueue(null);
+        }
+    }, [status]);
 
     useEffect(() => {
         if (isAuthenticated && status === AppStatus.CONNECTED && urlLobbyCode && !hasAttemptedUrlJoin) {
@@ -137,8 +143,11 @@ function GameApp() {
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
-                if (gameStarted) return <LobbyView />;
+                if (gameStarted || activeQueue) return <LobbyView />;
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
+
+            case AppStatus.PLAYING:
+                return <LobbyView />;
 
             case AppStatus.EDITOR:
                 return <EditorView />;

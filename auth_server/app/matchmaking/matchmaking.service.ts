@@ -4,12 +4,19 @@ import { randomUUID } from 'crypto';
 
 @Injectable()
 export class MatchmakingService {
-    private static readonly FORCE_MATCH_MS = 30_000;
+    private static readonly FORCE_MATCH_RANKED_MS = 30_000;
+    private static readonly FORCE_MATCH_UNRANKED_MS = 10_000;
     private static readonly MAX_LOBBY_SIZE = 9;
     private static readonly MIN_LOBBY_SIZE = 2;
     private static readonly DELTA_START = 100;
     private static readonly DELTA_MAX = 400;
     private static readonly DELTA_GROWTH_PER_SEC = 10;
+
+    private forceMatchMs(type: 'ranked' | 'unranked'): number {
+        return type === 'ranked'
+            ? MatchmakingService.FORCE_MATCH_RANKED_MS
+            : MatchmakingService.FORCE_MATCH_UNRANKED_MS;
+    }
 
     private readonly logger = new Logger(MatchmakingService.name);
     private rankedQueue: QueuedPlayer[] = [];
@@ -54,7 +61,7 @@ export class MatchmakingService {
             const oldest = arr.reduce((min, p) => p.searchStartTime < min ? p.searchStartTime : min, me.searchStartTime);
             const oldestWait = now - oldest;
             const forceStartInMs = arr.length >= MatchmakingService.MIN_LOBBY_SIZE
-                ? Math.max(0, MatchmakingService.FORCE_MATCH_MS - oldestWait)
+                ? Math.max(0, this.forceMatchMs(type) - oldestWait)
                 : null;
             return {
                 type,
@@ -98,7 +105,8 @@ export class MatchmakingService {
             if (matchedUserIds.has(seed.userId)) continue;
 
             const seedWait = now - seed.searchStartTime;
-            const forceAllowed = seedWait >= MatchmakingService.FORCE_MATCH_MS;
+            const forceThreshold = this.forceMatchMs(seed.type);
+            const forceAllowed = seedWait >= forceThreshold;
             const candidates = sorted
                 .filter((p) => p.userId !== seed.userId && !matchedUserIds.has(p.userId))
                 .filter((p) => {
@@ -110,7 +118,7 @@ export class MatchmakingService {
 
             const totalAvailable = candidates.length + 1;
             const canFillMax = totalAvailable >= MatchmakingService.MAX_LOBBY_SIZE;
-            const canForce = seedWait >= MatchmakingService.FORCE_MATCH_MS && totalAvailable >= MatchmakingService.MIN_LOBBY_SIZE;
+            const canForce = forceAllowed && totalAvailable >= MatchmakingService.MIN_LOBBY_SIZE;
 
             if (!canFillMax && !canForce) continue;
 
