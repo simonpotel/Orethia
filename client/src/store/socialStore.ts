@@ -133,9 +133,41 @@ function persistLastReadMap(map: Record<number, number>): void {
 }
 
 function createSocialStore() {
+    const FAKE_DEV_FRIENDS: SocialFriend[] = [
+        { userId: 9901, pseudo: 'VALTOR', status: 'accepted', lastEventAt: new Date().toISOString() },
+        { userId: 9902, pseudo: 'AURELIA', status: 'accepted', lastEventAt: new Date().toISOString() },
+        { userId: 9903, pseudo: 'TIDEBREAK', status: 'accepted', lastEventAt: new Date().toISOString() },
+        { userId: 9904, pseudo: 'MISTRAL', status: 'accepted', lastEventAt: new Date().toISOString() },
+        { userId: 9905, pseudo: 'EMBER', status: 'accepted', lastEventAt: new Date().toISOString() },
+    ];
+
+    const adjustDevState = (s: SocialState): SocialState => {
+        const currentUser = authStore.getState().user;
+        if (currentUser && currentUser.pseudo.toLowerCase() === 'dev') {
+            const friends = [...s.friends];
+            const onlineUserIds = [...s.onlineUserIds];
+            
+            FAKE_DEV_FRIENDS.forEach(ff => {
+                if (!friends.some(f => f.userId === ff.userId)) {
+                    friends.push(ff);
+                }
+                if (!onlineUserIds.includes(ff.userId)) {
+                    onlineUserIds.push(ff.userId);
+                }
+            });
+            
+            return {
+                ...s,
+                friends,
+                onlineUserIds,
+            };
+        }
+        return s;
+    };
+
     let socket: Socket | null = null;
     let authUnsubscribe: (() => void) | null = null;
-    let state: SocialState = {
+    let state: SocialState = adjustDevState({
         connection: 'disconnected',
         friends: [],
         onlineUserIds: [],
@@ -144,13 +176,13 @@ function createSocialStore() {
         activeFriendId: null,
         chats: {},
         lastError: null,
-    };
+    });
     let lastReadByFriendId: Record<number, number> = loadLastReadMap();
     const listeners = new Set<SocialListener>();
 
     const notify = () => listeners.forEach((listener) => listener(state));
     const setState = (patch: Partial<SocialState>) => {
-        state = { ...state, ...patch };
+        state = adjustDevState({ ...state, ...patch });
         notify();
     };
 
@@ -462,6 +494,85 @@ function createSocialStore() {
         sendPrivateMessage: (targetUserId: number, body: string) => {
             const trimmed = body.trim();
             if (!trimmed) return;
+
+            const currentUser = authStore.getState().user;
+            const isFakeFriend = targetUserId >= 9901 && targetUserId <= 9905;
+
+            if (isFakeFriend && currentUser) {
+                const userMsg: PrivateChatMessage = {
+                    id: Math.floor(Math.random() * 1000000),
+                    fromUserId: currentUser.id,
+                    toUserId: targetUserId,
+                    body: trimmed,
+                    createdAt: new Date().toISOString(),
+                };
+
+                const chats = { ...state.chats };
+                chats[targetUserId] = [...(chats[targetUserId] ?? []), userMsg];
+                setState({ chats });
+
+                const friend = FAKE_DEV_FRIENDS.find(ff => ff.userId === targetUserId);
+                const friendName = friend?.pseudo ?? 'Friend';
+
+                const replies: Record<string, string[]> = {
+                    VALTOR: [
+                        "By the gold of Orethia, your message is received! Let us prepare for battle!",
+                        "The winds of combat are howling. Are you ready to queue up for a Ranked match?",
+                        "I am sharpening my axes. Orethia will tremble before our might!",
+                        "An excellent plan. Summon me when the lobby is ready."
+                    ],
+                    AURELIA: [
+                        "My healing spells are at your disposal, champion. Do you require support?",
+                        "The light of the crystals shines upon our alliance.",
+                        "Rest and recover. Our next victory is just around the corner.",
+                        "I am ready. Shall we test our skills in the arena?"
+                    ],
+                    TIDEBREAK: [
+                        "The tides of fortune favor the bold. Let's conquer the leaderboard!",
+                        "I can hear the waves calling. A storm is coming!",
+                        "Keep your focus. The enemy is cunning, but we are stronger.",
+                        "Haha! That's the spirit of a true Orethian warrior!"
+                    ],
+                    MISTRAL: [
+                        "Whispers in the wind speak of your legends. Let's fight!",
+                        "Swift as the gale, we shall strike them down.",
+                        "Are you seeing the leaderboard today? VALTOR is getting ahead!",
+                        "I'm online and ready. Send me an invite when you're set."
+                    ],
+                    EMBER: [
+                        "A fire burns in our souls. Ready to strike!",
+                        "Let's burn their defenses to ashes!",
+                        "My spells are fully charged. What is our strategy?",
+                        "Victory belongs to those who dare to spark the flame!"
+                    ]
+                };
+
+                const pool = replies[friendName] || ["For Orethia!"];
+                const replyText = pool[Math.floor(Math.random() * pool.length)];
+
+                setTimeout(() => {
+                    const replyMsg: PrivateChatMessage = {
+                        id: Math.floor(Math.random() * 1000000),
+                        fromUserId: targetUserId,
+                        toUserId: currentUser.id,
+                        body: replyText,
+                        createdAt: new Date().toISOString(),
+                    };
+
+                    const updatedChats = { ...state.chats };
+                    updatedChats[targetUserId] = [...(updatedChats[targetUserId] ?? []), replyMsg];
+
+                    const unreadCounts = { ...state.unreadCounts };
+                    if (state.activeFriendId !== targetUserId) {
+                        unreadCounts[targetUserId] = (unreadCounts[targetUserId] ?? 0) + 1;
+                    }
+
+                    setState({ chats: updatedChats, unreadCounts });
+                }, 1000);
+
+                return;
+            }
+
             if (!socket || socket.disconnected) {
                 setState({ lastError: 'Social socket is disconnected' });
                 return;

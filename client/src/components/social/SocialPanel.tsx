@@ -4,7 +4,6 @@ import { authStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { Input } from '@/components/ui/Input';
-import { ui } from '@/components/ui/theme';
 import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
@@ -75,23 +74,26 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
     }, [activeMessages.length, inactiveLobbies.size]);
 
     const containerStyle = variant === 'sidebar'
-        ? `relative h-full p-4 flex flex-col overflow-hidden bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-[0_8px_24px_rgba(0,0,0,0.6)] ${className}`
-        : `fixed bottom-4 right-4 z-40 w-[360px] relative p-4 flex flex-col bg-[#263335]/70 backdrop-blur-md border border-[#1a2325] rounded-sm shadow-2xl ${className}`;
+        ? `relative h-full p-4 flex flex-col overflow-hidden bg-[#0d1214]/92 backdrop-blur-xl border border-[#314245] rounded-sm shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${className}`
+        : `fixed bottom-4 right-4 z-40 w-[360px] relative p-4 flex flex-col bg-[#0d1214]/92 backdrop-blur-xl border border-[#314245] rounded-sm shadow-2xl ${className}`;
 
     return (
         <>
             <aside className={containerStyle}>
                 <div className="absolute top-0 left-0 w-8 h-8 pointer-events-none">
-                    <div className="absolute top-0 left-0 w-full h-[1px] bg-[#F5D76E]/50" />
-                    <div className="absolute top-0 left-0 w-[1px] h-full bg-[#F5D76E]/50" />
+                    <div className="absolute top-0 left-0 w-full h-[1.5px] bg-gradient-to-r from-[#F5D76E]/60 to-transparent" />
+                    <div className="absolute top-0 left-0 w-[1.5px] h-full bg-gradient-to-b from-[#F5D76E]/60 to-transparent" />
                 </div>
                 <div className="absolute top-0 right-0 w-8 h-8 pointer-events-none">
-                    <div className="absolute top-0 right-0 w-full h-[1px] bg-[#F5D76E]/50" />
-                    <div className="absolute top-0 right-0 w-[1px] h-full bg-[#F5D76E]/50" />
+                    <div className="absolute top-0 right-0 w-full h-[1.5px] bg-gradient-to-l from-[#F5D76E]/60 to-transparent" />
+                    <div className="absolute top-0 right-0 w-[1.5px] h-full bg-gradient-to-b from-[#F5D76E]/60 to-transparent" />
                 </div>
 
                 <div className="flex items-center justify-between mb-4 border-b border-[#314245] pb-3">
-                    <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Social Network</h3>
+                    <div className="flex items-center gap-2">
+                        <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Social Network</h3>
+                    </div>
                     <span className="text-[9px] font-bold text-[#4ade80] tracking-[0.25em] flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] shadow-[0_0_6px_rgba(74,222,128,0.6)]" />
                         {onlineCount} ONLINE
@@ -100,11 +102,14 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
 
                 <div className="relative mb-4">
                     <Input
-                        className="w-full px-3"
+                        className="w-full pl-9 pr-3 bg-[#0a0f11] border border-[#233033] focus:border-[#F5D76E]/50 rounded-sm text-xs h-9 transition-colors text-[#f4eef5] placeholder-[#5a6c70]"
                         placeholder="Search friend..."
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
                     />
+                    <svg className="absolute left-3 top-2.5 w-3.5 h-3.5 text-[#5a6c70]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.602 10.602z" />
+                    </svg>
                 </div>
 
                 <div className="flex-1 min-h-0 overflow-y-auto chat-scrollbar space-y-2 pr-1">
@@ -119,47 +124,60 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                             return (
                                 <div
                                     key={friend.userId}
-                                    className={`group border rounded-sm p-2 transition-all ${isActive ? 'bg-[#F5D76E]/10 border-[#F5D76E]/40' : 'bg-[#0d1417] border-[#1a2325] hover:border-[#314245]'}`}
+                                    className={`group border rounded-sm p-2 transition-all ${isActive ? 'bg-[#F5D76E]/5 border-[#F5D76E]/40 shadow-[0_0_12px_rgba(245,215,110,0.06)]' : 'bg-[#0b0e10] border-[#1f2a2d] hover:border-[#314245] hover:bg-[#101518]'}`}
                                 >
                                     <div className="flex items-center gap-3">
+                                        <div className="flex-1 flex items-center gap-3 text-left min-w-0">
+                                            <Avatar
+                                                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.pseudo}`}
+                                                status={isOnline ? 'online' : 'offline'}
+                                                borderVariant={isOnline ? 'gold' : 'none'}
+                                                className="w-10 h-10"
+                                            />
+                                            <div className="min-w-0">
+                                                <div className="text-[13px] font-black text-[#f4eef5] truncate">
+                                                    {friend.pseudo}
+                                                </div>
+                                                <div className={`text-[9px] font-bold uppercase tracking-widest ${isOnline ? 'text-[#4ade80]' : 'text-[#5a6c70]'}`}>
+                                                    {isOnline ? 'Available' : 'Offline'}
+                                                </div>
+                                            </div>
+                                        </div>
                                         <button
-                                            className="flex-1 flex items-center gap-3 text-left min-w-0 bg-transparent border-none cursor-pointer"
+                                            className={`transition-colors p-1.5 bg-transparent border-none cursor-pointer flex items-center justify-center relative rounded-sm ${isActive ? 'text-[#F5D76E] bg-[#F5D76E]/10' : 'text-[#8b9ba0] hover:text-[#F5D76E] hover:bg-[#1f2a2d]'}`}
                                             onClick={() => {
                                                 setChatFriendId(friend.userId);
                                                 socialStore.setActiveFriend(friend.userId);
                                             }}
+                                            aria-label="Send message"
                                         >
-                                            <Avatar
-                                                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.pseudo}`}
-                                                status={isOnline ? 'online' : 'offline'}
-                                                className="w-10 h-10"
-                                            />
-                                            <div className="min-w-0">
-                                                <div className="text-[13px] font-bold text-[#f4eef5] truncate">
-                                                    {friend.pseudo}
-                                                </div>
-                                                <div className={`text-[9px] font-bold uppercase tracking-widest ${isOnline ? 'text-[#4ade80]' : 'text-[#5a6c70]'}`}>
-                                                    {isOnline ? 'Available' : 'Unavailable'}
-                                                </div>
-                                            </div>
+                                            <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                                            </svg>
+                                            {state.unreadCounts[friend.userId] > 0 && (
+                                                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#f59e0b] shadow-[0_0_6px_#f59e0b] animate-pulse border border-[#0d1214]" />
+                                            )}
                                         </button>
                                         <button
-                                            className="text-[#8b9ba0] hover:text-[#F5D76E] transition-colors p-1 text-lg font-bold bg-transparent border-none cursor-pointer"
+                                            className="text-[#8b9ba0] hover:text-[#F5D76E] transition-colors p-1 bg-transparent border-none cursor-pointer flex items-center justify-center rounded-sm hover:bg-[#1f2a2d]"
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 setMenuFriendId((current) => (current === friend.userId ? null : friend.userId));
                                             }}
+                                            aria-label="Options"
                                         >
-                                            •••
+                                            <svg className="w-4 h-4 text-[#8b9ba0]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z" />
+                                            </svg>
                                         </button>
                                     </div>
                                     {menuFriendId === friend.userId && (
-                                        <div className="mt-2 pt-2 border-t border-[#1a2325] flex justify-center">
+                                        <div className="mt-2 pt-2 border-t border-[#1f2a2d] flex justify-center">
                                             {isInLobby && (
                                                 <Button
                                                     variant="gold"
                                                     size="sm"
-                                                    className="mr-2"
+                                                    className="mr-2 font-cinzel text-[10px] tracking-[0.15em] font-bold"
                                                     onClick={() => {
                                                         socialStore.inviteToLobby(friend.userId, lobbyId!, lobbyCode || '', "Join my game!");
                                                         setMenuFriendId(null);
@@ -171,6 +189,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                             <Button
                                                 variant="danger"
                                                 size="sm"
+                                                className="font-cinzel text-[10px] tracking-[0.15em] font-bold"
                                                 onClick={() => {
                                                     if (window.confirm(`Remove ${friend.pseudo}?`)) {
                                                         socialStore.removeFriend(friend.userId);
@@ -188,18 +207,33 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                     )}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-[9px] font-bold text-[#5a6c70] tracking-widest border-t border-[#1a2325] pt-2">
-                    <span>WS: {state.connection.toUpperCase()}</span>
-                    {state.lastError && <span className="text-[#d94848] animate-pulse">ERROR DETECTED</span>}
-                </div>
+                {(import.meta.env.DEV || state.lastError) && (
+                    <div className="mt-3 flex items-center justify-between text-[9px] font-bold text-[#5a6c70] tracking-widest border-t border-[#1a2325] pt-2">
+                        <span>{import.meta.env.DEV ? `WS: ${state.connection.toUpperCase()}` : ''}</span>
+                        {state.lastError && <span className="text-[#d94848] animate-pulse">ERROR DETECTED</span>}
+                    </div>
+                )}
             </aside>
 
             {chatFriend && (
-                <div className={`fixed bottom-4 right-[400px] z-50 w-[380px] ${ui.panel} flex flex-col shadow-2xl animate-in fade-in slide-in-from-right-4 duration-300`}>
-                    <div className="flex items-center justify-between px-4 py-3 bg-[#1a2325]/60 border-b border-[#314245]">
-                        <h4 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{chatFriend.pseudo.toUpperCase()}</h4>
+                <div className="fixed bottom-4 right-4 md:right-6 z-50 w-[360px] md:w-[380px] flex flex-col shadow-[0_20px_50px_rgba(0,0,0,0.85)] rounded-sm border border-[#314245] bg-[#0d1214]/95 backdrop-blur-xl animate-in fade-in slide-in-from-right-4 duration-300">
+                    {/* Corner Highlighters */}
+                    <div className="absolute top-0 left-0 w-8 h-8 pointer-events-none">
+                        <div className="absolute top-0 left-0 w-full h-[1.5px] bg-gradient-to-r from-[#F5D76E]/60 to-transparent" />
+                        <div className="absolute top-0 left-0 w-[1.5px] h-full bg-gradient-to-b from-[#F5D76E]/60 to-transparent" />
+                    </div>
+                    <div className="absolute top-0 right-0 w-8 h-8 pointer-events-none">
+                        <div className="absolute top-0 right-0 w-full h-[1.5px] bg-gradient-to-l from-[#F5D76E]/60 to-transparent" />
+                        <div className="absolute top-0 right-0 w-[1.5px] h-full bg-gradient-to-b from-[#F5D76E]/60 to-transparent" />
+                    </div>
+
+                    <div className="flex items-center justify-between px-4 py-3 bg-[#0e1619]/90 border-b border-[#314245]">
+                        <div className="flex items-center gap-2">
+                            <span className={`w-2 h-2 rounded-full ${state.onlineUserIds.includes(chatFriend.userId) ? 'bg-[#4ade80] shadow-[0_0_8px_#4ade80]' : 'bg-[#5a6c70]'}`} />
+                            <h4 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{chatFriend.pseudo.toUpperCase()}</h4>
+                        </div>
                         <button
-                            className="text-[#8b9ba0] hover:text-[#F5D76E] transition-colors font-bold text-xl bg-transparent border-none cursor-pointer"
+                            className="text-[#8b9ba0] hover:text-[#d94848] transition-colors font-bold text-lg bg-transparent border-none cursor-pointer"
                             onClick={() => {
                                 setChatFriendId(null);
                                 socialStore.setActiveFriend(null);
@@ -248,14 +282,14 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                             {isMe ? 'You' : chatFriend.pseudo}
                                                         </span>
                                                     </div>
-                                                    <p className={`max-w-[85%] text-[11px] font-medium leading-relaxed break-words px-3 py-2 border rounded-sm ${
-                                                        isMe ? 'bg-[#F5D76E]/5 border-[#F5D76E]/20 text-[#f4eef5]' : 'bg-[#263335] border-[#1a2325] text-[#f4eef5]/80'
+                                                    <p className={`max-w-[85%] text-[11px] font-medium leading-relaxed break-words px-3 py-2 border rounded-sm shadow-[0_2px_8px_rgba(0,0,0,0.15)] ${
+                                                        isMe ? 'bg-[#F5D76E]/5 border-[#F5D76E]/20 text-[#f4eef5]' : 'bg-[#131b1e]/90 border-[#314245] text-[#f4eef5]/90'
                                                     }`}>
                                                         {msg.body.startsWith('[LOBBY_INVITE]:') ? (
-                                                            <div className="mt-2 p-3 bg-[#F5D76E]/10 border border-[#F5D76E]/30 rounded-sm">
-                                                                <div className="font-cinzel text-[#F5D76E] text-[10px] font-bold tracking-widest mb-1">LOBBY INVITATION</div>
+                                                            <div className="mt-1.5 p-3 bg-[#1a1500] border border-[#AA7C11] rounded-sm shadow-[0_0_10px_rgba(245,215,110,0.1)]">
+                                                                <div className="font-cinzel text-[#F5D76E] text-[10px] font-bold tracking-[0.18em] mb-1 text-center [text-shadow:0_0_8px_rgba(245,215,110,0.4)]">LOBBY INVITATION</div>
                                                                 {msg.body.split(':')[3] && (
-                                                                    <div className="text-[#8c8577] text-[10px] italic mb-2">"{msg.body.split(':')[3]}"</div>
+                                                                    <div className="text-[#8b9ba0] text-[10px] text-center italic mb-2.5">"{msg.body.split(':')[3]}"</div>
                                                                 )}
                                                                 {(() => {
                                                                     const parts = msg.body.split(':');
@@ -264,36 +298,36 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                     const isInactive = inactiveLobbies.has(lId);
 
                                                                     return (
-                                                                        <>
-                                                                        <Button 
-                                                                            variant="gold" 
-                                                                            disabled={isInactive}
-                                                                            className={`w-full py-1.5 text-[10px] ${isInactive ? 'grayscale opacity-50' : 'bg-[#F5D76E]/20 hover:bg-[#F5D76E]/30 border-[#F5D76E]/50'}`}
-                                                                            onClick={() => {
-                                                                                if (lCode && lCode.trim()) {
-                                                                                    game.joinLobbyByCode(lCode.trim());
-                                                                                } else if (!isNaN(lId)) {
-                                                                                    game.joinLobby(lId);
-                                                                                }
-                                                                            }}
-                                                                        >
-                                                                            {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
-                                                                        </Button>
-                                                                        {!isInactive && lCode && (
-                                                                            <button 
-                                                                                onClick={(e) => {
-                                                                                    e.stopPropagation();
-                                                                                    const link = `${window.location.origin}/join/${lCode}`;
-                                                                                    navigator.clipboard.writeText(link);
-                                                                                    alert('Joining link copied!');
+                                                                        <div className="flex flex-col gap-1.5">
+                                                                            <Button 
+                                                                                variant="gold" 
+                                                                                disabled={isInactive}
+                                                                                className={`w-full py-1.5 text-[10px] font-bold tracking-[0.15em] font-cinzel ${isInactive ? 'grayscale opacity-30 border-none' : 'bg-[#1a1500] hover:bg-[#2b2300] border-[#AA7C11]'}`}
+                                                                                onClick={() => {
+                                                                                    if (lCode && lCode.trim()) {
+                                                                                        game.joinLobbyByCode(lCode.trim());
+                                                                                    } else if (!isNaN(lId)) {
+                                                                                        game.joinLobby(lId);
+                                                                                    }
                                                                                 }}
-                                                                                className="mt-1.5 w-full text-center text-[9px] font-cinzel text-[#8c8577] hover:text-[#cba85d] transition-colors tracking-widest uppercase"
                                                                             >
-                                                                                Copy Join Link
-                                                                            </button>
-                                                                        )}
-                                                                    </>
-                                                                );
+                                                                                {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
+                                                                            </Button>
+                                                                            {!isInactive && lCode && (
+                                                                                <button 
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        const link = `${window.location.origin}/join/${lCode}`;
+                                                                                        navigator.clipboard.writeText(link);
+                                                                                        alert('Joining link copied!');
+                                                                                    }}
+                                                                                    className="w-full text-center text-[9px] font-cinzel text-[#8b9ba0] hover:text-[#F5D76E] transition-colors tracking-widest uppercase mt-0.5"
+                                                                                >
+                                                                                    Copy Join Link
+                                                                                </button>
+                                                                            )}
+                                                                        </div>
+                                                                    );
                                                                 })()}
                                                             </div>
                                                         ) : (
@@ -310,7 +344,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                     </div>
 
                     <form
-                        className="p-3 bg-[#1a2325]/40 border-t border-[#314245] flex gap-2 items-center"
+                        className="p-3 bg-[#0e1619] border-t border-[#314245] flex gap-2 items-center"
                         onSubmit={(e) => {
                             e.preventDefault();
                             if (!chatFriendId || !messageInput.trim()) return;
@@ -319,12 +353,12 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                         }}
                     >
                         <Input
-                            className="flex-1 px-3 h-9 text-[11px]"
+                            className="flex-1 px-3 h-9 text-[11px] bg-[#0b0e10] border border-[#1f2a2d] focus:border-[#F5D76E]/50 rounded-sm text-[#f4eef5] placeholder-[#5a6c70]"
                             placeholder="Transmit message..."
                             value={messageInput}
                             onChange={(e) => setMessageInput(e.target.value)}
                         />
-                        <Button variant="gold" size="sm" type="submit" disabled={!messageInput.trim()}>
+                        <Button variant="gold" size="sm" type="submit" disabled={!messageInput.trim()} className="font-cinzel text-[10px] font-bold tracking-[0.18em]">
                             SEND
                         </Button>
                     </form>
