@@ -42,9 +42,86 @@
   <!-- Performance Hints -->
   <link rel="preload" href="/photos/Lake.webp" as="image" />
   <link rel="preload" href="/Logo_title_orethia.svg" as="image" />
+
+  <!-- Google Translate Setup -->
+  <script type="text/javascript">
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement({
+        pageLanguage: 'fr',
+        autoDisplay: false
+      }, 'google_translate_element');
+    }
+  </script>
+  <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+  <style>
+    html, body, .translated-ltr, .translated-rtl {
+      margin-top: 0px !important;
+      top: 0px !important;
+    }
+    body {
+      top: 0px !important;
+      position: static !important;
+      margin-top: 0px !important;
+    }
+    #google_translate_container {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1000;
+    }
+    /* Hide any iframe appended to the root of the body or containing goog */
+    body > iframe,
+    iframe[class*="goog"],
+    iframe[id*="google_translate"],
+    .goog-te-banner-frame,
+    .goog-te-banner,
+    .goog-te-balloon-frame,
+    #goog-gt-tt {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      height: 0px !important;
+      width: 0px !important;
+    }
+  </style>
+
+  <script type="text/javascript">
+    function cleanGoogleTranslateUI() {
+      document.body.style.top = "0px";
+      document.body.style.marginTop = "0px";
+      document.documentElement.style.top = "0px";
+      document.documentElement.style.marginTop = "0px";
+
+      const googleElements = document.querySelectorAll('body > iframe, .goog-te-banner-frame, .goog-te-banner, iframe[class*="goog"], iframe[id*="google_translate"]');
+      googleElements.forEach(el => {
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('height', '0px', 'important');
+        el.style.setProperty('width', '0px', 'important');
+        el.style.setProperty('opacity', '0', 'important');
+      });
+    }
+
+    const observer = new MutationObserver(() => {
+      cleanGoogleTranslateUI();
+    });
+    observer.observe(document.documentElement, { attributes: true, childList: true, subtree: true });
+
+    window.addEventListener('load', () => {
+      cleanGoogleTranslateUI();
+      setInterval(cleanGoogleTranslateUI, 200);
+    });
+  </script>
 </head>
 
 <body>
+  <div id="google_translate_container" class="notranslate">
+    <div id="google_translate_element"></div>
+  </div>
   <div id="app"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

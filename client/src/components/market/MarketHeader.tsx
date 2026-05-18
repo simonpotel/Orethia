@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 
 interface MarketHeaderProps {
     onEnterGame: () => void;
 }
 
 export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
+    const { t } = useTranslation();
     const [isScrolled, setIsScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -24,7 +27,7 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
             }`}
         >
             <div className="max-w-7xl mx-auto px-6 hidden md:grid md:grid-cols-3 items-center">
-                <div className="flex justify-start">
+                <div className="flex justify-start items-center space-x-4">
                     <a href="/" aria-label="Orethia home">
                         <img
                             src="/Logo_O_orethia.svg"
@@ -33,21 +36,25 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
                             style={{ filter: 'drop-shadow(0 0 10px rgba(245,215,110,0.4))' }}
                         />
                     </a>
+                    <LanguageSelector />
                 </div>
                 <nav className="flex justify-center items-center space-x-12 text-sm uppercase tracking-[0.25em]">
-                    <a href="/#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">News</a>
+                    <a href="/#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('market.news', 'News')}</a>
                 </nav>
                 <div className="flex justify-end">
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
-                        Play Now
+                        {t('market.play_now', 'Play Now')}
                     </Button>
                 </div>
             </div>
 
             <div className="max-w-7xl mx-auto px-6 flex md:hidden justify-between items-center">
-                <a href="/" aria-label="Orethia home">
-                    <img src="/Logo_O_orethia.svg" alt="Orethia" className="h-8 w-auto" style={{ filter: 'drop-shadow(0 0 8px rgba(245,215,110,0.4))' }} />
-                </a>
+                <div className="flex items-center space-x-3">
+                    <a href="/" aria-label="Orethia home">
+                        <img src="/Logo_O_orethia.svg" alt="Orethia" className="h-8 w-auto" style={{ filter: 'drop-shadow(0 0 8px rgba(245,215,110,0.4))' }} />
+                    </a>
+                    <LanguageSelector />
+                </div>
                 <button
                     className="text-[#F5D76E] bg-transparent border-none p-2"
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

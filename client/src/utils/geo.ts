@@ -1,8 +1,3 @@
-/**
- * Utility to fetch user location information via IP.
- * Uses freeipapi.com (Free, no API key required for basic use).
- */
-
 export interface GeoLocation {
     ipVersion: number;
     ipAddress: string;

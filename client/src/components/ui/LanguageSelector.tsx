@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getIPLocation } from '@/utils/geo';
 
-// Liste des langues
 const LANGUAGES = [
     { code: 'fr', label: 'Français' },
     { code: 'en', label: 'English' },
@@ -14,7 +13,6 @@ const LANGUAGES = [
     { code: 'zh-CN', label: '中文' }
 ];
 
-// Mapping Pays -> Langue par défaut
 const COUNTRY_TO_LANG: Record<string, string> = {
     'FR': 'fr', 'BE': 'fr', 'CH': 'fr', 'MA': 'fr', 'DZ': 'fr', 'TN': 'fr',
     'ES': 'es', 'MX': 'es', 'AR': 'es', 'CO': 'es', 'CL': 'es', 'PE': 'es',
@@ -22,8 +20,7 @@ const COUNTRY_TO_LANG: Record<string, string> = {
     'IT': 'it',
     'PT': 'pt', 'BR': 'pt',
     'RU': 'ru',
-    'CN': 'zh-CN', 'TW': 'zh-CN',
-    // Si le pays n'est pas dans cette liste (ex: US, GB), l'anglais ('en') sera utilisé par défaut.
+    'CN': 'zh-CN', 'TW': 'zh-CN'
 };
 
 export function LanguageSelector() {
@@ -34,39 +31,35 @@ export function LanguageSelector() {
         const initLanguage = async () => {
             const getCookie = (name: string) => {
                 const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
-                if (match) return match[2];
-                return null;
+                return match ? match[2] : null;
             };
 
             const googCookie = getCookie('googtrans');
             const i18nStorage = localStorage.getItem('i18nextLng');
 
-            // 1. Si l'utilisateur a DÉJÀ choisi une langue manuellement, on respecte son choix
             if (googCookie || i18nStorage) {
                 if (googCookie) {
                     const lang = googCookie.split('/').pop();
                     if (lang) {
                         setCurrentLang(lang);
-                        return; // Fin
+                        return;
                     }
                 }
                 if (i18nStorage) {
                     setCurrentLang(i18nStorage.split('-')[0]);
-                    return; // Fin
+                    return;
                 }
             }
 
-            // 2. Sinon, c'est sa première visite : On devine sa langue via son IP
             try {
                 const location = await getIPLocation();
-                if (location && location.countryCode) {
+                if (location?.countryCode) {
                     const mappedLang = COUNTRY_TO_LANG[location.countryCode] || 'en';
-                    console.log(`Pays détecté : ${location.countryCode}. Langue auto : ${mappedLang}`);
                     setCurrentLang(mappedLang);
-                    handleLanguageChange(mappedLang, true); // true = mode auto (délai)
+                    handleLanguageChange(mappedLang, true);
                 }
             } catch (e) {
-                console.warn("Échec de la détection IP. Langue par défaut conservée.");
+                console.warn("IP-based language detection failed");
             }
         };
 
@@ -76,12 +69,10 @@ export function LanguageSelector() {
     const handleLanguageChange = (langCode: string, isAuto = false) => {
         setCurrentLang(langCode);
 
-        // 1. Mise à jour de i18next (textes internes)
         if (['fr', 'en', 'es'].includes(langCode)) {
             i18n.changeLanguage(langCode);
         }
 
-        // 2. Déclenchement de Google Translate
         const triggerGoogle = () => {
             const selectEl = document.querySelector('.goog-te-combo') as HTMLSelectElement;
             if (selectEl) {
@@ -90,7 +81,6 @@ export function LanguageSelector() {
             }
         };
 
-        // Si c'est automatique au lancement, on attend 1.5s pour être sûr que Google est prêt
         if (isAuto) {
             setTimeout(triggerGoogle, 1500);
         } else {
