@@ -79,6 +79,16 @@ export class Game {
                 case 'ERROR':
                     console.error("network error", msg.error);
                     break;
+                case 'AUTH_FAILED':
+                    // le token a été rejeté par le game_server: forcer un refresh côté auth
+                    // puis laisser App.tsx re-poster CONNECT via le passage en DISCONNECTED
+                    import('@/store/authStore').then(({ authStore }) => {
+                        authStore.refreshUser().catch(() => { /* ignore */ });
+                    });
+                    break;
+                case 'RECONNECT_EXHAUSTED':
+                    console.error("network: reconnect attempts exhausted");
+                    break;
                 case 'DEBUG_PACKET':
                     if (this.onDebugMessage) {
                         this.onDebugMessage(msg.buffer, msg.direction === 'OUT');

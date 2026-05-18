@@ -20,20 +20,31 @@ let pingInterval: any = null;
 let authToken: string | null = null;
 let connectionSeq = 0;
 
-// paramètres de reconnexion auto
-const RECONNECT_DELAY_MS = 1000;
+// paramètres de reconnexion auto - backoff exponentiel pour éviter le spam serveur
+const RECONNECT_BASE_DELAY_MS = 1000;
+const RECONNECT_MAX_DELAY_MS = 30000;
+const RECONNECT_MAX_ATTEMPTS = 5;
 let intentionalClose = false;
 let reconnectTimeout: any = null;
+let reconnectAttempts = 0;
+let authFailed = false;
 let lastConnectParams: { host: string; port: number; secure: boolean } | null = null;
 
 function scheduleReconnect() {
     if (intentionalClose || !lastConnectParams) return;
+    if (authFailed) return; // ne pas retenter avec un token déjà rejeté
     if (reconnectTimeout) return;
+    if (reconnectAttempts >= RECONNECT_MAX_ATTEMPTS) {
+        ctx.postMessage({ type: 'RECONNECT_EXHAUSTED' });
+        return;
+    }
+    const delay = Math.min(RECONNECT_BASE_DELAY_MS * Math.pow(2, reconnectAttempts), RECONNECT_MAX_DELAY_MS);
+    reconnectAttempts++;
     reconnectTimeout = setTimeout(() => {
         reconnectTimeout = null;
-        if (intentionalClose || !lastConnectParams) return;
+        if (intentionalClose || !lastConnectParams || authFailed) return;
         connect(lastConnectParams.host, lastConnectParams.port, lastConnectParams.secure);
-    }, RECONNECT_DELAY_MS);
+    }, delay);
 }
 
 // boucle d'envoi vers le main thread
@@ -56,6 +67,8 @@ ctx.onmessage = (e) => {
         case 'CONNECT':
             authToken = msg.token;
             intentionalClose = false;
+            authFailed = false;
+            reconnectAttempts = 0;
             lastConnectParams = { host: msg.host, port: msg.port, secure: msg.secure };
             if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
             connect(msg.host, msg.port, msg.secure);
@@ -187,8 +200,13 @@ function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
 // gère spécifiquement le résultat de l'authentification
 function handleAuthResult(payload: any) {
     if (payload.success) {
+        reconnectAttempts = 0;
         ctx.postMessage({ type: 'CONNECTED' });
     } else {
+        // token rejeté: on ne retry pas, on demande au main thread un token frais
+        authFailed = true;
+        if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
+        ctx.postMessage({ type: 'AUTH_FAILED' });
         ctx.postMessage({ type: 'ERROR', error: 'Authentication failed' });
         if (socket) socket.close();
     }
