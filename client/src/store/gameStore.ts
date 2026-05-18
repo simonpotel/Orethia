@@ -1,5 +1,6 @@
-import { MessageType } from '@/network/client/messageTypes';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo } from '@/network/client/messageParser';
+import { MessageType, EffectType } from '@/network/client/messageTypes';
+import { SoundManager } from '@/components/audio/SoundManager';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';
@@ -30,19 +31,19 @@ export class Game {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
         const savedOptions = PreferencesService.load();
-        this.state = { 
-            ...initialGameState, 
-            entities: new Map(), 
-            troops: new Map(), 
-            camps: new Map(), 
-            regions: new Map(), 
-            gameStarted: false, 
-            showStartMessage: false, 
-            winnerId: null, 
-            gameEndReason: null, 
-            eliminatedPlayers: new Set(), 
-            lobbyCountdown: null, 
-            selectedTroopIds: new Set(), 
+        this.state = {
+            ...initialGameState,
+            entities: new Map(),
+            troops: new Map(),
+            camps: new Map(),
+            regions: new Map(),
+            gameStarted: false,
+            showStartMessage: false,
+            winnerId: null,
+            gameEndReason: null,
+            eliminatedPlayers: new Set(),
+            lobbyCountdown: null,
+            selectedTroopIds: new Set(),
             troopGroups: {},
             options: savedOptions
         };
@@ -300,10 +301,15 @@ export class Game {
                             s.entities.set(payload.entityState.id, payload.entityState);
                             s.troops.set(payload.troopState.id, payload.troopState);
                             break;
-                        case MessageType.S2C_TROOP_UPDATE:
+                        case MessageType.S2C_TROOP_UPDATE: {
                             // met à jour les stats de la troupe
+                            const prevTroop = s.troops.get(payload.id);
+                            if (prevTroop && payload.hp < prevTroop.hp) {
+                                SoundManager.playSound('hit');
+                            }
                             s.troops.set(payload.id, payload);
                             break;
+                        }
                         case MessageType.S2C_TROOP_DELETE:
                             // supprime de entities et troops
                             s.entities.delete(payload.id);
@@ -319,6 +325,9 @@ export class Game {
                                 };
                                 const key = statMap[payload.statType];
                                 if (key) {
+                                    if (key === 'hp' && payload.value < troop.hp) {
+                                        SoundManager.playSound('hit');
+                                    }
                                     s.troops.set(payload.id, { ...troop, [key]: payload.value });
                                 }
                             }
@@ -391,6 +400,12 @@ export class Game {
                                 id,
                                 startTime: Date.now() / 1000
                             });
+
+                            if (payload.effectId === EffectType.CROSSBOW_BOLT) {
+                                SoundManager.playSound('arrow');
+                            } else if (payload.effectId === EffectType.MAGIC || payload.effectId === EffectType.HEAL || payload.effectId === EffectType.POISON) {
+                                SoundManager.playSound('spell');
+                            }
                             break;
                         }
                         case MessageType.S2C_LOBBY_CODE:
@@ -696,8 +711,8 @@ export class Game {
     public setTroopSendReverseSource(fromCampId: number) {
         this.updateState(s => {
             if (s.pendingTroopSendReverse) {
-                s.pendingTroopSend = { 
-                    fromCampId, 
+                s.pendingTroopSend = {
+                    fromCampId,
                     toCampId: s.pendingTroopSendReverse.toCampId,
                     x: s.pendingTroopSendReverse.x,
                     z: s.pendingTroopSendReverse.z
@@ -710,7 +725,7 @@ export class Game {
     public confirmTroopSend(fromCampId: number, toCampId: number, counts: Record<number, number>, destX?: number, destZ?: number) {
         const camp = this.state.camps.get(fromCampId);
         if (!camp) return;
-        
+
         let targetX = destX;
         let targetZ = destZ;
 

@@ -3,6 +3,7 @@ import { IsEmail, IsString, MinLength, MaxLength, Matches, IsOptional } from 'cl
 // register data transfer object
 export class RegisterDto {
     @IsEmail()
+    @Matches(/@orethia\.com$/, { message: 'Accès non autorisé.' })
     email: string;
 
     @IsString()
@@ -27,6 +28,7 @@ export class RegisterDto {
 // login data transfer object
 export class LoginDto {
     @IsEmail()
+    @Matches(/@orethia\.com$/, { message: 'only @orethia.com email addresses are allowed' })
     email: string;
 
     @IsString()
