@@ -177,7 +177,7 @@ export function ProfileView() {
                             />
                             <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.36em] text-[#8b9ba0]">current rank</p>
                             <p
-                                className="mt-3 font-cinzel text-3xl font-black uppercase tracking-[0.12em] sm:text-4xl"
+                                className="mt-3 w-full break-words text-center font-cinzel text-2xl font-black uppercase tracking-[0.1em] sm:text-3xl px-2"
                                 style={{ color: currentRank.color }}
                             >
                                 {formatRankLabel(currentRank.tier, currentRank.division)}
@@ -232,7 +232,7 @@ export function ProfileView() {
                 </section>
 
                 <section className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_320px_320px]">
-                    <div className="rounded-sm border border-[#314245] bg-[#0d1214]/92 p-5 sm:p-6">
+                    <div className="rounded-sm border border-[#314245] bg-[#0d1214]/92 pt-5 px-5 pb-2 sm:pt-6 sm:px-6 sm:pb-3">
                         <div className="flex flex-col gap-4 border-b border-[#314245]/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">ranks</p>
@@ -257,10 +257,13 @@ export function ProfileView() {
                                             alt={badge.tier}
                                             className="mx-auto h-16 w-16 object-contain"
                                         />
-                                        <p className="mt-3 text-center font-cinzel text-xl font-black uppercase leading-tight tracking-[0.08em]" style={{ color: badge.color }}>
+                                        <p 
+                                            className="mt-3 text-center font-cinzel text-xs sm:text-sm font-black uppercase leading-tight tracking-[0.04em] break-words" 
+                                            style={{ color: badge.color }}
+                                        >
                                             {badge.tier}
                                         </p>
-                                        <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.24em] text-[#8b9ba0]">
+                                        <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#8b9ba0] break-words">
                                             {badge.threshold}+ elo
                                         </p>
                                     </div>
