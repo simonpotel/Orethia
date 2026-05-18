@@ -40,11 +40,15 @@ void Troop::setMoveOrderAnchor(float x, float z) {
 void Troop::setNavigationPath(const std::vector<std::pair<float, float>>& path) {
     navigationPath_ = path;
     navigationPathIndex_ = 0;
+    navLastDistanceSq_ = -1.0f;
+    navStuckTime_ = 0.0f;
 }
 
 void Troop::clearNavigationPath() {
     navigationPath_.clear();
     navigationPathIndex_ = 0;
+    navLastDistanceSq_ = -1.0f;
+    navStuckTime_ = 0.0f;
 }
 
 bool Troop::moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalAnimId) {
@@ -58,6 +62,10 @@ bool Troop::moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalA
         }
 
         moveTo(waypoint.first, waypoint.second, speed, moveAnimId, finalAnimId);
+        navProgressDestX_ = waypoint.first;
+        navProgressDestZ_ = waypoint.second;
+        navLastDistanceSq_ = -1.0f;
+        navStuckTime_ = 0.0f;
         return true;
     }
 

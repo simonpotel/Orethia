@@ -11,6 +11,12 @@
 
 namespace {
 
+float troopNavigationRadius(const Troop* troop) {
+    if (!troop) return 0.55f;
+    const EntityState st = troop->getState();
+    return std::max(0.55f, std::max(st.bbHalfX, st.bbHalfZ));
+}
+
 PacketTroopUpdate makeTroopUpdate(Troop* troop) {
     PacketTroopUpdate up;
     up.troopState.id = troop->getId();
@@ -289,10 +295,10 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         });
 
         game::troop_utils::NavigationPath route;
-        if (!game::troop_utils::findTroopNavigationPath(entities, generatedMapTiles, troop->getState().x, troop->getState().z, targetX, targetZ, route, 0.55f)) {
+        if (!game::troop_utils::findTroopNavigationPath(entities, generatedMapTiles, troop->getState().x, troop->getState().z, targetX, targetZ, route, troopNavigationRadius(troop))) {
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
-            troop->setMoveOrderAnchor(st.x, st.z);
+            troop->clearNavigationPath();
             continue;
         }
 
@@ -300,7 +306,7 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
         if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
-            troop->setMoveOrderAnchor(st.x, st.z);
+            troop->clearNavigationPath();
         }
     }
 
@@ -393,19 +399,20 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
         troop->setMoveOrderAnchor(targetX, targetZ);
 
         game::troop_utils::NavigationPath route;
+        const float navRadius = troopNavigationRadius(troop);
         if (!game::troop_utils::findTroopNavigationPath(
                 entities, generatedMapTiles,
                 troop->getState().x, troop->getState().z,
-                targetX, targetZ, route, 0.55f)) {
+                targetX, targetZ, route, navRadius)) {
             troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
-            troop->setMoveOrderAnchor(troop->getState().x, troop->getState().z);
+            troop->clearNavigationPath();
             continue;
         }
 
         troop->setNavigationPath(route);
         if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
             troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
-            troop->setMoveOrderAnchor(troop->getState().x, troop->getState().z);
+            troop->clearNavigationPath();
         }
 
         PacketTroopUpdate up;

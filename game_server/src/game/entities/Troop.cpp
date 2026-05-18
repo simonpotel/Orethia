@@ -6,6 +6,14 @@
 #include <cstdlib>
 #include <algorithm>
 
+namespace {
+float troopNavigationRadius(const Troop* troop) {
+    if (!troop) return 0.55f;
+    const EntityState st = troop->getState();
+    return std::max(0.55f, std::max(st.bbHalfX, st.bbHalfZ));
+}
+}
+
 bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ) {
     constexpr float kPi = 3.14159265f;
     constexpr float kGoldenAngle = 2.39996323f;
@@ -154,6 +162,62 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     bool hasActiveMoveOrder = false;
 
+    auto startNavigationTo = [&](float targetX, float targetZ) {
+        game::troop_utils::NavigationPath route;
+        const float navRadius = troopNavigationRadius(this);
+        if (!game::troop_utils::findTroopNavigationPath(
+                game.getEntities(),
+                game.getGeneratedMapTiles(),
+                state.x,
+                state.z,
+                targetX,
+                targetZ,
+                route,
+                navRadius) || route.empty()) {
+            return false;
+        }
+
+        setNavigationPath(route);
+        return moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle());
+    };
+
+    auto monitorNavigationProgress = [&](float targetX, float targetZ) {
+        if (state.velX == 0.0f && state.velZ == 0.0f) {
+            navLastDistanceSq_ = -1.0f;
+            navStuckTime_ = 0.0f;
+            return;
+        }
+
+        const float destDx = state.destX - navProgressDestX_;
+        const float destDz = state.destZ - navProgressDestZ_;
+        if (destDx * destDx + destDz * destDz > 0.2f * 0.2f) {
+            navProgressDestX_ = state.destX;
+            navProgressDestZ_ = state.destZ;
+            navLastDistanceSq_ = -1.0f;
+            navStuckTime_ = 0.0f;
+        }
+
+        const float dx = state.destX - state.x;
+        const float dz = state.destZ - state.z;
+        const float distSq = dx * dx + dz * dz;
+        if (navLastDistanceSq_ < 0.0f || distSq < navLastDistanceSq_ - 0.03f) {
+            navLastDistanceSq_ = distSq;
+            navStuckTime_ = 0.0f;
+            return;
+        }
+
+        navStuckTime_ += dt;
+        if (navStuckTime_ < 0.45f) return;
+
+        freezeAt(state.x, state.y, state.z);
+        clearNavigationPath();
+        if (startNavigationTo(targetX, targetZ)) {
+            patrolPause_ = 0.0f;
+        } else {
+            patrolPause_ = 0.5f;
+        }
+    };
+
     if (pendingDestinationCampId == -1 && !navigationPath_.empty()) {
         hasActiveMoveOrder = true;
         if (state.velX == 0.0f && state.velZ == 0.0f) {
@@ -163,7 +227,6 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
         constexpr float kCampResumeSq = 3.5f * 3.5f;
-        constexpr float kDestTolSq = 0.35f * 0.35f;
         const float rdx = pendingCampRallyX - state.x;
         const float rdz = pendingCampRallyZ - state.z;
         const float distRallySq = rdx * rdx + rdz * rdz;
@@ -174,21 +237,15 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
                 if (patrolPause_ > 0.0f) {
                     patrolPause_ -= dt;
                 } else if (!moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle())) {
-                    float nextX = pendingCampRallyX;
-                    float nextZ = pendingCampRallyZ;
-                    const bool foundNext = game::troop_utils::findTroopNavigationTarget(game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, pendingCampRallyX, pendingCampRallyZ, nextX, nextZ, 0.55f);
-                    if (!foundNext) {
+                    const bool startedRoute = startNavigationTo(pendingCampRallyX, pendingCampRallyZ);
+                    if (!startedRoute) {
                         state.velX = 0.0f;
                         state.velZ = 0.0f;
                         state.destX = state.x;
                         state.destZ = state.z;
                         patrolPause_ = 0.5f;
                     } else {
-                        const float ddx = state.destX - nextX;
-                        const float ddz = state.destZ - nextZ;
-                        if (ddx * ddx + ddz * ddz > kDestTolSq) {
-                            moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
-                        }
+                        patrolPause_ = 0.0f;
                     }
                 }
             }
@@ -197,7 +254,6 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     if (pendingDestinationCampId == -1 && campId == -1 && navigationPath_.empty()) {
         constexpr float kOrderArriveSq = 1.0f * 1.0f;
-        constexpr float kDestTolSq = 0.35f * 0.35f;
         const float dx = spawnX - state.x;
         const float dz = spawnZ - state.z;
         if (dx * dx + dz * dz > kOrderArriveSq) {
@@ -206,20 +262,30 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
                 if (patrolPause_ > 0.0f) {
                     patrolPause_ -= dt;
                 } else {
-                    float nextX = spawnX;
-                    float nextZ = spawnZ;
-                    const bool foundNext = game::troop_utils::findTroopNavigationTarget(game.getEntities(), game.getGeneratedMapTiles(), state.x, state.z, spawnX, spawnZ, nextX, nextZ, 0.55f);
-                    if (foundNext) {
-                        const float ddx = state.destX - nextX;
-                        const float ddz = state.destZ - nextZ;
-                        if (ddx * ddx + ddz * ddz > kDestTolSq) {
-                            moveTo(nextX, nextZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
-                        }
+                    const bool startedRoute = startNavigationTo(spawnX, spawnZ);
+                    if (startedRoute) {
+                        patrolPause_ = 0.0f;
                     } else {
                         patrolPause_ = 0.5f;
                     }
                 }
             }
+        }
+    }
+
+    if (pendingDestinationCampId != -1 && marchRallyActive_) {
+        constexpr float kCampResumeSq = 3.5f * 3.5f;
+        const float dx = pendingCampRallyX - state.x;
+        const float dz = pendingCampRallyZ - state.z;
+        if (dx * dx + dz * dz > kCampResumeSq) {
+            monitorNavigationProgress(pendingCampRallyX, pendingCampRallyZ);
+        }
+    } else if (pendingDestinationCampId == -1 && campId == -1) {
+        constexpr float kOrderArriveSq = 1.0f * 1.0f;
+        const float dx = spawnX - state.x;
+        const float dz = spawnZ - state.z;
+        if (dx * dx + dz * dz > kOrderArriveSq) {
+            monitorNavigationProgress(spawnX, spawnZ);
         }
     }
 
