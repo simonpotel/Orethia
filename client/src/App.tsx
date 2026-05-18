@@ -92,7 +92,9 @@ function GameApp() {
         if (status === AppStatus.IN_LOBBY && !gameStarted && !activeQueue) {
             setViewMode('lobby');
         }
-    }, [status, gameStarted, activeQueue]);
+    // NE PAS inclure activeQueue : on ne veut pas rediriger vers lobby quand on annule le matchmaking
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [status, gameStarted]);
 
     useEffect(() => {
         if (status === AppStatus.PLAYING || status === AppStatus.GAME_END) {
@@ -185,7 +187,14 @@ function GameApp() {
             <div style={filterStyle} className="min-h-screen w-full">
                 <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
                 {renderGameView()}
-                <MatchmakingCard mode={activeQueue} onCancel={() => setActiveQueue(null)} />
+                <MatchmakingCard mode={activeQueue} onCancel={() => {
+                    // Si le matchmaking nous a déjà mis dans un lobby, on le quitte proprement
+                    if (status === AppStatus.IN_LOBBY || status === AppStatus.WAITING_JOINT) {
+                        game.leaveLobby();
+                    }
+                    setViewMode('hub');
+                    setActiveQueue(null);
+                }} />
                 {isMenuOpen && (
                     <GameMenu
                         onClose={() => setIsMenuOpen(false)}

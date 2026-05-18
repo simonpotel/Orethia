@@ -94,9 +94,10 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
             });
 
             ws.on('match_error', (payload: { reason: string }) => {
+                // Si on est déjà dans un match (matchId set), ignorer l'erreur
+                if (matchIdRef.current) return;
                 setStatus(`Match failed: ${payload.reason}`);
                 setMatchFound(false);
-                matchIdRef.current = null;
                 if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
                 retryTimeoutRef.current = setTimeout(() => {
                     retryTimeoutRef.current = null;
