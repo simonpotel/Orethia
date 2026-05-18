@@ -116,6 +116,7 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
     }, []);
 
     const groupEntries = useMemo(() => Object.entries(groups), [groups]);
+    const preloadedRef = useRef<Set<string>>(new Set());
 
     useEffect(() => {
         const modelDetails = groupEntries.map(([modelPath, list]) => ({
@@ -128,6 +129,8 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
 
         groupEntries.forEach(([path]) => {
             const cleanModelPath = path.replace('_camp.gltf', '.gltf');
+            if (preloadedRef.current.has(cleanModelPath)) return;
+            preloadedRef.current.add(cleanModelPath);
             useGLTF.preload(`/models/${cleanModelPath}`);
         });
     }, [groupEntries, entities.size]);

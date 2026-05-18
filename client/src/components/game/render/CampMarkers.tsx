@@ -158,14 +158,23 @@ function CampCellsInstanced({
     }), []);
 
     const ringMat = useMemo(() => new THREE.MeshBasicMaterial({
-        color: ringColor, transparent: true, opacity: ringOpacity,
+        transparent: true,
         depthWrite: false, depthTest: false, side: THREE.DoubleSide,
-    }), [ringColor, ringOpacity]);
+    }), []);
 
     const fillMat = useMemo(() => new THREE.MeshBasicMaterial({
-        color: fillColor, transparent: true, opacity: 0.10,
+        transparent: true, opacity: 0.10,
         depthWrite: false, depthTest: false, side: THREE.DoubleSide,
-    }), [fillColor]);
+    }), []);
+
+    useLayoutEffect(() => {
+        ringMat.color.set(ringColor);
+        ringMat.opacity = ringOpacity;
+    }, [ringMat, ringColor, ringOpacity]);
+
+    useLayoutEffect(() => {
+        fillMat.color.set(fillColor);
+    }, [fillMat, fillColor]);
 
     useEffect(() => {
         return () => {

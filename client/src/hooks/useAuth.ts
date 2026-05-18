@@ -1,16 +1,17 @@
 // hook d'authentification - expose l'état du authStore en React
-import { useState, useEffect } from 'react';
-import { authStore, type AuthState } from '@/store/authStore';
+import { useEffect, useSyncExternalStore } from 'react';
+import { authStore } from '@/store/authStore';
+
+let initCalled = false;
 
 export function useAuth() {
-    const [state, setState] = useState<AuthState>(() => authStore.getState());
+    const state = useSyncExternalStore(authStore.subscribe, authStore.getState);
 
     useEffect(() => {
-        // s'abonner aux changements du store
-        const unsub = authStore.subscribe(setState);
-        // valider le token existant au montage
-        authStore.init();
-        return unsub;
+        if (!initCalled) {
+            initCalled = true;
+            authStore.init();
+        }
     }, []);
 
     return {

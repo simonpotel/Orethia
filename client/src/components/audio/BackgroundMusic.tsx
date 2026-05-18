@@ -12,7 +12,7 @@ const FADE_DURATION = 1500;
 
 export function BackgroundMusic() {
     const location = useLocation();
-    const { options } = useGameState();
+    const musicVolume = useGameState(s => s.options.musicVolume);
     const menuAudioRef = useRef<HTMLAudioElement | null>(null);
     const gameAudioRef = useRef<HTMLAudioElement | null>(null);
     const fadeIntervalRef = useRef<number | null>(null);
@@ -32,7 +32,7 @@ export function BackgroundMusic() {
         };
     }, []);
 
-    const getBaseVolume = () => (options.musicVolume / 100) * LOW_VOLUME_FACTOR;
+    const getBaseVolume = () => (musicVolume / 100) * LOW_VOLUME_FACTOR;
 
     useEffect(() => {
         const baseVolume = getBaseVolume();
@@ -40,7 +40,7 @@ export function BackgroundMusic() {
             if (menuAudioRef.current) menuAudioRef.current.volume = baseVolume;
             if (gameAudioRef.current) gameAudioRef.current.volume = baseVolume;
         }
-    }, [options.musicVolume]);
+    }, [musicVolume]);
 
     useEffect(() => {
         const menu = menuAudioRef.current;

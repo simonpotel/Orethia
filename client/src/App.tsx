@@ -170,7 +170,6 @@ function GameApp() {
         <Suspense fallback={<LoadingView message="Loading game..." />}>
             <div style={filterStyle} className="min-h-screen w-full">
                 <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
-                <BackgroundMusic />
                 {renderGameView()}
                 <MatchmakingCard mode={activeQueue} onCancel={() => setActiveQueue(null)} />
                 {isMenuOpen && (

@@ -24,6 +24,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
     const matchIdRef = useRef<string | null>(null);
     const socketRef = useRef<Socket | null>(null);
     const startRequestedRef = useRef(false);
+    const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         if (!mode) return;
@@ -35,15 +36,18 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         matchIdRef.current = null;
         startRequestedRef.current = false;
 
+        let cancelled = false;
         let ws: Socket | null = null;
         const init = async () => {
             const token = await authStore.getValidAccessToken();
+            if (cancelled) return;
             if (!token) {
                 setStatus('Auth required');
                 return;
             }
             const host = import.meta.env.VITE_AUTH_SERVER_HOST || 'http://localhost:3043';
             ws = io(`${host}/matchmaking`, { transports: ['websocket'], auth: { token } });
+            if (cancelled) { ws.disconnect(); ws = null; return; }
             socketRef.current = ws;
 
             ws.on('connect', () => setStatus('Authenticating...'));
@@ -78,7 +82,11 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                 setStatus(`Match failed: ${payload.reason}`);
                 setMatchFound(false);
                 matchIdRef.current = null;
-                setTimeout(() => { if (ws?.connected) ws.emit('join_queue', { type: mode }); }, 2000);
+                if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
+                retryTimeoutRef.current = setTimeout(() => {
+                    retryTimeoutRef.current = null;
+                    if (ws?.connected) ws.emit('join_queue', { type: mode });
+                }, 2000);
             });
         };
         init();
@@ -86,7 +94,12 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         const timer = setInterval(() => setElapsedSeconds((t) => t + 1), 1000);
 
         return () => {
+            cancelled = true;
             clearInterval(timer);
+            if (retryTimeoutRef.current) {
+                clearTimeout(retryTimeoutRef.current);
+                retryTimeoutRef.current = null;
+            }
             if (ws) {
                 ws.emit('leave_queue');
                 ws.disconnect();

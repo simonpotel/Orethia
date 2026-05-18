@@ -67,7 +67,7 @@ export function SocialPage() {
                 }
             }
         });
-    }, [activeMessages.length, inactiveLobbies.size]);
+    }, [activeMessages, inactiveLobbies]);
 
     const formatDate = (isoDate: string): string => {
         const d = new Date(isoDate);
