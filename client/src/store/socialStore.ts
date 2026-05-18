@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { authStore } from '@/store/authStore';
+import { authStore, FAKE_DEV_FRIENDS } from '@/store/authStore';
 
 export type SocialConnectionState = 'disconnected' | 'connecting' | 'connected';
 
@@ -133,13 +133,6 @@ function persistLastReadMap(map: Record<number, number>): void {
 }
 
 function createSocialStore() {
-    const FAKE_DEV_FRIENDS: SocialFriend[] = [
-        { userId: 9901, pseudo: 'VALTOR', status: 'accepted', lastEventAt: new Date().toISOString() },
-        { userId: 9902, pseudo: 'AURELIA', status: 'accepted', lastEventAt: new Date().toISOString() },
-        { userId: 9903, pseudo: 'TIDEBREAK', status: 'accepted', lastEventAt: new Date().toISOString() },
-        { userId: 9904, pseudo: 'MISTRAL', status: 'accepted', lastEventAt: new Date().toISOString() },
-        { userId: 9905, pseudo: 'EMBER', status: 'accepted', lastEventAt: new Date().toISOString() },
-    ];
 
     const adjustDevState = (s: SocialState): SocialState => {
         const currentUser = authStore.getState().user;

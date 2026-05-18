@@ -137,7 +137,7 @@ export function ProfileView() {
             <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5 pb-6">
                 <section className="relative overflow-hidden rounded-sm border border-[#314245] bg-[linear-gradient(145deg,rgba(17,22,24,0.98),rgba(10,14,16,0.94))] shadow-2xl">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(245,215,110,0.08),_transparent_45%)] pointer-events-none" />
-                    <div className="relative z-10 grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:items-center lg:p-8">
+                    <div className="relative z-10 grid grid-cols-1 gap-5 p-5 sm:p-6 lg:grid-cols-[auto_1fr] lg:items-center lg:p-8">
                         <div className="flex min-w-0 items-center gap-4 sm:gap-5">
                             <ParticlesWrapper theme="gold" density={16} alwaysOn>
                                 <Avatar
@@ -148,9 +148,9 @@ export function ProfileView() {
                                     className="h-24 w-24 shrink-0 shadow-[0_0_30px_rgba(245,215,110,0.18)] sm:h-28 sm:w-28"
                                 />
                             </ParticlesWrapper>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                                 <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#8b9ba0]">profile</p>
-                                <h1 className="mt-2 truncate font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-[#F5D76E] sm:text-5xl">
+                                <h1 className="mt-2 font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-[#F5D76E] sm:text-5xl whitespace-nowrap">
                                     {user.pseudo}
                                 </h1>
                                 <div className="mt-4 flex flex-wrap gap-2">
