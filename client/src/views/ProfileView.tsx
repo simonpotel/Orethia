@@ -23,10 +23,16 @@ function formatJoined(date: string): string {
 }
 
 function formatShortDate(date: string): string {
-    return new Date(date).toLocaleDateString(undefined, {
+    const d = new Date(date);
+    const dateStr = d.toLocaleDateString(undefined, {
         day: '2-digit',
         month: 'short',
     });
+    const timeStr = d.toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+    return `${dateStr} ${timeStr}`;
 }
 
 function formatRankLabel(tier: string, division: number): string {
