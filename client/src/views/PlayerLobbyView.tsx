@@ -141,7 +141,12 @@ export function PlayerLobbyView({
                     </div>
                     <div className="flex items-center gap-3 lg:gap-4">
                         {user && (
-                            <span className="hidden sm:block font-lato text-sm text-[#8b9ba0]">{user.pseudo}</span>
+                            <span
+                                className="hidden sm:block font-lato text-sm text-[#8b9ba0] max-w-[100px] md:max-w-[140px] truncate"
+                                title={user.pseudo}
+                            >
+                                {user.pseudo}
+                            </span>
                         )}
                         <div className="cursor-pointer transition-transform hover:scale-105" onClick={onOpenProfile}>
                             <Avatar
