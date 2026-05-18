@@ -1,6 +1,6 @@
 import { MessageType, EffectType } from '@/network/client/messageTypes';
 import { SoundManager } from '@/components/audio/SoundManager';
-import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder } from '@/network/client/messageParser';
+import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState } from '@/store/stateTypes';

@@ -30,7 +30,7 @@ export function PlayerLobbyMobileMenu({
     const [animateIn, setAnimateIn] = useState(false);
 
     useEffect(() => {
-        let timer: NodeJS.Timeout;
+        let timer: ReturnType<typeof setTimeout>;
         if (isOpen) {
             setRender(true);
             // Small delay to ensure DOM is updated before triggering transition
@@ -46,11 +46,11 @@ export function PlayerLobbyMobileMenu({
     if (!render) return null;
 
     const menuItems = [
-        { id: 'play', label: 'PLAY', icon: '/ui/Sword.webp', onClick: onOpenPlay },
+        { id: 'play', label: 'PLAY', icon: '/ui/Sword.webp', onClick: onOpenPlay, badge: 0 },
         { id: 'social', label: 'SOCIAL', icon: '/ui/Beer.webp', onClick: onOpenSocial, badge: pendingIncomingCount },
-        { id: 'lobby', label: 'LOBBY', icon: '/ui/House.webp', onClick: onOpenLobby },
-        { id: 'leaderboard', label: 'LEADERBOARD', icon: '/ui/Sword.webp', onClick: onOpenLeaderboard },
-        { id: 'profile', label: 'PROFILE', icon: '/ui/Support.webp', onClick: onOpenProfile },
+        { id: 'lobby', label: 'LOBBY', icon: '/ui/House.webp', onClick: onOpenLobby, badge: 0 },
+        { id: 'leaderboard', label: 'LEADERBOARD', icon: '/ui/Sword.webp', onClick: onOpenLeaderboard, badge: 0 },
+        { id: 'profile', label: 'PROFILE', icon: '/ui/Support.webp', onClick: onOpenProfile, badge: 0 },
     ] as const;
 
     return (
