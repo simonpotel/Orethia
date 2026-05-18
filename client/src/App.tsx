@@ -167,7 +167,7 @@ function GameApp() {
         : undefined;
 
     return (
-        <Suspense fallback={<LoadingView message="Loading component..." />}>
+        <Suspense fallback={<LoadingView message="Loading game..." />}>
             <div style={filterStyle} className="min-h-screen w-full">
                 <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
                 <BackgroundMusic />

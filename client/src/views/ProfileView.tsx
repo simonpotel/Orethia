@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar } from '@/components/ui/Avatar';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
@@ -97,7 +98,11 @@ function SummaryPanel({
 }
 
 export function ProfileView() {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
+
+    useEffect(() => {
+        refreshUser();
+    }, []);
 
     if (!user) return null;
 

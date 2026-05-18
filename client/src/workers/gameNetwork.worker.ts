@@ -20,6 +20,22 @@ let pingInterval: any = null;
 let authToken: string | null = null;
 let connectionSeq = 0;
 
+// paramètres de reconnexion auto
+const RECONNECT_DELAY_MS = 1000;
+let intentionalClose = false;
+let reconnectTimeout: any = null;
+let lastConnectParams: { host: string; port: number; secure: boolean } | null = null;
+
+function scheduleReconnect() {
+    if (intentionalClose || !lastConnectParams) return;
+    if (reconnectTimeout) return;
+    reconnectTimeout = setTimeout(() => {
+        reconnectTimeout = null;
+        if (intentionalClose || !lastConnectParams) return;
+        connect(lastConnectParams.host, lastConnectParams.port, lastConnectParams.secure);
+    }, RECONNECT_DELAY_MS);
+}
+
 // boucle d'envoi vers le main thread
 // on n'envoie pas à chaque message (trop d'overhead postMessage), on batch par frame
 function flushToMain() {
@@ -39,9 +55,14 @@ ctx.onmessage = (e) => {
     switch (msg.type) {
         case 'CONNECT':
             authToken = msg.token;
+            intentionalClose = false;
+            lastConnectParams = { host: msg.host, port: msg.port, secure: msg.secure };
+            if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
             connect(msg.host, msg.port, msg.secure);
             break;
         case 'DISCONNECT':
+            intentionalClose = true;
+            if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
             if (socket) socket.close();
             if (pingInterval) clearInterval(pingInterval);
             socket = null;
@@ -101,6 +122,7 @@ function connect(host: string, port: number, secure: boolean) {
                 error: `WebSocket closed (code=${event.code}, clean=${event.wasClean}, reason="${event.reason || 'none'}")`
             });
             ctx.postMessage({ type: 'DISCONNECTED' });
+            scheduleReconnect();
         };
         ws.onerror = () => {
             if (socket !== ws || seq !== connectionSeq) return;
@@ -110,6 +132,7 @@ function connect(host: string, port: number, secure: boolean) {
                 type: 'ERROR',
                 error: `WebSocket error (url=${url}, readyState=${readyState})`
             });
+            scheduleReconnect();
         };
 
         ws.onmessage = (event) => {
@@ -135,6 +158,7 @@ function connect(host: string, port: number, secure: boolean) {
 
     } catch (e: any) {
         ctx.postMessage({ type: 'ERROR', error: e.message });
+        scheduleReconnect();
     }
 }
 

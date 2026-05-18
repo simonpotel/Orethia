@@ -316,6 +316,8 @@ function createAuthStore() {
         },
 
         // retourne un token valide (refresh si nécessaire)
+        refreshUser: refreshAccessToken,
+
         getValidAccessToken: async (): Promise<string | null> => {
             if (IS_DEV) return DEV_TOKEN;
             if (!state.accessToken) return null;

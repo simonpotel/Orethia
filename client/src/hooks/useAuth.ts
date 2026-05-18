@@ -25,5 +25,6 @@ export function useAuth() {
         logout: authStore.logout,
         clearError: authStore.clearError,
         getValidAccessToken: authStore.getValidAccessToken,
+        refreshUser: authStore.refreshUser,
     };
 }
