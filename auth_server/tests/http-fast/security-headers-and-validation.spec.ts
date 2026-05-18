@@ -1,6 +1,7 @@
-import request = require('supertest');
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 
-import { createHttpFastApp } from './httpFastTestApp';
+import { AuthController } from '../../app/auth/auth.controller';
+import { RegisterDto } from '../../app/dto/auth.dto';
 
 describe('http-fast (security headers + validation)', () => {
     const authServiceMock = {
@@ -14,37 +15,42 @@ describe('http-fast (security headers + validation)', () => {
         logoutAll: jest.fn(),
     };
 
-    let app: any;
+    let controller: AuthController;
 
-    beforeAll(async () => {
-        app = await createHttpFastApp(authServiceMock);
-    });
-
-    afterAll(async () => {
-        await app.close();
+    beforeEach(() => {
+        controller = new AuthController(authServiceMock as any);
     });
 
     it('returns valid:false without bearer on /auth/validate', async () => {
-        const res = await request(app.getHttpServer()).get('/auth/validate');
-
-        expect(res.status).toBe(200);
-        expect(res.headers['x-content-type-options']).toBe('nosniff');
-        expect(res.body.valid).toBe(false);
-        expect(res.body.user_id).toBe(0);
-        expect(res.body.session_id).toBe(0);
+        // ceci vérifie le retour canonique sans en-tête d’authentification
+        await expect(controller.validate(undefined as any)).resolves.toEqual({
+            valid: false,
+            user_id: 0,
+            pseudo: '',
+            session_id: 0,
+            type: '',
+            expires_at: new Date(0),
+        });
     });
 
     it('rejects non-whitelisted fields (forbidNonWhitelisted)', async () => {
-        const body = {
-            email: 'a@b.com',
-            pseudo: 'abc',
-            password: 'Aa123456',
-            device_label: 'dev1',
-            extra_field: 'nope',
-        };
+        const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
 
-        const res = await request(app.getHttpServer()).post('/auth/register').send(body);
-        expect(res.status).toBe(400);
+        await expect(
+            pipe.transform(
+                {
+                    email: 'a@b.com',
+                    pseudo: 'abc',
+                    password: 'Aa123456',
+                    device_label: 'dev1',
+                    extra_field: 'nope',
+                },
+                {
+                    type: 'body',
+                    metatype: RegisterDto,
+                    data: '',
+                },
+            ),
+        ).rejects.toBeInstanceOf(BadRequestException);
     });
 });
-

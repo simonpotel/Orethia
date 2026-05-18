@@ -47,6 +47,9 @@ add_server_test(006_troop 006_troop.cpp)
 add_server_test(007_network 007_network.cpp)
 add_server_test(008_terrain 008_terrain.cpp)
 add_server_test(009_troop_navigation_bench 009_troop_navigation_bench.cpp)
+add_server_test(010_model_utils 010_model_utils.cpp)
+add_server_test(011_sailship 011_sailship.cpp)
+add_server_test(012_regions 012_regions.cpp)
+add_server_test(099_spec_gap 099_spec_gap.cpp)
 
-message(STATUS "Load tests configured: 10 test suites")
-
+message(STATUS "Load tests configured: 14 test suites")

@@ -26,3 +26,7 @@ export async function createHttpFastApp(authServiceMock: any): Promise<INestAppl
     return app;
 }
 
+export function getHttpFastServer(app: INestApplication): any {
+    // ceci expose le serveur nest pour d’éventuels tests locaux
+    return app.getHttpServer();
+}

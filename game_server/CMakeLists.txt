@@ -33,8 +33,8 @@ target_link_libraries(server PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 find_package(CURL REQUIRED)
 target_link_libraries(server PRIVATE CURL::libcurl)
 
-# activation des tests (optionnel, activé avec -DBUILD_TESTS=ON)
-option(BUILD_TESTS "Build tests" OFF)
+# activation des tests par défaut pour garder ctest disponible
+option(BUILD_TESTS "Build tests" ON)
 if(BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
