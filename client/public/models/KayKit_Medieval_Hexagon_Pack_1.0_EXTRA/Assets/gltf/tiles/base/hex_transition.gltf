@@ -79,12 +79,12 @@
         {
             "mimeType" : "image/png",
             "name" : "hexagons_medieval",
-            "uri" : "hexagons_medieval.png"
+            "uri" : "hexagons_medieval.webp"
         },
         {
             "mimeType" : "image/png",
             "name" : "hexagons_medieval_Winter",
-            "uri" : "hexagons_medieval_Winter.png"
+            "uri" : "hexagons_medieval_Winter.webp"
         }
     ],
     "accessors" : [
