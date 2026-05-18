@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, LobbyInfo, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -78,23 +78,6 @@ export function parseLobbyJoinedAligned(buffer: ArrayBuffer): PacketLobbyJoined 
         maxPlayers: view.getInt32(9, true),
         reason: view.getInt32(13, true)
     };
-}
-
-export function parseLobbyList(buffer: ArrayBuffer): LobbyInfo[] {
-    const view = new DataView(buffer);
-    const count = view.getInt32(0, true);
-    const lobbies: LobbyInfo[] = [];
-
-    let offset = 4;
-    for (let i = 0; i < count; i++) {
-        lobbies.push({
-            id: view.getInt32(offset, true),
-            playerCount: view.getInt32(offset + 4, true),
-            maxPlayers: view.getInt32(offset + 8, true)
-        });
-        offset += 12;
-    }
-    return lobbies;
 }
 
 export function parseEntityState(view: DataView, offset: number): EntityState {
@@ -482,8 +465,6 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
             case MessageType.S2C_START_LOAD:
             case MessageType.S2C_START_END:
                 return {};
-            case MessageType.S2C_LOBBY_LIST:
-                return parseLobbyList(data);
             case MessageType.S2C_LOBBY_JOINED:
                 return parseLobbyJoinedAligned(data);
             case MessageType.S2C_ENTITY_CREATE:

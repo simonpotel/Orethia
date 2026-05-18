@@ -12,7 +12,7 @@ export class LeaderboardService implements OnModuleInit {
         try {
             await this.refreshViews();
         } catch (err) {
-            this.logger.error('impossible de rafraîchir les vues matérialisées', err as Error);
+            this.logger.error('Failed to refresh materialized views', err as Error);
         }
     }
 

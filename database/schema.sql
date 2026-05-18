@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     ranked_playtime        INTEGER      NOT NULL DEFAULT 0,
     failed_login_attempts  INTEGER      NOT NULL DEFAULT 0,
     locked_until           TIMESTAMPTZ,
+    last_ranked_match_at   TIMESTAMPTZ,
     created_at             TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at             TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );

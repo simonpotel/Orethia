@@ -8,6 +8,19 @@ const GAME_SERVER_KEY = 'climatic_game_server';
 
 const IS_DEV = import.meta.env.ENV === 'dev';
 
+const DEV_TOKEN_KEY = 'orethia_dev_token';
+function getDevToken(): string {
+    if (typeof sessionStorage === 'undefined') return 'dev:default';
+    let token = sessionStorage.getItem(DEV_TOKEN_KEY);
+    if (!token) {
+        const suffix = Math.random().toString(36).slice(2, 8);
+        token = `dev:${suffix}`;
+        sessionStorage.setItem(DEV_TOKEN_KEY, token);
+    }
+    return token;
+}
+const DEV_TOKEN = IS_DEV ? getDevToken() : '';
+
 export interface DevLeaderboardEntry {
     rank: number;
     id: number;
@@ -211,7 +224,7 @@ function createAuthStore() {
 
     let state: AuthState = {
         user: IS_DEV ? DEV_USER : stored.user,
-        accessToken: IS_DEV ? 'dev' : stored.accessToken,
+        accessToken: IS_DEV ? DEV_TOKEN : stored.accessToken,
         refreshToken: IS_DEV ? null : stored.refreshToken,
         gameServer: IS_DEV ? DEV_GAME_SERVER : stored.gameServer,
         isAuthenticated: IS_DEV || !!(stored.accessToken && stored.user),
@@ -246,7 +259,7 @@ function createAuthStore() {
 
     // renouvellement automatique du token d'accès
     async function refreshAccessToken(): Promise<string | null> {
-        if (IS_DEV) return 'dev';
+        if (IS_DEV) return DEV_TOKEN;
         const refreshToken = state.refreshToken;
         if (!refreshToken) return null;
         try {
@@ -304,7 +317,7 @@ function createAuthStore() {
 
         // retourne un token valide (refresh si nécessaire)
         getValidAccessToken: async (): Promise<string | null> => {
-            if (IS_DEV) return 'dev';
+            if (IS_DEV) return DEV_TOKEN;
             if (!state.accessToken) return null;
             try {
                 const result = await authService.validate(state.accessToken);
@@ -318,7 +331,7 @@ function createAuthStore() {
 
         login: async (email: string, password: string): Promise<void> => {
             if (IS_DEV) {
-                setState({ user: DEV_USER, accessToken: 'dev', refreshToken: null, gameServer: DEV_GAME_SERVER, isAuthenticated: true, isLoading: false, error: null });
+                setState({ user: DEV_USER, accessToken: DEV_TOKEN, refreshToken: null, gameServer: DEV_GAME_SERVER, isAuthenticated: true, isLoading: false, error: null });
                 return;
             }
             setState({ isLoading: true, error: null });
@@ -343,7 +356,7 @@ function createAuthStore() {
 
         register: async (email: string, pseudo: string, password: string): Promise<void> => {
             if (IS_DEV) {
-                setState({ user: DEV_USER, accessToken: 'dev', refreshToken: null, gameServer: DEV_GAME_SERVER, isAuthenticated: true, isLoading: false, error: null });
+                setState({ user: DEV_USER, accessToken: DEV_TOKEN, refreshToken: null, gameServer: DEV_GAME_SERVER, isAuthenticated: true, isLoading: false, error: null });
                 return;
             }
             setState({ isLoading: true, error: null });

@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { authStore } from '@/store/authStore';
+import { game } from '@/store/gameStore';
+import { AppStatus } from '@/store/stateTypes';
+
+export type QueueStatus = {
+    queueSize: number;
+    forceStartInMs: number | null;
+};
+
+export type MatchmakingState = {
+    status: string;
+    elapsedSeconds: number;
+    queueStatus: QueueStatus | null;
+    matchFound: boolean;
+};
+
+export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingState {
+    const [status, setStatus] = useState('Connecting...');
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
+    const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
+    const [matchFound, setMatchFound] = useState(false);
+    const matchIdRef = useRef<string | null>(null);
+    const socketRef = useRef<Socket | null>(null);
+    const startRequestedRef = useRef(false);
+
+    useEffect(() => {
+        if (!mode) return;
+
+        setStatus('Connecting...');
+        setElapsedSeconds(0);
+        setQueueStatus(null);
+        setMatchFound(false);
+        matchIdRef.current = null;
+        startRequestedRef.current = false;
+
+        let ws: Socket | null = null;
+        const init = async () => {
+            const token = await authStore.getValidAccessToken();
+            if (!token) {
+                setStatus('Auth required');
+                return;
+            }
+            const host = import.meta.env.VITE_AUTH_SERVER_HOST || 'http://localhost:3043';
+            ws = io(`${host}/matchmaking`, { transports: ['websocket'], auth: { token } });
+            socketRef.current = ws;
+
+            ws.on('connect', () => setStatus('Authenticating...'));
+            ws.on('connect_error', (err) => setStatus(`Error: ${err.message}`));
+            ws.on('disconnect', (reason) => { if (!matchIdRef.current) setStatus(`Disconnected: ${reason}`); });
+
+            ws.on('queue_ready', () => {
+                setStatus(`In queue: ${mode.toUpperCase()}`);
+                ws!.emit('join_queue', { type: mode });
+            });
+
+            ws.on('queue_status', (payload: QueueStatus) => setQueueStatus(payload));
+
+            ws.on('match_found_host', (payload: { matchId: string }) => {
+                matchIdRef.current = payload.matchId;
+                setMatchFound(true);
+                setStatus('Match found! Preparing...');
+                game.createLobby(Date.now() % 10000, 100, 2, 2, true);
+            });
+
+            ws.on('match_found_guest', (payload: { matchId: string }) => {
+                matchIdRef.current = payload.matchId;
+                setMatchFound(true);
+                setStatus('Match found! Joining...');
+            });
+
+            ws.on('match_ready', (payload: { code: string }) => {
+                game.joinLobbyByCode(payload.code);
+            });
+
+            ws.on('match_error', (payload: { reason: string }) => {
+                setStatus(`Match failed: ${payload.reason}`);
+                setMatchFound(false);
+                matchIdRef.current = null;
+                setTimeout(() => { if (ws?.connected) ws.emit('join_queue', { type: mode }); }, 2000);
+            });
+        };
+        init();
+
+        const timer = setInterval(() => setElapsedSeconds((t) => t + 1), 1000);
+
+        return () => {
+            clearInterval(timer);
+            if (ws) {
+                ws.emit('leave_queue');
+                ws.disconnect();
+            }
+            socketRef.current = null;
+        };
+    }, [mode]);
+
+    useEffect(() => {
+        if (!mode) return;
+        const unsubscribe = game.subscribe((state) => {
+            const ws = socketRef.current;
+            if (matchFound && matchIdRef.current && ws?.connected) {
+                if (state.multiplayer.lobbyCode && state.multiplayer.isCustomLobby) {
+                    ws.emit('match_lobby_created', {
+                        matchId: matchIdRef.current,
+                        code: state.multiplayer.lobbyCode,
+                    });
+                }
+            }
+
+            if (state.status === AppStatus.IN_LOBBY && state.multiplayer.isCustomLobby) {
+                if (state.multiplayer.players.length === 2 && state.multiplayer.selfPlayerId === state.multiplayer.players[0].id) {
+                    if (!startRequestedRef.current) {
+                        startRequestedRef.current = true;
+                        setTimeout(() => game.startLobby(), 2000);
+                    }
+                }
+            }
+        });
+        return unsubscribe;
+    }, [mode, matchFound]);
+
+    return { status, elapsedSeconds, queueStatus, matchFound };
+}

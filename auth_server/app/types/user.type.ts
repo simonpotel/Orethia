@@ -14,6 +14,7 @@ export interface User {
     ranked_playtime: number;
     failed_login_attempts: number;
     locked_until: Date | null;
+    last_ranked_match_at: Date | null;
     created_at: Date;
     updated_at: Date;
 }
@@ -50,6 +51,7 @@ export interface SafeUser {
     ranked_playtime: number;
     rank: number;
     recent_matches?: MatchRecord[];
+    last_ranked_match_at: Date | null;
     created_at: Date;
 }
 

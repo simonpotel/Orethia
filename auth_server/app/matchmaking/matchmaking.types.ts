@@ -9,14 +9,12 @@ export enum Rank {
     ORETHIAN_LEGEND = 'ORETHIAN_LEGEND',
 }
 
-/** Player snapshot used by the Elo calculator after a match. */
 export interface MatchmakingPlayer {
     userId: string;
     elo: number;
     totalMatches: number;
 }
 
-/** Solo player waiting in the matchmaking queue. */
 export interface QueuedPlayer {
     userId: string;
     type: 'ranked' | 'unranked';
@@ -28,6 +26,5 @@ export interface QueuedPlayer {
 export interface Match {
     matchId: string;
     type: 'ranked' | 'unranked';
-    playerA: QueuedPlayer;
-    playerB: QueuedPlayer;
+    players: QueuedPlayer[];
 }

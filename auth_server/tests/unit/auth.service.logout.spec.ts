@@ -12,48 +12,59 @@ jest.mock('../../app/utils/hashing', () => ({
 
 describe('authservice.logout (security)', () => {
     it('rejects a refresh token (strict)', async () => {
-        const db = {
-            findToken: jest.fn().mockResolvedValue({
+        const usersService = {} as any;
+        const sessionsService = {
+            deleteByIdForUser: jest.fn().mockResolvedValue(true),
+        } as any;
+        const tokensService = {
+            findByRaw: jest.fn().mockResolvedValue({
                 user_id: 1,
                 session_id: 10,
                 type: 'refresh',
             }),
-            deleteSessionByIdForUser: jest.fn().mockResolvedValue(true),
         } as any;
+        const profileService = {} as any;
 
-        const auth = new AuthService(db);
+        const auth = new AuthService(usersService, sessionsService, tokensService, profileService);
 
         await expect(auth.logout('refresh_raw_token')).rejects.toThrow(
             new UnauthorizedException('invalid token'),
         );
-        expect(db.deleteSessionByIdForUser).not.toHaveBeenCalled();
+        expect(sessionsService.deleteByIdForUser).not.toHaveBeenCalled();
     });
 
     it('accepts an access token and revokes the session', async () => {
-        const db = {
-            findToken: jest.fn().mockResolvedValue({
+        const usersService = {} as any;
+        const sessionsService = {
+            deleteByIdForUser: jest.fn().mockResolvedValue(true),
+        } as any;
+        const tokensService = {
+            findByRaw: jest.fn().mockResolvedValue({
                 user_id: 1,
                 session_id: 10,
                 type: 'access',
             }),
-            deleteSessionByIdForUser: jest.fn().mockResolvedValue(true),
         } as any;
+        const profileService = {} as any;
 
-        const auth = new AuthService(db);
+        const auth = new AuthService(usersService, sessionsService, tokensService, profileService);
 
         await expect(auth.logout('access_raw_token')).resolves.toEqual({ success: true });
-        expect(db.deleteSessionByIdForUser).toHaveBeenCalledWith(10, 1);
+        expect(sessionsService.deleteByIdForUser).toHaveBeenCalledWith(10, 1);
     });
 
     it('returns unauthorized if token is not found', async () => {
-        const db = {
-            findToken: jest.fn().mockResolvedValue(null),
-            deleteSessionByIdForUser: jest.fn(),
+        const usersService = {} as any;
+        const sessionsService = {
+            deleteByIdForUser: jest.fn(),
         } as any;
+        const tokensService = {
+            findByRaw: jest.fn().mockResolvedValue(null),
+        } as any;
+        const profileService = {} as any;
 
-        const auth = new AuthService(db);
+        const auth = new AuthService(usersService, sessionsService, tokensService, profileService);
 
         await expect(auth.logout('unknown_token')).rejects.toBeInstanceOf(UnauthorizedException);
     });
 });
-

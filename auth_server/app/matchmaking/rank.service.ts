@@ -25,26 +25,15 @@ export class RankService {
         return Rank.BRONZE;
     }
 
-    /**
-     * Diamond+ players lose 20 Elo per week of ranked inactivity beyond 14 days.
-     * `lastRankedMatchAt` comes from the latest ranked match in the database.
-     */
     public applyDecay(elo: number, lastRankedMatchAt: Date | null, currentDate: Date = new Date()): number {
-        if (elo < RankService.ELO_THRESHOLDS[Rank.DIAMOND] || !lastRankedMatchAt) {
-            return elo;
-        }
+        if (elo < RankService.ELO_THRESHOLDS[Rank.DIAMOND] || !lastRankedMatchAt) return elo;
 
         const msPerDay = 1000 * 60 * 60 * 24;
         const daysInactive = Math.floor((currentDate.getTime() - lastRankedMatchAt.getTime()) / msPerDay);
-
-        if (daysInactive < 14) {
-            return elo;
-        }
+        if (daysInactive < 14) return elo;
 
         const decayWeeks = Math.floor((daysInactive - 14) / 7);
-        if (decayWeeks <= 0) {
-            return elo;
-        }
+        if (decayWeeks <= 0) return elo;
 
         const minDecayElo = RankService.ELO_THRESHOLDS[Rank.DIAMOND] - 1;
         return Math.max(elo - decayWeeks * 20, minDecayElo);

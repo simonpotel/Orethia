@@ -20,6 +20,7 @@ export class UsersService {
             ranked_playtime:       Number(row.ranked_playtime),
             failed_login_attempts: row.failed_login_attempts != null ? Number(row.failed_login_attempts) : 0,
             locked_until:          row.locked_until ? new Date(row.locked_until) : null,
+            last_ranked_match_at:  row.last_ranked_match_at ? new Date(row.last_ranked_match_at) : null,
         } as User;
     }
 
@@ -105,16 +106,13 @@ export class UsersService {
 
     async getLastRankedMatchAt(userId: number): Promise<Date | null> {
         const { rows } = await this.db.query(
-            `SELECT MAX(m.created_at) AS last_match_at
-             FROM match_players mp
-             JOIN matches m ON m.id = mp.match_id
-             WHERE mp.user_id = $1 AND m.type = 'ranked'`,
+            `SELECT last_ranked_match_at FROM users WHERE id = $1`,
             [userId]
         );
-        if (!rows[0]?.last_match_at) {
+        if (!rows[0]?.last_ranked_match_at) {
             return null;
         }
-        return new Date(rows[0].last_match_at);
+        return new Date(rows[0].last_ranked_match_at);
     }
 
     async setElo(userId: number, elo: number): Promise<void> {

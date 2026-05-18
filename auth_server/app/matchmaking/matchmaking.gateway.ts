@@ -7,7 +7,7 @@ import {
     WebSocketGateway,
     WebSocketServer,
 } from '@nestjs/websockets';
-import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
 import { MatchmakingService } from './matchmaking.service';
@@ -25,8 +25,9 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
     @WebSocketServer()
     server: Server;
 
+    private readonly logger = new Logger(MatchmakingGateway.name);
     private readonly connectedSocketsByUser = new Map<number, MatchmakingSocket>();
-    private readonly pendingMatches = new Map<string, { hostId: number; guestId: number; type: 'ranked' | 'unranked' }>();
+    private readonly pendingMatches = new Map<string, { hostId: number; guestIds: number[]; type: 'ranked' | 'unranked' }>();
 
     constructor(
         private readonly authService: AuthService,
@@ -40,19 +41,27 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
     async handleConnection(client: MatchmakingSocket): Promise<void> {
         const token = this.extractToken(client);
         if (!token) {
+            client.emit('match_error', { reason: 'missing token' });
             client.disconnect(true);
             return;
         }
 
-        const validated = await this.authService.validate(token);
-        if (!validated.valid) {
-            client.disconnect(true);
-            return;
-        }
+        try {
+            const validated = await this.authService.validate(token);
+            if (!validated.valid) {
+                client.emit('match_error', { reason: 'invalid token' });
+                client.disconnect(true);
+                return;
+            }
 
-        client.data.userId = validated.user_id;
-        this.connectedSocketsByUser.set(validated.user_id, client);
-        client.emit('queue_ready');
+            client.data.userId = validated.user_id;
+            this.connectedSocketsByUser.set(validated.user_id, client);
+            client.emit('queue_ready');
+        } catch (err) {
+            this.logger.error(`auth error: ${(err as Error).message}`);
+            client.emit('match_error', { reason: 'auth error' });
+            client.disconnect(true);
+        }
     }
 
     async handleDisconnect(client: MatchmakingSocket): Promise<void> {
@@ -119,9 +128,11 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
         const matchInfo = this.pendingMatches.get(payload.matchId);
 
         if (matchInfo && matchInfo.hostId === userId) {
-            const guestSocket = this.connectedSocketsByUser.get(matchInfo.guestId);
-            if (guestSocket) {
-                guestSocket.emit('match_ready', { code: payload.code, type: matchInfo.type });
+            for (const guestId of matchInfo.guestIds) {
+                const guestSocket = this.connectedSocketsByUser.get(guestId);
+                if (guestSocket) {
+                    guestSocket.emit('match_ready', { code: payload.code, type: matchInfo.type });
+                }
             }
             this.pendingMatches.delete(payload.matchId);
         }
@@ -129,27 +140,45 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
 
     private async processQueueAndNotify() {
         const matches = this.matchmakingService.processQueue();
+        this.broadcastQueueStatus();
 
         for (const match of matches) {
-            const playerAId = parseInt(match.playerA.userId, 10);
-            const playerBId = parseInt(match.playerB.userId, 10);
+            if (match.players.length < 2) continue;
 
-            const socketA = this.connectedSocketsByUser.get(playerAId);
-            const socketB = this.connectedSocketsByUser.get(playerBId);
+            const hostId = parseInt(match.players[0].userId, 10);
+            const guestIds = match.players.slice(1).map(p => parseInt(p.userId, 10));
 
-            if (socketA && socketB) {
+            const hostSocket = this.connectedSocketsByUser.get(hostId);
+            const guestSockets = guestIds
+                .map(id => this.connectedSocketsByUser.get(id))
+                .filter(Boolean) as MatchmakingSocket[];
+
+            if (hostSocket && guestSockets.length > 0) {
+                const activeGuestIds = guestSockets.map(s => s.data.userId);
+
                 this.pendingMatches.set(match.matchId, {
-                    hostId: playerAId,
-                    guestId: playerBId,
+                    hostId,
+                    guestIds: activeGuestIds,
                     type: match.type,
                 });
 
-                socketA.emit('match_found_host', { matchId: match.matchId, type: match.type });
-                socketB.emit('match_found_guest', { matchId: match.matchId, type: match.type });
+                hostSocket.emit('match_found_host', { matchId: match.matchId, type: match.type });
+                for (const socket of guestSockets) {
+                    socket.emit('match_found_guest', { matchId: match.matchId, type: match.type });
+                }
             } else {
-                if (socketA) socketA.emit('match_error', { reason: 'Opponent disconnected' });
-                if (socketB) socketB.emit('match_error', { reason: 'Opponent disconnected' });
+                if (hostSocket) hostSocket.emit('match_error', { reason: 'Opponent disconnected' });
+                for (const socket of guestSockets) {
+                    socket.emit('match_error', { reason: 'Opponent disconnected' });
+                }
             }
+        }
+    }
+
+    private broadcastQueueStatus(): void {
+        for (const [userId, socket] of this.connectedSocketsByUser) {
+            const status = this.matchmakingService.getStatusFor(userId.toString());
+            if (status) socket.emit('queue_status', status);
         }
     }
 

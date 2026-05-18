@@ -1,4 +1,4 @@
-import type { LobbyInfo, EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapTile } from '@/network/client/messageTypes';
+import type { EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapTile } from '@/network/client/messageTypes';
 
 
 // énumération des états de l'application
@@ -16,7 +16,6 @@ export interface MultiplayerState {
     lobbyId: number | null;
     lobbyCode: string | null;
     players: { id: number, pseudo: string }[];
-    lobbies: LobbyInfo[];
     selfPlayerId: number | null;
     maxPlayers: number;
     inactiveLobbies: Set<number>; // lobbies known to be started or deleted
@@ -146,7 +145,6 @@ export const initialGameState: GameState = {
         lobbyId: null,
         lobbyCode: null,
         players: [],
-        lobbies: [],
         selfPlayerId: null,
         maxPlayers: 0,
         inactiveLobbies: new Set(),

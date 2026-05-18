@@ -34,6 +34,7 @@ export class MatchService {
             `UPDATE users
              SET elo = elo + $1,
                  ranked_playtime = ranked_playtime + $2,
+                 last_ranked_match_at = NOW(),
                  ${winCol} = ${winCol} + 1
              WHERE id = $3`,
             [eloDelta, durationSeconds, userId]

@@ -71,7 +71,6 @@ export class Game {
                         s.pendingShipLaunch = null;
                         s.pendingShipAttack = null;
                         s.pendingTroopSend = null;
-                        s.multiplayer.lobbies = [];
                     });
                     break;
                 case 'BATCH':
@@ -176,9 +175,6 @@ export class Game {
                         }
                         case MessageType.S2C_ENTITY_DELETE:
                             s.entities.delete(payload.id);
-                            break;
-                        case MessageType.S2C_LOBBY_LIST:
-                            s.multiplayer.lobbies = payload;
                             break;
                         case MessageType.S2C_LOBBY_JOINED:
                             // On a une réponse du serveur, on annule le timeout de join
@@ -744,7 +740,6 @@ export class Game {
             ...this.state,
             multiplayer: {
                 ...this.state.multiplayer,
-                lobbies: [...this.state.multiplayer.lobbies],
                 inactiveLobbies: new Set(this.state.multiplayer.inactiveLobbies)
             },
             map: { ...this.state.map },
@@ -783,7 +778,7 @@ export class Game {
         } else {
             this.state = {
                 ...initialGameState,
-                multiplayer: { ...initialGameState.multiplayer, lobbies: [] },
+                multiplayer: { ...initialGameState.multiplayer },
                 entities: new Map(),
                 troops: new Map(),
                 camps: new Map(),
