@@ -143,7 +143,7 @@ const DEV_USER: SafeUser = {
 export interface DevFriend {
     userId: number;
     pseudo: string;
-    status: 'accepted' | 'pending_sent' | 'pending_received';
+    status: 'pending_in' | 'pending_out' | 'accepted' | 'blocked';
     lastEventAt: string;
 }
 
