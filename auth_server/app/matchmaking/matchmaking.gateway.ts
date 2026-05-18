@@ -162,9 +162,10 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
                     type: match.type,
                 });
 
-                hostSocket.emit('match_found_host', { matchId: match.matchId, type: match.type });
+                const playerCount = 1 + activeGuestIds.length;
+                hostSocket.emit('match_found_host', { matchId: match.matchId, type: match.type, playerCount });
                 for (const socket of guestSockets) {
-                    socket.emit('match_found_guest', { matchId: match.matchId, type: match.type });
+                    socket.emit('match_found_guest', { matchId: match.matchId, type: match.type, playerCount });
                 }
             } else {
                 if (hostSocket) hostSocket.emit('match_error', { reason: 'Opponent disconnected' });

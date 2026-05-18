@@ -176,7 +176,7 @@ private:
     int countdownDuration{0};
     int lastBroadcastedCountdown{-1};
     int mapSeed = 1337;
-    int mapRadius = 80;
+    int mapRadius = 100;
     int mapWaterPercent = 0;
     // les lobbies custom (créés depuis l'onglet Lobby) ne sont pas listés dans le browser
     // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie

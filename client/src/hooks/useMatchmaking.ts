@@ -25,6 +25,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
     const socketRef = useRef<Socket | null>(null);
     const startRequestedRef = useRef(false);
     const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const matchPlayerCountRef = useRef<number>(2);
 
     useEffect(() => {
         if (!mode) return;
@@ -35,6 +36,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         setMatchFound(false);
         matchIdRef.current = null;
         startRequestedRef.current = false;
+        matchPlayerCountRef.current = 2;
 
         let cancelled = false;
         let ws: Socket | null = null;
@@ -61,15 +63,17 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
 
             ws.on('queue_status', (payload: QueueStatus) => setQueueStatus(payload));
 
-            ws.on('match_found_host', (payload: { matchId: string }) => {
+            ws.on('match_found_host', (payload: { matchId: string; type: string; playerCount: number }) => {
                 matchIdRef.current = payload.matchId;
+                matchPlayerCountRef.current = payload.playerCount;
                 setMatchFound(true);
                 setStatus('Match found! Preparing...');
-                game.createLobby(Date.now() % 10000, 100, 2, 2, true);
+                game.createLobby(Date.now() % 10000, 100, 2, payload.playerCount, true);
             });
 
-            ws.on('match_found_guest', (payload: { matchId: string }) => {
+            ws.on('match_found_guest', (payload: { matchId: string; type: string; playerCount: number }) => {
                 matchIdRef.current = payload.matchId;
+                matchPlayerCountRef.current = payload.playerCount;
                 setMatchFound(true);
                 setStatus('Match found! Joining...');
             });
@@ -122,7 +126,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
             }
 
             if (state.status === AppStatus.IN_LOBBY && state.multiplayer.isCustomLobby) {
-                if (state.multiplayer.players.length === 2 && state.multiplayer.selfPlayerId === state.multiplayer.players[0].id) {
+                if (state.multiplayer.players.length === matchPlayerCountRef.current && state.multiplayer.selfPlayerId === state.multiplayer.players[0].id) {
                     if (!startRequestedRef.current) {
                         startRequestedRef.current = true;
                         setTimeout(() => game.startLobby(), 2000);
