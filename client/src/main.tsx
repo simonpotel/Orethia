@@ -6,6 +6,9 @@ import { SoundManager } from './components/audio/SoundManager';
 
 SoundManager.init();
 
+if (import.meta.env.ENV === 'dev' || import.meta.env.MODE === 'development') {
+    (window as any).SoundManager = SoundManager;
+}
 const root = document.getElementById('app');
 if (root) {
     createRoot(root).render(
