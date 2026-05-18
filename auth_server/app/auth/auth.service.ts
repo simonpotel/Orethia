@@ -152,11 +152,23 @@ export class AuthService {
             const pseudo = `dev_${suffix}`;
             let user = await this.usersService.findByPseudo(pseudo);
             if (!user) {
-                user = await this.usersService.create({
-                    email:    `${pseudo}@dev.local`,
-                    pseudo,
-                    password: 'dev',
-                });
+                try {
+                    user = await this.usersService.create({
+                        email:    `${pseudo}@dev.local`,
+                        pseudo,
+                        password: 'dev',
+                    });
+                } catch (err: any) {
+                    // 23505 = unique_violation: concurrent connection beat us to it
+                    if (err?.code === '23505') {
+                        user = await this.usersService.findByPseudo(pseudo);
+                    } else {
+                        throw err;
+                    }
+                }
+            }
+            if (!user) {
+                return this.invalidValidateResult();
             }
             return {
                 valid:      true,
