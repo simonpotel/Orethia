@@ -11,6 +11,7 @@ import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
 import { Particles } from '@/components/ui/UIParticle';
+import { PlayerLobbyMobileMenu } from '@/components/lobby/PlayerLobbyMobileMenu';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
@@ -43,6 +44,7 @@ export function PlayerLobbyView({
     const [, setAccessToken] = useState<string | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     useEffect(() => {
         authStore.getValidAccessToken().then(setAccessToken);
@@ -89,14 +91,14 @@ export function PlayerLobbyView({
 
                     <nav className="hidden xl:flex gap-10 ml-8">
                         <button
-                            className={`bg-transparent border-none cursor-pointer flex items-center gap-2 ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
+                            className={`bg-transparent border-none cursor-pointer flex items-center gap-2 ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
                             onClick={onOpenPlay}
                         >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
                             PLAY
                         </button>
                         <button
-                            className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} text-lg font-bold tracking-[0.25em] uppercase transition-colors`}
+                            className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
                             onClick={onOpenSocial}
                         >
                             <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
@@ -159,9 +161,34 @@ export function PlayerLobbyView({
                                 Logout
                             </button>
                         )}
+                        <button
+                            className="xl:hidden text-[#F5D76E] bg-transparent border-none p-2 ml-2 cursor-pointer transition-transform hover:scale-110"
+                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                            aria-label="Toggle mobile menu"
+                        >
+                            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                {mobileMenuOpen
+                                    ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                                }
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </header>
+
+            <PlayerLobbyMobileMenu
+                isOpen={mobileMenuOpen}
+                onClose={() => setMobileMenuOpen(false)}
+                activeMenu={activeMenu}
+                pendingIncomingCount={pendingIncomingCount}
+                onOpenPlay={onOpenPlay}
+                onOpenSocial={onOpenSocial}
+                onOpenLobby={onOpenLobby}
+                onOpenLeaderboard={onOpenLeaderboard}
+                onOpenProfile={onOpenProfile}
+                onLogout={onLogout}
+            />
 
             <main className="flex-1 flex flex-col lg:flex-row relative z-10 px-4 lg:px-10 pb-4 lg:pb-10 pt-4 lg:pt-6 gap-6 lg:gap-8 overflow-y-auto lg:overflow-hidden">
                 {activeMenu === 'play' && (
