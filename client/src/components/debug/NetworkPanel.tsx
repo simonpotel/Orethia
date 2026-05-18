@@ -133,9 +133,11 @@ export function NetworkPanel({ onClose }: NetworkPanelProps) {
                                 return (
                                     <Button
                                         key={msg.id}
+                                        variant="simple"
+                                        size="sm"
                                         onClick={() => setSelectedMessageId(isSelected ? null : msg.id)}
-                                        className={`w-full text-left px-3 py-2 border-b border-[#0d0d0f] last:border-b-0 transition-all flex items-center justify-between group rounded-none min-h-0 h-auto shadow-none ${
-                                            isSelected ? 'bg-[#e89a42]/10 border-[#e89a42]/40' : 'bg-transparent border-none hover:bg-[#1e1e24]/30'
+                                        className={`w-full !justify-between rounded-none border-x-0 border-t-0 border-b border-[#0d0d0f] last:border-b-0 ${
+                                            isSelected ? 'bg-[#e89a42]/10 border-[#e89a42]/40 text-[#e5c158]' : 'hover:bg-[#1e1e24]/30'
                                         }`}
                                     >
                                         <div className="flex items-center gap-3">

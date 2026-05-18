@@ -81,8 +81,9 @@ export function RenderPanel({ onClose }: RenderPanelProps) {
                             <span className={ui.label}>Asset Visibility</span>
                         </div>
                         <Button
+                            variant="simple"
+                            size="sm"
                             onClick={() => toggleAll(allHidden)}
-                            className="text-[9px] font-black text-[#e5c158] hover:text-white transition-colors border-b border-[#e5c158]/30 bg-transparent border-none shadow-none min-w-0 h-auto p-0"
                         >
                             {allHidden ? 'REVEAL ALL' : 'CONCEAL ALL'}
                         </Button>
@@ -98,8 +99,10 @@ export function RenderPanel({ onClose }: RenderPanelProps) {
                                 >
                                     <div className="flex items-center gap-3 flex-1 min-w-0">
                                         <Button
+                                            variant="simple"
+                                            size="sm"
                                             onClick={() => toggleModelVisibility(detail.modelPath)}
-                                            className={`px-2 py-1 rounded-sm text-[10px] font-black transition-all border-none shadow-none h-auto min-h-0 ${isHidden ? 'bg-[#d94848]/10 text-[#d94848] hover:bg-[#d94848]/20' : 'bg-[#4ade80]/10 text-[#4ade80] hover:bg-[#4ade80]/20'}`}
+                                            className={isHidden ? 'border-[#d94848]/40 text-[#d94848] hover:border-[#d94848] hover:text-[#d94848]' : 'border-[#4ade80]/40 text-[#4ade80] hover:border-[#4ade80] hover:text-[#4ade80]'}
                                         >
                                             {isHidden ? 'HIDDEN' : 'VISIBLE'}
                                         </Button>
@@ -135,10 +138,12 @@ export function RenderPanel({ onClose }: RenderPanelProps) {
                                 return (
                                     <Button
                                         key={opt.key}
+                                        variant="simple"
+                                        size="sm"
                                         onClick={() => game.setOption(opt.key as any, !active)}
-                                        className={`px-3 py-2 rounded-sm text-[10px] font-black transition-all border-none shadow-none h-auto flex items-center justify-between ${active ? 'bg-[#4ade80]/10 text-[#4ade80] hover:bg-[#4ade80]/20' : 'bg-[#d94848]/10 text-[#d94848] hover:bg-[#d94848]/20'}`}
+                                        className={`!justify-between ${active ? 'border-[#4ade80]/40 text-[#4ade80] hover:border-[#4ade80] hover:text-[#4ade80]' : 'border-[#d94848]/40 text-[#d94848] hover:border-[#d94848] hover:text-[#d94848]'}`}
                                     >
-                                        <span className="uppercase tracking-widest">{opt.label}</span>
+                                        <span>{opt.label}</span>
                                         <span className="text-[8px] opacity-60">{active ? 'ON' : 'OFF'}</span>
                                     </Button>
                                 );
