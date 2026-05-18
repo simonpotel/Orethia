@@ -6,6 +6,7 @@ import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
 import { useHiddenModels } from '@/hooks/useRenderDebug';
+import { useGLTF } from '@react-three/drei';
 
 const TINY_DECOR_MIN_ZOOM = 13;
 const SMALL_DECOR_MIN_ZOOM = 8;
@@ -124,6 +125,11 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
         }));
         renderDebugStore.updateModelDetails(modelDetails);
         renderDebugStore.updateStats({ entityCount: entities.size });
+
+        groupEntries.forEach(([path]) => {
+            const cleanModelPath = path.replace('_camp.gltf', '.gltf');
+            useGLTF.preload(`/models/${cleanModelPath}`);
+        });
     }, [groupEntries, entities.size]);
 
     return (
