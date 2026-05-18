@@ -71,7 +71,6 @@ export class Game {
                         s.pendingShipLaunch = null;
                         s.pendingShipAttack = null;
                         s.pendingTroopSend = null;
-                        s.multiplayer.lobbies = [];
                     });
                     break;
                 case 'BATCH':
@@ -176,9 +175,6 @@ export class Game {
                         }
                         case MessageType.S2C_ENTITY_DELETE:
                             s.entities.delete(payload.id);
-                            break;
-                        case MessageType.S2C_LOBBY_LIST:
-                            s.multiplayer.lobbies = payload;
                             break;
                         case MessageType.S2C_LOBBY_JOINED:
                             // On a une réponse du serveur, on annule le timeout de join
@@ -319,6 +315,8 @@ export class Game {
                             break;
                         }
                         case MessageType.S2C_GAME_START:
+                            console.log("[Network] S2C_GAME_START received! Transitioning to PLAYING status.");
+                            s.status = AppStatus.PLAYING;
                             s.gameStarted = true;
                             s.showStartMessage = true;
                             s.lobbyCountdown = null;
@@ -442,7 +440,7 @@ export class Game {
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
     public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean) {
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; });
+        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
         const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
@@ -770,7 +768,6 @@ export class Game {
             ...this.state,
             multiplayer: {
                 ...this.state.multiplayer,
-                lobbies: [...this.state.multiplayer.lobbies],
                 inactiveLobbies: new Set(this.state.multiplayer.inactiveLobbies)
             },
             map: { ...this.state.map },
@@ -809,7 +806,7 @@ export class Game {
         } else {
             this.state = {
                 ...initialGameState,
-                multiplayer: { ...initialGameState.multiplayer, lobbies: [] },
+                multiplayer: { ...initialGameState.multiplayer },
                 entities: new Map(),
                 troops: new Map(),
                 camps: new Map(),
@@ -849,6 +846,7 @@ export class Game {
             s.multiplayer.lobbyId = null;
             s.multiplayer.selfPlayerId = null;
             s.multiplayer.isCustomLobby = false;
+            s.multiplayer.lobbyCode = null;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };

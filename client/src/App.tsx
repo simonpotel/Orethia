@@ -9,32 +9,35 @@ import { authStore } from '@/store/authStore';
 import { ColorBlindFilters } from '@/components/ui/ColorBlindFilters';
 import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
+import { MatchmakingCard } from '@/components/matchmaking/MatchmakingCard';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { LandingView } from '@/views/LandingView';
 
-// Lazy load non-critical views for better performance
-const LobbyBrowserView = lazy(() => import('@/views/LobbyBrowserView').then(m => ({ default: m.LobbyBrowserView })));
 const LoadingView = lazy(() => import('@/views/LoadingView').then(m => ({ default: m.LoadingView })));
 const LobbyView = lazy(() => import('@/views/LobbyView').then(m => ({ default: m.LobbyView })));
 const EditorView = lazy(() => import('@/views/EditorView').then(m => ({ default: m.EditorView })));
 const GameEndView = lazy(() => import('@/views/GameEndView').then(m => ({ default: m.GameEndView })));
 const PlayerLobbyView = lazy(() => import('@/views/PlayerLobbyView').then(m => ({ default: m.PlayerLobbyView })));
 
+
 function LandingPage() {
     const navigate = useNavigate();
     return <LandingView onEnterGame={() => navigate('/game')} />;
 }
 
+type ViewMode = 'hub' | 'social' | 'lobby' | 'profile' | 'leaderboard';
+
 function GameApp() {
     const status = useGameState(s => s.status);
     const gameStarted = useGameState(s => s.gameStarted);
-    const multiplayerLobbies = useGameState(s => s.multiplayer.lobbies);
     const multiplayerLobbyId = useGameState(s => s.multiplayer.lobbyId);
     const colorBlindMode = useGameState(s => s.options?.colorBlindMode);
     const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
-    
+
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [viewMode, setViewMode] = useState<'hub' | 'social' | 'lobby' | 'browser' | 'profile' | 'leaderboard'>('hub');
+    const [viewMode, setViewMode] = useState<ViewMode>('hub');
+    const [activeQueue, setActiveQueue] = useState<'ranked' | 'unranked' | null>(null);
+
 
     const { isAuthenticated, isLoading, error, user, login, register, logout, clearError } = useAuth();
     const { code: urlLobbyCode } = useParams<{ code: string }>();
@@ -46,18 +49,14 @@ function GameApp() {
                 setIsMenuOpen(prev => !prev);
             }
         };
-        const handleSwitchTo3D = () => setViewMode('browser');
         window.addEventListener('keydown', handleKeyDown);
-        window.addEventListener('switch-to-3d', handleSwitchTo3D);
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
-            window.removeEventListener('switch-to-3d', handleSwitchTo3D);
         };
     }, []);
 
     const connectPostedRef = useRef(false);
     useEffect(() => {
-        // reset guard once connected, so a future disconnect can reconnect.
         if (status === AppStatus.CONNECTED || status === AppStatus.IN_LOBBY) {
             connectPostedRef.current = false;
             return;
@@ -78,16 +77,12 @@ function GameApp() {
         }
     }, [isAuthenticated, status, user]);
 
-    // Au join : on bascule sur l'onglet LOBBY uniquement si c'est un lobby custom (écran "Your Room is Ready").
-    // Pour un lobby normal (PLAY/browser), on passe en mode 'browser' qui rend la vue 3D en attendant l'auto-start serveur.
-    const isCustomLobby = useGameState(s => s.multiplayer.isCustomLobby);
     useEffect(() => {
         if (status === AppStatus.IN_LOBBY && !gameStarted) {
-            setViewMode(isCustomLobby ? 'lobby' : 'browser');
+            setViewMode('lobby');
         }
-    }, [status, gameStarted, isCustomLobby]);
+    }, [status, gameStarted]);
 
-    // Tentative de rejoindre via URL si on est connecté et que le socket est prêt
     useEffect(() => {
         if (isAuthenticated && status === AppStatus.CONNECTED && urlLobbyCode && !hasAttemptedUrlJoin) {
             setHasAttemptedUrlJoin(true);
@@ -95,7 +90,6 @@ function GameApp() {
         }
     }, [isAuthenticated, status, urlLobbyCode, hasAttemptedUrlJoin]);
 
-    // validation du token en cours au démarrage
     if (isLoading && !isAuthenticated) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-[#111] text-slate-400 text-sm uppercase tracking-widest">
@@ -116,126 +110,35 @@ function GameApp() {
         );
     }
 
+    const lobbyProps = {
+        user,
+        onOpenPlay: () => setViewMode('hub'),
+        onOpenSocial: () => setViewMode('social'),
+        onOpenLobby: () => setViewMode('lobby'),
+        onOpenProfile: () => setViewMode('profile'),
+        onOpenLeaderboard: () => setViewMode('leaderboard'),
+        onEnterNormal: () => setActiveQueue('unranked'),
+        onEnterRanked: () => setActiveQueue('ranked'),
+        onLogout: logout,
+    };
+
+    const activeMenu: ViewMode = viewMode;
+
     const renderGameView = () => {
         switch (status) {
             case AppStatus.DISCONNECTED:
                 return <LoadingView message="Connecting to game server..." />;
 
             case AppStatus.CONNECTED:
-                if (viewMode === 'hub') {
-                    return (
-                        <PlayerLobbyView
-                            user={user}
-                            activeMenu="play"
-                            onOpenPlay={() => setViewMode('hub')}
-                            onOpenSocial={() => setViewMode('social')}
-                            onOpenLobby={() => setViewMode('lobby')}
-                            onOpenProfile={() => setViewMode('profile')}
-                            onOpenLeaderboard={() => setViewMode('leaderboard')}
-                            onEnterNormal={() => setViewMode('browser')}
-                            onLogout={logout}
-                        />
-                    );
-                }
-                if (viewMode === 'social') {
-                    return (
-                        <PlayerLobbyView
-                            user={user}
-                            activeMenu="social"
-                            onOpenPlay={() => setViewMode('hub')}
-                            onOpenSocial={() => setViewMode('social')}
-                            onOpenLobby={() => setViewMode('lobby')}
-                            onOpenProfile={() => setViewMode('profile')}
-                            onOpenLeaderboard={() => setViewMode('leaderboard')}
-                            onEnterNormal={() => setViewMode('browser')}
-                            onLogout={logout}
-                        />
-                    );
-                }
-                if (viewMode === 'lobby') {
-                    return (
-                        <PlayerLobbyView
-                            user={user}
-                            activeMenu="lobby"
-                            onOpenPlay={() => setViewMode('hub')}
-                            onOpenSocial={() => setViewMode('social')}
-                            onOpenLobby={() => setViewMode('lobby')}
-                            onOpenProfile={() => setViewMode('profile')}
-                            onOpenLeaderboard={() => setViewMode('leaderboard')}
-                            onEnterNormal={() => setViewMode('browser')}
-                            onLogout={logout}
-                        />
-                    );
-                }
-                if (viewMode === 'profile') {
-                    return (
-                        <PlayerLobbyView
-                            user={user}
-                            activeMenu="profile"
-                            onOpenPlay={() => setViewMode('hub')}
-                            onOpenSocial={() => setViewMode('social')}
-                            onOpenLobby={() => setViewMode('lobby')}
-                            onOpenProfile={() => setViewMode('profile')}
-                            onOpenLeaderboard={() => setViewMode('leaderboard')}
-                            onEnterNormal={() => setViewMode('browser')}
-                            onLogout={logout}
-                        />
-                    );
-                }
-                if (viewMode === 'leaderboard') {
-                    return (
-                        <PlayerLobbyView
-                            user={user}
-                            activeMenu="leaderboard"
-                            onOpenPlay={() => setViewMode('hub')}
-                            onOpenSocial={() => setViewMode('social')}
-                            onOpenLobby={() => setViewMode('lobby')}
-                            onOpenProfile={() => setViewMode('profile')}
-                            onOpenLeaderboard={() => setViewMode('leaderboard')}
-                            onEnterNormal={() => setViewMode('browser')}
-                            onLogout={logout}
-                        />
-                    );
-                }
-                return (
-                    <LobbyBrowserView
-                        lobbies={multiplayerLobbies}
-                        onJoin={(id) => game.joinLobby(id)}
-                        onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
-                        onEnterEditor={() => game.updateState(s => { s.status = AppStatus.EDITOR; s.entities = new Map(); })}
-                    />
-                );
+                return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.WAITING_JOINT:
                 return <LoadingView message="Joining lobby..." />;
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
-                
-                // Si la partie a commencé, on affiche toujours la vue 3D
-                if (gameStarted) {
-                    return <LobbyView />;
-                }
-
-                // Sinon, si on est dans un menu (lobby, hub, social, profile, leaderboard), on affiche le PlayerLobbyView
-                if (viewMode === 'lobby' || viewMode === 'hub' || viewMode === 'social' || viewMode === 'profile' || viewMode === 'leaderboard') {
-                    return (
-                        <PlayerLobbyView
-                            user={user}
-                            activeMenu={viewMode === 'social' ? 'social' : (viewMode === 'profile' ? 'profile' : (viewMode === 'hub' ? 'play' : (viewMode === 'leaderboard' ? 'leaderboard' : 'lobby')))}
-                            onOpenPlay={() => setViewMode('hub')}
-                            onOpenSocial={() => setViewMode('social')}
-                            onOpenLobby={() => setViewMode('lobby')}
-                            onOpenProfile={() => setViewMode('profile')}
-                            onOpenLeaderboard={() => setViewMode('leaderboard')}
-                            onEnterNormal={() => setViewMode('browser')}
-                            onLogout={logout}
-                        />
-                    );
-                }
-                
-                // Par défaut (mode browser ou autre), on affiche la vue 3D du lobby
-                return <LobbyView />;
+                if (gameStarted) return <LobbyView />;
+                return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.EDITOR:
                 return <EditorView />;
@@ -263,6 +166,7 @@ function GameApp() {
                 <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
                 <BackgroundMusic />
                 {renderGameView()}
+                <MatchmakingCard mode={activeQueue} onCancel={() => setActiveQueue(null)} />
                 {isMenuOpen && (
                     <GameMenu
                         onClose={() => setIsMenuOpen(false)}

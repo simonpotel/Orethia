@@ -27,7 +27,7 @@ const MESH_TO_PATH: Record<string, string> = {
 const ALL_PATHS = Object.values(MESH_TO_PATH);
 const UNIQUE_MESHES = Object.keys(MESH_TO_PATH);
 const BIOME_COUNT = 4;
-const MAX_INSTANCES = 10000;
+const MAX_INSTANCES = 50000;
 
 const _instMat  = new THREE.Matrix4();
 const _finalMat = new THREE.Matrix4();

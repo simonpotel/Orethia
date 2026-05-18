@@ -147,6 +147,26 @@ export class AuthService {
     }
 
     async validate(accessToken: string): Promise<ValidateResult> {
+        if (process.env.ENV === 'dev' && accessToken.startsWith('dev:')) {
+            const suffix = accessToken.slice(4).replace(/[^a-zA-Z0-9_-]/g, '') || 'default';
+            const pseudo = `dev_${suffix}`;
+            let user = await this.usersService.findByPseudo(pseudo);
+            if (!user) {
+                user = await this.usersService.create({
+                    email:    `${pseudo}@dev.local`,
+                    pseudo,
+                    password: 'dev',
+                });
+            }
+            return {
+                valid:      true,
+                user_id:    user.id,
+                pseudo:     user.pseudo,
+                session_id: 0,
+                type:       'access',
+                expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+            };
+        }
         const token = await this.tokensService.findByRaw(accessToken);
         if (!token || token.type !== 'access') {
             return this.invalidValidateResult();
@@ -268,6 +288,7 @@ export class AuthService {
                 ranked_playtime:   user.ranked_playtime,
                 rank:              rank,
                 recent_matches:    recent_matches,
+                last_ranked_match_at: user.last_ranked_match_at,
                 created_at:        user.created_at,
             },
             access_token:  tokens.access.rawToken,

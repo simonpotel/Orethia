@@ -21,7 +21,9 @@ export interface PlayerLobbyViewProps {
     onOpenProfile?: () => void;
     onOpenLeaderboard?: () => void;
     onEnterNormal?: () => void;
+    onEnterRanked?: () => void;
     onLogout?: () => void;
+
 }
 
 const MOCK_GOLD = 0;
@@ -34,7 +36,9 @@ export function PlayerLobbyView({
     onOpenLobby,
     onOpenProfile,
     onOpenLeaderboard,
+    onEnterLeaderboard,
     onEnterNormal,
+    onEnterRanked,
     onLogout,
 }: PlayerLobbyViewProps) {
     const [, setAccessToken] = useState<string | null>(null);
@@ -213,9 +217,10 @@ export function PlayerLobbyView({
                                 description="Climb the leaderboard through seasonal tiers. Earn exclusive rewards and prove your worth among the elite."
                                 imageSrc="/photos/Fight.webp"
                                 colorScheme="ranked"
-                                disabled
+                                onClick={onEnterRanked}
                                 className="h-full"
                             />
+
                         </div>
                     </div>
                 </section>

@@ -16,15 +16,18 @@ describe('authservice.register (security)', () => {
     it('rejects existing email with generic message + burns timing', async () => {
         mockedBurn.mockResolvedValue(undefined);
 
-        const db = {
-            findUserByEmail: jest.fn().mockResolvedValue({
+        const usersService = {
+            findByEmail: jest.fn().mockResolvedValue({
                 id: 1,
                 email: 'a@b.c',
                 pseudo: 'p',
             }),
         } as any;
+        const sessionsService = {} as any;
+        const tokensService = {} as any;
+        const profileService = {} as any;
 
-        const auth = new AuthService(db);
+        const auth = new AuthService(usersService, sessionsService, tokensService, profileService);
 
         await expect(
             auth.register(
@@ -33,8 +36,7 @@ describe('authservice.register (security)', () => {
             ),
         ).rejects.toThrow(new BadRequestException('registration_failed'));
 
-        expect(db.findUserByEmail).toHaveBeenCalledWith('a@b.c');
+        expect(usersService.findByEmail).toHaveBeenCalledWith('a@b.c');
         expect(mockedBurn).toHaveBeenCalled();
     });
 });
-

@@ -8,7 +8,6 @@ export const MessageType = {
     PING: 0x1,
     PONG: 0x2,
     JOIN_LOBBY: 0x3,
-    S2C_LOBBY_LIST: 0x4,
     S2C_LOBBY_JOINED: 0x5,
     S2C_ENTITY_CREATE: 0x7,
     S2C_ENTITY_UPDATE: 0x8,

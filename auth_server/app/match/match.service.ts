@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { DatabaseService } from '../database/database.service';
 import { UsersService } from '../users/users.service';
+import { EloCalculator } from '../matchmaking/elo.calculator';
 
-const RANKED_ELO_DELTA = 25;
 
 type MatchPlayerRecord = {
     userId:    number;
@@ -19,6 +19,7 @@ export class MatchService {
     constructor(
         private readonly db:           DatabaseService,
         private readonly usersService: UsersService,
+        private readonly eloCalculator: EloCalculator,
     ) {}
 
     // applique un résultat ranked sur les stats d'un joueur
@@ -33,6 +34,7 @@ export class MatchService {
             `UPDATE users
              SET elo = elo + $1,
                  ranked_playtime = ranked_playtime + $2,
+                 last_ranked_match_at = NOW(),
                  ${winCol} = ${winCol} + 1
              WHERE id = $3`,
             [eloDelta, durationSeconds, userId]
@@ -89,8 +91,15 @@ export class MatchService {
     }
 
     // calcule la variation d'elo pour un résultat ranked
-    private computeEloDelta(won: boolean): number {
-        return won ? RANKED_ELO_DELTA : -RANKED_ELO_DELTA;
+    private computeEloDelta(user: any, opponentElo: number, won: boolean): number {
+        const player = {
+            userId: user.id.toString(),
+            elo: user.elo,
+            totalMatches: (user.ranked_wins || 0) + (user.ranked_losses || 0),
+        };
+        const scoreReal = won ? 1 : 0;
+        const newElo = this.eloCalculator.calculateNewElo(player, opponentElo, scoreReal);
+        return newElo - user.elo;
     }
 
     // applique le résultat d'un joueur sur ses stats
@@ -116,22 +125,41 @@ export class MatchService {
         // chaque player du dto a la forme { userId, result: 'win' | 'loss' }
         const records: MatchPlayerRecord[] = [];
 
+        // Calculate average Elo of opponents for each player
+        // For simplicity in this implementation, if it's a 1v1, use the other player's Elo.
+        // If it's team-based, we'd need the average Elo of the opposing team.
+        // Assuming the 'players' array contains everyone in the match.
+        
         for (const player of players) {
             const user = await this.usersService.findById(player.userId);
             if (!user) continue;
 
-            const won       = player.result === 'win';
+            const won = player.result === 'win';
             const eloBefore = user.elo || 0;
-            const eloDelta  = type === 'ranked' ? this.computeEloDelta(won) : 0;
-            const eloAfter  = type === 'ranked' ? eloBefore + eloDelta : eloBefore;
+
+            // Find average opponent Elo
+            const opponents = players.filter((p: any) => p.result !== player.result);
+            let opponentAvgElo = eloBefore; // Fallback to own elo if no opponents found (shouldn't happen)
+            
+            if (opponents.length > 0) {
+                let totalOpponentElo = 0;
+                for (const opp of opponents) {
+                    const oppUser = await this.usersService.findById(opp.userId);
+                    totalOpponentElo += oppUser?.elo || 0;
+                }
+                opponentAvgElo = totalOpponentElo / opponents.length;
+            }
+
+            const eloDelta = type === 'ranked' ? this.computeEloDelta(user, opponentAvgElo, won) : 0;
+            const eloAfter = type === 'ranked' ? Math.max(0, eloBefore + eloDelta) : eloBefore;
 
             await this.applyPlayerResult(player.userId, type, won, eloDelta, duration);
 
             records.push({
-                userId:    player.userId,
-                result:    player.result,
+                userId: player.userId,
+                result: player.result,
                 eloBefore: type === 'ranked' ? eloBefore : null,
-                eloAfter:  type === 'ranked' ? eloAfter  : null,
+                eloAfter: type === 'ranked' ? eloAfter : null,
             });
         }
 
