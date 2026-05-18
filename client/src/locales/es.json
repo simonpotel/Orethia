@@ -1,0 +1,92 @@
+{
+  "common": {
+    "loading": "Cargando...",
+    "done": "Terminado",
+    "back": "Volver",
+    "options": "Opciones",
+    "cancel": "Cancelar",
+    "save": "Guardar"
+  },
+  "menu": {
+    "title": "MENÚ DEL JUEGO",
+    "back_to_game": "Volver al juego",
+    "options": "Opciones",
+    "disconnect": "Desconectar",
+    "graphics_accessibility": "Gráficos y Accesibilidad",
+    "audio": "Audio"
+  },
+  "auth": {
+    "sign_in": "Iniciar Sesión",
+    "sign_up": "Registrarse",
+    "email": "Correo electrónico",
+    "username": "Nombre de usuario",
+    "password": "Contraseña",
+    "email_placeholder": "ejemplo@mail.com",
+    "username_placeholder": "3 a 100 caracteres",
+    "password_placeholder_register": "Mín. 8 caracteres: mayúscula, minúscula, número",
+    "password_placeholder_login": "••••••••"
+  },
+  "settings": {
+    "color_correction": "Corrección de Color",
+    "colorblind_mode": "Modo Daltonismo",
+    "intensity": "Intensidad",
+    "preview": "Vista Previa de Corrección de Color",
+    "preview_hint": "Usa esta imagen para calibrar el modo daltonismo y la intensidad según tu visión.",
+    "volume_settings": "Ajustes de Volumen",
+    "music_volume": "Volumen de Música",
+    "sfx_volume": "Volumen de Efectos de Sonido",
+    "modes": {
+      "none": "Desactivado",
+      "deuteranopia": "Deuteranopía",
+      "protanopia": "Protanopía",
+      "tritanopie": "Tritanopía",
+      "achromatopsie": "Acromatopsia"
+    }
+  },
+  "status": {
+    "connecting": "Conectando al servidor...",
+    "joining": "Uniéndose a la sala...",
+    "unknown": "Estado desconocido"
+  },
+  "game": {
+    "starting_in": "Comenzando en",
+    "begin": "¡Comienza!",
+    "over": "¡Fin del juego!",
+    "winner": "Ganador: Jugador {{id}}",
+    "return_to_lobby": "Volver a la sala",
+    "desktop_view": "Escritorio"
+  },
+  "header": {
+    "news": "Noticias",
+    "game": "Juego",
+    "community": "Comunidad",
+    "play_now": "Jugar"
+  },
+  "landing": {
+    "subtitle": "SEASONS OF WAR",
+    "try_experience": "Probar la experiencia",
+    "scroll_to_explore": "Desliza para explorar",
+    "latest_news": "Últimas Noticias",
+    "development": "Desarrollo",
+    "ar_vr_title": "Llevando Orethia a AR y VR",
+    "in_development": "En desarrollo",
+    "ar_vr_description": "Estamos desarrollando activamente el soporte de realidad aumentada y realidad virtual para Orethia. Entra directamente al campo de batalla, comanda a tus tropas con tus manos y vive las temporadas de guerra como nunca antes. Nuestro equipo está construyendo experiencias inmersivas de AR y VR que redefinirán tu forma de jugar juegos de estrategia."
+  },
+  "lobby": {
+    "browser_title": "Lista de Salas",
+    "no_lobbies": "No se encontraron salas",
+    "lobby_number": "Sala #{{id}}",
+    "players_count": "{{count}} / {{max}} jugadores",
+    "join": "Unirse",
+    "open_editor": "Abrir Editor",
+    "play": "JUGAR",
+    "logout": "Cerrar sesión",
+    "new_event": "NUEVO EVENTO",
+    "naval_battle": "BATALLA NAVAL",
+    "normal": "NORMAL",
+    "ranked": "CLASIFICATORIO"
+  },
+  "footer": {
+    "rights": "Todos los derechos reservados."
+  }
+}
