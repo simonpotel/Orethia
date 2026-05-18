@@ -28,7 +28,7 @@ export class RegisterDto {
 // login data transfer object
 export class LoginDto {
     @IsEmail()
-    @Matches(/@orethia\.com$/, { message: 'only @orethia.com email addresses are allowed' })
+    @Matches(/@orethia\.com$/, { message: 'Accès non autorisé' })
     email: string;
 
     @IsString()
