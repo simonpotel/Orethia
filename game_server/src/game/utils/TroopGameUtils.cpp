@@ -63,7 +63,12 @@ void resolveTroopStaticCollisions(Troop* troop, const EntityStorage& entities) {
     }
 
     if (collided) {
-        troop->freezeAt(x, st.y, z);
+        const float correctionDx = x - st.x;
+        const float correctionDz = z - st.z;
+        const bool correctedPosition = correctionDx * correctionDx + correctionDz * correctionDz > 0.0001f * 0.0001f;
+        if (correctedPosition) {
+            troop->setPosition(x, st.y, z);
+        }
     }
 }
 
@@ -193,8 +198,26 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         return it == cells.end() ? nullptr : &it->second;
     };
 
-    auto isObstacleClear = [&](float x, float z) {
-        for (const StaticObstacle& obstacle : obstacles) {
+    std::vector<size_t> startOverlapObstacles;
+    startOverlapObstacles.reserve(4);
+    for (size_t i = 0; i < obstacles.size(); ++i) {
+        const StaticObstacle& obstacle = obstacles[i];
+        const float ox = std::abs(fromX - obstacle.x);
+        const float oz = std::abs(fromZ - obstacle.z);
+        if (ox < radius + obstacle.halfX && oz < radius + obstacle.halfZ) {
+            startOverlapObstacles.push_back(i);
+        }
+    }
+
+    auto isIgnoredObstacle = [](size_t index, const std::vector<size_t>* ignored) {
+        if (!ignored) return false;
+        return std::find(ignored->begin(), ignored->end(), index) != ignored->end();
+    };
+
+    auto isObstacleClearWithIgnored = [&](float x, float z, const std::vector<size_t>* ignored) {
+        for (size_t i = 0; i < obstacles.size(); ++i) {
+            if (isIgnoredObstacle(i, ignored)) continue;
+            const StaticObstacle& obstacle = obstacles[i];
             const float ox = std::abs(x - obstacle.x);
             const float oz = std::abs(z - obstacle.z);
             if (ox < radius + obstacle.halfX && oz < radius + obstacle.halfZ) {
@@ -202,6 +225,10 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
             }
         }
         return true;
+    };
+
+    auto isObstacleClear = [&](float x, float z) {
+        return isObstacleClearWithIgnored(x, z, nullptr);
     };
 
     auto isTerrainStepBlockedFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ) {
@@ -212,7 +239,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         return false;
     };
 
-    auto isMoveSegmentClearFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ) {
+    auto isMoveSegmentClearFast = [&](float stepFromX, float stepFromZ, float stepToX, float stepToZ, const std::vector<size_t>* ignoredObstacles = nullptr) {
         const float segmentDx = stepToX - stepFromX;
         const float segmentDz = stepToZ - stepFromZ;
         const float segmentDist = std::sqrt(segmentDx * segmentDx + segmentDz * segmentDz);
@@ -226,13 +253,50 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
             const float z = stepFromZ + segmentDz * t;
 
             if (isTerrainStepBlockedFast(prevX, prevZ, x, z)) return false;
-            if (!isObstacleClear(x, z)) return false;
+            if (!isObstacleClearWithIgnored(x, z, ignoredObstacles)) return false;
 
             prevX = x;
             prevZ = z;
         }
 
         return true;
+    };
+
+    auto findLocalEscapeWaypoint = [&](float& outX, float& outZ) {
+        constexpr float kGoldenAngle = 2.39996323f;
+        bool found = false;
+        float bestScore = std::numeric_limits<float>::max();
+
+        for (int ring = 0; ring < 7; ++ring) {
+            const float sampleRadius = 1.2f + static_cast<float>(ring) * 0.9f;
+            const int samples = 12 + ring * 6;
+            for (int i = 0; i < samples; ++i) {
+                const float angle = static_cast<float>(i) * kGoldenAngle;
+                const float candidateX = fromX + std::cos(angle) * sampleRadius;
+                const float candidateZ = fromZ + std::sin(angle) * sampleRadius;
+
+                const NavCell* cell = terrainAt(candidateX, candidateZ);
+                if (!cell || cell->water) continue;
+                if (!isObstacleClear(candidateX, candidateZ)) continue;
+
+                const std::vector<size_t>* ignored = startOverlapObstacles.empty() ? nullptr : &startOverlapObstacles;
+                if (!isMoveSegmentClearFast(fromX, fromZ, candidateX, candidateZ, ignored)) continue;
+
+                const float goalDx = destX - candidateX;
+                const float goalDz = destZ - candidateZ;
+                const float startDx = candidateX - fromX;
+                const float startDz = candidateZ - fromZ;
+                const float score = goalDx * goalDx + goalDz * goalDz + 0.15f * (startDx * startDx + startDz * startDz);
+                if (!found || score < bestScore) {
+                    found = true;
+                    bestScore = score;
+                    outX = candidateX;
+                    outZ = candidateZ;
+                }
+            }
+        }
+
+        return found;
     };
 
     if (isMoveSegmentClearFast(fromX, fromZ, destX, destZ)) {
@@ -255,7 +319,9 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
 
     const uint64_t startKey = coord_utils::axialKey(startQ, startR);
     uint64_t goalKey = coord_utils::axialKey(goalQ, goalR);
-    if (cells.find(startKey) == cells.end()) return false;
+    if (cells.find(startKey) == cells.end()) {
+        return false;
+    }
 
     auto isCellWalkable = [&](int q, int r, bool allowEndpoint) {
         auto it = cells.find(coord_utils::axialKey(q, r));
@@ -276,7 +342,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
                 const int q = goalQ + rq;
                 const int r = goalR + rr;
                 if (!isCellWalkable(q, r, false)) continue;
-                const int d = hexDist(q - startQ, r - startR);
+                const int d = hexDist(q - goalQ, r - goalR);
                 if (d < bestDist) {
                     bestDist = d;
                     bestQ = q;
@@ -285,7 +351,9 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
                 }
             }
         }
-        if (!foundGoal) return false;
+        if (!foundGoal) {
+            return false;
+        }
         goalQ = bestQ;
         goalR = bestR;
         goalKey = coord_utils::axialKey(goalQ, goalR);
@@ -312,7 +380,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     uint64_t bestKey = startKey;
     int bestHeuristic = directHexDistance;
     int iterations = 0;
-    const int maxPathIterations = std::min(900, std::max(180, directHexDistance * 24));
+    const int maxPathIterations = std::min(4096, std::max(360, directHexDistance * 48));
     while (!open.empty() && iterations++ < maxPathIterations) {
         const OpenNode current = open.top();
         open.pop();
@@ -347,6 +415,14 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
             if (!canStep(currentCell, nextCell)) continue;
             if (!isObstacleClear(nextCell.x, nextCell.z)) continue;
 
+            const bool steppingFromStart = currentKey == startKey;
+            const std::vector<size_t>* ignored = (steppingFromStart && !startOverlapObstacles.empty())
+                ? &startOverlapObstacles
+                : nullptr;
+            const float segmentFromX = steppingFromStart ? fromX : currentCell.x;
+            const float segmentFromZ = steppingFromStart ? fromZ : currentCell.z;
+            if (!isMoveSegmentClearFast(segmentFromX, segmentFromZ, nextCell.x, nextCell.z, ignored)) continue;
+
             const float stepCost = 1.0f;
             const float tentativeG = current.g + stepCost;
             auto oldScore = gScore.find(nk);
@@ -360,7 +436,15 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     }
 
     if (!foundPath) {
-        if (bestKey == startKey) return false;
+        if (bestKey == startKey) {
+            float escapeX = fromX;
+            float escapeZ = fromZ;
+            if (!findLocalEscapeWaypoint(escapeX, escapeZ)) {
+                return false;
+            }
+            outPath.push_back({escapeX, escapeZ});
+            return true;
+        }
         goalKey = bestKey;
     }
 
@@ -369,7 +453,9 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     path.push_back(cursor);
     while (cursor != startKey) {
         auto it = cameFrom.find(cursor);
-        if (it == cameFrom.end()) return false;
+        if (it == cameFrom.end()) {
+            return false;
+        }
         cursor = it->second;
         path.push_back(cursor);
     }
@@ -384,7 +470,9 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     rawPath.reserve(path.size());
     for (size_t i = 1; i < path.size(); ++i) {
         auto cellIt = cells.find(path[i]);
-        if (cellIt == cells.end()) return false;
+        if (cellIt == cells.end()) {
+            return false;
+        }
         rawPath.push_back({cellIt->second.x, cellIt->second.z});
     }
 
@@ -395,10 +483,24 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     constexpr size_t kMaxNavigationChunkWaypoints = 6;
     while (waypointCursor < rawPath.size() && outPath.size() < kMaxNavigationChunkWaypoints) {
         size_t best = waypointCursor;
+        bool foundReachableWaypoint = false;
         const size_t lookAheadEnd = std::min(rawPath.size() - 1, waypointCursor + kMaxWaypointLookAhead);
         for (size_t i = waypointCursor; i <= lookAheadEnd; ++i) {
             if (!isMoveSegmentClearFast(cursorX, cursorZ, rawPath[i].first, rawPath[i].second)) break;
             best = i;
+            foundReachableWaypoint = true;
+        }
+
+        if (!foundReachableWaypoint) {
+            if (!outPath.empty()) break;
+
+            float escapeX = fromX;
+            float escapeZ = fromZ;
+            if (!findLocalEscapeWaypoint(escapeX, escapeZ)) {
+                return false;
+            }
+            outPath.push_back({escapeX, escapeZ});
+            return true;
         }
 
         const auto& waypoint = rawPath[best];

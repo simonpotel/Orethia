@@ -127,6 +127,10 @@ protected:
     ArriveCallback arriveCallback;
     std::vector<std::pair<float, float>> navigationPath_;
     size_t navigationPathIndex_ = 0;
+    float navProgressDestX_ = 0.0f;
+    float navProgressDestZ_ = 0.0f;
+    float navLastDistanceSq_ = -1.0f;
+    float navStuckTime_ = 0.0f;
 
     float attackCooldown = 0.0f;
 
