@@ -1,0 +1,92 @@
+{
+  "common": {
+    "loading": "Laden...",
+    "done": "Fertig",
+    "back": "Zurück",
+    "options": "Optionen",
+    "cancel": "Abbrechen",
+    "save": "Speichern"
+  },
+  "menu": {
+    "title": "SPIELMENÜ",
+    "back_to_game": "Zurück zum Spiel",
+    "options": "Optionen",
+    "disconnect": "Trennen",
+    "graphics_accessibility": "Grafik & Barrierefreiheit",
+    "audio": "Audio"
+  },
+  "auth": {
+    "sign_in": "Anmelden",
+    "sign_up": "Registrieren",
+    "email": "E-Mail",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "email_placeholder": "beispiel@mail.com",
+    "username_placeholder": "3 bis 100 Zeichen",
+    "password_placeholder_register": "Min. 8 Zeichen: Groß-, Kleinbuchstabe, Zahl",
+    "password_placeholder_login": "••••••••"
+  },
+  "settings": {
+    "color_correction": "Farbkorrektur",
+    "colorblind_mode": "Farbenblindheitsmodus",
+    "intensity": "Intensität",
+    "preview": "Farbkorrektur-Vorschau",
+    "preview_hint": "Verwende dieses Bild, um den Farbenblindheitsmodus entsprechend deiner Sehkraft zu kalibrieren.",
+    "volume_settings": "Lautstärkeeinstellungen",
+    "music_volume": "Musiklautstärke",
+    "sfx_volume": "Soundeffektlautstärke",
+    "modes": {
+      "none": "Deaktiviert",
+      "deuteranopia": "Deuteranopie",
+      "protanopia": "Protanopie",
+      "tritanopie": "Tritanopie",
+      "achromatopsie": "Achromatopsie"
+    }
+  },
+  "status": {
+    "connecting": "Verbindung zum Spielserver...",
+    "joining": "Lobby beitreten...",
+    "unknown": "Unbekannter Status"
+  },
+  "game": {
+    "starting_in": "Beginnt in",
+    "begin": "Los!",
+    "over": "Spiel vorbei!",
+    "winner": "Gewinner: Spieler {{id}}",
+    "return_to_lobby": "Zurück zur Lobby",
+    "desktop_view": "Desktop"
+  },
+  "header": {
+    "news": "Neuigkeiten",
+    "game": "Spiel",
+    "community": "Gemeinschaft",
+    "play_now": "Jetzt spielen"
+  },
+  "landing": {
+    "subtitle": "SEASONS OF WAR",
+    "try_experience": "Erlebnis starten",
+    "scroll_to_explore": "Scrollen zum Erkunden",
+    "latest_news": "Neueste Nachrichten",
+    "development": "Entwicklung",
+    "ar_vr_title": "Orethia in AR & VR",
+    "in_development": "In Entwicklung",
+    "ar_vr_description": "Wir entwickeln aktiv Unterstützung für Augmented Reality und Virtual Reality für Orethia. Tritt direkt auf das Schlachtfeld, kommandiere deine Truppen mit deinen Händen und erlebe die Jahreszeiten des Krieges wie nie zuvor."
+  },
+  "lobby": {
+    "browser_title": "Lobby-Liste",
+    "no_lobbies": "Keine Lobbys gefunden",
+    "lobby_number": "Lobby #{{id}}",
+    "players_count": "{{count}} / {{max}} Spieler",
+    "join": "Beitreten",
+    "open_editor": "Editor öffnen",
+    "play": "SPIELEN",
+    "logout": "Abmelden",
+    "new_event": "NEUES EVENT",
+    "naval_battle": "SEESCHLACHT",
+    "normal": "NORMAL",
+    "ranked": "RANGLISTENSPIEL"
+  },
+  "footer": {
+    "rights": "Alle Rechte vorbehalten."
+  }
+}

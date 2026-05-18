@@ -1,0 +1,92 @@
+{
+  "common": {
+    "loading": "加载中...",
+    "done": "完成",
+    "back": "返回",
+    "options": "选项",
+    "cancel": "取消",
+    "save": "保存"
+  },
+  "menu": {
+    "title": "游戏菜单",
+    "back_to_game": "返回游戏",
+    "options": "选项",
+    "disconnect": "断开连接",
+    "graphics_accessibility": "图形与无障碍",
+    "audio": "音频"
+  },
+  "auth": {
+    "sign_in": "登录",
+    "sign_up": "注册",
+    "email": "邮箱",
+    "username": "用户名",
+    "password": "密码",
+    "email_placeholder": "example@mail.com",
+    "username_placeholder": "3到100个字符",
+    "password_placeholder_register": "最少8个字符：大写、小写、数字",
+    "password_placeholder_login": "••••••••"
+  },
+  "settings": {
+    "color_correction": "色彩校正",
+    "colorblind_mode": "色盲模式",
+    "intensity": "强度",
+    "preview": "色彩校正预览",
+    "preview_hint": "使用此图像根据您的视觉校准色盲模式和强度。",
+    "volume_settings": "音量设置",
+    "music_volume": "音乐音量",
+    "sfx_volume": "音效音量",
+    "modes": {
+      "none": "禁用",
+      "deuteranopia": "绿色盲",
+      "protanopia": "红色盲",
+      "tritanopie": "蓝色盲",
+      "achromatopsie": "全色盲"
+    }
+  },
+  "status": {
+    "connecting": "正在连接游戏服务器...",
+    "joining": "正在加入大厅...",
+    "unknown": "未知状态"
+  },
+  "game": {
+    "starting_in": "开始倒计时",
+    "begin": "开始！",
+    "over": "游戏结束！",
+    "winner": "胜利者：玩家 {{id}}",
+    "return_to_lobby": "返回大厅",
+    "desktop_view": "桌面视图"
+  },
+  "header": {
+    "news": "新闻",
+    "game": "游戏",
+    "community": "社区",
+    "play_now": "立即游玩"
+  },
+  "landing": {
+    "subtitle": "战争四季",
+    "try_experience": "体验游戏",
+    "scroll_to_explore": "滚动探索",
+    "latest_news": "最新消息",
+    "development": "开发中",
+    "ar_vr_title": "Orethia AR & VR 体验",
+    "in_development": "开发中",
+    "ar_vr_description": "我们正在积极为 Orethia 开发增强现实和虚拟现实支持。直接踏上战场，用双手指挥你的军队，前所未有地体验战争四季。"
+  },
+  "lobby": {
+    "browser_title": "大厅列表",
+    "no_lobbies": "未找到大厅",
+    "lobby_number": "大厅 #{{id}}",
+    "players_count": "{{count}} / {{max}} 玩家",
+    "join": "加入",
+    "open_editor": "打开编辑器",
+    "play": "开始游戏",
+    "logout": "退出登录",
+    "new_event": "新活动",
+    "naval_battle": "海战",
+    "normal": "普通",
+    "ranked": "排位赛"
+  },
+  "footer": {
+    "rights": "保留所有权利。"
+  }
+}

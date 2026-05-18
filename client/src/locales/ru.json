@@ -1,0 +1,92 @@
+{
+  "common": {
+    "loading": "Загрузка...",
+    "done": "Готово",
+    "back": "Назад",
+    "options": "Настройки",
+    "cancel": "Отмена",
+    "save": "Сохранить"
+  },
+  "menu": {
+    "title": "МЕНЮ ИГРЫ",
+    "back_to_game": "Вернуться в игру",
+    "options": "Настройки",
+    "disconnect": "Отключиться",
+    "graphics_accessibility": "Графика и доступность",
+    "audio": "Аудио"
+  },
+  "auth": {
+    "sign_in": "Войти",
+    "sign_up": "Зарегистрироваться",
+    "email": "Email",
+    "username": "Имя пользователя",
+    "password": "Пароль",
+    "email_placeholder": "пример@mail.com",
+    "username_placeholder": "от 3 до 100 символов",
+    "password_placeholder_register": "Мин. 8 символов: заглавная, строчная, цифра",
+    "password_placeholder_login": "••••••••"
+  },
+  "settings": {
+    "color_correction": "Коррекция цвета",
+    "colorblind_mode": "Режим дальтонизма",
+    "intensity": "Интенсивность",
+    "preview": "Предпросмотр коррекции цвета",
+    "preview_hint": "Используйте это изображение для настройки режима дальтонизма и интенсивности.",
+    "volume_settings": "Настройки громкости",
+    "music_volume": "Громкость музыки",
+    "sfx_volume": "Громкость эффектов",
+    "modes": {
+      "none": "Отключено",
+      "deuteranopia": "Дейтеранопия",
+      "protanopia": "Протанопия",
+      "tritanopie": "Тританопия",
+      "achromatopsie": "Ахроматопсия"
+    }
+  },
+  "status": {
+    "connecting": "Подключение к серверу...",
+    "joining": "Вход в лобби...",
+    "unknown": "Неизвестный статус"
+  },
+  "game": {
+    "starting_in": "Начало через",
+    "begin": "Начать!",
+    "over": "Игра окончена!",
+    "winner": "Победитель: Игрок {{id}}",
+    "return_to_lobby": "Вернуться в лобби",
+    "desktop_view": "Десктоп"
+  },
+  "header": {
+    "news": "Новости",
+    "game": "Игра",
+    "community": "Сообщество",
+    "play_now": "Играть"
+  },
+  "landing": {
+    "subtitle": "SEASONS OF WAR",
+    "try_experience": "Попробовать",
+    "scroll_to_explore": "Прокрутите для изучения",
+    "latest_news": "Последние новости",
+    "development": "Разработка",
+    "ar_vr_title": "Orethia в AR и VR",
+    "in_development": "В разработке",
+    "ar_vr_description": "Мы активно разрабатываем поддержку дополненной и виртуальной реальности для Orethia. Выйдите прямо на поле боя, командуйте войсками руками и переживайте войны сезонов как никогда раньше."
+  },
+  "lobby": {
+    "browser_title": "Список лобби",
+    "no_lobbies": "Лобби не найдены",
+    "lobby_number": "Лобби #{{id}}",
+    "players_count": "{{count}} / {{max}} игроков",
+    "join": "Войти",
+    "open_editor": "Открыть редактор",
+    "play": "ИГРАТЬ",
+    "logout": "Выйти",
+    "new_event": "НОВОЕ СОБЫТИЕ",
+    "naval_battle": "МОРСКАЯ БИТВА",
+    "normal": "ОБЫЧНЫЙ",
+    "ranked": "РЕЙТИНГОВЫЙ"
+  },
+  "footer": {
+    "rights": "Все права защищены."
+  }
+}

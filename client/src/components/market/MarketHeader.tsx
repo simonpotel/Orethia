@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { LanguageSelector } from '@/components/ui/LanguageSelector';
 
@@ -8,7 +7,6 @@ interface MarketHeaderProps {
 }
 
 export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
-    const { t } = useTranslation();
     const [isScrolled, setIsScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -39,11 +37,11 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
                     <LanguageSelector />
                 </div>
                 <nav className="flex justify-center items-center space-x-12 text-sm uppercase tracking-[0.25em]">
-                    <a href="/#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">{t('market.news', 'News')}</a>
+                    <a href="/#news" className="text-[#f4eef5] hover:text-[#F5D76E] transition-colors duration-300">News</a>
                 </nav>
                 <div className="flex justify-end">
                     <Button variant="gold" size="sm" onClick={onEnterGame}>
-                        {t('market.play_now', 'Play Now')}
+                        Jouer
                     </Button>
                 </div>
             </div>
