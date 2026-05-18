@@ -14,7 +14,7 @@ function formatTime(seconds: number): string {
 export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
     const { status, elapsedSeconds, queueStatus, matchFound } = useMatchmaking(mode);
 
-    if (!mode) return null;
+    if (!mode || matchFound) return null;
 
     return (
         <div className="fixed bottom-6 right-6 z-50 w-[280px] bg-[#080c0e]/95 backdrop-blur-md border border-[#314245] rounded-sm shadow-2xl p-4 flex flex-col gap-3 font-lato">

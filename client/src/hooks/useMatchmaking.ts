@@ -26,6 +26,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
     const startRequestedRef = useRef(false);
     const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const matchPlayerCountRef = useRef<number>(2);
+    const lobbyCreatedRef = useRef(false);
 
     useEffect(() => {
         if (!mode) return;
@@ -37,6 +38,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         matchIdRef.current = null;
         startRequestedRef.current = false;
         matchPlayerCountRef.current = 2;
+        lobbyCreatedRef.current = false;
 
         let cancelled = false;
         let ws: Socket | null = null;
@@ -48,7 +50,11 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                 return;
             }
             const host = import.meta.env.VITE_AUTH_SERVER_HOST || 'http://localhost:3043';
-            ws = io(`${host}/matchmaking`, { transports: ['websocket'], auth: { token } });
+            ws = io(`${host}/matchmaking`, {
+                transports: ['websocket'],
+                auth: { token },
+                reconnection: false, // on gère la reconnexion manuellement
+            });
             if (cancelled) { ws.disconnect(); ws = null; return; }
             socketRef.current = ws;
 
@@ -57,6 +63,8 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
             ws.on('disconnect', (reason) => { if (!matchIdRef.current) setStatus(`Disconnected: ${reason}`); });
 
             ws.on('queue_ready', () => {
+                // Ne pas rejoindre la file si un match est déjà en cours
+                if (matchIdRef.current) return;
                 setStatus(`In queue: ${mode.toUpperCase()}`);
                 ws!.emit('join_queue', { type: mode });
             });
@@ -80,6 +88,9 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
 
             ws.on('match_ready', (payload: { code: string }) => {
                 game.joinLobbyByCode(payload.code);
+                // Guest n'a plus besoin du socket matchmaking
+                ws!.disconnect();
+                socketRef.current = null;
             });
 
             ws.on('match_error', (payload: { reason: string }) => {
@@ -116,12 +127,16 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         if (!mode) return;
         const unsubscribe = game.subscribe((state) => {
             const ws = socketRef.current;
-            if (matchFound && matchIdRef.current && ws?.connected) {
+            if (matchFound && matchIdRef.current && ws?.connected && !lobbyCreatedRef.current) {
                 if (state.multiplayer.lobbyCode && state.multiplayer.isCustomLobby) {
+                    lobbyCreatedRef.current = true;
                     ws.emit('match_lobby_created', {
                         matchId: matchIdRef.current,
                         code: state.multiplayer.lobbyCode,
                     });
+                    // Host n'a plus besoin du socket matchmaking après avoir transmis le code
+                    ws.disconnect();
+                    socketRef.current = null;
                 }
             }
 
@@ -129,7 +144,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                 if (state.multiplayer.players.length === matchPlayerCountRef.current && state.multiplayer.selfPlayerId === state.multiplayer.players[0].id) {
                     if (!startRequestedRef.current) {
                         startRequestedRef.current = true;
-                        setTimeout(() => game.startLobby(), 2000);
+                        setTimeout(() => game.startLobby(), 500);
                     }
                 }
             }

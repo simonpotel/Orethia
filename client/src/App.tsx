@@ -150,7 +150,7 @@ function GameApp() {
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.WAITING_JOINT:
-                return <LoadingView message="Joining lobby..." />;
+                return <LoadingView message={activeQueue ? 'Match found! Joining game...' : 'Joining lobby...'} />;
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
