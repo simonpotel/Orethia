@@ -36,7 +36,6 @@ export function PlayerLobbyView({
     onOpenLobby,
     onOpenProfile,
     onOpenLeaderboard,
-    onEnterLeaderboard,
     onEnterNormal,
     onEnterRanked,
     onLogout,

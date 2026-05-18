@@ -8,7 +8,7 @@ import type { EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, Pa
 // WAITING_JOINT: en attente de rejoindre un lobby
 // IN_LOBBY: dans un lobby
 // EDITOR: mode éditeur
-export const AppStatus = { DISCONNECTED: 0x0, CONNECTED: 0x1, WAITING_JOINT: 0x2, IN_LOBBY: 0x3, EDITOR: 0x4, GAME_END: 0x5 } as const;
+export const AppStatus = { DISCONNECTED: 0x0, CONNECTED: 0x1, WAITING_JOINT: 0x2, IN_LOBBY: 0x3, EDITOR: 0x4, GAME_END: 0x5, PLAYING: 0x6 } as const;
 export type AppStatus = typeof AppStatus[keyof typeof AppStatus];
 
 // interface pour l'état du multiplayer
