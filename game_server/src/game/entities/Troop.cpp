@@ -12,6 +12,28 @@ float troopNavigationRadius(const Troop* troop) {
     const EntityState st = troop->getState();
     return std::max(0.55f, std::max(st.bbHalfX, st.bbHalfZ));
 }
+
+bool startTroopNavigationTo(Troop* troop, Game& game, float targetX, float targetZ,
+                            float speed, int moveAnimId, int finalAnimId) {
+    if (!troop) return false;
+
+    game::troop_utils::NavigationPath route;
+    const EntityState st = troop->getState();
+    if (!game::troop_utils::findTroopNavigationPath(
+            game.getEntities(),
+            game.getGeneratedMapTiles(),
+            st.x,
+            st.z,
+            targetX,
+            targetZ,
+            route,
+            troopNavigationRadius(troop)) || route.empty()) {
+        return false;
+    }
+
+    troop->setNavigationPath(route);
+    return troop->moveToNextNavigationWaypoint(speed, moveAnimId, finalAnimId);
+}
 }
 
 bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ) {
@@ -163,22 +185,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     bool hasActiveMoveOrder = false;
 
     auto startNavigationTo = [&](float targetX, float targetZ) {
-        game::troop_utils::NavigationPath route;
-        const float navRadius = troopNavigationRadius(this);
-        if (!game::troop_utils::findTroopNavigationPath(
-                game.getEntities(),
-                game.getGeneratedMapTiles(),
-                state.x,
-                state.z,
-                targetX,
-                targetZ,
-                route,
-                navRadius) || route.empty()) {
-            return false;
-        }
-
-        setNavigationPath(route);
-        return moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle());
+        return startTroopNavigationTo(this, game, targetX, targetZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
     };
 
     auto monitorNavigationProgress = [&](float targetX, float targetZ) {
@@ -399,8 +406,12 @@ void Troop::seekNearestEnemy(Game& game, Troop* knownTarget) {
     } else {
         float tx = target->getState().x - (dx / dist) * stopDist;
         float tz = target->getState().z - (dz / dist) * stopDist;
-        game.snapPositionToLand(tx, tz);
-        moveTo(tx, tz, getWalkSpeed(), getAnimRun(), getAnimIdle());
+        if (!startTroopNavigationTo(this, game, tx, tz, getWalkSpeed(), getAnimRun(), getAnimIdle())) {
+            state.velX = 0.0f;
+            state.velZ = 0.0f;
+            state.destX = state.x;
+            state.destZ = state.z;
+        }
     }
 }
 
@@ -443,9 +454,10 @@ void Troop::wanderNearCamp(Game& game, float dt) {
         if (game.isPositionWater(tx, tz)) continue;
         if (!game::troop_utils::isTroopSpawnPositionClear(game, game.getEntities(), tx, tz, 0.45f)) continue;
 
-        moveTo(tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle());
-        patrolMoving_ = true;
-        return;
+        if (startTroopNavigationTo(this, game, tx, tz, getWalkSpeed(), getAnimWalk(), getAnimIdle())) {
+            patrolMoving_ = true;
+            return;
+        }
     }
 
     patrolPause_ = 1.0f;

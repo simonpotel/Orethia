@@ -167,6 +167,29 @@ void Game::onTick(float deltaTime) {
         }
     }
 
+    auto keepTroopOnLand = [&](Troop* troop) {
+        if (!troop || !troop->isAlive()) return;
+
+        const EntityState st = troop->getState();
+        if (!isPositionWater(st.x, st.z)) return;
+
+        float x = st.x;
+        float z = st.z;
+        snapPositionToLand(x, z);
+        if (!isPositionWater(x, z)) {
+            troop->freezeAt(x, st.y, z);
+            return;
+        }
+
+        const auto prevIt = previousTroopStates.find(troop->getId());
+        if (prevIt != previousTroopStates.end()) {
+            const EntityState& prev = prevIt->second;
+            if (!isPositionWater(prev.x, prev.z)) {
+                troop->freezeAt(prev.x, prev.y, prev.z);
+            }
+        }
+    };
+
     for (auto& pair : entities) {
         Troop* troop = dynamic_cast<Troop*>(pair.second.get());
         if (!troop || !troop->isAlive()) continue;
@@ -174,16 +197,9 @@ void Game::onTick(float deltaTime) {
         EntityState st = troop->getState();
         float x = st.x;
         float z = st.z;
-        const auto prevIt = previousTroopStates.find(troop->getId());
-        const EntityState prev = prevIt != previousTroopStates.end() ? prevIt->second : st;
 
         if (isPositionWater(x, z)) {
-            if (!isPositionWater(prev.x, prev.z)) {
-                troop->freezeAt(prev.x, prev.y, prev.z);
-            } else {
-                snapPositionToLand(x, z);
-                troop->freezeAt(x, st.y, z);
-            }
+            keepTroopOnLand(troop);
             continue;
         }
 
@@ -300,6 +316,10 @@ void Game::onTick(float deltaTime) {
         }
     }
 
+    for (Troop* troop : troops) {
+        keepTroopOnLand(troop);
+    }
+
     std::vector<Troop*> aliveTroops;
     aliveTroops.reserve(entities.size());
     for (auto& pair : entities) {
@@ -324,6 +344,7 @@ void Game::onTick(float deltaTime) {
     // tick capture des camps (si des troupes ennemies sont présentes)
     for (Troop* troop : aliveTroops) {
         game::troop_utils::resolveTroopStaticCollisions(troop, entities);
+        keepTroopOnLand(troop);
     }
 
     bool campChanged = false;
