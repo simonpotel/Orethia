@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { NumInput } from '@/components/ui/NumInput';
+import { Slider } from '@/components/ui/Slider';
 import { game } from '@/store/gameStore';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { useGameState } from '@/hooks/useGameState';
@@ -66,7 +69,8 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                     {lobbyCode || '......'}
                                 </div>
                                 {lobbyCode && (
-                                    <button
+                                    <Button
+                                        variant="simple"
                                         onClick={() => {
                                             const link = `${window.location.origin}/join/${lobbyCode}`;
                                             navigator.clipboard.writeText(link);
@@ -75,7 +79,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         className="text-[10px] font-cinzel text-[#cba85d] hover:text-white transition-colors tracking-widest uppercase border-b border-[#cba85d]/30 pb-0.5"
                                     >
                                         Copy Direct Invite Link
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                         </div>
@@ -128,7 +132,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
 
                                     <Button
                                         onClick={() => game.startLobby()}
-                                        variant="primary"
+                                        variant="gold"
                                         className="mt-4 px-12 py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
                                         disabled={players.length < 2}
                                     >
@@ -149,7 +153,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
 
                             <Button
                                 onClick={() => game.leaveLobby()}
-                                variant="secondary"
+                                variant="simple"
                                 className="mt-2 border-rose-900/50 text-rose-400 hover:bg-rose-900/20 px-8"
                             >
                                 LEAVE EXPEDITION
@@ -170,27 +174,16 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                 <div className="space-y-4">
                                     <div>
                                         <label className={labelClass}>Seed (-1 for random)</label>
-                                        <input type="number" className={inputClass} value={seed} onChange={e => setSeed(parseInt(e.target.value) || -1)} />
+                                        <NumInput value={seed} onChange={v => setSeed(Math.trunc(v) || -1)} className={inputClass} />
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div>
                                             <label className={labelClass}>Radius</label>
-                                            <input type="number" className={inputClass} value={radius} min={20} max={200} onChange={e => setRadius(parseInt(e.target.value) || 50)} />
+                                            <NumInput value={radius} min={20} max={200} onChange={v => setRadius(Math.trunc(v) || 50)} className={inputClass} />
                                         </div>
                                         <div>
                                             <label className={labelClass}>Max Players</label>
-                                            <input
-                                                type="number"
-                                                className={inputClass}
-                                                value={maxPlayers}
-                                                min={1}
-                                                max={10}
-                                                onChange={e => {
-                                                    const nextMaxPlayers = Math.max(1, Math.min(10, parseInt(e.target.value) || 4));
-                                                    setMaxPlayers(nextMaxPlayers);
-                                                    setAiCount(prev => Math.min(prev, Math.max(0, nextMaxPlayers - 1)));
-                                                }}
-                                            />
+                                            <NumInput value={maxPlayers} min={1} max={10} onChange={v => setMaxPlayers(Math.trunc(v) || 4)} className={inputClass} />
                                         </div>
                                     </div>
                                     <div>
@@ -212,7 +205,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                             <label className={labelClass + " mb-0"}>Water</label>
                                             <span className="text-[#cba85d] text-xs font-lato">{waterPercent}%</span>
                                         </div>
-                                        <input type="range" className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
+                                        <Slider className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
                                     </div>
 
                                     <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]">
@@ -229,7 +222,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                     <p className="text-[#8c8577] text-xs font-lato leading-relaxed">
                                         If a friend shared a room code with you, enter it below to join their custom session.
                                     </p>
-                                    <input
+                                    <Input
                                         className="w-full bg-[#0a0908] border border-[#3a352a] text-[#cba85d] text-lg sm:text-xl font-cinzel text-center tracking-[0.28em] sm:tracking-[0.38em] px-3 py-3 focus:outline-none focus:border-[#cba85d] transition-all uppercase placeholder:text-[#3a352a] placeholder:tracking-normal"
                                         placeholder="ENTER CODE"
                                         value={joinCode}
@@ -253,7 +246,8 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                 )}
 
                 <div className="mt-2 text-center">
-                    <button
+                    <Button
+                        variant="simple"
                         onClick={() => {
                             if (lobbyId !== null) {
                                 game.leaveLobby();
@@ -264,7 +258,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                         className="text-[#8c8577] hover:text-[#cba85d] text-[10px] font-cinzel tracking-[0.2em] transition-colors"
                     >
                         {lobbyId !== null ? '← LEAVE ROOM AND RETURN TO HUB' : '← RETURN TO HUB'}
-                    </button>
+                    </Button>
                 </div>
             </section>
         </div>

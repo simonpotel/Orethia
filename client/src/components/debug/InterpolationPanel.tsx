@@ -149,7 +149,7 @@ export function InterpolationPanel({ onClose }: InterpolationPanelProps) {
 
                     {/* boutons */}
                     <div className="flex gap-2">
-                        <Button onClick={() => debugStore.toggleVisualizer()} variant="secondary" className="flex-1">
+                        <Button onClick={() => debugStore.toggleVisualizer()} variant="simple" className="flex-1">
                             {showVisualizer ? 'Hide 3D' : 'Show 3D'}
                         </Button>
                         <Button onClick={() => debugStore.clear()} variant="danger" className="flex-1">

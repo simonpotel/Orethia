@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
@@ -58,6 +59,12 @@ export function PlayerLobbyView({
     }, []);
 
     const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
+    const navButtonClass = (isActive: boolean) =>
+        `h-10 min-h-0 px-3 text-lg font-bold tracking-[0.2em] shadow-none ${
+            isActive
+                ? 'border-[#F5D76E] bg-[#211c12] text-[#F5D76E]'
+                : 'border-[#3a352a] bg-[#14120f]/70 text-[#8b9ba0] hover:text-[#f4eef5]'
+        }`;
 
     return (
         <div className="min-h-screen bg-[#080c0e] text-[#f4eef5] font-sans flex flex-col relative w-full h-screen overflow-hidden">
@@ -92,13 +99,21 @@ export function PlayerLobbyView({
                     />
 
                     <nav className="hidden xl:flex gap-10 ml-8">
-                        <button className={`bg-transparent border-none cursor-pointer flex items-center gap-2 ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
-                            onClick={onOpenPlay}>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            className={navButtonClass(activeMenu === 'play')}
+                            onClick={onOpenPlay}
+                        >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
                             {t('lobby.play', 'JOUER')}
-                        </button>
-                        <button className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
-                            onClick={onOpenSocial}>
+                        </Button>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            className={navButtonClass(activeMenu === 'social')}
+                            onClick={onOpenSocial}
+                        >
                             <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
                             {t('lobby.social', 'SOCIAL')}
                             {pendingIncomingCount > 0 && (
@@ -106,22 +121,34 @@ export function PlayerLobbyView({
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
                                 </span>
                             )}
-                        </button>
-                        <button className={`flex items-center gap-2 ${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
-                            onClick={onOpenLobby}>
+                        </Button>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            className={navButtonClass(activeMenu === 'lobby')}
+                            onClick={onOpenLobby}
+                        >
                             <img src="/ui/House.webp" alt="" className="w-5 h-5 object-contain" />
                             {t('lobby.browser_title', 'LOBBY')}
-                        </button>
-                        <button className={`flex items-center gap-2 ${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
-                            onClick={onOpenLeaderboard}>
+                        </Button>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            className={navButtonClass(activeMenu === 'leaderboard')}
+                            onClick={onOpenLeaderboard}
+                        >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
                             {t('lobby.leaderboard', 'LEADERBOARD')}
-                        </button>
-                        <button className={`flex items-center gap-2 ${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
-                            onClick={onOpenProfile}>
+                        </Button>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            className={navButtonClass(activeMenu === 'profile')}
+                            onClick={onOpenProfile}
+                        >
                             <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
                             {t('lobby.profile', 'PROFILE')}
-                        </button>
+                        </Button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
@@ -151,12 +178,16 @@ export function PlayerLobbyView({
                             />
                         </div>
                         {onLogout && (
-                            <button onClick={onLogout}
-                                className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer">
+                            <Button
+                                variant="simple"
+                                onClick={onLogout}
+                                className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer"
+                            >
                                 {t('lobby.logout', 'Déconnexion')}
-                            </button>
+                            </Button>
                         )}
-                        <button
+                        <Button
+                            variant="simple"
                             className="xl:hidden text-[#F5D76E] bg-transparent border-none p-2 ml-2 cursor-pointer transition-transform hover:scale-110"
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             aria-label="Toggle mobile menu"
@@ -167,7 +198,7 @@ export function PlayerLobbyView({
                                     : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                                 }
                             </svg>
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </header>
@@ -195,7 +226,8 @@ export function PlayerLobbyView({
                         <SocialPanel variant="sidebar" className="h-full min-h-[420px] lg:min-h-0 shadow-2xl" />
                     </aside>
 
-                    <button
+                    <Button
+                        variant="simple"
                         onClick={() => setIsSidebarOpen((v) => !v)}
                         className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#263335] border border-[#314245] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#F5D76E]/20 transition-all z-40 transform -translate-y-1/2"
                         aria-label={isSidebarOpen ? 'Close social sidebar' : 'Open social sidebar'}
@@ -208,7 +240,7 @@ export function PlayerLobbyView({
                         >
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                         </svg>
-                    </button>
+                    </Button>
                 </div>
 
                 <section className="w-full min-w-0 flex-1 flex flex-col justify-center items-center gap-5 lg:gap-6 h-auto lg:h-full relative z-20 py-2">

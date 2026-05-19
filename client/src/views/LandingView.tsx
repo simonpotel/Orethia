@@ -105,7 +105,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
 
                         <div className="animate-fade-in-up delay-500">
                             <ParticlesWrapper theme="white" density={30} alwaysOn>
-                                <Button variant="cyber" size="lg" onClick={onEnterGame}>
+                            <Button variant="simple" size="lg" onClick={onEnterGame}>
                                     {t('landing.try_experience', 'Jouer gratuitement')}
                                 </Button>
                             </ParticlesWrapper>

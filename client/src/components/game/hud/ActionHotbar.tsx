@@ -109,7 +109,8 @@ export function ActionHotbar() {
     return (
         <div className={`${ui.panel} pointer-events-auto relative w-[min(44rem,calc(100vw-0.75rem))] overflow-hidden`}>
             {(selectedCamp || selectedGroundPoint) && (
-                <button
+                <Button
+                    variant="simple"
                     type="button"
                     onClick={() => {
                         if (selectedCamp) game.selectCamp(null);
@@ -118,7 +119,7 @@ export function ActionHotbar() {
                     className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-sm border border-[#3a352a] bg-[#14120f]/90 text-sm font-black text-[#8b9ba0] transition-colors hover:border-[#cba85d]/60 hover:text-[#f5d76e]"
                 >
                     ×
-                </button>
+                </Button>
             )}
 
             <div className="flex max-h-[31vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">

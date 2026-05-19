@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { SoundManager } from '@/components/audio/SoundManager';
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'success' | 'cyber' | 'gold' | 'simple';
+type ButtonVariant = 'simple' | 'gold' | 'danger';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     children: ReactNode;
@@ -22,24 +22,14 @@ const SIZE_PADDING: Record<NonNullable<ButtonProps['size']>, string> = {
     lg: 'px-10 text-lg',
 };
 
-type Tone = 'white' | 'gold' | 'danger' | 'success';
+type Tone = 'gold' | 'danger';
 
-const TONE_MAP: Record<ButtonVariant, Tone> = {
-    primary: 'gold',
+const TONE_MAP: Record<Exclude<ButtonVariant, 'simple'>, Tone> = {
     gold: 'gold',
-    secondary: 'white',
-    cyber: 'white',
     danger: 'danger',
-    success: 'success',
-    simple: 'white',
 };
 
 const toneStyles: Record<Tone, { border: string; dot: string; inner: string }> = {
-    white: {
-        border: 'bg-gradient-to-b from-[rgba(255,255,255,0.95)] to-[rgba(255,255,255,0.3)]',
-        dot: 'bg-[rgba(255,255,255,0.4)]',
-        inner: 'bg-[#263335] text-white group-hover:bg-[#314245]',
-    },
     gold: {
         border: 'bg-gradient-to-b from-[#F5D76E] to-[#AA7C11]',
         dot: 'bg-[rgba(245,215,110,0.6)]',
@@ -50,17 +40,12 @@ const toneStyles: Record<Tone, { border: string; dot: string; inner: string }> =
         dot: 'bg-[rgba(255,138,138,0.6)]',
         inner: 'bg-[#2a0d0d] text-[#ff9b9b] group-hover:bg-[#3a1515]',
     },
-    success: {
-        border: 'bg-gradient-to-b from-[#86efac] to-[#15803d]',
-        dot: 'bg-[rgba(134,239,172,0.6)]',
-        inner: 'bg-[#0f2e1f] text-[#4ade80] group-hover:bg-[#173d2a]',
-    },
 };
 
 export function Button({
     children,
     className = '',
-    variant = 'primary',
+    variant = 'simple',
     size = 'md',
     isModern: _isModern,
     onClick,

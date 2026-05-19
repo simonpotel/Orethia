@@ -87,21 +87,23 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                                     <span className="text-[10px] font-black uppercase tracking-wider text-[#f4eef5] flex-1 min-w-0 truncate">{info.name}</span>
                                     <span className="text-[9px] text-[#8b9ba0] shrink-0">/{max}</span>
                                     <div className="flex items-center gap-1 shrink-0">
-                                        <button
+                                        <Button
+                                            variant="simple"
                                             onClick={() => handleChange(type, -1)}
                                             disabled={count === 0}
                                             className="w-5 h-5 flex items-center justify-center text-[11px] font-black rounded-sm bg-[#263335] border border-[#1a2325] text-[#f4eef5] disabled:opacity-30 hover:border-[#4ade80]/40 transition-colors"
                                         >
                                             −
-                                        </button>
+                                        </Button>
                                         <span className="w-5 text-center text-[11px] font-black text-[#f4eef5]">{count}</span>
-                                        <button
+                                        <Button
+                                            variant="simple"
                                             onClick={() => handleChange(type, 1)}
                                             disabled={count >= max}
                                             className="w-5 h-5 flex items-center justify-center text-[11px] font-black rounded-sm bg-[#263335] border border-[#1a2325] text-[#f4eef5] disabled:opacity-30 hover:border-[#4ade80]/40 transition-colors"
                                         >
                                             +
-                                        </button>
+                                        </Button>
                                     </div>
                                 </div>
                             );
@@ -114,7 +116,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                         Cancel
                     </Button>
                     <Button
-                        variant="success"
+                        variant="gold"
                         size="sm"
                         className="flex-1"
                         onClick={() => game.confirmTroopSend(fromCampId, toCampId, selectedCounts, pendingTroopSend?.x, pendingTroopSend?.z)}

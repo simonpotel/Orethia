@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/Button';
+
 interface LeaderboardHeaderProps {
     mode: 'ranked' | 'unranked';
     onModeChange: (mode: 'ranked' | 'unranked') => void;
@@ -16,18 +18,20 @@ export function LeaderboardHeader({ mode, onModeChange }: LeaderboardHeaderProps
             </div>
 
             <div className="flex gap-1 p-1 bg-[#0d1417] border border-[#314245] rounded-sm">
-                <button
+                <Button
+                    variant="simple"
                     className={`px-10 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-sm ${mode === 'unranked' ? 'bg-[#314245] text-white shadow-[inset_0_0_10px_rgba(0,0,0,0.5)]' : 'bg-transparent text-[#8b9ba0] hover:text-white'}`}
                     onClick={() => onModeChange('unranked')}
                 >
                     Normal
-                </button>
-                <button
+                </Button>
+                <Button
+                    variant="simple"
                     className={`px-10 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-sm ${mode === 'ranked' ? 'bg-[#F5D76E]/10 text-[#F5D76E] border border-[#F5D76E]/30 shadow-[0_0_20px_rgba(245,215,110,0.15)]' : 'bg-transparent text-[#8b9ba0] hover:text-white'}`}
                     onClick={() => onModeChange('ranked')}
                 >
                     Ranked
-                </button>
+                </Button>
             </div>
         </div>
     );

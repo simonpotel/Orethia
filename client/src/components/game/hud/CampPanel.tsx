@@ -191,7 +191,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                         <div className={`${ui.card} p-3`}>
                             <div className={`${ui.label} mb-2`}>LOGISTICS</div>
                             <Button
-                                variant="success"
+                                variant="gold"
                                 size="sm"
                                 className="w-full"
                                 onClick={() => { game.startTroopSendSelection(campId); onClose(); }}

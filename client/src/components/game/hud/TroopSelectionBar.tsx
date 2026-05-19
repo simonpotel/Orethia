@@ -1,6 +1,7 @@
 import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
 import { TROOP_INFO } from '@/network/client/messageTypes';
+import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 
 export function TroopSelectionBar() {
@@ -87,20 +88,22 @@ export function TroopSelectionBar() {
 
                 {/* Commandes rapides */}
                 <div className="flex gap-1.5">
-                    <button
+                    <Button
+                        variant="simple"
                         onClick={() => game.stopSelectedTroops()}
                         className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#e11d48]/60 text-[8px] font-black uppercase tracking-widest text-[#8b9ba0] hover:text-[#e11d48] transition-colors rounded-sm"
                         title="Stop [S]"
                     >
                         STOP
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        variant="simple"
                         onClick={() => game.clearTroopSelection()}
                         className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#8b9ba0]/60 text-[8px] font-black uppercase tracking-widest text-[#8b9ba0] hover:text-[#f4eef5] transition-colors rounded-sm"
                         title="Désélectionner [Échap]"
                     >
                         ✕
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

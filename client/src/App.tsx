@@ -13,7 +13,6 @@ import { MatchmakingCard } from '@/components/matchmaking/MatchmakingCard';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { LandingView } from '@/views/LandingView';
 
-const LoadingView = lazy(() => import('@/views/LoadingView').then(m => ({ default: m.LoadingView })));
 const LobbyView = lazy(() => import('@/views/LobbyView').then(m => ({ default: m.LobbyView })));
 const EditorView = lazy(() => import('@/views/EditorView').then(m => ({ default: m.EditorView })));
 const GameEndView = lazy(() => import('@/views/GameEndView').then(m => ({ default: m.GameEndView })));
@@ -146,13 +145,11 @@ function GameApp() {
     const renderGameView = () => {
         switch (status) {
             case AppStatus.DISCONNECTED:
-                return <LoadingView message="Connecting to game server..." />;
 
             case AppStatus.CONNECTED:
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.WAITING_JOINT:
-                return <LoadingView message={activeQueue ? 'Match found! Joining game...' : 'Joining lobby...'} />;
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
@@ -183,7 +180,7 @@ function GameApp() {
         : undefined;
 
     return (
-        <Suspense fallback={<LoadingView message="Loading game..." />}>
+        <Suspense fallback={null}>
             <div style={filterStyle} className="min-h-screen w-full">
                 <ColorBlindFilters intensity={colorBlindIntensity ?? 100} />
                 {renderGameView()}

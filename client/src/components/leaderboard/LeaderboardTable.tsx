@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Button } from '@/components/ui/Button';
 import { type LeaderboardEntry } from '@/services/leaderboardService';
 import { LeaderboardRow } from './LeaderboardRow';
 
@@ -74,9 +75,9 @@ export function LeaderboardTable({ entries, mode, isLoading, sortColumn, sortOrd
             {/* Table Header */}
             <div className="grid grid-cols-12 gap-4 px-8 py-4 bg-[#111618] border border-[#314245] rounded-t-sm relative z-10 hidden md:grid">
                 <div className="col-span-1 flex justify-center">
-                    <button className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('rank')}>
+                    <Button variant="simple" className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('rank')}>
                         Rank {renderSortIcon('rank')}
-                    </button>
+                    </Button>
                 </div>
                 <div className="col-span-3">
                     <span className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase">
@@ -85,35 +86,35 @@ export function LeaderboardTable({ entries, mode, isLoading, sortColumn, sortOrd
                 </div>
                 {mode === 'ranked' && (
                     <div className="col-span-2 flex justify-center">
-                        <button className="text-[10px] text-[#F5D76E] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-white transition-colors group flex items-center drop-shadow-[0_0_5px_rgba(245,215,110,0.5)]" onClick={() => onSort('elo')}>
+                        <Button variant="simple" className="text-[10px] text-[#F5D76E] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-white transition-colors group flex items-center drop-shadow-[0_0_5px_rgba(245,215,110,0.5)]" onClick={() => onSort('elo')}>
                             ELO {renderSortIcon('elo')}
-                        </button>
+                        </Button>
                     </div>
                 )}
                 <div className={`${mode === 'ranked' ? 'col-span-1' : 'col-span-2'} flex justify-center`}>
-                    <button className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('total')}>
+                    <Button variant="simple" className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('total')}>
                         Games {renderSortIcon('total')}
-                    </button>
+                    </Button>
                 </div>
                 <div className="col-span-1 flex justify-center">
-                    <button className="text-[10px] text-[#60a5fa] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-white transition-colors group flex items-center" onClick={() => onSort('wins')}>
+                    <Button variant="simple" className="text-[10px] text-[#60a5fa] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-white transition-colors group flex items-center" onClick={() => onSort('wins')}>
                         Wins {renderSortIcon('wins')}
-                    </button>
+                    </Button>
                 </div>
                 <div className="col-span-1 flex justify-center">
-                    <button className="text-[10px] text-[#f87171] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-white transition-colors group flex items-center" onClick={() => onSort('losses')}>
+                    <Button variant="simple" className="text-[10px] text-[#f87171] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-white transition-colors group flex items-center" onClick={() => onSort('losses')}>
                         Losses {renderSortIcon('losses')}
-                    </button>
+                    </Button>
                 </div>
                 <div className="col-span-1 flex justify-center">
-                    <button className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('ratio')}>
+                    <Button variant="simple" className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('ratio')}>
                         Win % {renderSortIcon('ratio')}
-                    </button>
+                    </Button>
                 </div>
                 <div className="col-span-2 flex justify-end pr-4">
-                    <button className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('playtime')}>
+                    <Button variant="simple" className="text-[10px] text-[#8b9ba0] font-bold tracking-[0.3em] uppercase bg-transparent border-none cursor-pointer hover:text-[#F5D76E] transition-colors group flex items-center" onClick={() => onSort('playtime')}>
                         Play Time {renderSortIcon('playtime')}
-                    </button>
+                    </Button>
                 </div>
             </div>
 
