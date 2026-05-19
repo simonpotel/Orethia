@@ -3,6 +3,7 @@ import type { EntityState } from '@/network/client/messageTypes';
 import { NumInput } from '@/components/ui/NumInput';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Section } from '@/components/ui/Section';
 import { ui } from '@/components/ui/theme';
 
 const RAD_TO_DEG = 57.29577951;
@@ -23,17 +24,6 @@ export function InspectorPanel({ entity }: InspectorPanelProps) {
     }
 
     const update = (changes: Partial<EntityState>) => game.updateEntity(entity.id, changes);
-
-    const Section = ({ title, children }: { title: string, children: React.ReactNode }) => (
-        <div className="space-y-4 pb-6 border-b-2 border-[#0d0d0f]">
-            <div className="flex items-center gap-2 opacity-40">
-                <span className="text-[9px] font-black uppercase tracking-[0.2em]">{title}</span>
-            </div>
-            <div className="space-y-3">
-                {children}
-            </div>
-        </div>
-    );
 
     const Field = ({ label, children }: { label: string, children: React.ReactNode }) => (
         <div className="grid grid-cols-[80px_1fr] gap-3 items-center">

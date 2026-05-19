@@ -113,7 +113,8 @@ export function SocialPage() {
                                         <span className="text-xs font-bold text-[#f4eef5]">
                                             {candidate.pseudo}
                                         </span>
-                                        <button
+                                        <Button
+                                            variant="simple"
                                             className="text-[#F5D76E] hover:text-white transition-all font-bold text-[10px] tracking-widest bg-transparent border-none cursor-pointer"
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -122,7 +123,7 @@ export function SocialPage() {
                                             }}
                                         >
                                             {t('social.add', 'ADD')}
-                                        </button>
+                                        </Button>
                                     </div>
                                 ))
                             ) : (
@@ -157,7 +158,8 @@ export function SocialPage() {
                                     className={`group border rounded-sm p-3 transition-all ${isActive ? 'bg-[#F5D76E]/10 border-[#F5D76E]' : 'bg-[#0d1417] border-[#1a2325] hover:border-[#314245]'}`}
                                 >
                                     <div className="flex items-center gap-3">
-                                        <button
+                                        <Button
+                                            variant="simple"
                                             className="flex-1 flex items-center gap-3 text-left bg-transparent border-none cursor-pointer"
                                             onClick={() => socialStore.setActiveFriend(friend.userId)}
                                         >
@@ -172,8 +174,9 @@ export function SocialPage() {
                                                     {isOnline ? t('social.active_now', 'Active Now') : t('social.offline', 'Offline')}
                                                 </div>
                                             </div>
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            variant="simple"
                                             className="text-[#8b9ba0] hover:text-[#F5D76E] transition-colors p-1 text-xl font-bold bg-transparent border-none cursor-pointer"
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -181,7 +184,7 @@ export function SocialPage() {
                                             }}
                                         >
                                             •••
-                                        </button>
+                                        </Button>
                                     </div>
                                     {menuFriendId === friend.userId && (
                                         <div className="mt-3 pt-3 border-t border-[#1a2325] animate-in slide-in-from-top-2 duration-200 flex justify-center">
@@ -278,7 +281,7 @@ export function SocialPage() {
                                                                 return (
                                                                     <>
                                                                     <Button 
-                                                                        variant="primary" 
+                                                                        variant="gold" 
                                                                         disabled={isInactive}
                                                                         className={`w-full py-1.5 text-[10px] ${isInactive ? 'grayscale opacity-50' : 'bg-[#cba85d]/20 hover:bg-[#cba85d]/30 border-[#cba85d]/50'}`}
                                                                         onClick={() => {
@@ -292,7 +295,8 @@ export function SocialPage() {
                                                                         {isInactive ? t('social.session_expired', 'SESSION EXPIRED') : t('social.join_lobby', 'JOIN LOBBY')}
                                                                     </Button>
                                                                     {!isInactive && lCode && (
-                                                                        <button 
+                                                                        <Button
+                                                                            variant="simple"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 const link = `${window.location.origin}/join/${lCode}`;
@@ -302,7 +306,7 @@ export function SocialPage() {
                                                                             className="mt-1.5 w-full text-center text-[9px] font-cinzel text-[#8c8577] hover:text-[#cba85d] transition-colors tracking-widest uppercase"
                                                                         >
                                                                             {t('social.copy_link', 'Copy Join Link')}
-                                                                        </button>
+                                                                        </Button>
                                                                     )}
                                                                 </>
                                                             );
@@ -374,18 +378,20 @@ export function SocialPage() {
                     </div>
 
                     <div className="flex gap-1 mb-4 bg-[#0d1417] p-1 rounded-sm border border-[#1a2325]">
-                        <button
+                        <Button
+                            variant="simple"
                             className={`flex-1 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all rounded-sm border-none cursor-pointer ${pendingMode === 'received' ? 'bg-[#314245] text-[#F5D76E]' : 'bg-transparent text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                             onClick={() => setPendingMode('received')}
                         >
                             {t('social.received', 'RECEIVED')} {pendingIncoming.length > 0 && `(${pendingIncoming.length})`}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                            variant="simple"
                             className={`flex-1 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all rounded-sm border-none cursor-pointer ${pendingMode === 'sent' ? 'bg-[#314245] text-[#F5D76E]' : 'bg-transparent text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                             onClick={() => setPendingMode('sent')}
                         >
                             {t('social.sent', 'SENT')}
-                        </button>
+                        </Button>
                     </div>
 
                     <div className="flex-1 overflow-auto chat-scrollbar space-y-3">
@@ -409,7 +415,7 @@ export function SocialPage() {
                                     <div className="flex gap-2 justify-center flex-wrap">
                                         {pendingMode === 'received' ? (
                                             <>
-                                                <Button variant="success" size="sm" onClick={() => socialStore.acceptFriendRequest(friend.userId)}>
+                                                <Button variant="gold" size="sm" onClick={() => socialStore.acceptFriendRequest(friend.userId)}>
                                                     {t('social.accept', 'ACCEPT')}
                                                 </Button>
                                                 <Button variant="danger" size="sm" onClick={() => socialStore.rejectFriendRequest(friend.userId)}>
@@ -417,7 +423,7 @@ export function SocialPage() {
                                                 </Button>
                                             </>
                                         ) : (
-                                            <Button variant="cyber" size="sm" onClick={() => socialStore.cancelFriendRequest(friend.userId)}>
+                                            <Button variant="simple" size="sm" onClick={() => socialStore.cancelFriendRequest(friend.userId)}>
                                                 {t('social.cancel_request', 'CANCEL REQUEST')}
                                             </Button>
                                         )}

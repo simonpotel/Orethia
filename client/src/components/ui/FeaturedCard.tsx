@@ -72,7 +72,7 @@ export function FeaturedCard({
                             <Button variant="gold" onClick={onEnterQueue} disabled={disabled}>ENTER QUEUE</Button>
                         </ParticlesWrapper>
 
-                        <Button variant="cyber" onClick={onLearnMore}>LEARN MORE</Button>
+                        <Button variant="simple" onClick={onLearnMore}>LEARN MORE</Button>
                     </div>
 
                 </div>

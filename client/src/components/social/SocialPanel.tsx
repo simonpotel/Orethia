@@ -143,7 +143,8 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                 </div>
                                             </div>
                                         </div>
-                                        <button
+                                        <Button
+                                            variant="simple"
                                             className={`transition-colors p-1.5 bg-transparent border-none cursor-pointer flex items-center justify-center relative rounded-sm ${isActive ? 'text-[#F5D76E] bg-[#F5D76E]/10' : 'text-[#8b9ba0] hover:text-[#F5D76E] hover:bg-[#1f2a2d]'}`}
                                             onClick={() => {
                                                 setChatFriendId(friend.userId);
@@ -157,8 +158,9 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                             {state.unreadCounts[friend.userId] > 0 && (
                                                 <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#f59e0b] shadow-[0_0_6px_#f59e0b] animate-pulse border border-[#0d1214]" />
                                             )}
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
+                                            variant="simple"
                                             className="text-[#8b9ba0] hover:text-[#F5D76E] transition-colors p-1 bg-transparent border-none cursor-pointer flex items-center justify-center rounded-sm hover:bg-[#1f2a2d]"
                                             onClick={(e) => {
                                                 e.stopPropagation();
@@ -169,7 +171,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                             <svg className="w-4 h-4 text-[#8b9ba0]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z" />
                                             </svg>
-                                        </button>
+                                        </Button>
                                     </div>
                                     {menuFriendId === friend.userId && (
                                         <div className="mt-2 pt-2 border-t border-[#1f2a2d] flex justify-center">
@@ -232,7 +234,8 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                             <span className={`w-2 h-2 rounded-full ${state.onlineUserIds.includes(chatFriend.userId) ? 'bg-[#4ade80] shadow-[0_0_8px_#4ade80]' : 'bg-[#5a6c70]'}`} />
                             <h4 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{chatFriend.pseudo.toUpperCase()}</h4>
                         </div>
-                        <button
+                        <Button
+                            variant="simple"
                             className="text-[#8b9ba0] hover:text-[#d94848] transition-colors font-bold text-lg bg-transparent border-none cursor-pointer"
                             onClick={() => {
                                 setChatFriendId(null);
@@ -240,7 +243,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                             }}
                         >
                             ✕
-                        </button>
+                        </Button>
                     </div>
 
                     <div className="h-64 overflow-y-auto p-4 flex flex-col gap-4 chat-scrollbar bg-[#0d1417]/30">
@@ -314,7 +317,8 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                                 {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
                                                                             </Button>
                                                                             {!isInactive && lCode && (
-                                                                                <button 
+                                                                                <Button
+                                                                                    variant="simple"
                                                                                     onClick={(e) => {
                                                                                         e.stopPropagation();
                                                                                         const link = `${window.location.origin}/join/${lCode}`;
@@ -324,7 +328,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                                     className="w-full text-center text-[9px] font-cinzel text-[#8b9ba0] hover:text-[#F5D76E] transition-colors tracking-widest uppercase mt-0.5"
                                                                                 >
                                                                                     Copy Join Link
-                                                                                </button>
+                                                                                </Button>
                                                                             )}
                                                                         </div>
                                                                     );

@@ -64,21 +64,21 @@ export function HierarchyPanel({
                                 onImport(getDefaultWorldEntities());
                             }
                         }}
-                        variant="secondary"
+                        variant="simple"
                         className="py-1.5 px-0 h-auto text-[8px] bg-[#1e1e24]/30 border-[#1e1e24] hover:bg-[#e89a42]/10 hover:border-[#e89a42]/30 flex flex-col gap-1 items-center"
                     >
                         RESET
                     </Button>
                     <Button
                         onClick={handleImportClick}
-                        variant="secondary"
+                        variant="simple"
                         className="py-1.5 px-0 h-auto text-[8px] bg-[#1e1e24]/30 border-[#1e1e24] hover:bg-[#4ade80]/10 hover:border-[#4ade80]/30 flex flex-col gap-1 items-center"
                     >
                         IMPORT
                     </Button>
                     <Button
                         onClick={onExport}
-                        variant="secondary"
+                        variant="simple"
                         className="py-1.5 px-0 h-auto text-[8px] bg-[#1e1e24]/30 border-[#1e1e24] hover:bg-[#60a5fa]/10 hover:border-[#60a5fa]/30 flex flex-col gap-1 items-center"
                     >
                         EXPORT

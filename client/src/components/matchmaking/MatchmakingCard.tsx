@@ -1,5 +1,6 @@
 import { useMatchmaking } from '@/hooks/useMatchmaking';
 import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/Button';
 import { getRankFromElo, getRankAsset } from '@/services/rankSystem';
 
 interface MatchmakingCardProps {
@@ -109,13 +110,14 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
 
             {/* Cancel Button */}
             {!matchFound && (
-                <button
+                <Button
+                    variant="simple"
                     onClick={onCancel}
                     className="relative z-10 w-full bg-transparent border border-[#d94848]/40 hover:border-[#ff5e5e]/80 text-[#d94848] hover:text-[#ff5e5e] font-bold text-xs uppercase tracking-[0.2em] py-2 px-3 transition-all duration-300 rounded-sm cursor-pointer hover:bg-[#d94848]/5 active:scale-[0.98] overflow-hidden group"
                 >
                     <div className="absolute inset-0 bg-gradient-to-r from-[#d94848]/0 via-[#d94848]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     CANCEL QUEUE
-                </button>
+                </Button>
             )}
         </div>
     );

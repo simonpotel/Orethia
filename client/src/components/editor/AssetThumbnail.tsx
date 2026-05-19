@@ -46,7 +46,7 @@ export function AssetThumbnail({ model, onAdd, isLoaded, onSelect }: AssetThumbn
                 {isLoaded && (
                     <Button
                         onClick={(e) => { e.stopPropagation(); onAdd(); }}
-                        variant="secondary"
+                        variant="simple"
                         className="w-4 h-4 p-0 flex items-center justify-center border-0 border-b-0 min-w-0"
                         title="Add to scene"
                     >

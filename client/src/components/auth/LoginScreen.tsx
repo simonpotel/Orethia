@@ -92,16 +92,22 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             className={`absolute top-1 bottom-1 w-[calc(50%-4px)] bg-[#F5D76E] transition-all duration-300 ease-out rounded-[1px] ${mode === 'login' ? 'translate-x-0' : 'translate-x-full'
                                 }`}
                         />
-                        <button type="button" onClick={() => switchMode('login')}
+                        <Button
+                            variant="simple"
+                            type="button"
+                            onClick={() => switchMode('login')}
                             className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'login' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                         >
                             {t('auth.sign_in', 'Connexion')}
-                        </button>
-                        <button type="button" onClick={() => switchMode('register')}
+                        </Button>
+                        <Button
+                            variant="simple"
+                            type="button"
+                            onClick={() => switchMode('register')}
                             className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'register' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                         >
                             {t('auth.sign_up', 'Inscription')}
-                        </button>
+                        </Button>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
@@ -167,7 +173,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                         <div className="pt-2">
                             <ParticlesWrapper theme="gold" density={24} alwaysOn className="w-full block">
                                 <Button
-                                    variant="primary"
+                                    variant="gold"
                                     className="w-full"
                                     disabled={isLoading}
                                 >

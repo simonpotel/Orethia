@@ -5,6 +5,7 @@ import { game } from '@/store/gameStore';
 import { useGameState } from '@/hooks/useGameState';
 import { useAvailableModels } from '@/hooks/useAvailableModels';
 import { useEditorKeyboard } from '@/hooks/useEditorKeyboard';
+import { Button } from '@/components/ui/Button';
 import { ContextMenu } from '@/components/ui/ContextMenu';
 
 import type { EntityState } from '@/network/client/messageTypes';
@@ -82,7 +83,8 @@ export function EditorView() {
 
                 {/* hitbox toggle button */}
                 <div className="absolute top-4 right-4 z-10">
-                    <button
+                    <Button
+                        variant="simple"
                         onClick={() => setShowHitboxes(!showHitboxes)}
                         className={`px-3 py-2 text-[9px] uppercase tracking-wider rounded-sm border transition-colors cursor-pointer ${
                             showHitboxes
@@ -91,7 +93,7 @@ export function EditorView() {
                         }`}
                     >
                         Hitboxes {showHitboxes ? 'ON' : 'OFF'}
-                    </button>
+                    </Button>
                 </div>
 
                 <InspectorPanel

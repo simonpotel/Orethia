@@ -59,7 +59,8 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
                     </a>
                     <LanguageSelector />
                 </div>
-                <button
+                <Button
+                    variant="simple"
                     className="text-[#F5D76E] bg-transparent border-none p-2"
                     onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 >
@@ -69,7 +70,7 @@ export function MarketHeader({ onEnterGame }: MarketHeaderProps) {
                             : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                         }
                     </svg>
-                </button>
+                </Button>
             </div>
 
             {mobileMenuOpen && (

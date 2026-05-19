@@ -8,16 +8,36 @@ import { Window } from '@/components/ui/Window';
 import { ui } from '@/components/ui/theme';
 import { Switch } from '@/components/ui/Switch';
 
+const LANGUAGES = [
+    { code: 'fr', label: 'Français', flag: '🇫🇷' },
+    { code: 'en', label: 'English', flag: '🇬🇧' },
+    { code: 'es', label: 'Español', flag: '🇪🇸' },
+    { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
+    { code: 'it', label: 'Italiano', flag: '🇮🇹' },
+    { code: 'pt', label: 'Português', flag: '🇧🇷' },
+    { code: 'ru', label: 'Русский', flag: '🇷🇺' },
+    { code: 'zh', label: '中文', flag: '🇨🇳' },
+];
+
 interface GameMenuProps {
     onClose: () => void;
     onDisconnect: () => void;
 }
 
 export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [view, setView] = useState<'main' | 'options'>('main');
     const { options } = useGameState();
     const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio'>('graphics');
+
+    const currentLang = i18n.resolvedLanguage || i18n.language || 'en';
+    const baseLang = currentLang.split('-')[0];
+    const activeLang = ['fr', 'en', 'es', 'de', 'it', 'pt', 'ru', 'zh'].includes(baseLang) ? baseLang : 'en';
+
+    const changeLang = (lang: string) => {
+        i18n.changeLanguage(lang);
+        localStorage.setItem('orethia_lang', lang);
+    };
 
     if (view === 'options') {
         return (
@@ -94,7 +114,23 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                             {activeTab === 'accessibility' && (
                                 <>
                                     <div className="flex flex-col gap-4 w-full lg:w-1/2">
-                                        <h3 className={ui.label}>{t('settings.color_correction', 'Correction des couleurs')}</h3>
+                                        <h3 className={ui.label}>{t('settings.language', 'Langue')}</h3>
+                                        <div className={`${ui.card} flex justify-between items-center p-3 gap-3 flex-wrap`}>
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.select_language', 'Language')}</span>
+                                            <select
+                                                value={activeLang}
+                                                onChange={(e) => changeLang(e.target.value)}
+                                                className={`${ui.input} w-40`}
+                                            >
+                                                {LANGUAGES.map((l) => (
+                                                    <option key={l.code} value={l.code} className="bg-[#080c0e] text-[#f4eef5]">
+                                                        {l.flag} {l.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <h3 className={ui.label + " mt-2"}>{t('settings.color_correction', 'Correction des couleurs')}</h3>
                                         <div className={`${ui.card} flex justify-between items-center p-3 gap-3 flex-wrap`}>
                                             <span className="text-sm font-medium text-[#f4eef5]">{t('settings.colorblind_mode', 'Mode daltonisme')}</span>
                                             <select

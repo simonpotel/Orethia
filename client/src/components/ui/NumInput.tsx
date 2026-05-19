@@ -4,12 +4,14 @@ import { Input } from './Input';
 interface NumInputProps {
     value: number;
     onChange: (v: number) => void;
-    step?: number;
+    step?: number | string;
+    min?: number;
+    max?: number;
     className?: string;
 }
 
 // composant d'input numérique avec gestion d'état local
-export function NumInput({ value, onChange, className = '' }: NumInputProps) {
+export function NumInput({ value, onChange, step = 'any', min, max, className = '' }: NumInputProps) {
     // on garde une version locale pour que la saisie soit fluide
     const [local, setLocal] = useState(value.toString());
     useEffect(() => setLocal(value.toString()), [value]);
@@ -24,7 +26,9 @@ export function NumInput({ value, onChange, className = '' }: NumInputProps) {
     return (
         <Input
             type="number"
-            step="any"
+            step={step}
+            min={min}
+            max={max}
             value={local}
             onChange={e => setLocal(e.target.value)}
             onBlur={submit}

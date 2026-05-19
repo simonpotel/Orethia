@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/Button';
 import { Particles } from '@/components/ui/UIParticle';
 import { useTranslation } from 'react-i18next';
 
@@ -74,7 +75,8 @@ export function PlayerLobbyMobileMenu({
                     {menuItems.map((item, index) => {
                         const isActive = activeMenu === item.id;
                         return (
-                            <button
+                            <Button
+                                variant="simple"
                                 key={item.id}
                                 className={`group relative w-full bg-transparent border-none cursor-pointer flex items-center justify-between py-4 px-8 transition-all duration-300 opacity-0 translate-y-4 ${animateIn ? 'animate-fade-in-up' : ''}`}
                                 style={{ animationFillMode: 'forwards', animationDelay: `${index * 40 + 50}ms` }}
@@ -102,7 +104,7 @@ export function PlayerLobbyMobileMenu({
                                         {item.badge > 99 ? '99+' : item.badge}
                                     </span>
                                 )}
-                            </button>
+                            </Button>
                         );
                     })}
 
@@ -111,12 +113,13 @@ export function PlayerLobbyMobileMenu({
                             className={`mt-4 mx-8 pt-6 border-t border-[#314245]/50 opacity-0 translate-y-4 ${animateIn ? 'animate-fade-in-up' : ''}`} 
                             style={{ animationFillMode: 'forwards', animationDelay: `${menuItems.length * 40 + 50}ms` }}
                         >
-                            <button
+                            <Button
+                                variant="simple"
                                 onClick={() => { onLogout(); onClose(); }}
                                 className="w-full bg-transparent border-none cursor-pointer text-[#d94848] font-bold text-lg uppercase tracking-[0.2em] transition-all duration-300 hover:text-[#ff5e5e] hover:drop-shadow-[0_0_8px_rgba(217,72,72,0.5)] hover:scale-105 py-2"
                             >
                                 {t('lobby.logout', 'LOGOUT')}
-                            </button>
+                            </Button>
                         </div>
                     )}
                 </div>
