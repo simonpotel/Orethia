@@ -53,4 +53,85 @@ describe('http-fast (security headers + validation)', () => {
             ),
         ).rejects.toBeInstanceOf(BadRequestException);
     });
+
+    it('accepts emails ending only with the obfuscated domain, and rejects others (including @orethia.com)', async () => {
+        const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+
+        await expect(
+            pipe.transform(
+                {
+                    email: 'test@orethia.com',
+                    pseudo: 'abc',
+                    password: 'Aa123456',
+                },
+                {
+                    type: 'body',
+                    metatype: RegisterDto,
+                    data: '',
+                },
+            ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+
+        await expect(
+            pipe.transform(
+                {
+                    email: 'test@1120347839247829347923748932748923478234.com',
+                    pseudo: 'abc',
+                    password: 'Aa123456',
+                },
+                {
+                    type: 'body',
+                    metatype: RegisterDto,
+                    data: '',
+                },
+            ),
+        ).resolves.toBeDefined();
+
+        await expect(
+            pipe.transform(
+                {
+                    email: 'test@gmail.com',
+                    pseudo: 'abc',
+                    password: 'Aa123456',
+                },
+                {
+                    type: 'body',
+                    metatype: RegisterDto,
+                    data: '',
+                },
+            ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects invalid or empty email values to prevent security bypasses', async () => {
+        const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+
+        const testInvalidEmail = async (email: any) => {
+            await expect(
+                pipe.transform(
+                    {
+                        email,
+                        pseudo: 'abc',
+                        password: 'Aa123456',
+                    },
+                    {
+                        type: 'body',
+                        metatype: RegisterDto,
+                        data: '',
+                    },
+                ),
+            ).rejects.toBeInstanceOf(BadRequestException);
+        };
+
+        await testInvalidEmail('');
+        await testInvalidEmail('   ');
+        await testInvalidEmail(null);
+        await testInvalidEmail(undefined);
+        await testInvalidEmail('test');
+        await testInvalidEmail('test@');
+        await testInvalidEmail('@1120347839247829347923748932748923478234.com');
+        await testInvalidEmail('test@1120347839247829347923748932748923478234.com.org');
+        await testInvalidEmail('test@1120347839247829347923748932748923478234.com@gmail.com');
+        await testInvalidEmail('test@@1120347839247829347923748932748923478234.com');
+    });
 });

@@ -1,9 +1,33 @@
-import { IsEmail, IsString, MinLength, MaxLength, Matches, IsOptional } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, Matches, IsOptional, registerDecorator, ValidationOptions, ValidationArguments } from 'class-validator';
+
+// Custom validator to check if email ends with the obfuscated domain
+export function IsAllowedEmailDomain(validationOptions?: ValidationOptions) {
+    return function (object: Object, propertyName: string) {
+        registerDecorator({
+            name: 'isAllowedEmailDomain',
+            target: object.constructor,
+            propertyName: propertyName,
+            options: validationOptions,
+            validator: {
+                validate(value: any, args: ValidationArguments) {
+                    if (typeof value !== 'string') return false;
+                    const email = value.toLowerCase().trim();
+                    // Obfuscated domain: 1120347839247829347923748932748923478234.com
+                    const secretDomain = Buffer.from('MTEyMDM0NzgzOTI0NzgyOTM0NzkyMzc0ODkzMjc0ODkyMzQ3ODIzNC5jb20=', 'base64').toString('ascii');
+                    if (email.endsWith('@' + secretDomain)) {
+                        return true;
+                    }
+                    return false;
+                },
+            },
+        });
+    };
+}
 
 // register data transfer object
 export class RegisterDto {
     @IsEmail()
-    @Matches(/@orethia\.com$/, { message: 'Accès non autorisé.' })
+    @IsAllowedEmailDomain({ message: 'Accès non autorisé.' })
     email: string;
 
     @IsString()
@@ -28,7 +52,7 @@ export class RegisterDto {
 // login data transfer object
 export class LoginDto {
     @IsEmail()
-    @Matches(/@orethia\.com$/, { message: 'Accès non autorisé' })
+    @IsAllowedEmailDomain({ message: 'Accès non autorisé' })
     email: string;
 
     @IsString()
