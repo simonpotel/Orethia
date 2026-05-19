@@ -1,11 +1,11 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Slider } from '@/components/ui/Slider';
 import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
 import { Window } from '@/components/ui/Window';
 import { ui } from '@/components/ui/theme';
-
 import { Switch } from '@/components/ui/Switch';
 
 interface GameMenuProps {
@@ -14,6 +14,7 @@ interface GameMenuProps {
 }
 
 export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
+    const { t } = useTranslation();
     const [view, setView] = useState<'main' | 'options'>('main');
     const { options } = useGameState();
     const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio'>('graphics');
@@ -21,43 +22,31 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
     if (view === 'options') {
         return (
             <div className="absolute inset-0 z-[100] bg-[#080c0e]/90 flex items-center justify-center backdrop-blur-md p-3 sm:p-6 overflow-auto">
-                <Window title="Options" onClose={() => setView('main')} width="w-full max-w-4xl">
+                <Window title={t('menu.options', 'Options')} onClose={() => setView('main')} width="w-full max-w-4xl">
                     <div className="flex flex-col gap-4 w-full">
                         <div className="flex flex-wrap gap-2 border-b border-[#1a2325] pb-3">
-                            <Button
-                                variant="simple"
-                                size="sm"
-                                onClick={() => setActiveTab('graphics')}
-                                className={activeTab === 'graphics' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
-                            >
-                                Graphics
+                            <Button variant="simple" size="sm" onClick={() => setActiveTab('graphics')}
+                                className={activeTab === 'graphics' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
+                                {t('menu.graphics', 'Graphismes')}
                             </Button>
-                            <Button
-                                variant="simple"
-                                size="sm"
-                                onClick={() => setActiveTab('accessibility')}
-                                className={activeTab === 'accessibility' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
-                            >
-                                Accessibility
+                            <Button variant="simple" size="sm" onClick={() => setActiveTab('accessibility')}
+                                className={activeTab === 'accessibility' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
+                                {t('menu.accessibility', 'Accessibilité')}
                             </Button>
-                            <Button
-                                variant="simple"
-                                size="sm"
-                                onClick={() => setActiveTab('audio')}
-                                className={activeTab === 'audio' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}
-                            >
-                                Audio
+                            <Button variant="simple" size="sm" onClick={() => setActiveTab('audio')}
+                                className={activeTab === 'audio' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
+                                {t('menu.audio', 'Audio')}
                             </Button>
                         </div>
 
                         <div className="flex flex-col lg:flex-row gap-6">
                             {activeTab === 'graphics' && (
                                 <div className="flex flex-col gap-4 w-full max-w-2xl">
-                                    <h3 className={ui.label}>Graphics Settings</h3>
+                                    <h3 className={ui.label}>{t('settings.graphics_settings', 'Graphismes')}</h3>
                                     <div className={ui.card + " p-4"}>
                                         <Switch
-                                            label="Enable Shadows"
-                                            description="Dynamic lighting and shadows"
+                                            label={t('settings.shadows', 'Ombres')}
+                                            description={t('settings.shadows_desc', 'Lumières et ombres dynamiques')}
                                             checked={options.shadowsEnabled}
                                             onChange={(val) => game.setOption('shadowsEnabled', val)}
                                         />
@@ -105,25 +94,25 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                             {activeTab === 'accessibility' && (
                                 <>
                                     <div className="flex flex-col gap-4 w-full lg:w-1/2">
-                                        <h3 className={ui.label}>Color Correction</h3>
+                                        <h3 className={ui.label}>{t('settings.color_correction', 'Correction des couleurs')}</h3>
                                         <div className={`${ui.card} flex justify-between items-center p-3 gap-3 flex-wrap`}>
-                                            <span className="text-sm font-medium text-[#f4eef5]">Colorblind Mode</span>
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.colorblind_mode', 'Mode daltonisme')}</span>
                                             <select
                                                 value={options.colorBlindMode || 'none'}
                                                 onChange={(e) => game.setOption('colorBlindMode', e.target.value as any)}
                                                 className={`${ui.input} w-40`}
                                             >
-                                                <option value="none">Off</option>
-                                                <option value="deuteranopia">Deuteranopia</option>
-                                                <option value="protanopia">Protanopia</option>
-                                                <option value="tritanopia">Tritanopia</option>
-                                                <option value="achromatopsia">Achromatopsia</option>
+                                                <option value="none">{t('settings.modes.none', 'Désactivé')}</option>
+                                                <option value="deuteranopia">{t('settings.modes.deuteranopia', 'Deutéranopie')}</option>
+                                                <option value="protanopia">{t('settings.modes.protanopia', 'Protanopie')}</option>
+                                                <option value="tritanopia">{t('settings.modes.tritanopie', 'Tritanopie')}</option>
+                                                <option value="achromatopsia">{t('settings.modes.achromatopsie', 'Achromatopsie')}</option>
                                             </select>
                                         </div>
                                         {options.colorBlindMode !== 'none' && (
                                             <div className={`${ui.card} flex flex-col gap-3 p-3`}>
                                                 <div className="flex justify-between items-center">
-                                                    <span className="text-sm font-medium text-[#f4eef5]">Intensity</span>
+                                                    <span className="text-sm font-medium text-[#f4eef5]">{t('settings.intensity', 'Intensité')}</span>
                                                     <span className="text-[#F5D76E] font-bold text-sm">{options.colorBlindIntensity}%</span>
                                                 </div>
                                                 <Slider
@@ -148,10 +137,10 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                             )}
                             {activeTab === 'audio' && (
                                 <div className="flex flex-col gap-4 w-full max-w-2xl">
-                                    <h3 className={ui.label}>Volume Settings</h3>
+                                    <h3 className={ui.label}>{t('settings.volume_settings', 'Volume')}</h3>
                                     <div className={`${ui.card} flex flex-col gap-3 p-4`}>
                                         <div className="flex justify-between items-center">
-                                            <span className="text-sm font-medium text-[#f4eef5]">Music Volume</span>
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.music_volume', 'Musique')}</span>
                                             <span className="text-[#F5D76E] font-bold text-sm">{options.musicVolume}%</span>
                                         </div>
                                         <Slider
@@ -164,7 +153,7 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                     </div>
                                     <div className={`${ui.card} flex flex-col gap-3 p-4`}>
                                         <div className="flex justify-between items-center">
-                                            <span className="text-sm font-medium text-[#f4eef5]">SFX Volume</span>
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.sfx_volume', 'Effets sonores')}</span>
                                             <span className="text-[#F5D76E] font-bold text-sm">{options.sfxVolume}%</span>
                                         </div>
                                         <Slider
@@ -180,7 +169,7 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                         </div>
                         <div className="flex justify-center pt-2">
                             <Button variant="simple" onClick={() => setView('main')} className="min-w-[200px]">
-                                Done
+                                {t('common.done', 'Terminé')}
                             </Button>
                         </div>
                     </div>
@@ -192,17 +181,17 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
     return (
         <div className="absolute inset-0 z-[100] bg-[#080c0e]/90 flex flex-col items-center justify-center gap-8 backdrop-blur-md p-4">
             <h2 className={`${ui.title} text-3xl sm:text-5xl text-center`}>
-                GAME MENU
+                {t('menu.title', 'MENU')}
             </h2>
             <div className="flex flex-col gap-3 w-full max-w-xs">
                 <Button variant="simple" onClick={onClose} className="w-full">
-                    Back to Game
+                    {t('menu.back_to_game', 'Retour au jeu')}
                 </Button>
                 <Button variant="simple" onClick={() => setView('options')} className="w-full">
-                    Options
+                    {t('menu.options', 'Options')}
                 </Button>
                 <Button variant="simple" onClick={onDisconnect} className="w-full mt-3 border-[#5a1a1a] text-[#ff9b9b] hover:border-[#ff8a8a]/60 hover:text-[#ff9b9b]">
-                    Disconnect
+                    {t('menu.disconnect', 'Déconnexion')}
                 </Button>
             </div>
         </div>

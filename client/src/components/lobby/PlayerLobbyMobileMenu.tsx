@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Particles } from '@/components/ui/UIParticle';
+import { useTranslation } from 'react-i18next';
 
 interface PlayerLobbyMobileMenuProps {
     isOpen: boolean;
@@ -28,6 +29,7 @@ export function PlayerLobbyMobileMenu({
 }: PlayerLobbyMobileMenuProps) {
     const [render, setRender] = useState(isOpen);
     const [animateIn, setAnimateIn] = useState(false);
+    const { t } = useTranslation();
 
     useEffect(() => {
         let timer: ReturnType<typeof setTimeout>;
@@ -46,11 +48,11 @@ export function PlayerLobbyMobileMenu({
     if (!render) return null;
 
     const menuItems = [
-        { id: 'play', label: 'PLAY', icon: '/ui/Sword.webp', onClick: onOpenPlay, badge: 0 },
-        { id: 'social', label: 'SOCIAL', icon: '/ui/Beer.webp', onClick: onOpenSocial, badge: pendingIncomingCount },
-        { id: 'lobby', label: 'LOBBY', icon: '/ui/House.webp', onClick: onOpenLobby, badge: 0 },
-        { id: 'leaderboard', label: 'LEADERBOARD', icon: '/ui/Sword.webp', onClick: onOpenLeaderboard, badge: 0 },
-        { id: 'profile', label: 'PROFILE', icon: '/ui/Support.webp', onClick: onOpenProfile, badge: 0 },
+        { id: 'play', label: t('lobby.play', 'PLAY'), icon: '/ui/Sword.webp', onClick: onOpenPlay, badge: 0 },
+        { id: 'social', label: t('lobby.social', 'SOCIAL'), icon: '/ui/Beer.webp', onClick: onOpenSocial, badge: pendingIncomingCount },
+        { id: 'lobby', label: t('lobby.browser_title', 'LOBBY'), icon: '/ui/House.webp', onClick: onOpenLobby, badge: 0 },
+        { id: 'leaderboard', label: t('lobby.leaderboard', 'LEADERBOARD'), icon: '/ui/Sword.webp', onClick: onOpenLeaderboard, badge: 0 },
+        { id: 'profile', label: t('lobby.profile', 'PROFILE'), icon: '/ui/Support.webp', onClick: onOpenProfile, badge: 0 },
     ] as const;
 
     return (
@@ -113,7 +115,7 @@ export function PlayerLobbyMobileMenu({
                                 onClick={() => { onLogout(); onClose(); }}
                                 className="w-full bg-transparent border-none cursor-pointer text-[#d94848] font-bold text-lg uppercase tracking-[0.2em] transition-all duration-300 hover:text-[#ff5e5e] hover:drop-shadow-[0_0_8px_rgba(217,72,72,0.5)] hover:scale-105 py-2"
                             >
-                                LOGOUT
+                                {t('lobby.logout', 'LOGOUT')}
                             </button>
                         </div>
                     )}

@@ -103,3 +103,6 @@ html.lenis body {
 .lenis.lenis-scrolling iframe {
   pointer-events: none;
 }
+
+/* Google Translate: keep page at top, hide banner */
+#google_translate_container { display: block !important; }

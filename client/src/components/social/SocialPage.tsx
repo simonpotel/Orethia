@@ -8,8 +8,10 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
+import { useTranslation } from 'react-i18next';
 
 export function SocialPage() {
+    const { t } = useTranslation();
     const [state, setState] = useState<SocialState>(() => socialStore.getState());
     const [friendPseudoInput, setFriendPseudoInput] = useState('');
     const [searchInput, setSearchInput] = useState('');
@@ -80,12 +82,12 @@ export function SocialPage() {
             <div className="flex flex-col gap-6">
                 <div className={`${ui.panel} p-5`}>
                     <div className="mb-4 pb-3 border-b border-[#314245]">
-                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Add Friends</h3>
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{t('social.add_friends', 'Add Friends')}</h3>
                     </div>
                     <div className="flex gap-2 mb-2 items-center">
                         <Input
                             className="flex-1 px-3"
-                            placeholder="Enter pseudo..."
+                            placeholder={t('social.enter_pseudo', 'Enter pseudo...')}
                             value={friendPseudoInput}
                             onChange={(e) => setFriendPseudoInput(e.target.value)}
                         />
@@ -97,7 +99,7 @@ export function SocialPage() {
                                 setFriendPseudoInput('');
                             }}
                         >
-                            ADD
+                            {t('social.add', 'ADD')}
                         </Button>
                     </div>
                     {friendPseudoInput.trim().length >= 2 && (
@@ -119,13 +121,13 @@ export function SocialPage() {
                                                 setFriendPseudoInput('');
                                             }}
                                         >
-                                            REQUEST
+                                            {t('social.add', 'ADD')}
                                         </button>
                                     </div>
                                 ))
                             ) : (
                                 <div className="px-3 py-4 text-[11px] text-[#8b9ba0] italic font-bold text-center">
-                                    No players found
+                                    {t('social.no_players_found', 'No players found')}
                                 </div>
                             )}
                         </div>
@@ -134,13 +136,13 @@ export function SocialPage() {
 
                 <div className={`${ui.panel} p-5 flex-1 flex flex-col overflow-hidden`}>
                     <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-[#314245]">
-                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Friends List</h3>
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{t('social.friends_list', 'Friends List')}</h3>
                         <span className="text-[9px] font-bold text-[#8b9ba0] tracking-[0.25em]">{acceptedFriends.length}</span>
                     </div>
                     <div className="relative mb-4">
                         <Input
                             className="w-full px-3"
-                            placeholder="Search friends..."
+                            placeholder={t('social.search_friends', 'Search friends...')}
                             value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
                         />
@@ -167,7 +169,7 @@ export function SocialPage() {
                                             <div className="min-w-0">
                                                 <div className="text-sm font-bold text-[#f4eef5] truncate">{friend.pseudo}</div>
                                                 <div className={`text-[10px] font-bold uppercase tracking-widest ${isOnline ? 'text-[#4ade80]' : 'text-[#5a6c70]'}`}>
-                                                    {isOnline ? 'Active Now' : 'Offline'}
+                                                    {isOnline ? t('social.active_now', 'Active Now') : t('social.offline', 'Offline')}
                                                 </div>
                                             </div>
                                         </button>
@@ -187,13 +189,13 @@ export function SocialPage() {
                                                 variant="danger"
                                                 size="sm"
                                                 onClick={() => {
-                                                    if (window.confirm(`Remove ${friend.pseudo}?`)) {
+                                                    if (window.confirm(t('social.remove_confirm', { pseudo: friend.pseudo, defaultValue: `Remove ${friend.pseudo}?` }))) {
                                                         socialStore.removeFriend(friend.userId);
                                                         setMenuFriendId(null);
                                                     }
                                                 }}
                                             >
-                                                REMOVE FRIEND
+                                                {t('social.remove_friend', 'REMOVE FRIEND')}
                                             </Button>
                                         </div>
                                     )}
@@ -206,9 +208,9 @@ export function SocialPage() {
 
             <div className={`${ui.panel} flex flex-col overflow-hidden`}>
                 <div className="px-6 py-4 bg-[#1a2325]/60 border-b border-[#314245] flex items-center justify-between">
-                    <h3 className="font-cinzel text-sm font-bold uppercase tracking-[0.25em] text-[#F5D76E] [text-shadow:0_0_14px_rgba(245,215,110,0.5)]">Private Communications</h3>
+                    <h3 className="font-cinzel text-sm font-bold uppercase tracking-[0.25em] text-[#F5D76E] [text-shadow:0_0_14px_rgba(245,215,110,0.5)]">{t('social.private_communications', 'Private Communications')}</h3>
                     {state.activeFriendId && (
-                        <Badge variant="blue" pulse>ENCRYPTED</Badge>
+                        <Badge variant="blue" pulse>{t('social.encrypted', 'ENCRYPTED')}</Badge>
                     )}
                 </div>
 
@@ -216,11 +218,11 @@ export function SocialPage() {
                     {state.activeFriendId === null ? (
                         <div className="h-full flex flex-col items-center justify-center text-center opacity-40">
                             <div className="w-12 h-12 border-2 border-[#8b9ba0] rounded-sm mb-4" />
-                            <p className="text-sm font-bold text-[#f4eef5]">Select a transmission point</p>
+                            <p className="text-sm font-bold text-[#f4eef5]">{t('social.select_transmission', 'Select a transmission point')}</p>
                         </div>
                     ) : activeMessages.length === 0 ? (
                         <div className="text-center py-10">
-                            <p className="text-xs font-bold text-[#8b9ba0]">No communications found.</p>
+                            <p className="text-xs font-bold text-[#8b9ba0]">{t('social.no_communications', 'No communications found.')}</p>
                         </div>
                     ) : (
                         (() => {
@@ -254,7 +256,7 @@ export function SocialPage() {
                                                 <div className="flex items-center gap-2 mb-1.5 px-1">
                                                     {!isMe && <span className="text-[10px] font-bold text-[#60a5fa] uppercase tracking-wider">{chatFriend?.pseudo}</span>}
                                                     <span className="text-[9px] text-[#5a6c70] font-bold">{time}</span>
-                                                    {isMe && <span className="text-[10px] font-bold text-[#F5D76E] uppercase tracking-wider">You</span>}
+                                                    {isMe && <span className="text-[10px] font-bold text-[#F5D76E] uppercase tracking-wider">{t('social.you', 'You')}</span>}
                                                 </div>
                                                 <div className={`max-w-[85%] p-3 border rounded-sm text-[13px] font-medium leading-relaxed break-words shadow-sm ${
                                                     isMe
@@ -263,7 +265,7 @@ export function SocialPage() {
                                                 }`}>
                                                     {msg.body.startsWith('[LOBBY_INVITE]:') ? (
                                                         <div className="mt-1 p-3 bg-[#cba85d]/10 border border-[#cba85d]/30 rounded-sm min-w-[200px]">
-                                                            <div className="font-cinzel text-[#cba85d] text-[10px] font-bold tracking-widest mb-1">LOBBY INVITATION</div>
+                                                            <div className="font-cinzel text-[#cba85d] text-[10px] font-bold tracking-widest mb-1">{t('social.lobby_invitation', 'LOBBY INVITATION')}</div>
                                                             {msg.body.split(':')[3] && (
                                                                 <div className="text-[#8c8577] text-[10px] italic mb-2">"{msg.body.split(':')[3]}"</div>
                                                             )}
@@ -287,7 +289,7 @@ export function SocialPage() {
                                                                             }
                                                                         }}
                                                                     >
-                                                                        {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
+                                                                        {isInactive ? t('social.session_expired', 'SESSION EXPIRED') : t('social.join_lobby', 'JOIN LOBBY')}
                                                                     </Button>
                                                                     {!isInactive && lCode && (
                                                                         <button 
@@ -295,11 +297,11 @@ export function SocialPage() {
                                                                                 e.stopPropagation();
                                                                                 const link = `${window.location.origin}/join/${lCode}`;
                                                                                 navigator.clipboard.writeText(link);
-                                                                                alert('Joining link copied!');
+                                                                                alert(t('social.link_copied', 'Joining link copied!'));
                                                                             }}
                                                                             className="mt-1.5 w-full text-center text-[9px] font-cinzel text-[#8c8577] hover:text-[#cba85d] transition-colors tracking-widest uppercase"
                                                                         >
-                                                                            Copy Join Link
+                                                                            {t('social.copy_link', 'Copy Join Link')}
                                                                         </button>
                                                                     )}
                                                                 </>
@@ -330,7 +332,7 @@ export function SocialPage() {
                 >
                     <Input
                         className="flex-1 px-3 h-11"
-                        placeholder={state.activeFriendId ? 'Enter message...' : 'Transmission offline'}
+                        placeholder={state.activeFriendId ? t('social.enter_message', 'Enter message...') : t('social.transmission_offline', 'Transmission offline')}
                         value={messageInput}
                         disabled={!state.activeFriendId}
                         onChange={(e) => setMessageInput(e.target.value)}
@@ -341,7 +343,7 @@ export function SocialPage() {
                         disabled={!state.activeFriendId || !messageInput.trim()}
                         type="submit"
                     >
-                        SEND
+                        {t('social.send', 'SEND')}
                     </Button>
                 </form>
             </div>
@@ -349,15 +351,15 @@ export function SocialPage() {
             <div className="flex flex-col gap-6">
                 <div className={`${ui.panel} p-5`}>
                     <div className="mb-4 pb-3 border-b border-[#314245]">
-                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Overview</h3>
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{t('social.overview', 'Overview')}</h3>
                     </div>
                     <div className="grid grid-cols-2 gap-3 mt-4">
                         <div className="bg-[#0d1417] border border-[#1a2325] p-3 rounded-sm">
-                            <div className="text-[9px] font-bold text-[#8b9ba0] uppercase tracking-wider mb-1">Total</div>
+                            <div className="text-[9px] font-bold text-[#8b9ba0] uppercase tracking-wider mb-1">{t('social.total', 'Total')}</div>
                             <div className="text-xl font-black text-[#f4eef5]">{acceptedFriends.length}</div>
                         </div>
                         <div className="bg-[#0d1417] border border-[#1a2325] p-3 rounded-sm">
-                            <div className="text-[9px] font-bold text-[#8b9ba0] uppercase tracking-wider mb-1">Online</div>
+                            <div className="text-[9px] font-bold text-[#8b9ba0] uppercase tracking-wider mb-1">{t('social.online', 'Online')}</div>
                             <div className="text-xl font-black text-[#4ade80]">{onlineCount}</div>
                         </div>
                     </div>
@@ -365,7 +367,7 @@ export function SocialPage() {
 
                 <div className={`${ui.panel} p-5 flex-1 flex flex-col overflow-hidden`}>
                     <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#314245]">
-                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Requests</h3>
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{t('social.requests', 'Requests')}</h3>
                         <Badge variant={pendingIncoming.length > 0 ? 'gold' : 'neutral'}>
                             {pendingIncoming.length + pendingOutgoing.length}
                         </Badge>
@@ -376,20 +378,20 @@ export function SocialPage() {
                             className={`flex-1 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all rounded-sm border-none cursor-pointer ${pendingMode === 'received' ? 'bg-[#314245] text-[#F5D76E]' : 'bg-transparent text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                             onClick={() => setPendingMode('received')}
                         >
-                            RECEIVED {pendingIncoming.length > 0 && `(${pendingIncoming.length})`}
+                            {t('social.received', 'RECEIVED')} {pendingIncoming.length > 0 && `(${pendingIncoming.length})`}
                         </button>
                         <button
                             className={`flex-1 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-all rounded-sm border-none cursor-pointer ${pendingMode === 'sent' ? 'bg-[#314245] text-[#F5D76E]' : 'bg-transparent text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                             onClick={() => setPendingMode('sent')}
                         >
-                            SENT
+                            {t('social.sent', 'SENT')}
                         </button>
                     </div>
 
                     <div className="flex-1 overflow-auto chat-scrollbar space-y-3">
                         {displayedPending.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-center opacity-30 py-10">
-                                <p className="text-[11px] font-bold text-[#8b9ba0]">No pending data.</p>
+                                <p className="text-[11px] font-bold text-[#8b9ba0]">{t('social.no_pending', 'No pending data.')}</p>
                             </div>
                         ) : (
                             displayedPending.map((friend) => (
@@ -408,15 +410,15 @@ export function SocialPage() {
                                         {pendingMode === 'received' ? (
                                             <>
                                                 <Button variant="success" size="sm" onClick={() => socialStore.acceptFriendRequest(friend.userId)}>
-                                                    ACCEPT
+                                                    {t('social.accept', 'ACCEPT')}
                                                 </Button>
                                                 <Button variant="danger" size="sm" onClick={() => socialStore.rejectFriendRequest(friend.userId)}>
-                                                    DECLINE
+                                                    {t('social.decline', 'DECLINE')}
                                                 </Button>
                                             </>
                                         ) : (
                                             <Button variant="cyber" size="sm" onClick={() => socialStore.cancelFriendRequest(friend.userId)}>
-                                                CANCEL REQUEST
+                                                {t('social.cancel_request', 'CANCEL REQUEST')}
                                             </Button>
                                         )}
                                     </div>

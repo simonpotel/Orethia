@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui/Avatar';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
@@ -41,6 +42,7 @@ export function PlayerLobbyView({
     onEnterRanked,
     onLogout,
 }: PlayerLobbyViewProps) {
+    const { t } = useTranslation();
     const [, setAccessToken] = useState<string | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
@@ -90,45 +92,35 @@ export function PlayerLobbyView({
                     />
 
                     <nav className="hidden xl:flex gap-10 ml-8">
-                        <button
-                            className={`bg-transparent border-none cursor-pointer flex items-center gap-2 ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
-                            onClick={onOpenPlay}
-                        >
+                        <button className={`bg-transparent border-none cursor-pointer flex items-center gap-2 ${activeMenu === 'play' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
+                            onClick={onOpenPlay}>
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
-                            PLAY
+                            {t('lobby.play', 'JOUER')}
                         </button>
-                        <button
-                            className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
-                            onClick={onOpenSocial}
-                        >
+                        <button className={`bg-transparent border-none cursor-pointer inline-flex items-center gap-2 ${activeMenu === 'social' ? 'text-[#F5D76E] border-b-2 border-[#F5D76E] pb-2' : 'text-[#8b9ba0] border-b-2 border-transparent hover:text-[#f4eef5] pb-2'} font-cinzel text-lg font-bold tracking-[0.2em] uppercase transition-colors`}
+                            onClick={onOpenSocial}>
                             <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
-                            SOCIAL
+                            {t('lobby.social', 'SOCIAL')}
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
                                 </span>
                             )}
                         </button>
-                        <button
-                            className={`flex items-center gap-2 ${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
-                            onClick={onOpenLobby}
-                        >
+                        <button className={`flex items-center gap-2 ${activeMenu === 'lobby' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors`}
+                            onClick={onOpenLobby}>
                             <img src="/ui/House.webp" alt="" className="w-5 h-5 object-contain" />
-                            LOBBY
+                            {t('lobby.browser_title', 'LOBBY')}
                         </button>
-                        <button
-                            className={`flex items-center gap-2 ${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
-                            onClick={onOpenLeaderboard}
-                        >
+                        <button className={`flex items-center gap-2 ${activeMenu === 'leaderboard' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
+                            onClick={onOpenLeaderboard}>
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
-                            LEADERBOARD
+                            {t('lobby.leaderboard', 'LEADERBOARD')}
                         </button>
-                        <button
-                            className={`flex items-center gap-2 ${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
-                            onClick={onOpenProfile}
-                        >
+                        <button className={`flex items-center gap-2 ${activeMenu === 'profile' ? 'text-[#cba85d] border-[#cba85d]' : 'text-[#8c8577] border-transparent hover:text-[#e0dcd0]'} font-cinzel text-lg font-bold tracking-[0.2em] border-b-2 pb-2 transition-colors ml-4`}
+                            onClick={onOpenProfile}>
                             <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
-                            PROFILE
+                            {t('lobby.profile', 'PROFILE')}
                         </button>
                     </nav>
                 </div>
@@ -159,11 +151,9 @@ export function PlayerLobbyView({
                             />
                         </div>
                         {onLogout && (
-                            <button
-                                onClick={onLogout}
-                                className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer"
-                            >
-                                Logout
+                            <button onClick={onLogout}
+                                className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer">
+                                {t('lobby.logout', 'Déconnexion')}
                             </button>
                         )}
                         <button
@@ -224,34 +214,32 @@ export function PlayerLobbyView({
                 <section className="w-full min-w-0 flex-1 flex flex-col justify-center items-center gap-5 lg:gap-6 h-auto lg:h-full relative z-20 py-2">
                     <div className="w-full max-w-[1100px] flex flex-col gap-5 lg:gap-6">
                         <FeaturedCard
-                            title="NAVAL BATTLE"
-                            description="Command your fleet across mist-shrouded waters. Outmaneuver rival captains, claim contested territories, and rise as the sovereign of the tides."
+                            title={t('lobby.naval_battle', 'BATAILLE NAVALE')}
+                            description={t('lobby.naval_desc', 'Commandez votre flotte sur des eaux brumeuses. Déjouez vos adversaires et régnez sur les mers.')}
                             imageSrc="/photos/Naval.webp"
-                            label="LIMITED EVENT"
+                            label={t('lobby.new_event', 'NOUVEL ÉVÉNEMENT')}
                             disabled
                             className="lg:flex-none lg:h-[260px]"
                         />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 lg:h-[260px]">
                             <GameModeCard
-                                title="NORMAL"
-                                subtitle="Standard Match"
-                                description="Casual skirmishes without rank stakes. Refine your strategy, test new builds, and play at your own pace."
+                                title={t('lobby.normal', 'NORMAL')}
+                                subtitle={t('lobby.normal_subtitle', 'Partie standard')}
+                                description={t('lobby.normal_desc', 'Parties sans enjeu de rang. Affinez votre stratégie et jouez à votre rythme.')}
                                 imageSrc="/photos/Boats.webp"
                                 onClick={onEnterNormal}
                                 colorScheme="gold"
                                 className="h-full"
                             />
-
                             <GameModeCard
-                                title="RANKED"
-                                subtitle="Competitive Ladder"
-                                description="Climb the leaderboard through seasonal tiers. Earn exclusive rewards and prove your worth among the elite."
+                                title={t('lobby.ranked', 'CLASSÉ')}
+                                subtitle={t('lobby.ranked_subtitle', 'Classement compétitif')}
+                                description={t('lobby.ranked_desc', 'Montez dans le classement par saison. Gagnez des récompenses exclusives.')}
                                 imageSrc="/photos/Fight.webp"
                                 colorScheme="ranked"
                                 onClick={onEnterRanked}
                                 className="h-full"
                             />
-
                         </div>
                     </div>
                 </section>

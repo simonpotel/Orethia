@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { MarketHeader } from '@/components/market/MarketHeader';
@@ -15,6 +16,7 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearError }: LoginScreenProps) {
+    const { t } = useTranslation();
     const [mode, setMode] = useState<Mode>('login');
     const [email, setEmail] = useState('');
     const [pseudo, setPseudo] = useState('');
@@ -39,7 +41,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
             await onLogin(email, password);
         } else {
             if (password !== confirmPassword) {
-                setConfirmError('Passwords do not match');
+                setConfirmError(t('auth.passwords_no_match', 'Les mots de passe ne correspondent pas'));
                 return;
             }
             setConfirmError(null);
@@ -78,10 +80,10 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
 
                     <div className="mb-10">
                         <p className="text-[10px] font-bold text-[#F5D76E] tracking-[0.3em] uppercase mb-3">
-                            {mode === 'login' ? 'Sign in to continue' : 'Join the game'}
+                            {mode === 'login' ? t('auth.sign_in_subtitle', 'Connectez-vous pour continuer') : t('auth.sign_up_subtitle', 'Rejoindre le jeu')}
                         </p>
                         <h1 className="text-3xl font-bold text-white tracking-tight">
-                            {mode === 'login' ? 'Welcome back' : 'Create account'}
+                            {mode === 'login' ? t('auth.welcome_back', 'Bienvenue') : t('auth.create_account', 'Créer un compte')}
                         </h1>
                     </div>
 
@@ -90,21 +92,15 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             className={`absolute top-1 bottom-1 w-[calc(50%-4px)] bg-[#F5D76E] transition-all duration-300 ease-out rounded-[1px] ${mode === 'login' ? 'translate-x-0' : 'translate-x-full'
                                 }`}
                         />
-                        <button
-                            type="button"
-                            onClick={() => switchMode('login')}
-                            className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'login' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'
-                                }`}
+                        <button type="button" onClick={() => switchMode('login')}
+                            className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'login' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                         >
-                            SIGN IN
+                            {t('auth.sign_in', 'Connexion')}
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => switchMode('register')}
-                            className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'register' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'
-                                }`}
+                        <button type="button" onClick={() => switchMode('register')}
+                            className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'register' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                         >
-                            REGISTER
+                            {t('auth.sign_up', 'Inscription')}
                         </button>
                     </div>
 
@@ -176,8 +172,8 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                                     disabled={isLoading}
                                 >
                                     {isLoading
-                                        ? 'PROCESSING...'
-                                        : mode === 'login' ? 'SIGN IN' : 'REGISTER'}
+                                        ? t('common.loading', 'Chargement...')
+                                        : mode === 'login' ? t('auth.sign_in', 'Connexion').toUpperCase() : t('auth.sign_up', 'Inscription').toUpperCase()}
                                 </Button>
                             </ParticlesWrapper>
                         </div>
