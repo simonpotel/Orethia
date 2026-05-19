@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="/Logo_O_orethia.svg" />
-  
+
   <title>Orethia : Seasons of War | Immersive Grand Strategy Game</title>
   <meta name="description" content="Enter the world of Orethia, a living universe of grand strategy and epic battles." />
 
@@ -18,7 +18,7 @@
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content="https://orethia.com/" />
   <meta property="twitter:title" content="Orethia : Seasons of War" />
-  <meta property="twitter:description" content="Step into the realm of Orethia. A breathtaking strategy experience where every choice shapes the future." />
+  <meta property="twitter:description" content="Step into the realm of Orethia." />
   <meta property="twitter:image" content="/wallpaper_orethia_loading.webp" />
 
   <link rel="canonical" href="https://orethia.com/" />
@@ -29,7 +29,7 @@
       "@type": "VideoGame",
       "name": "Orethia",
       "genre": ["Grand Strategy", "Strategy"],
-      "description": "Enter the world of Orethia, a living universe of grand strategy and epic battles.",
+      "description": "Enter the world of Orethia.",
       "image": "/wallpaper_orethia_loading.webp",
       "url": "https://orethia.com/"
     }
@@ -37,58 +37,9 @@
 
   <link rel="preload" href="/photos/Lake.webp" as="image" />
   <link rel="preload" href="/Logo_title_orethia.svg" as="image" />
-
-  <!-- Google Translate Widget (hidden UI, engine only) -->
-  <script type="text/javascript">
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({
-        pageLanguage: 'fr',
-        autoDisplay: false
-      }, 'google_translate_element');
-    }
-  </script>
-  <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
-
-  <style>
-    /* Hide the Google Translate banner bar entirely */
-    .goog-te-banner-frame.skiptranslate { display: none !important; }
-    .goog-te-banner-frame { display: none !important; }
-    .skiptranslate { display: none !important; }
-    /* Container for the GT engine — invisible */
-    #google_translate_container {
-      position: fixed;
-      top: -9999px;
-      left: -9999px;
-      width: 0;
-      height: 0;
-      overflow: hidden;
-      pointer-events: none;
-      opacity: 0;
-    }
-    /* Prevent Google from shifting the page body down */
-    body { top: 0px !important; }
-    body.translated-ltr { top: 0px !important; margin-top: 0px !important; }
-    body.translated-rtl { top: 0px !important; margin-top: 0px !important; }
-  </style>
-
-  <script type="text/javascript">
-    // Watch ONLY body[style] changes to intercept Google's top: 40px injection
-    (function () {
-      const fix = () => { document.body.style.top = '0px'; };
-      const obs = new MutationObserver(() => fix());
-      document.addEventListener('DOMContentLoaded', () => {
-        obs.observe(document.body, { attributes: true, attributeFilter: ['style', 'class'] });
-      });
-    })();
-  </script>
 </head>
 
 <body>
-  <!-- Invisible container to boot the Google Translate engine -->
-  <div id="google_translate_container">
-    <div id="google_translate_element"></div>
-  </div>
-
   <div id="app"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
