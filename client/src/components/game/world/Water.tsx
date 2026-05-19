@@ -120,10 +120,12 @@ const fragmentShader = `
     // Eau unie, sans dégradé de profondeur
     vec3 finalColor = uBaseColor;
     float detail = 0.0;
+    float globalCoastDist = 1.0; // Par défaut (au large), la distance est maximale
 
     if (!isOutOfBounds) {
       float coastSample = texture2D(uCoastMask, coastUV).r;
       float coastDist = clamp(1.0 - coastSample, 0.0, 1.0);
+      globalCoastDist = coastDist;
 
       // Noise pour casser la continuité des vagues
       float shoreBreak = snoise(worldPos * 0.1 + uTime * 0.1);
@@ -144,6 +146,24 @@ const fragmentShader = `
       float nearCoast = smoothstep(0.0, 0.25, coastSample);
       detail = max(detail, waveLine * inRange * nearCoast * uWaveOpacity);
     }
+
+    // Vagues du grand large
+    vec2 oceanUv = worldPos * 0.045;
+    float oceanN = snoise(oceanUv * 0.8 + uTime * 0.2 * 0.5); 
+    float oceanPattern = sin(oceanN * 5.0 + uTime * 0.2);
+    float oceanLines = smoothstep(0.98 - 0.02, 0.98, oceanPattern); 
+    
+    // Casser les vagues du grand large
+    float oceanCut = snoise(oceanUv * 4.0 + uTime * 0.1);
+    oceanLines *= smoothstep(0.3, 0.4, oceanCut);
+
+    // Fade-in ultra précis basé sur la distance exacte de chaque bout de côte
+    // Les vagues de la côte (concentriques) s'arrêtent vers 0.6
+    // On commence l'apparition des vagues du large juste après
+    float oceanMix = smoothstep(0.5, 0.85, globalCoastDist);
+
+    // Ajouter les vagues du large avec une légère opacité
+    detail = max(detail, oceanLines * oceanMix * 0.55);
 
     finalColor = mix(finalColor, uLineColor, detail * zoomFade);
 
