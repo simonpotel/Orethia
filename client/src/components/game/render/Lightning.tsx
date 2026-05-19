@@ -117,7 +117,7 @@ function nightColors(): CycleColors {
         rim: c(NIGHT.aurora),
         waterBase: c(NIGHT.waterBase),
         waterLine: c(NIGHT.waterLine),
-        sunI: 0.35, ambI: 0.22, fillI: 0.18, shadowI: 0.12, hemiI: 0.35, rimI: 0.45, fogDensity: 0.009, auroraI: 1.0,
+        sunI: 0.35, ambI: 0.22, fillI: 0.18, shadowI: 0.12, hemiI: 0.35, rimI: 0.45, fogDensity: 0.002, auroraI: 1.0,
     };
 }
 
@@ -133,7 +133,7 @@ function dayColors(): CycleColors {
         rim: c(DAY.rim),
         waterBase: c(DAY.waterBase),
         waterLine: c(DAY.waterLine),
-        sunI: 1.6, ambI: 0.42, fillI: 0.32, shadowI: 0.22, hemiI: 0.55, rimI: 0.18, fogDensity: 0.004, auroraI: 0.0,
+        sunI: 1.6, ambI: 0.42, fillI: 0.32, shadowI: 0.22, hemiI: 0.55, rimI: 0.18, fogDensity: 0.001, auroraI: 0.0,
     };
 }
 
@@ -156,7 +156,7 @@ function dawnColors(blend: number): CycleColors {
         shadowI: lerp(0.12, 0.22, e),
         hemiI: lerp(0.35, 0.5, e),
         rimI: lerp(0.45, 0.55, e),
-        fogDensity: lerp(0.009, 0.006, e),
+        fogDensity: lerp(0.002, 0.0015, e),
         auroraI: lerp(1.0, 0.0, e),
     };
 }
@@ -182,7 +182,7 @@ function duskColors(blend: number): CycleColors {
             shadowI: lerp(0.22, 0.28, e),
             hemiI: lerp(0.55, 0.38, e),
             rimI: lerp(0.18, 0.45, e),
-            fogDensity: lerp(0.004, 0.010, e),
+            fogDensity: lerp(0.001, 0.0025, e),
             auroraI: 0.0,
         };
     }
@@ -205,7 +205,7 @@ function duskColors(blend: number): CycleColors {
         shadowI: lerp(0.3, 0.12, e),
         hemiI: lerp(0.42, 0.35, e),
         rimI: lerp(0.9, 0.45, e),
-        fogDensity: lerp(0.012, 0.009, e),
+        fogDensity: lerp(0.003, 0.002, e),
         auroraI: lerp(0.0, 1.0, e),
     };
 }
