@@ -314,9 +314,19 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
     if (data == nullptr || size < (int)sizeof(PacketLobbyCreate)) return;
 
     PacketLobbyCreate* packet = (PacketLobbyCreate*)data;
+
+    const int maxPlayers = std::max(1, std::min(packet->maxPlayers, 10));
+    const int aiCount = std::max(0, std::min(packet->aiCount, maxPlayers - 1));
     
     // crée le lobby dynamique
-    int lobbyId = lobbyManager.createDynamicGame(packet->seed, packet->radius, packet->waterPercent, packet->maxPlayers, packet->isCustom);
+    int lobbyId = lobbyManager.createDynamicGame(
+        packet->seed,
+        packet->radius,
+        packet->waterPercent,
+        maxPlayers,
+        packet->isCustom != 0,
+        aiCount
+    );
     
     // fait rejoindre le créateur automatiquement
     auto game = lobbyManager.getGame(lobbyId);
@@ -457,4 +467,3 @@ void Server::reportMatchResult(int durationSeconds, const std::string& type, con
         curl_easy_cleanup(curl);
     }).detach();
 }
-

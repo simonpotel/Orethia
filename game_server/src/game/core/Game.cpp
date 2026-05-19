@@ -1,4 +1,5 @@
 #include <cmath>
+#include "ai/Manager.hpp"
 #include "game/core/Game.hpp"
 #include "game/core/terrain/Terrain.hpp"
 #include "game/core/World.hpp"
@@ -27,7 +28,7 @@ namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount)
     : manager(manager), id(id), maxPlayers(maxPlayers),
       mapRadius(radius), mapWaterPercent(waterPercent), customLobby(isCustom),
       nextEntityId(1), nextCampId(0), isRunning(true),
@@ -50,6 +51,11 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
       time([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
       }) {
+    configuredAICount = std::max(0, std::min(aiCount, std::max(0, maxPlayers - 1)));
+    if (configuredAICount > 0) {
+        aiManager = std::make_unique<ai::Manager>(configuredAICount);
+    }
+
     if (const char* ff = std::getenv("CLIMATIC_SAME_OWNER_COMBAT")) {
         allowSameOwnerCombat_ = (ff[0] == '1' && ff[1] == '\0')
             || (std::strcmp(ff, "true") == 0)
@@ -418,6 +424,10 @@ void Game::onTick(float deltaTime) {
 
     handleIncome(deltaTime);
 
+    if (aiManager) {
+        aiManager->tick(*this, deltaTime);
+    }
+
     if (campChanged) {
         // recalcule le contrôle territorial avant le broadcast pour que client et
         // serveur restent cohérents en un seul tick.
@@ -523,7 +533,8 @@ bool Game::addPlayer(int clientSocket) {
         }
         
         // vérifie qu'il reste de la place
-        if ((int)clients.size() >= maxPlayers) {
+        const int humanSlots = std::max(1, maxPlayers - configuredAICount);
+        if (players.getHumanPlayerCount() >= humanSlots) {
             failPacket.reason = 1; // full
             Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
             return false;
@@ -535,6 +546,19 @@ bool Game::addPlayer(int clientSocket) {
             clients.pop_back();
             return false;
         }
+
+        if (Player* player = players.getPlayer(playerId)) {
+            std::string pseudo = "Player " + std::to_string(playerId);
+            if (manager && manager->getServer() && manager->getServer()->getAuth()) {
+                const std::string authPseudo = manager->getServer()->getAuth()->getPseudo(clientSocket);
+                if (!authPseudo.empty() && authPseudo != "Unknown") {
+                    pseudo = authPseudo;
+                }
+            }
+            player->setPseudo(pseudo);
+        }
+
+        initializeAIPlayers();
     }
     
     // envoie la confirmation au joueur
@@ -697,6 +721,17 @@ int Game::getPlayerId(int clientSocket) const {
     return players.getPlayerId(clientSocket);
 }
 
+void Game::initializeAIPlayers() {
+    if (aiPlayersInitialized) return;
+
+    if (!aiManager || configuredAICount <= 0) {
+        aiPlayersInitialized = true;
+        return;
+    }
+
+    aiManager->registerPlayers(*this);
+}
+
 
 
 void Game::checkAutoStart() {
@@ -705,9 +740,10 @@ void Game::checkAutoStart() {
     // les lobbies custom ne s'auto-lancent jamais : l'hôte clique manuellement sur START GAME
     if (customLobby) return;
 
-    int playerCount = (int)clients.size();
+    const int humanPlayerCount = players.getHumanPlayerCount();
+    const int participantCount = players.getTotalPlayerCount();
 
-    if (playerCount >= MIN_PLAYERS_TO_START && !countdownActive) {
+    if (humanPlayerCount > 0 && participantCount >= MIN_PLAYERS_TO_START && !countdownActive) {
         countdownActive = true;
         countdownDuration = COUNTDOWN_INITIAL_SECONDS;
         countdownStart = std::chrono::steady_clock::now();
@@ -718,7 +754,7 @@ void Game::checkAutoStart() {
         network.broadcast(MessageType::S2C_LOBBY_COUNTDOWN, &pkt, sizeof(pkt));
     }
 
-    if (countdownActive && playerCount >= COUNTDOWN_FAST_THRESHOLD) {
+    if (countdownActive && participantCount >= COUNTDOWN_FAST_THRESHOLD) {
         auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(
             std::chrono::steady_clock::now() - countdownStart).count();
         int remaining = countdownDuration - (int)elapsed;
@@ -751,7 +787,7 @@ void Game::onGameStarted() {
     
     for (int socket : clients) {
         int playerId = players.getPlayerId(socket);
-        if (playerId > 0) {
+        if (playerId > 0 && manager && manager->getServer() && manager->getServer()->getAuth()) {
             playerToUserId[playerId] = manager->getServer()->getAuth()->getUserId(socket);
         }
     }
@@ -772,9 +808,10 @@ void Game::onGameStarted() {
 void Game::updateCountdown() {
     if (!countdownActive || gameStarted) return;
 
-    int playerCount = (int)clients.size();
+    const int humanPlayerCount = players.getHumanPlayerCount();
+    const int participantCount = players.getTotalPlayerCount();
 
-    if (playerCount < MIN_PLAYERS_TO_START) {
+    if (humanPlayerCount <= 0 || participantCount < MIN_PLAYERS_TO_START) {
         countdownActive = false;
         lastBroadcastedCountdown = -1;
         PacketLobbyCountdown pkt;
@@ -807,7 +844,7 @@ void Game::endGameWithReason(int winnerId, int reason) {
     packet.reason = reason;
     network.broadcast(MessageType::S2C_GAME_END, &packet, sizeof(packet));
     
-    if (gameStarted) {
+    if (gameStarted && configuredAICount == 0) {
         auto now = std::chrono::steady_clock::now();
         int durationSeconds = std::chrono::duration_cast<std::chrono::seconds>(now - gameStartTime).count();
         
@@ -841,101 +878,103 @@ void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {
     std::lock_guard<std::mutex> lock(mutex);
     
     if (!players.hasPlayer(clientSocket)) return;
-    int playerId = players.getPlayerId(clientSocket);
-    
+    const int playerId = players.getPlayerId(clientSocket);
+    handleCampInteractForPlayer(playerId, packet);
+}
+
+bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet) {
+    if (!packet) return false;
+
     auto it = std::find_if(camps.begin(), camps.end(), [packet](const std::unique_ptr<Camp>& camp) {
         return camp->getCampId() == packet->campId;
     });
     
-    if (it != camps.end()) {
-        Camp* camp = it->get();
-        
-        int campOwner = camp->getOwnerId();
-        if (campOwner != playerId) {
-            return;
+    if (it == camps.end()) return false;
+
+    Camp* camp = it->get();
+    if (!camp || camp->getOwnerId() != playerId) {
+        return false;
+    }
+
+    // vérifie si le joueur a assez d'or pour spawn la troupe
+    if (packet->actionType == 1) { // 1 = spawn troop
+        Player* p = players.getPlayer(playerId);
+        if (!p) return false;
+
+        int troopIdx = packet->troopType;
+        int price = 0;
+        if (troopIdx >= 0 && troopIdx < 7) {
+            price = troopPrices[troopIdx];
+        } else {
+            return false;
         }
+        
+        if (p->getGold() < price) {
+            return false;
+        }
+        
+        p->setGold(p->getGold() - price);
+        
+        PacketPlayerGoldUpdate gp;
+        gp.playerId = playerId;
+        gp.gold = p->getGold();
+        network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &gp, sizeof(gp));
+    }
+    
+    if (packet->actionType == 2) {
+        return false;
+    }
 
-        // vérifie si le joueur a assez d'or pour spawn la troupe
-        if (packet->actionType == 1) { // 1 = spawn troop
-            Player* p = players.getPlayer(playerId);
-            if (!p) return;
+    int entityIdBefore = nextEntityId;
 
-            // récupère le prix depuis la config dynamique (TroopType 0..6)
-            int troopIdx = packet->troopType;
-            int price = 0;
-            if (troopIdx >= 0 && troopIdx < 7) {
-                price = troopPrices[troopIdx];
-            } else {
-                return; // type inconnu
-            }
+    camp->onInteract(packet->actionType, packet->troopType);
+    
+    // envoie les nouvelles entités créées à tous les clients
+    std::vector<Troop*> newlyCreatedTroops;
+    for (auto& entityPair : entities) {
+        if (entityPair.first < entityIdBefore) continue;
+
+        Troop* troop = dynamic_cast<Troop*>(entityPair.second.get());
+        if (troop) {
+            troop->setCampId(camp->getCampId());
+            troop->setOwnerId(playerId);
+            newlyCreatedTroops.push_back(troop);
             
-            if (p->getGold() < price) {
-                return; // pas assez d'or
-            }
-            
-            p->setGold(p->getGold() - price);
-            
-            PacketPlayerGoldUpdate gp;
-            gp.playerId = playerId;
-            gp.gold = p->getGold();
-            network.broadcast(MessageType::S2C_PLAYER_GOLD_UPDATE, &gp, sizeof(gp));
-        }
-        
-        if (packet->actionType == 2) {
-            return;
-        }
-
-        int entityIdBefore = nextEntityId;
-
-        camp->onInteract(packet->actionType, packet->troopType);
-        
-        // envoie les nouvelles entités créées à tous les clients
-        std::vector<Troop*> newlyCreatedTroops;
-        for (auto& entityPair : entities) {
-            if (entityPair.first >= entityIdBefore) {
-                Troop* troop = dynamic_cast<Troop*>(entityPair.second.get());
-                if (troop) {
-                    // rattache la troupe au camp
-                    troop->setCampId(camp->getCampId());
-                    // propriétaire logique (pour le combat), même si le camp est neutre
-                    troop->setOwnerId(playerId);
-                    newlyCreatedTroops.push_back(troop);
-                    
-                    PacketTroopCreate troopPacket;
-                    troopPacket.entityState = troop->getState();
-                    troopPacket.troopState.id = troop->getId();
-                    troopPacket.troopState.troopType = static_cast<int>(troop->getTroopType());
-                    troopPacket.troopState.campId = troop->getCampId();
-                    troopPacket.troopState.price = troop->getPrice();
-                    troopPacket.troopState.hp = troop->getHp();
-                    troopPacket.troopState.maxHp = troop->getMaxHp();
-                    troopPacket.troopState.damage = troop->getDamage();
-                    troopPacket.troopState.hitSpeed = troop->getHitSpeed();
-                    troopPacket.troopState.buildTime = troop->getBuildTime();
-                    troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
-                    troopPacket.troopState.range = troop->getRange();
-                    network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
-                } else {
-                    PacketEntityCreate createPacket;
-                    createPacket.state = entityPair.second->getState();
-                    network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
-                }
-            }
-        }
-
-        if (!newlyCreatedTroops.empty()) {
-            TroopGroup* group = createTroopGroup(playerId, camp->getCampId());
-            camp->attachGroup(group);
-            for (Troop* t : newlyCreatedTroops) {
-                group->troops.push_back(t);
-                t->setGroupId(group->id);
-            }
-        }
-        
-        for (int socket : clients) {
-            network.sendCampEntities(socket, camps);
+            PacketTroopCreate troopPacket;
+            troopPacket.entityState = troop->getState();
+            troopPacket.troopState.id = troop->getId();
+            troopPacket.troopState.troopType = static_cast<int>(troop->getTroopType());
+            troopPacket.troopState.campId = troop->getCampId();
+            troopPacket.troopState.price = troop->getPrice();
+            troopPacket.troopState.hp = troop->getHp();
+            troopPacket.troopState.maxHp = troop->getMaxHp();
+            troopPacket.troopState.damage = troop->getDamage();
+            troopPacket.troopState.hitSpeed = troop->getHitSpeed();
+            troopPacket.troopState.buildTime = troop->getBuildTime();
+            troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
+            troopPacket.troopState.range = troop->getRange();
+            network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
+        } else {
+            PacketEntityCreate createPacket;
+            createPacket.state = entityPair.second->getState();
+            network.broadcast(MessageType::S2C_ENTITY_CREATE, &createPacket, sizeof(createPacket));
         }
     }
+
+    if (!newlyCreatedTroops.empty()) {
+        TroopGroup* group = createTroopGroup(playerId, camp->getCampId());
+        camp->attachGroup(group);
+        for (Troop* t : newlyCreatedTroops) {
+            group->troops.push_back(t);
+            t->setGroupId(group->id);
+        }
+    }
+    
+    for (int socket : clients) {
+        network.sendCampEntities(socket, camps);
+    }
+
+    return true;
 }
 
 TroopGroup* Game::createTroopGroup(int ownerId, int attachedCampId) {
@@ -1204,7 +1243,7 @@ int Game::checkGameEnd() {
         return -1;
     }
 
-    if (clients.empty()) {
+    if (players.getHumanPlayerCount() == 0) {
         endGameWithReason(0, 2);
         return 0;
     }
@@ -1227,8 +1266,7 @@ int Game::checkGameEnd() {
     }
 
     std::set<int> activePlayers;
-    for (int socket : clients) {
-        int pid = players.getPlayerId(socket);
+    for (int pid : players.getAllPlayerIds()) {
         if (pid > 0) activePlayers.insert(pid);
     }
 
@@ -1257,14 +1295,6 @@ int Game::checkGameEnd() {
         return winnerId;
     }
 
-    if ((int)clients.size() == 1) {
-        int lastPlayerId = players.getPlayerId(clients[0]);
-        if (lastPlayerId > 0) {
-            endGameWithReason(lastPlayerId, 2);
-            return lastPlayerId;
-        }
-    }
-
     return -1;
 }
 
@@ -1272,15 +1302,20 @@ void Game::broadcastPlayerList() {
     PacketLobbyPlayers packet;
     int count = 0;
     
-    for (int socket : clients) {
+    for (const auto& pair : players.getPlayers()) {
         if (count >= 10) break;
-        packet.players[count].id = players.getPlayerId(socket);
-        std::string pseudo = manager->getServer()->getAuth()->getPseudo(socket);
+        packet.players[count].id = pair.first;
+        std::string pseudo = pair.second->getPseudo();
         std::strncpy(packet.players[count].pseudo, pseudo.c_str(), 31);
         packet.players[count].pseudo[31] = '\0';
+        packet.players[count].isAI = pair.second->isAI() ? 1 : 0;
         count++;
     }
     
     packet.count = count;
-    network.broadcast(MessageType::S2C_LOBBY_PLAYERS, &packet, 4 + (count * 36));
+    network.broadcast(
+        MessageType::S2C_LOBBY_PLAYERS,
+        &packet,
+        static_cast<int>(sizeof(packet.count) + (count * sizeof(PacketLobbyPlayers::PlayerEntry)))
+    );
 }

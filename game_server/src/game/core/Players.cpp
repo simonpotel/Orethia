@@ -13,8 +13,15 @@ bool Players::addPlayer(int clientSocket, int& outPlayerId) {
     clientSockets.push_back(clientSocket);
     outPlayerId = nextPlayerId++;
     socketToPlayerId[clientSocket] = outPlayerId;
-    players[outPlayerId] = std::make_unique<Player>(outPlayerId, 0);
+    players[outPlayerId] = std::make_unique<Player>(outPlayerId, 0, "Player " + std::to_string(outPlayerId), false);
     std::cout << "[DEBUG] Added player " << outPlayerId << " for socket " << clientSocket << ". Total players: " << players.size() << std::endl;
+    return true;
+}
+
+bool Players::addAIPlayer(const std::string& pseudo, int& outPlayerId) {
+    outPlayerId = nextPlayerId++;
+    players[outPlayerId] = std::make_unique<Player>(outPlayerId, 0, pseudo, true);
+    std::cout << "[DEBUG] Added AI player " << outPlayerId << " (" << pseudo << "). Total players: " << players.size() << std::endl;
     return true;
 }
 
@@ -45,6 +52,25 @@ bool Players::hasPlayer(int clientSocket) const {
 int Players::getPlayerId(int clientSocket) const {
     auto it = socketToPlayerId.find(clientSocket);
     return (it != socketToPlayerId.end()) ? it->second : -1;
+}
+
+std::vector<int> Players::getAllPlayerIds() const {
+    std::vector<int> ids;
+    ids.reserve(players.size());
+    for (const auto& pair : players) {
+        ids.push_back(pair.first);
+    }
+    return ids;
+}
+
+std::string Players::getPseudo(int playerId) const {
+    const Player* player = getPlayer(playerId);
+    return player ? player->getPseudo() : "";
+}
+
+bool Players::isAIPlayer(int playerId) const {
+    const Player* player = getPlayer(playerId);
+    return player ? player->isAI() : false;
 }
 
 void Players::assignCampsToPlayers(std::vector<std::unique_ptr<Camp>>& camps) {

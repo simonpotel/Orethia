@@ -15,6 +15,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const [radius, setRadius] = useState<number>(50);
     const [waterPercent, setWaterPercent] = useState<number>(30);
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
+    const [aiCount, setAiCount] = useState<number>(0);
 
 
     const lobbyId = useGameState(s => s.multiplayer.lobbyId);
@@ -24,9 +25,10 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
 
     const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
     const isHost = selfPlayerId === 1;
+    const maxAiSlots = Math.max(0, maxPlayers - 1);
 
     const handleCreate = () => {
-        game.createLobby(seed, radius, waterPercent, maxPlayers, true);
+        game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots));
     };
 
     const handleJoin = () => {
@@ -93,7 +95,9 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         </div>
                                         <div className="text-left">
                                             <div className="text-[#e0dcd0] font-bold text-sm leading-tight">{p.pseudo}</div>
-                                            <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">{p.id === 1 ? 'HOST' : `PLAYER #${p.id}`}</div>
+                                            <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">
+                                                {p.isAI ? 'AI' : (p.id === 1 ? 'HOST' : `PLAYER #${p.id}`)}
+                                            </div>
                                         </div>
                                     </div>
                                 ))}
@@ -175,9 +179,34 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         </div>
                                         <div>
                                             <label className={labelClass}>Max Players</label>
-                                            <input type="number" className={inputClass} value={maxPlayers} min={1} max={10} onChange={e => setMaxPlayers(parseInt(e.target.value) || 4)} />
+                                            <input
+                                                type="number"
+                                                className={inputClass}
+                                                value={maxPlayers}
+                                                min={1}
+                                                max={10}
+                                                onChange={e => {
+                                                    const nextMaxPlayers = Math.max(1, Math.min(10, parseInt(e.target.value) || 4));
+                                                    setMaxPlayers(nextMaxPlayers);
+                                                    setAiCount(prev => Math.min(prev, Math.max(0, nextMaxPlayers - 1)));
+                                                }}
+                                            />
                                         </div>
                                     </div>
+                                    <div>
+                                        <label className={labelClass}>AI Players</label>
+                                        <input
+                                            type="number"
+                                            className={inputClass}
+                                            value={aiCount}
+                                            min={0}
+                                            max={maxAiSlots}
+                                            onChange={e => setAiCount(Math.max(0, Math.min(maxAiSlots, parseInt(e.target.value) || 0)))}
+                                        />
+                                        <p className="mt-1 text-[10px] text-[#8c8577] font-lato">
+                                            Included in the total player count. Keep at least one human slot.
+                                        </p>
+                                        </div>
                                     <div>
                                         <div className="flex justify-between items-end mb-1">
                                             <label className={labelClass + " mb-0"}>Water</label>

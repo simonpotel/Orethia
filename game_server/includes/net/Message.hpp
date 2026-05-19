@@ -71,6 +71,7 @@ struct PacketLobbyPlayers {
     struct PlayerEntry {
         int id;
         char pseudo[32];
+        uint8_t isAI;
     } players[10];
 };
 
@@ -88,6 +89,7 @@ struct PacketLobbyCreate {
     int waterPercent;
     int maxPlayers;
     int isCustom; // !=0 = lobby privé (onglet Lobby), 0 = lobby normal listé dans le browser
+    int aiCount;  // nombre d'IA incluses dans le total maxPlayers
 };
 
 struct PacketAuthenticate {
