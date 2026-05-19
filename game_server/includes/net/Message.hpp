@@ -66,6 +66,12 @@ enum class MessageType : int {
     S2C_INCOME_TIMER = 0x35
 };
 
+enum class AIDifficulty : int {
+    DRENGR = 0,
+    HERSIR = 1,
+    JARL = 2
+};
+
 struct PacketLobbyPlayers {
     int count;
     struct PlayerEntry {
@@ -90,6 +96,7 @@ struct PacketLobbyCreate {
     int maxPlayers;
     int isCustom; // !=0 = lobby privé (onglet Lobby), 0 = lobby normal listé dans le browser
     int aiCount;  // nombre d'IA incluses dans le total maxPlayers
+    int aiDifficulty;
 };
 
 struct PacketAuthenticate {

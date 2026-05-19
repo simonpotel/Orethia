@@ -6,6 +6,8 @@ import { Slider } from '@/components/ui/Slider';
 import { game } from '@/store/gameStore';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { useGameState } from '@/hooks/useGameState';
+import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
+import { AIDifficulty, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 
 
 interface CustomLobbyPageViewProps {
@@ -19,6 +21,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const [waterPercent, setWaterPercent] = useState<number>(30);
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
     const [aiCount, setAiCount] = useState<number>(0);
+    const [aiDifficulty, setAiDifficulty] = useState<AIDifficultyValue>(AIDifficulty.HERSIR);
 
 
     const lobbyId = useGameState(s => s.multiplayer.lobbyId);
@@ -31,7 +34,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const maxAiSlots = Math.max(0, maxPlayers - 1);
 
     const handleCreate = () => {
-        game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots));
+        game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots), aiDifficulty);
     };
 
     const handleJoin = () => {
@@ -188,18 +191,26 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                     </div>
                                     <div>
                                         <label className={labelClass}>AI Players</label>
-                                        <input
-                                            type="number"
-                                            className={inputClass}
-                                            value={aiCount}
-                                            min={0}
-                                            max={maxAiSlots}
-                                            onChange={e => setAiCount(Math.max(0, Math.min(maxAiSlots, parseInt(e.target.value) || 0)))}
-                                        />
+                                        <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
                                         <p className="mt-1 text-[10px] text-[#8c8577] font-lato">
                                             Included in the total player count. Keep at least one human slot.
                                         </p>
-                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className={labelClass}>AI Difficulty</label>
+                                        <select
+                                            className={inputClass}
+                                            value={aiDifficulty}
+                                            disabled={aiCount === 0}
+                                            onChange={e => setAiDifficulty((parseInt(e.target.value) || AIDifficulty.HERSIR) as AIDifficultyValue)}
+                                        >
+                                            {AI_DIFFICULTY_OPTIONS.map(option => (
+                                                <option key={option.value} value={option.value}>
+                                                    {option.name} - {option.title}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
                                     <div>
                                         <div className="flex justify-between items-end mb-1">
                                             <label className={labelClass + " mb-0"}>Water</label>

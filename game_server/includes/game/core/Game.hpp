@@ -36,17 +36,29 @@
 
 class LobbyManager;
 class World;
-namespace ai { class Manager; }
+namespace ai {
+    class AI;
+    class Drengr;
+    class Hersir;
+    class Jarl;
+    class Strategy;
+    struct ThinkContext;
+    bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx);
+}
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 
 // classe principale qui gère une partie (entités, joueurs, camps, boucle de jeu)
 class Game {
     friend class World;  // permet à World de créer les entités directement
-    friend class ai::Manager;
+    friend class ai::AI;
+    friend class ai::Drengr;
+    friend class ai::Hersir;
+    friend class ai::Jarl;
+    friend bool ai::buildThinkContext(Game& game, int playerId, ai::ThinkContext& ctx);
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false, int aiCount = 0);
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR));
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -67,6 +79,7 @@ public:
     const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; } // données géométriques
     std::vector<PacketMapTile>& getGeneratedMapTiles() { return generatedMapTiles; } 
     const EntityMap& getEntities() const { return entities; }
+    int getTroopPrice(int troopType) const { return troopType >= 0 && troopType < 7 ? troopPrices[troopType] : 0; }
 
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
@@ -184,13 +197,14 @@ private:
     // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie
     bool customLobby = false;
     int configuredAICount = 0;
+    int configuredAIDifficulty = static_cast<int>(AIDifficulty::HERSIR);
     bool aiPlayersInitialized = false;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     std::map<int, int> playerToUserId;
     std::set<int> eliminatedPlayers; // joueurs ayant perdu tous leurs camps ET toutes leurs troupes
     std::chrono::steady_clock::time_point gameStartTime;
-    std::unique_ptr<ai::Manager> aiManager;
+    std::unique_ptr<ai::AI> aiManager;
     
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();

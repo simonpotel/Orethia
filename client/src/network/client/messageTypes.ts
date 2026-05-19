@@ -58,6 +58,12 @@ export const MessageType = {
     S2C_INCOME_TIMER: 0x35
 } as const;
 
+export const AIDifficulty = {
+    DRENGR: 0,
+    HERSIR: 1,
+    JARL: 2,
+} as const;
+
 export interface PacketAuthenticate {
     token: string;
 }
@@ -76,6 +82,7 @@ export const EffectType = {
 } as const;
 
 export type EffectType = typeof EffectType[keyof typeof EffectType];
+export type AIDifficulty = typeof AIDifficulty[keyof typeof AIDifficulty];
 
 export type MessageType = typeof MessageType[keyof typeof MessageType];
 

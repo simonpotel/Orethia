@@ -1,16 +1,19 @@
-#ifndef AI_MANAGER_HPP
-#define AI_MANAGER_HPP
+#ifndef AI_AI_HPP
+#define AI_AI_HPP
 
 #include <vector>
 #include <cstddef>
+#include <memory>
+
+#include "ai/Strategy.hpp"
 
 class Game;
 
 namespace ai {
 
-class Manager {
+class AI {
 public:
-    explicit Manager(int configuredCount);
+    AI(int configuredCount, int difficulty);
 
     void registerPlayers(Game& game);
     void tick(Game& game, float deltaTime);
@@ -22,9 +25,9 @@ private:
     };
 
     int configuredCount = 0;
+    std::unique_ptr<Strategy> strategy;
     std::vector<ControllerState> controllers;
 
-    void think(Game& game, int playerId) const;
     static const char* makePseudo(std::size_t index);
 };
 

@@ -92,13 +92,13 @@ void LobbyManager::onGameEnd(int gameId, int winnerId) {
     recreationCV.notify_one();
 }
 
-int LobbyManager::createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers, bool isCustom, int aiCount) {
+int LobbyManager::createDynamicGame(int seed, int radius, int waterPercent, int maxPlayers, bool isCustom, int aiCount, int aiDifficulty) {
     std::unique_lock<std::shared_mutex> lock(mutex);
     int nextId = 0;
     for (const auto& g : games) {
         if (g->getId() >= nextId) nextId = g->getId() + 1;
     }
-    auto game = std::make_shared<Game>(this, nextId, maxPlayers, seed, radius, waterPercent, isCustom, aiCount);
+    auto game = std::make_shared<Game>(this, nextId, maxPlayers, seed, radius, waterPercent, isCustom, aiCount, aiDifficulty);
     games.push_back(game);
 
     // Génération d'un code unique

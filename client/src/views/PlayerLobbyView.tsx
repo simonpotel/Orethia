@@ -14,6 +14,8 @@ import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
 import { Particles } from '@/components/ui/UIParticle';
 import { PlayerLobbyMobileMenu } from '@/components/lobby/PlayerLobbyMobileMenu';
+import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
+import type { AIDifficulty } from '@/network/client/messageTypes';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
@@ -25,8 +27,8 @@ export interface PlayerLobbyViewProps {
     onOpenLeaderboard?: () => void;
     onEnterNormal?: () => void;
     onEnterRanked?: () => void;
+    onEnterAI?: (difficulty: AIDifficulty) => void;
     onLogout?: () => void;
-
 }
 
 const MOCK_GOLD = 0;
@@ -41,6 +43,7 @@ export function PlayerLobbyView({
     onOpenLeaderboard,
     onEnterNormal,
     onEnterRanked,
+    onEnterAI,
     onLogout,
 }: PlayerLobbyViewProps) {
     const { t } = useTranslation();
@@ -48,6 +51,7 @@ export function PlayerLobbyView({
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [aiMenuOpen, setAiMenuOpen] = useState(false);
 
     useEffect(() => {
         authStore.getValidAccessToken().then(setAccessToken);
@@ -253,13 +257,16 @@ export function PlayerLobbyView({
                             disabled
                             className="lg:flex-none lg:h-[260px]"
                         />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 lg:h-[260px]">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6 lg:h-[260px]">
                             <GameModeCard
                                 title={t('lobby.normal', 'NORMAL')}
                                 subtitle={t('lobby.normal_subtitle', 'Partie standard')}
                                 description={t('lobby.normal_desc', 'Parties sans enjeu de rang. Affinez votre stratégie et jouez à votre rythme.')}
                                 imageSrc="/photos/Boats.webp"
-                                onClick={onEnterNormal}
+                                onClick={() => {
+                                    setAiMenuOpen(false);
+                                    onEnterNormal?.();
+                                }}
                                 colorScheme="gold"
                                 className="h-full"
                             />
@@ -269,9 +276,28 @@ export function PlayerLobbyView({
                                 description={t('lobby.ranked_desc', 'Montez dans le classement par saison. Gagnez des récompenses exclusives.')}
                                 imageSrc="/photos/Fight.webp"
                                 colorScheme="ranked"
-                                onClick={onEnterRanked}
+                                onClick={() => {
+                                    setAiMenuOpen(false);
+                                    onEnterRanked?.();
+                                }}
                                 className="h-full"
                             />
+                            <div className="relative h-full min-h-[260px]">
+                                <GameModeCard
+                                    title="AI"
+                                    subtitle="Solo Skirmish"
+                                    description="Start an instant match against a Viking warlord driven by AI."
+                                    imageSrc="/photos/Snow2House.png"
+                                    colorScheme="blue"
+                                    onClick={() => setAiMenuOpen(true)}
+                                    className="h-full"
+                                    badge={
+                                        <span className="rounded-full border border-[#60a5fa]/40 bg-[#0d1417]/70 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-[#93c5fd]">
+                                            solo
+                                        </span>
+                                    }
+                                />
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -282,6 +308,68 @@ export function PlayerLobbyView({
                 {activeMenu === 'profile' && <ProfileView />}
                 {activeMenu === 'leaderboard' && <LeaderboardView />}
             </main>
+            {aiMenuOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#02070a]/78 px-4 py-6 backdrop-blur-sm"
+                    onClick={() => setAiMenuOpen(false)}
+                >
+                    <div
+                        className="w-full max-w-[620px] rounded-sm border border-[#60a5fa]/30 bg-[#071014]/96 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.62)] md:p-6"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="mb-4 flex items-start justify-between gap-4">
+                            <div>
+                                <div className="text-[10px] font-black uppercase tracking-[0.24em] text-[#93c5fd]">
+                                    Choose your rival
+                                </div>
+                                <h3 className="mt-2 font-cinzel text-2xl font-bold uppercase tracking-[0.14em] text-[#f4eef5]">
+                                    AI Difficulty
+                                </h3>
+                                <div className="mt-2 max-w-[420px] text-sm leading-relaxed text-[#8b9ba0]">
+                                    Pick a Viking opponent. The lobby is created and the match starts as soon as it is ready.
+                                </div>
+                            </div>
+                            <Button
+                                variant="simple"
+                                className="h-9 w-9 shrink-0 border border-[#1d2a2f] bg-[#0b1519] p-0 text-[#8b9ba0] hover:text-white"
+                                onClick={() => setAiMenuOpen(false)}
+                            >
+                                ×
+                            </Button>
+                        </div>
+                        <div className="grid gap-3">
+                            {AI_DIFFICULTY_OPTIONS.map(option => (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    className="flex items-center gap-4 rounded-sm border border-[#1d2a2f] bg-[#0b1519]/90 px-4 py-4 text-left transition-colors hover:border-[#60a5fa]/40 hover:bg-[#10202a]"
+                                    onClick={() => {
+                                        setAiMenuOpen(false);
+                                        onEnterAI?.(option.value);
+                                    }}
+                                >
+                                    <img
+                                        src={`/avatars/${option.name.toLowerCase()}.png`}
+                                        alt={option.name}
+                                        className="h-14 w-14 rounded-sm border border-[#314245] object-cover"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="font-cinzel text-base font-bold uppercase tracking-[0.16em] text-[#f4eef5]">
+                                            {option.name}
+                                        </div>
+                                        <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#93c5fd]">
+                                            {option.title}
+                                        </div>
+                                        <div className="mt-2 text-sm leading-relaxed text-[#8b9ba0]">
+                                            {option.description}
+                                        </div>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

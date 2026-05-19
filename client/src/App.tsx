@@ -11,7 +11,9 @@ import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
 import { MatchmakingCard } from '@/components/matchmaking/MatchmakingCard';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { CustomCursor } from '@/components/ui/CustomCursor';
 import { LandingView } from '@/views/LandingView';
+import type { AIDifficulty } from '@/network/client/messageTypes';
 
 const LobbyView = lazy(() => import('@/views/LobbyView').then(m => ({ default: m.LobbyView })));
 const EditorView = lazy(() => import('@/views/EditorView').then(m => ({ default: m.EditorView })));
@@ -36,6 +38,7 @@ function GameApp() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('hub');
     const [activeQueue, setActiveQueue] = useState<'ranked' | 'unranked' | null>(null);
+    const [activeSoloDifficulty, setActiveSoloDifficulty] = useState<AIDifficulty | null>(null);
 
 
     const { isAuthenticated, isLoading, error, user, gameServer, accessToken, login, register, logout, clearError } = useAuth();
@@ -102,6 +105,12 @@ function GameApp() {
     }, [status]);
 
     useEffect(() => {
+        if (status === AppStatus.CONNECTED && multiplayerLobbyId === null) {
+            setActiveSoloDifficulty(null);
+        }
+    }, [multiplayerLobbyId, status]);
+
+    useEffect(() => {
         if (isAuthenticated && status === AppStatus.CONNECTED && urlLobbyCode && !hasAttemptedUrlJoin) {
             setHasAttemptedUrlJoin(true);
             game.joinLobbyByCode(urlLobbyCode);
@@ -135,8 +144,19 @@ function GameApp() {
         onOpenLobby: () => setViewMode('lobby'),
         onOpenProfile: () => setViewMode('profile'),
         onOpenLeaderboard: () => setViewMode('leaderboard'),
-        onEnterNormal: () => setActiveQueue('unranked'),
-        onEnterRanked: () => setActiveQueue('ranked'),
+        onEnterNormal: () => {
+            setActiveSoloDifficulty(null);
+            setActiveQueue('unranked');
+        },
+        onEnterRanked: () => {
+            setActiveSoloDifficulty(null);
+            setActiveQueue('ranked');
+        },
+        onEnterAI: (difficulty: AIDifficulty) => {
+            setActiveQueue(null);
+            setActiveSoloDifficulty(difficulty);
+            game.createAIGame(difficulty);
+        },
         onLogout: logout,
     };
 
@@ -150,10 +170,11 @@ function GameApp() {
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.WAITING_JOINT:
+                return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
-                if (gameStarted || activeQueue) return <LobbyView />;
+                if (gameStarted || activeQueue || activeSoloDifficulty !== null) return <LobbyView />;
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.PLAYING:
@@ -207,6 +228,7 @@ function GameApp() {
 export function App() {
     return (
         <BrowserRouter>
+            <CustomCursor />
             <BackgroundMusic />
             <Routes>
                 <Route path="/" element={<LandingPage />} />

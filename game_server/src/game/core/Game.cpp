@@ -1,5 +1,5 @@
 #include <cmath>
-#include "ai/Manager.hpp"
+#include "ai/AI.hpp"
 #include "game/core/Game.hpp"
 #include "game/core/terrain/Terrain.hpp"
 #include "game/core/World.hpp"
@@ -28,7 +28,7 @@ namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount, int aiDifficulty)
     : manager(manager), id(id), maxPlayers(maxPlayers),
       mapRadius(radius), mapWaterPercent(waterPercent), customLobby(isCustom),
       nextEntityId(1), nextCampId(0), isRunning(true),
@@ -52,8 +52,9 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
           network.broadcast(type, data, size);
       }) {
     configuredAICount = std::max(0, std::min(aiCount, std::max(0, maxPlayers - 1)));
+    configuredAIDifficulty = std::max(0, std::min(aiDifficulty, 2));
     if (configuredAICount > 0) {
-        aiManager = std::make_unique<ai::Manager>(configuredAICount);
+        aiManager = std::make_unique<ai::AI>(configuredAICount, configuredAIDifficulty);
     }
 
     if (const char* ff = std::getenv("CLIMATIC_SAME_OWNER_COMBAT")) {

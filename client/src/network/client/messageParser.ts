@@ -313,9 +313,8 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0): ArrayBuffer {
-    // doit matcher PacketLobbyCreate côté serveur (6 ints sous #pragma pack(1))
-    const buffer = new ArrayBuffer(24);
+export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1): ArrayBuffer {
+    const buffer = new ArrayBuffer(28);
     const view = new DataView(buffer);
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
@@ -323,6 +322,7 @@ export function encodeLobbyCreate(seed: number, radius: number, waterPercent: nu
     view.setInt32(12, maxPlayers, true);
     view.setInt32(16, isCustom ? 1 : 0, true);
     view.setInt32(20, aiCount, true);
+    view.setInt32(24, aiDifficulty, true);
     return buffer;
 }
 

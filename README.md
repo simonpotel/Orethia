@@ -46,13 +46,27 @@
 
 ## UI Assets
 
+### Standard Icons
+
 | Sword | Heart | House | Gold | Beer | Axe | Support |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.webp) | ![Support](./client/public/ui/Support.webp) |
 
-| Morter | Shield | Tree | Boat | Bow | Healer | |
+| Morter | Shield | Tree | Boat | Bow | Healer | Cursor |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Morter](./client/public/ui/Morter.webp) | ![Shield](./client/public/ui/Shield.webp) | ![Tree](./client/public/ui/Tree.webp) | ![Boat](./client/public/ui/Boat.webp) | ![Bow](./client/public/ui/Bow.webp) | ![Healer](./client/public/ui/Healer.webp) | |
+| ![Morter](./client/public/ui/Morter.webp) | ![Shield](./client/public/ui/Shield.webp) | ![Tree](./client/public/ui/Tree.webp) | ![Boat](./client/public/ui/Boat.webp) | ![Bow](./client/public/ui/Bow.webp) | ![Healer](./client/public/ui/Healer.webp) | ![Cursor](./client/public/ui/Cursor.png) |
+
+### Elements & Attributes
+
+| Fire | Magic | Snow | Speed | Storm | Strength | Tsunami | Weather |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| ![Fire](./client/public/ui/Fire.png) | ![Magic](./client/public/ui/Magic.png) | ![Snow](./client/public/ui/Snow.png) | ![Speed](./client/public/ui/Speed.png) | ![Storm](./client/public/ui/Storm.png) | ![Strength](./client/public/ui/Strenght.png) | ![Tsunami](./client/public/ui/Tsunami.png) | ![Weather](./client/public/ui/Weather.png) |
+
+### Items & Plants
+
+| Petal Pink | Flower | Potion Green |
+|:---:|:---:|:---:|
+| ![Petal Pink](./client/public/ui/PetalPink.png) | ![Flower](./client/public/ui/Flower.png) | ![Potion Green](./client/public/ui/PotionGreen.png) |
 
 ## Documentation
 

@@ -1,4 +1,4 @@
-import { MessageType, EffectType } from '@/network/client/messageTypes';
+import { MessageType, EffectType, AIDifficulty, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 import { SoundManager } from '@/components/audio/SoundManager';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
@@ -19,6 +19,7 @@ export class Game {
     private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
     private joinTimeout: ReturnType<typeof setTimeout> | null = null;
+    private pendingAIQuickStart = false;
 
     // buffer de tiles en attente de spawn progressif
     private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
@@ -159,6 +160,8 @@ export class Game {
         const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE && u.type !== MessageType.S2C_MAP_TILE);
 
         if (reactUpdates.length > 0) {
+            let shouldAutoStartAI = false;
+            let clearPendingAIQuickStart = false;
             this.updateState(s => {
                 for (const update of reactUpdates) {
                     const { type, payload } = update;
@@ -196,10 +199,16 @@ export class Game {
                                 s.multiplayer.selfPlayerId = payload.playerId;
                                 s.multiplayer.maxPlayers = payload.maxPlayers;
                                 s.multiplayer.lobbyJoinError = null;
+                                if (this.pendingAIQuickStart) {
+                                    shouldAutoStartAI = true;
+                                }
                             } else {
                                 s.status = AppStatus.CONNECTED;
                                 const reasons = ["Lobby full", "Game already started", "Lobby not found"];
                                 s.multiplayer.lobbyJoinError = reasons[payload.reason - 1] || "Failed to join lobby";
+                                if (this.pendingAIQuickStart) {
+                                    clearPendingAIQuickStart = true;
+                                }
 
                                 // Si le lobby est fermé ou inexistant, on le marque inactif pour griser le bouton
                                 if (payload.reason === 2 || payload.reason === 3) {
@@ -418,6 +427,14 @@ export class Game {
                 }
             });
 
+            if (clearPendingAIQuickStart) {
+                this.pendingAIQuickStart = false;
+            }
+            if (shouldAutoStartAI) {
+                this.pendingAIQuickStart = false;
+                this.startLobby();
+            }
+
             const hasGameStart = reactUpdates.some(u => u.type === MessageType.S2C_GAME_START);
             if (hasGameStart) {
                 setTimeout(() => {
@@ -464,10 +481,15 @@ export class Game {
 
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
-    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0) {
+    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR) {
         this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
-        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom, aiCount);
+        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom, aiCount, aiDifficulty);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
+    }
+
+    public createAIGame(aiDifficulty: AIDifficultyValue) {
+        this.pendingAIQuickStart = true;
+        this.createLobby(Date.now() % 1000000, 100, 2, 2, true, 1, aiDifficulty);
     }
 
     public joinLobbyByCode(code: string) {
@@ -503,6 +525,7 @@ export class Game {
     }
 
     public leaveLobby() {
+        this.pendingAIQuickStart = false;
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_LEAVE, data: new ArrayBuffer(0) });
         this.returnToLobby();
     }
@@ -844,6 +867,7 @@ export class Game {
     }
 
     public returnToLobby() {
+        this.pendingAIQuickStart = false;
         // vider le buffer de spawn progressif
         this.pendingTiles = [];
         if (this.tileFlushRaf !== null) {

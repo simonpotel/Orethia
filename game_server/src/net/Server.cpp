@@ -317,6 +317,7 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
 
     const int maxPlayers = std::max(1, std::min(packet->maxPlayers, 10));
     const int aiCount = std::max(0, std::min(packet->aiCount, maxPlayers - 1));
+    const int aiDifficulty = std::max(0, std::min(packet->aiDifficulty, 2));
     
     // crée le lobby dynamique
     int lobbyId = lobbyManager.createDynamicGame(
@@ -325,7 +326,8 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
         packet->waterPercent,
         maxPlayers,
         packet->isCustom != 0,
-        aiCount
+        aiCount,
+        aiDifficulty
     );
     
     // fait rejoindre le créateur automatiquement
