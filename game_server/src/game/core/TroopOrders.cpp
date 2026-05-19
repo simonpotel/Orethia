@@ -40,6 +40,11 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
 
     if (!players.hasPlayer(clientSocket)) return;
     const int playerId = players.getPlayerId(clientSocket);
+    handleCampSendTroopsForPlayer(playerId, packet);
+}
+
+void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* packet) {
+    if (!packet) return;
 
     if (packet->mode == 3) {
         auto shipIt = entities.find(packet->count);

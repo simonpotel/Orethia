@@ -36,15 +36,17 @@
 
 class LobbyManager;
 class World;
+namespace ai { class Manager; }
 
 using EntityMap = std::map<int, std::unique_ptr<Entity>>;
 
 // classe principale qui gère une partie (entités, joueurs, camps, boucle de jeu)
 class Game {
     friend class World;  // permet à World de créer les entités directement
+    friend class ai::Manager;
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false);
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false, int aiCount = 0);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -181,11 +183,14 @@ private:
     // les lobbies custom (créés depuis l'onglet Lobby) ne sont pas listés dans le browser
     // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie
     bool customLobby = false;
+    int configuredAICount = 0;
+    bool aiPlayersInitialized = false;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     std::map<int, int> playerToUserId;
     std::set<int> eliminatedPlayers; // joueurs ayant perdu tous leurs camps ET toutes leurs troupes
     std::chrono::steady_clock::time_point gameStartTime;
+    std::unique_ptr<ai::Manager> aiManager;
     
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
@@ -256,7 +261,9 @@ private:
     void updateCountdown();
     void broadcastPlayerList();
     void endGameWithReason(int winnerId, int reason);
+    void initializeAIPlayers();
+    bool handleCampInteractForPlayer(int playerId, PacketCampInteract* packet);
+    void handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* packet);
 };
 
 #endif
-

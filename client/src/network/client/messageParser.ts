@@ -1,5 +1,5 @@
 import { MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -313,15 +313,16 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean): ArrayBuffer {
-    // doit matcher PacketLobbyCreate côté serveur (5 ints sous #pragma pack(1))
-    const buffer = new ArrayBuffer(20);
+export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0): ArrayBuffer {
+    // doit matcher PacketLobbyCreate côté serveur (6 ints sous #pragma pack(1))
+    const buffer = new ArrayBuffer(24);
     const view = new DataView(buffer);
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
     view.setInt32(8, waterPercent, true);
     view.setInt32(12, maxPlayers, true);
     view.setInt32(16, isCustom ? 1 : 0, true);
+    view.setInt32(20, aiCount, true);
     return buffer;
 }
 
@@ -555,20 +556,24 @@ export function parseS2CLobbyCode(buffer: ArrayBuffer): string {
     while (len < view.length && view[len] !== 0) len++;
     return new TextDecoder().decode(view.subarray(0, len));
 }
-export function parseS2CLobbyPlayers(buffer: ArrayBuffer): { id: number, pseudo: string }[] {
+export function parseS2CLobbyPlayers(buffer: ArrayBuffer): LobbyPlayerInfo[] {
     const view = new DataView(buffer);
     const count = view.getInt32(0, true);
-    const players: { id: number, pseudo: string }[] = [];
+    const players: LobbyPlayerInfo[] = [];
     const decoder = new TextDecoder();
+    const entrySize = 37;
+    const availableEntries = Math.max(0, Math.floor((buffer.byteLength - 4) / entrySize));
+    const safeCount = Math.max(0, Math.min(count, availableEntries));
 
-    for (let i = 0; i < count; i++) {
-        const offset = 4 + (i * 36);
+    for (let i = 0; i < safeCount; i++) {
+        const offset = 4 + (i * entrySize);
         const id = view.getInt32(offset, true);
         const pseudoArray = new Uint8Array(buffer, offset + 4, 32);
         let plen = 0;
         while (plen < 32 && pseudoArray[plen] !== 0) plen++;
         const pseudo = decoder.decode(pseudoArray.subarray(0, plen));
-        players.push({ id, pseudo });
+        const isAI = view.getUint8(offset + 36) !== 0;
+        players.push({ id, pseudo, isAI });
     }
     return players;
 }

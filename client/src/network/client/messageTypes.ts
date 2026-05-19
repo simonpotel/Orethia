@@ -103,6 +103,12 @@ export interface LobbyInfo {
     maxPlayers: number;
 }
 
+export interface LobbyPlayerInfo {
+    id: number;
+    pseudo: string;
+    isAI: boolean;
+}
+
 export interface PacketLobbyJoined {
     lobbyId: number;
     success: boolean;

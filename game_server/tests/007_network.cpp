@@ -102,6 +102,42 @@ TEST(NetworkTest, MultiClientBroadcast) {
     EXPECT_TRUE(client2.waitForPacket(MessageType::S2C_ENTITY_UPDATE, p2));
 }
 
+TEST(NetworkTest, LobbyPlayersIncludesAIEntries) {
+    LobbyManager manager(nullptr);
+    manager.init();
+
+    const int lobbyId = manager.createDynamicGame(1234, 60, 20, 4, true, 2);
+    auto game = manager.getGame(lobbyId);
+    ASSERT_NE(game, nullptr);
+
+    TestNetworkClient client;
+    client.connectTo(game);
+
+    std::vector<uint8_t> payload;
+    ASSERT_TRUE(client.waitForPacket(MessageType::S2C_LOBBY_PLAYERS, payload));
+    ASSERT_GE(payload.size(), sizeof(MessageHeader) + sizeof(int));
+
+    const MessageHeader* header = reinterpret_cast<const MessageHeader*>(payload.data());
+    EXPECT_EQ(header->type, MessageType::S2C_LOBBY_PLAYERS);
+
+    const PacketLobbyPlayers* packet = reinterpret_cast<const PacketLobbyPlayers*>(
+        payload.data() + sizeof(MessageHeader));
+    EXPECT_EQ(packet->count, 3);
+
+    int humanCount = 0;
+    int aiCount = 0;
+    for (int i = 0; i < packet->count; ++i) {
+        if (packet->players[i].isAI) {
+            aiCount++;
+        } else {
+            humanCount++;
+        }
+    }
+
+    EXPECT_EQ(humanCount, 1);
+    EXPECT_EQ(aiCount, 2);
+}
+
 // test 005: vérifie la structure des paquets binaires (taille et alignement)
 TEST(NetworkTest, PacketStructSizes) {
     // vérifie que les structs ont les bonnes tailles grâce au #pragma pack(1)

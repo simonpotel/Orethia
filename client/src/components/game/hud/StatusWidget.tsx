@@ -7,6 +7,7 @@ import { troopAsset } from '@/components/game/uiAssets';
 type ScoreboardRow = {
     id: number;
     pseudo: string;
+    isAI: boolean;
     camps: number;
     ports: number;
     regions: number;
@@ -95,6 +96,7 @@ export function StatusWidget() {
                 return {
                     id,
                     pseudo: lobbyPlayers.find((p) => p.id === id)?.pseudo ?? `Commander ${id}`,
+                    isAI: lobbyPlayers.find((p) => p.id === id)?.isAI ?? false,
                     camps: campsByPlayer.get(id) ?? 0,
                     ports: portsByPlayer.get(id) ?? 0,
                     regions: regionsByPlayer.get(id) ?? 0,
@@ -188,6 +190,11 @@ export function StatusWidget() {
                                 <span className="min-w-0 flex-1 truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#f4eef5]">
                                     {row.pseudo}
                                 </span>
+                                {row.isAI && (
+                                    <span className="rounded border border-[#60a5fa]/40 bg-[#60a5fa]/10 px-1 py-0.5 text-[7px] font-black uppercase tracking-[0.16em] text-[#93c5fd]">
+                                        ai
+                                    </span>
+                                )}
                                 <span className="flex items-center gap-0.5 text-[9px] font-black text-[#F5D76E]">
                                     <img src={uiIcon('Gold')} alt="" className="h-3 w-3 object-contain opacity-90" />
                                     {compactGold(row.gold)}

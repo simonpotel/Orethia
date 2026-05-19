@@ -464,9 +464,9 @@ export class Game {
 
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
-    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean) {
+    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0) {
         this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
-        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom);
+        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom, aiCount);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
 
