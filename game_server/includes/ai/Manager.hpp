@@ -2,6 +2,7 @@
 #define AI_MANAGER_HPP
 
 #include <vector>
+#include <cstddef>
 
 class Game;
 
@@ -24,7 +25,7 @@ private:
     std::vector<ControllerState> controllers;
 
     void think(Game& game, int playerId) const;
-    static const char* makePseudo(size_t index);
+    static const char* makePseudo(std::size_t index);
 };
 
 } // namespace ai

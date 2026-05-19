@@ -47,7 +47,7 @@ void Manager::registerPlayers(Game& game) {
     controllers.reserve(configuredCount);
     for (int i = 0; i < configuredCount; ++i) {
         int playerId = 0;
-        game.players.addAIPlayer(makePseudo(static_cast<size_t>(i)), playerId);
+        game.players.addAIPlayer(makePseudo(static_cast<std::size_t>(i)), playerId);
         controllers.push_back({ playerId, 0.35f * static_cast<float>((i % 4) + 1) });
     }
 
@@ -164,7 +164,7 @@ void Manager::think(Game& game, int playerId) const {
     game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
 }
 
-const char* Manager::makePseudo(size_t index) {
+const char* Manager::makePseudo(std::size_t index) {
     static const char* kNames[] = {
         "AI Northwatch",
         "AI Tidebreak",
