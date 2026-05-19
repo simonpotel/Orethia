@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getIPLocation } from '@/utils/geo';
 
 const LANGUAGES = [
     { code: 'fr', label: 'Français', flag: '🇫🇷' },
@@ -15,49 +14,24 @@ const LANGUAGES = [
 
 const SUPPORTED_LANGS = new Set(LANGUAGES.map(l => l.code));
 
-// Association des codes pays à leur langue principale supportée
-const COUNTRY_TO_LANG: Record<string, string> = {
-    'FR': 'fr', 'BE': 'fr', 'CH': 'fr', 'LU': 'fr',
-    'MA': 'fr', 'DZ': 'fr', 'TN': 'fr', 'SN': 'fr',
-    'CI': 'fr', 'CM': 'fr', 'MG': 'fr', 'HT': 'fr',
-    'GB': 'en', 'US': 'en', 'CA': 'en', 'AU': 'en',
-    'NZ': 'en', 'IE': 'en', 'ZA': 'en', 'IN': 'en',
-    'NG': 'en', 'PH': 'en', 'PK': 'en', 'SG': 'en',
-    'ES': 'es', 'MX': 'es', 'AR': 'es', 'CO': 'es',
-    'CL': 'es', 'PE': 'es', 'VE': 'es', 'EC': 'es',
-    'GT': 'es', 'CU': 'es', 'BO': 'es', 'DO': 'es',
-    'HN': 'es', 'PY': 'es', 'SV': 'es', 'NI': 'es',
-    'CR': 'es', 'PA': 'es', 'UY': 'es',
-    'DE': 'de', 'AT': 'de',
-    'IT': 'it',
-    'PT': 'pt', 'BR': 'pt', 'AO': 'pt', 'MZ': 'pt',
-    'RU': 'ru', 'BY': 'ru', 'KZ': 'ru', 'UA': 'ru',
-    'CN': 'zh', 'TW': 'zh', 'HK': 'zh', 'MO': 'zh',
-};
-
 export function LanguageSelector() {
     const { i18n } = useTranslation();
-    const [current, setCurrent] = useState('en');
+    
+    // Initialisation réactive de la langue sélectionnée
+    const [current, setCurrent] = useState(() => {
+        const lang = i18n.resolvedLanguage || i18n.language || 'en';
+        const baseLang = lang.split('-')[0];
+        return SUPPORTED_LANGS.has(baseLang) ? baseLang : 'en';
+    });
 
     useEffect(() => {
-        // Chargement de la langue préférée de l'utilisateur si déjà définie
-        const stored = localStorage.getItem('orethia_lang');
-        if (stored && SUPPORTED_LANGS.has(stored)) {
-            setCurrent(stored);
-            i18n.changeLanguage(stored);
-            return;
+        const lang = i18n.resolvedLanguage || i18n.language || 'en';
+        const baseLang = lang.split('-')[0];
+        const matched = SUPPORTED_LANGS.has(baseLang) ? baseLang : 'en';
+        if (matched !== current) {
+            setCurrent(matched);
         }
-
-        // Première visite : Détection géographique par IP avec repli automatique sur l'anglais
-        getIPLocation()
-            .then(loc => {
-                const lang = loc?.countryCode
-                    ? (COUNTRY_TO_LANG[loc.countryCode] ?? 'en')
-                    : 'en';
-                change(lang);
-            })
-            .catch(() => change('en'));
-    }, []);
+    }, [i18n.resolvedLanguage, i18n.language, current]);
 
     const change = (lang: string) => {
         setCurrent(lang);
