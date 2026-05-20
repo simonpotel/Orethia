@@ -3,6 +3,7 @@ import { io, Socket } from 'socket.io-client';
 import { authStore } from '@/store/authStore';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
+import { CUSTOM_ISLAND_COUNT_DISABLED } from '@/network/client/messageTypes';
 
 export type QueueStatus = {
     queueSize: number;
@@ -76,7 +77,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                 matchPlayerCountRef.current = payload.playerCount;
                 setMatchFound(true);
                 setStatus('Match found! Preparing...');
-                game.createLobby(Date.now() % 10000, 100, 2, payload.playerCount, true);
+                game.createLobby(Date.now() % 10000, 100, CUSTOM_ISLAND_COUNT_DISABLED, payload.playerCount, true);
             });
 
             ws.on('match_found_guest', (payload: { matchId: string; type: string; playerCount: number }) => {

@@ -42,7 +42,7 @@ describe('messageParser', () => {
         expect(parseMapConfig(buffer)).toEqual({
             seed: 77,
             radius: 18,
-            waterPercent: 12,
+            islandCount: 12,
             tileCount: 450,
         });
     });
@@ -177,7 +177,7 @@ describe('messageParser', () => {
         expect(parseMessageData(MessageType.S2C_MAP_CONFIG, buffer)).toEqual({
             seed: 11,
             radius: 22,
-            waterPercent: 33,
+            islandCount: 33,
             tileCount: 44,
         });
         expect(parseMessageData(MessageType.S2C_START_LOAD, undefined)).toEqual({});

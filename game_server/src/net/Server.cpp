@@ -334,6 +334,9 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
             biomePercents.push_back(packet->biomePercents[i]);
         }
     }
+    const int islandCount = (!biomePercents.empty())
+        ? std::max(0, std::min(packet->islandCount, CUSTOM_ISLAND_MAX_COUNT))
+        : CUSTOM_ISLAND_COUNT_DISABLED;
     
     // crée le lobby dynamique
     int lobbyId = -1;
@@ -341,7 +344,7 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
         lobbyId = lobbyManager.createDynamicGame(
             packet->seed,
             packet->radius,
-            packet->waterPercent,
+            islandCount,
             maxPlayers,
             isCustom,
             aiCount,

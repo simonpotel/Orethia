@@ -104,7 +104,7 @@ export interface GameState {
     map: {
         seed: number;
         radius: number;
-        waterPercent: number;
+        islandCount: number;
         tiles: PacketMapTile[];
     };
     mapLoad: {
@@ -186,7 +186,7 @@ export const initialGameState: GameState = {
     map: {
         seed: 1,
         radius: 35,
-        waterPercent: 10,
+        islandCount: 0,
         tiles: []
     },
     mapLoad: {

@@ -65,6 +65,8 @@ export const AIDifficulty = {
 } as const;
 
 export const CUSTOM_BIOME_MAX_COUNT = 16;
+export const CUSTOM_ISLAND_COUNT_DISABLED = -1;
+export const CUSTOM_ISLAND_MAX_COUNT = 6;
 
 export interface PacketAuthenticate {
     token: string;
@@ -215,7 +217,7 @@ export interface PacketTimeUpdate {
 export interface PacketMapConfig {
     seed: number;
     radius: number;
-    waterPercent: number;
+    islandCount: number;
     tileCount: number;
 }
 

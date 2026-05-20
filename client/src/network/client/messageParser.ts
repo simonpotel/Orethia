@@ -192,7 +192,7 @@ export function parseMapConfig(buffer: ArrayBuffer): PacketMapConfig {
     return {
         seed: view.getInt32(0, true),
         radius: view.getInt32(4, true),
-        waterPercent: view.getInt32(8, true),
+        islandCount: view.getInt32(8, true),
         tileCount: view.getInt32(12, true),
     };
 }
@@ -313,7 +313,7 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = []): ArrayBuffer {
+export function encodeLobbyCreate(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = []): ArrayBuffer {
     const legacyIntCount = 7;
     const fixedIntCount = legacyIntCount + 1;
     const fullBiomePacketIntCount = fixedIntCount + CUSTOM_BIOME_MAX_COUNT;
@@ -323,7 +323,7 @@ export function encodeLobbyCreate(seed: number, radius: number, waterPercent: nu
 
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
-    view.setInt32(8, waterPercent, true);
+    view.setInt32(8, islandCount, true);
     view.setInt32(12, maxPlayers, true);
     view.setInt32(16, isCustom ? 1 : 0, true);
     view.setInt32(20, aiCount, true);

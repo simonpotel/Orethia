@@ -20,7 +20,7 @@ struct GenerationReport {
 // hexagonal map generation engine (orchestrator)
 class TerrainGenerator {
 public:
-    TerrainGenerator(int seed, int radius);
+    TerrainGenerator(int seed, int radius, int satelliteIslandCount = SATELLITE_ISLAND_COUNT_DISABLED);
 
     // generate the complete map
     std::vector<PacketMapTile> generate();
@@ -31,6 +31,7 @@ public:
 private:
     int m_seed;           
     int m_radius;         
+    int m_satelliteIslandCount;
 
     std::vector<AxialCell>  m_coords;     
     std::vector<int>        m_coordIndex; 

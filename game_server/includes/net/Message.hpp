@@ -73,6 +73,8 @@ enum class AIDifficulty : int {
 };
 
 constexpr int CUSTOM_BIOME_MAX_COUNT = 16;
+constexpr int CUSTOM_ISLAND_COUNT_DISABLED = -1;
+constexpr int CUSTOM_ISLAND_MAX_COUNT = 6;
 
 struct PacketLobbyPlayers {
     int count;
@@ -94,7 +96,7 @@ struct PacketLobbyCode {
 struct PacketLobbyCreate {
     int seed;
     int radius;
-    int waterPercent;
+    int islandCount;
     int maxPlayers;
     int isCustom; // !=0 = lobby privé (onglet Lobby), 0 = lobby normal listé dans le browser
     int aiCount;  // nombre d'IA incluses dans le total maxPlayers
@@ -312,7 +314,7 @@ struct PacketEffectCreate {
 struct PacketMapConfig {
     int seed;
     int radius;
-    int waterPercent; // 0..100
+    int islandCount;  // nombre de petites iles satellites demandees pour les lobbies custom
     int tileCount;    // nb de tiles que le client va recevoir pour cette map
 };
 

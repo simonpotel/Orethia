@@ -22,7 +22,7 @@ describe('collectPendingMapTiles', () => {
         // ceci vérifie que l’ancienne map est bien oubliée
         const updates = [
             { type: MessageType.S2C_MAP_TILE, payload: { q: -2, r: 0, rotation: 0, level: 0, mesh: 'hex_grass' } },
-            { type: MessageType.S2C_MAP_CONFIG, payload: { seed: 1, radius: 20, waterPercent: 10 } },
+            { type: MessageType.S2C_MAP_CONFIG, payload: { seed: 1, radius: 20, islandCount: 2 } },
             { type: MessageType.S2C_MAP_TILE, payload: { q: 0, r: 0, rotation: 0, level: 0, mesh: 'hex_grass' } },
             { type: MessageType.S2C_MAP_TILE, payload: { q: 1, r: -1, rotation: 1, level: 0, mesh: 'hex_coast_A' } }
         ];

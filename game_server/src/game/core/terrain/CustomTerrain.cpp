@@ -118,11 +118,11 @@ void applyCustomBiomes(std::vector<PacketMapTile>& tiles, int seed, const std::v
 
 } // namespace
 
-CustomTerrainGenerator::CustomTerrainGenerator(int seed, int radius, const std::vector<int>& biomePercents)
-    : m_seed(seed), m_radius(radius), m_biomePercents(biomePercents) {}
+CustomTerrainGenerator::CustomTerrainGenerator(int seed, int radius, int satelliteIslandCount, const std::vector<int>& biomePercents)
+    : m_seed(seed), m_radius(radius), m_satelliteIslandCount(satelliteIslandCount), m_biomePercents(biomePercents) {}
 
 std::vector<PacketMapTile> CustomTerrainGenerator::generate() {
-    TerrainGenerator baseGenerator(m_seed, m_radius);
+    TerrainGenerator baseGenerator(m_seed, m_radius, m_satelliteIslandCount);
     std::vector<PacketMapTile> tiles = baseGenerator.generate();
     applyCustomBiomes(tiles, m_seed, m_biomePercents);
     return tiles;

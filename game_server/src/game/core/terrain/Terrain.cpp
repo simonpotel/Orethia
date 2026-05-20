@@ -16,8 +16,8 @@
 namespace terrain {
 
 // constructeur : initialise les structures de données et pré-calcule les règles wfc
-TerrainGenerator::TerrainGenerator(int seed, int radius)
-    : m_seed(seed), m_radius(radius) {
+TerrainGenerator::TerrainGenerator(int seed, int radius, int satelliteIslandCount)
+    : m_seed(seed), m_radius(radius), m_satelliteIslandCount(satelliteIslandCount) {
 
     m_coords = makeAxialCoords(radius); // génère la grille de base
 
@@ -122,7 +122,7 @@ GenerationReport TerrainGenerator::generateWithReport() {
     std::vector<int>    propStack; // pile pour la propagation des contraintes                     
 
     // initialisation des modules
-    ZonemapModule zonemap(ctx);
+    ZonemapModule zonemap(ctx, m_satelliteIslandCount);
     MaskModule    masks(ctx);
     WFCSolver     solver(ctx, m_decisions, m_trail);
     BiomeModule   biomes(ctx);

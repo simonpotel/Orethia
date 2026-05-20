@@ -29,9 +29,9 @@ namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int islandCount, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents)
     : manager(manager), id(id), maxPlayers(maxPlayers),
-      mapRadius(radius), mapWaterPercent(waterPercent), customLobby(isCustom),
+      mapRadius(radius), mapIslandCount(islandCount), customLobby(isCustom),
       customBiomePercents(biomePercents),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
@@ -76,7 +76,7 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
 
     // instancie le générateur de terrain avec les réglages de la partie
     if (customLobby && !customBiomePercents.empty()) {
-        terrain::CustomTerrainGenerator gen(mapSeed, mapRadius, customBiomePercents);
+        terrain::CustomTerrainGenerator gen(mapSeed, mapRadius, mapIslandCount, customBiomePercents);
         generatedMapTiles = gen.generate();
     } else {
         terrain::TerrainGenerator gen(mapSeed, mapRadius);
@@ -601,7 +601,7 @@ bool Game::addPlayer(int clientSocket) {
     PacketMapConfig mapCfg;
     mapCfg.seed = mapSeed;
     mapCfg.radius = mapRadius;
-    mapCfg.waterPercent = mapWaterPercent;
+    mapCfg.islandCount = mapIslandCount;
     mapCfg.tileCount = (int)generatedMapTiles.size();
     Message::send(clientSocket, MessageType::S2C_MAP_CONFIG, &mapCfg, sizeof(mapCfg));
 

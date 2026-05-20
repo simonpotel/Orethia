@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { NumInput } from '@/components/ui/NumInput';
-import { Slider } from '@/components/ui/Slider';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { useGameState } from '@/hooks/useGameState';
 import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
-import { AIDifficulty, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
+import { AIDifficulty, CUSTOM_ISLAND_MAX_COUNT, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 import { BIOMES, makeEvenBiomePercentages } from '@/constants/biomes';
 import { BiomePercentSlider } from '@/components/lobby/BiomePercentSlider';
 import { MapSizePresetSelect, MAP_SIZE_PRESETS } from '@/components/lobby/MapSizePresetSelect';
@@ -18,11 +17,14 @@ interface CustomLobbyPageViewProps {
     onOpenPlay: () => void;
 }
 
+const MIN_SATELLITE_ISLANDS = 0;
+const DEFAULT_SATELLITE_ISLANDS = 3;
+
 export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const [joinCode, setJoinCode] = useState('');
     const [seed, setSeed] = useState<number>(-1);
     const [radius, setRadius] = useState<number>(MAP_SIZE_PRESETS[0].radius);
-    const [waterPercent, setWaterPercent] = useState<number>(30);
+    const [satelliteIslandCount, setSatelliteIslandCount] = useState<number>(DEFAULT_SATELLITE_ISLANDS);
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
     const [aiCount, setAiCount] = useState<number>(0);
     const [aiDifficulty, setAiDifficulty] = useState<AIDifficultyValue>(AIDifficulty.HERSIR);
@@ -40,9 +42,13 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const isHost = selfPlayerId === 1;
     const maxAiSlots = Math.max(0, maxPlayers - 1);
     const isCreatingRoom = status === AppStatus.WAITING_JOINT;
+    const clampSatelliteIslandCount = (value: number) => Math.max(
+        MIN_SATELLITE_ISLANDS,
+        Math.min(CUSTOM_ISLAND_MAX_COUNT, Math.trunc(value) || MIN_SATELLITE_ISLANDS)
+    );
 
     const handleCreate = () => {
-        game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots), aiDifficulty, biomePercentages);
+        game.createLobby(seed, radius, satelliteIslandCount, maxPlayers, true, Math.min(aiCount, maxAiSlots), aiDifficulty, biomePercentages);
     };
 
     const handleJoin = () => {
@@ -217,11 +223,14 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         </select>
                                     </div>
                                     <div>
-                                        <div className="flex justify-between items-end mb-1">
-                                            <label className={labelClass + " mb-0"}>Water</label>
-                                            <span className="text-[#cba85d] text-xs font-lato">{waterPercent}%</span>
-                                        </div>
-                                        <Slider className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
+                                        <label className={labelClass}>Small Islands</label>
+        <NumInput
+                                            value={satelliteIslandCount}
+                                            min={MIN_SATELLITE_ISLANDS}
+                                            max={CUSTOM_ISLAND_MAX_COUNT}
+                                            onChange={v => setSatelliteIslandCount(clampSatelliteIslandCount(v))}
+                                            className={inputClass}
+                                        />
                                     </div>
                                     <div>
                                         <div className="flex justify-between items-end mb-2">

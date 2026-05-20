@@ -1,4 +1,4 @@
-import { MessageType, EffectType, AIDifficulty, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
+import { MessageType, EffectType, AIDifficulty, CUSTOM_ISLAND_COUNT_DISABLED, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 import { SoundManager } from '@/components/audio/SoundManager';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
@@ -230,7 +230,7 @@ export class Game {
                         case MessageType.S2C_MAP_CONFIG:
                             s.map.seed = payload.seed;
                             s.map.radius = payload.radius;
-                            s.map.waterPercent = payload.waterPercent;
+                            s.map.islandCount = payload.islandCount;
                             s.map.tiles = [];
                             s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
                             break;
@@ -481,16 +481,16 @@ export class Game {
 
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
-    public createLobby(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = []) {
+    public createLobby(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = []) {
         this.startJoinWithTimeout();
         this.updateState(s => { s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
-        const buffer = encodeLobbyCreate(seed, radius, waterPercent, maxPlayers, isCustom, aiCount, aiDifficulty, biomePercentages);
+        const buffer = encodeLobbyCreate(seed, radius, islandCount, maxPlayers, isCustom, aiCount, aiDifficulty, biomePercentages);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
 
     public createAIGame(aiDifficulty: AIDifficultyValue) {
         this.pendingAIQuickStart = true;
-        this.createLobby(Date.now() % 1000000, 100, 2, 2, true, 1, aiDifficulty);
+        this.createLobby(Date.now() % 1000000, 100, CUSTOM_ISLAND_COUNT_DISABLED, 2, true, 1, aiDifficulty);
     }
 
     public joinLobbyByCode(code: string) {
