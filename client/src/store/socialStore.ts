@@ -1,5 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import { authStore, FAKE_DEV_FRIENDS } from '@/store/authStore';
+import { PrivateMessageQueue } from '@/store/privateMessageQueue';
+import { readAckError, type PrivateMessageEvent, type SocialAck } from '@/store/socialProtocol';
 
 export type SocialConnectionState = 'disconnected' | 'connecting' | 'connected';
 
@@ -34,15 +36,6 @@ type FriendRequestEvent = {
     created_at: string;
 };
 
-type PrivateMessageEvent = {
-    friendship_id: number;
-    message_id: number;
-    from_user_id: number;
-    to_user_id: number;
-    body: string;
-    created_at: string;
-};
-
 type FriendRemovedEvent = {
     by_user_id: number;
     removed_user_id: number;
@@ -59,14 +52,6 @@ type FriendRequestCanceledEvent = {
     by_user_id: number;
     target_user_id: number;
     canceled_at: string;
-};
-
-type SocialAck<TEvent> = {
-    ok: true;
-    event: TEvent;
-} | {
-    ok: false;
-    error: string;
 };
 
 type SocialSyncPayload = {
@@ -137,14 +122,6 @@ function persistLastReadMap(map: Record<number, number>): void {
     }
 }
 
-function readAckError(ack: unknown, fallback: string): string | null {
-    if (ack && typeof ack === 'object' && 'ok' in ack && (ack as { ok?: unknown }).ok === false) {
-        const error = (ack as { error?: unknown }).error;
-        return typeof error === 'string' && error.trim() ? error : fallback;
-    }
-    return null;
-}
-
 function createSocialStore() {
 
     const adjustDevState = (s: SocialState): SocialState => {
@@ -184,6 +161,7 @@ function createSocialStore() {
         lastError: null,
     });
     let lastReadByFriendId: Record<number, number> = loadLastReadMap();
+    let privateMessageQueue: PrivateMessageQueue | null = null;
     const listeners = new Set<SocialListener>();
 
     const notify = () => listeners.forEach((listener) => listener(state));
@@ -256,9 +234,17 @@ function createSocialStore() {
             auth: { token },
         });
 
-        socket.on('connect', () => setState({ connection: 'connected', lastError: null }));
-        socket.on('disconnect', () => setState({ connection: 'disconnected' }));
-        socket.on('social_ready', () => setState({ connection: 'connected' }));
+        socket.on('connect', () => {
+            setState({ connection: 'connected', lastError: null });
+            privateMessageQueue?.flush();
+        });
+        socket.on('disconnect', () => {
+            setState({ connection: 'disconnected' });
+        });
+        socket.on('social_ready', () => {
+            setState({ connection: 'connected' });
+            privateMessageQueue?.flush();
+        });
         socket.on('social_sync', (payload: SocialSyncPayload) => {
             const friends = (payload.friends ?? []).map((f) => ({
                 userId: f.user_id,
@@ -407,6 +393,12 @@ function createSocialStore() {
             // The 'private_message' listener will handle the unread count increment.
         });
     };
+
+    privateMessageQueue = new PrivateMessageQueue({
+        getSocket: () => socket,
+        onError: (lastError) => setState({ lastError }),
+        onReconnectNeeded: () => void connectSocket(),
+    });
 
     return {
         getState: () => state,
@@ -599,14 +591,12 @@ function createSocialStore() {
             }
 
             if (!socket || socket.disconnected) {
-                setState({ lastError: 'Social socket is disconnected' });
+                privateMessageQueue?.enqueue(targetUserId, trimmed);
+                setState({ lastError: 'Private message queued until social socket reconnects' });
+                void connectSocket();
                 return;
             }
-            socket.emit(
-                'private_message',
-                { to_user_id: targetUserId, body: trimmed },
-                () => setState({ lastError: null })
-            );
+            privateMessageQueue?.enqueue(targetUserId, trimmed);
         },
         acceptFriendRequest: (requesterUserId: number) => {
             if (!socket || socket.disconnected) {

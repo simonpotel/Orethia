@@ -7,6 +7,7 @@ import {
     WebSocketGateway,
     WebSocketServer,
 } from '@nestjs/websockets';
+import { Ack } from '@nestjs/websockets/decorators/ack.decorator';
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { AuthService } from '../auth/auth.service';
@@ -16,6 +17,12 @@ import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, Fri
 
 type SocialSocketData = { userId: number };
 type SocialSocket = Socket<any, any, any, SocialSocketData>;
+type CachedPrivateMessageEvent = {
+    event: PrivateMessageEvent;
+    expiresAt: number;
+};
+
+const PRIVATE_MESSAGE_CACHE_TTL_MS = 5 * 60 * 1000;
 
 @WebSocketGateway({
     namespace: '/social',
@@ -26,6 +33,8 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
     server: Server;
 
     private readonly connectedSocketsByUser = new Map<number, Set<string>>();
+    private readonly privateMessageEventsByClientId = new Map<string, CachedPrivateMessageEvent>();
+    private readonly pendingPrivateMessagesByClientId = new Map<string, Promise<PrivateMessageEvent>>();
 
     constructor(
         private readonly authService: AuthService,
@@ -114,15 +123,55 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @SubscribeMessage('private_message')
     async onPrivateMessage(
         @ConnectedSocket() client: SocialSocket,
-        @MessageBody() payload: PrivateMessageDto
-    ): Promise<SocialAck<PrivateMessageEvent>> {
-        const fromUserId = client.data.userId;
-        const event = await this.socialService.sendPrivateMessage(fromUserId, payload.to_user_id, payload.body);
+        @MessageBody() payload: PrivateMessageDto,
+        @Ack() ack?: (response: SocialAck<PrivateMessageEvent>) => void
+    ): Promise<void> {
+        try {
+            const fromUserId = client.data.userId;
+            const clientMessageId = this.normalizeClientMessageId(payload.client_message_id);
+            const cacheKey = clientMessageId ? this.privateMessageCacheKey(fromUserId, clientMessageId) : null;
+            if (cacheKey) {
+                const cached = this.getCachedPrivateMessage(cacheKey);
+                if (cached) {
+                    ack?.({ ok: true, event: cached });
+                    return;
+                }
 
-        this.server.to(this.userRoom(event.from_user_id)).emit('private_message', event);
-        this.server.to(this.userRoom(event.to_user_id)).emit('private_message', event);
+                const pending = this.pendingPrivateMessagesByClientId.get(cacheKey);
+                if (pending) {
+                    const event = await pending;
+                    ack?.({ ok: true, event });
+                    return;
+                }
+            }
 
-        return { ok: true, event };
+            const sendPromise = this.socialService.sendPrivateMessage(fromUserId, payload.to_user_id, payload.body);
+            if (cacheKey) {
+                this.pendingPrivateMessagesByClientId.set(cacheKey, sendPromise);
+            }
+
+            const event = await sendPromise;
+            if (cacheKey) {
+                this.pendingPrivateMessagesByClientId.delete(cacheKey);
+                this.privateMessageEventsByClientId.set(cacheKey, {
+                    event,
+                    expiresAt: Date.now() + PRIVATE_MESSAGE_CACHE_TTL_MS,
+                });
+                this.prunePrivateMessageCache();
+            }
+
+            this.server.to(this.userRoom(event.from_user_id)).emit('private_message', event);
+            this.server.to(this.userRoom(event.to_user_id)).emit('private_message', event);
+
+            ack?.({ ok: true, event });
+        } catch (error) {
+            const fromUserId = client.data.userId;
+            const clientMessageId = this.normalizeClientMessageId(payload.client_message_id);
+            if (clientMessageId) {
+                this.pendingPrivateMessagesByClientId.delete(this.privateMessageCacheKey(fromUserId, clientMessageId));
+            }
+            ack?.({ ok: false, error: this.getErrorMessage(error) });
+        }
     }
 
     @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
@@ -274,5 +323,33 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
             return error.message;
         }
         return 'social_request_failed';
+    }
+
+    private normalizeClientMessageId(clientMessageId?: string): string | null {
+        const normalized = clientMessageId?.trim();
+        return normalized ? normalized : null;
+    }
+
+    private privateMessageCacheKey(userId: number, clientMessageId: string): string {
+        return `${userId}:${clientMessageId}`;
+    }
+
+    private getCachedPrivateMessage(cacheKey: string): PrivateMessageEvent | null {
+        const cached = this.privateMessageEventsByClientId.get(cacheKey);
+        if (!cached) return null;
+        if (cached.expiresAt <= Date.now()) {
+            this.privateMessageEventsByClientId.delete(cacheKey);
+            return null;
+        }
+        return cached.event;
+    }
+
+    private prunePrivateMessageCache(): void {
+        const now = Date.now();
+        for (const [key, cached] of this.privateMessageEventsByClientId.entries()) {
+            if (cached.expiresAt <= now) {
+                this.privateMessageEventsByClientId.delete(key);
+            }
+        }
     }
 }
