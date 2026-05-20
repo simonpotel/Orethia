@@ -296,6 +296,11 @@ export class SocialService {
             throw new BadRequestException('target_pseudo_required');
         }
 
+        const requester = await this.usersService.findById(fromUserId);
+        if (!requester) {
+            throw new NotFoundException('requester_user_not_found');
+        }
+
         const target = await this.usersService.findByPseudo(normalizedPseudo);
         if (!target) {
             throw new NotFoundException('target_user_not_found');
@@ -321,7 +326,9 @@ export class SocialService {
         return {
             friendship_id: friendship.id,
             from_user_id: fromUserId,
+            from_user_pseudo: requester.pseudo,
             to_user_id: toUserId,
+            to_user_pseudo: target.pseudo,
             requested_by: friendship.requested_by,
             status: friendship.status,
             created_at: friendship.created_at,
@@ -351,10 +358,20 @@ export class SocialService {
             throw new BadRequestException('friendship_not_found_after_accept');
         }
 
+        const [requester, currentUser] = await Promise.all([
+            this.usersService.findById(requesterUserId),
+            this.usersService.findById(currentUserId),
+        ]);
+        if (!requester || !currentUser) {
+            throw new NotFoundException('friend_request_user_not_found');
+        }
+
         return {
             friendship_id: updated.id,
             from_user_id: requesterUserId,
+            from_user_pseudo: requester.pseudo,
             to_user_id: currentUserId,
+            to_user_pseudo: currentUser.pseudo,
             requested_by: updated.requested_by,
             status: updated.status,
             created_at: updated.updated_at ?? updated.created_at,

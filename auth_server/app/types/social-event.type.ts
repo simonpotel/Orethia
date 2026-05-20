@@ -1,7 +1,9 @@
 export type FriendRequestEvent = {
     friendship_id: number;
     from_user_id: number;
+    from_user_pseudo: string;
     to_user_id: number;
+    to_user_pseudo: string;
     requested_by: number;
     status: 'pending' | 'accepted' | 'blocked';
     created_at: Date;

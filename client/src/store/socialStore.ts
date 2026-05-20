@@ -26,7 +26,9 @@ export type SocialUserCandidate = {
 type FriendRequestEvent = {
     friendship_id: number;
     from_user_id: number;
+    from_user_pseudo?: string;
     to_user_id: number;
+    to_user_pseudo?: string;
     requested_by: number;
     status: 'pending' | 'accepted' | 'blocked';
     created_at: string;
@@ -179,15 +181,18 @@ function createSocialStore() {
         notify();
     };
 
-    const upsertFriend = (friendId: number, status: SocialFriend['status'], at: string) => {
+    const upsertFriend = (friendId: number, status: SocialFriend['status'], at: string, pseudo?: string) => {
         const current = state.friends.find((f) => f.userId === friendId);
         if (current) {
+            if (pseudo) {
+                current.pseudo = pseudo;
+            }
             current.status = status;
             current.lastEventAt = at;
         } else {
             state.friends.push({
                 userId: friendId,
-                pseudo: `User #${friendId}`,
+                pseudo: pseudo || `User #${friendId}`,
                 status,
                 lastEventAt: at,
             });
@@ -299,6 +304,7 @@ function createSocialStore() {
             const me = authStore.getState().user?.id;
             if (!me) return;
             const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
+            const pseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
             const status: SocialFriend['status'] =
                 event.status === 'accepted'
                     ? 'accepted'
@@ -308,7 +314,7 @@ function createSocialStore() {
                             ? 'pending_out'
                             : 'pending_in';
 
-            upsertFriend(friendId, status, event.created_at);
+            upsertFriend(friendId, status, event.created_at, pseudo);
             setState({ friends: [...state.friends] });
         });
 
@@ -447,6 +453,8 @@ function createSocialStore() {
                     if (!me) return;
                     const event = ack.event;
                     const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
+                    const eventPseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
+                    const pseudo = eventPseudo || state.searchResults.find((candidate) => candidate.userId === friendId)?.pseudo;
                     const status: SocialFriend['status'] =
                         event.status === 'accepted'
                             ? 'accepted'
@@ -456,7 +464,7 @@ function createSocialStore() {
                                     ? 'pending_out'
                                     : 'pending_in';
 
-                    upsertFriend(friendId, status, event.created_at);
+                    upsertFriend(friendId, status, event.created_at, pseudo);
                     setState({ friends: [...state.friends], searchResults: [], lastError: null });
                 }
             );
@@ -590,7 +598,8 @@ function createSocialStore() {
                     if (!me) return;
                     const event = ack.event;
                     const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
-                    upsertFriend(friendId, 'accepted', event.created_at);
+                    const pseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
+                    upsertFriend(friendId, 'accepted', event.created_at, pseudo);
                     setState({ friends: [...state.friends], lastError: null });
                 }
             );
