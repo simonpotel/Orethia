@@ -12,7 +12,7 @@ constexpr float kPropY = 0.08f * kCampZoneScale;
 constexpr float kAutoAttackRange = 30.0f;
 constexpr float kAutoAttackDamage = 10.0f;
 constexpr float kAutoAttackSpeed = 0.4f; // tirs par seconde
-constexpr float kBoltEffectDuration = 0.2f;
+constexpr float kBoltEffectDuration = 0.35f;
 
 const char* kKayBase = "KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Assets/gltf/";
 
