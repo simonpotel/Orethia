@@ -102,6 +102,11 @@ export function SocialPage() {
                             {t('social.add', 'ADD')}
                         </Button>
                     </div>
+                    {state.lastError && (
+                        <div className="mb-2 px-3 py-2 border border-[#7f1d1d] bg-[#2a0d0d] text-[11px] font-bold text-[#fca5a5] rounded-sm">
+                            {state.lastError}
+                        </div>
+                    )}
                     {friendPseudoInput.trim().length >= 2 && (
                         <div className="mt-3 border border-[#1a2325] bg-[#0d1417] max-h-48 overflow-auto chat-scrollbar rounded-sm">
                             {state.searchResults.length > 0 ? (

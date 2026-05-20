@@ -64,6 +64,9 @@ type FriendRequestCanceledEvent = {
 type SocialAck<TEvent> = {
     ok: true;
     event: TEvent;
+} | {
+    ok: false;
+    error: string;
 };
 
 type SocialSyncPayload = {
@@ -132,6 +135,14 @@ function persistLastReadMap(map: Record<number, number>): void {
     } catch {
         // ignore storage failures
     }
+}
+
+function readAckError(ack: unknown, fallback: string): string | null {
+    if (ack && typeof ack === 'object' && 'ok' in ack && (ack as { ok?: unknown }).ok === false) {
+        const error = (ack as { error?: unknown }).error;
+        return typeof error === 'string' && error.trim() ? error : fallback;
+    }
+    return null;
 }
 
 function createSocialStore() {
@@ -448,7 +459,15 @@ function createSocialStore() {
                 'friend_request',
                 { pseudo },
                 (ack?: SocialAck<FriendRequestEvent>) => {
-                    if (!ack?.ok || !ack.event) return;
+                    const error = readAckError(ack, 'Friend request failed');
+                    if (error) {
+                        setState({ lastError: error });
+                        return;
+                    }
+                    if (!ack?.ok || !ack.event) {
+                        setState({ lastError: 'Friend request failed' });
+                        return;
+                    }
                     const me = authStore.getState().user?.id;
                     if (!me) return;
                     const event = ack.event;
@@ -483,6 +502,11 @@ function createSocialStore() {
                 'friend_search',
                 { query: normalized, limit: 10 },
                 (ack?: any) => {
+                    const error = readAckError(ack, 'Friend search failed');
+                    if (error) {
+                        setState({ searchResults: [], lastError: error });
+                        return;
+                    }
                     const data = Array.isArray(ack) ? ack : (ack?.event || []);
                     const candidates = data.map((user: any) => ({
                         userId: user.user_id || user.userId,
@@ -634,7 +658,15 @@ function createSocialStore() {
                 'friend_request_cancel',
                 { user_id: targetUserId },
                 (ack?: SocialAck<FriendRequestCanceledEvent>) => {
-                    if (!ack?.ok || !ack.event) return;
+                    const error = readAckError(ack, 'Friend request cancel failed');
+                    if (error) {
+                        setState({ lastError: error });
+                        return;
+                    }
+                    if (!ack?.ok || !ack.event) {
+                        setState({ lastError: 'Friend request cancel failed' });
+                        return;
+                    }
                     const friends = state.friends.filter((f) => f.userId !== targetUserId);
                     const onlineUserIds = state.onlineUserIds.filter((id) => id !== targetUserId);
                     const unreadCounts = { ...state.unreadCounts };

@@ -82,13 +82,17 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         @ConnectedSocket() client: SocialSocket,
         @MessageBody() payload: FriendRequestDto
     ): Promise<SocialAck<FriendRequestEvent>> {
-        const fromUserId = client.data.userId;
-        const event = await this.socialService.createFriendRequest(fromUserId, payload.pseudo);
+        try {
+            const fromUserId = client.data.userId;
+            const event = await this.socialService.createFriendRequest(fromUserId, payload.pseudo);
 
-        this.server.to(this.userRoom(event.from_user_id)).emit('friend_request', event);
-        this.server.to(this.userRoom(event.to_user_id)).emit('friend_request', event);
+            this.server.to(this.userRoom(event.from_user_id)).emit('friend_request', event);
+            this.server.to(this.userRoom(event.to_user_id)).emit('friend_request', event);
 
-        return { ok: true, event };
+            return { ok: true, event };
+        } catch (error) {
+            return { ok: false, error: this.getErrorMessage(error) };
+        }
     }
 
     @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
@@ -96,10 +100,14 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
     async onFriendSearch(
         @ConnectedSocket() client: SocialSocket,
         @MessageBody() payload: FriendSearchDto
-    ): Promise<SocialSearchResult[]> {
-        const fromUserId = client.data.userId;
-        const event = await this.socialService.searchUsers(fromUserId, payload.query, payload.limit ?? 10);
-        return event;
+    ): Promise<SocialSearchResult[] | SocialAck<SocialSearchResult[]>> {
+        try {
+            const fromUserId = client.data.userId;
+            const event = await this.socialService.searchUsers(fromUserId, payload.query, payload.limit ?? 10);
+            return event;
+        } catch (error) {
+            return { ok: false, error: this.getErrorMessage(error) };
+        }
     }
 
     @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }))
@@ -155,13 +163,17 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         @ConnectedSocket() client: SocialSocket,
         @MessageBody() payload: FriendRequestCancelDto
     ): Promise<SocialAck<FriendRequestCanceledEvent>> {
-        const currentUserId = client.data.userId;
-        const event = await this.socialService.cancelFriendRequest(currentUserId, payload.user_id);
+        try {
+            const currentUserId = client.data.userId;
+            const event = await this.socialService.cancelFriendRequest(currentUserId, payload.user_id);
 
-        this.server.to(this.userRoom(currentUserId)).emit('friend_request_canceled', event);
-        this.server.to(this.userRoom(payload.user_id)).emit('friend_request_canceled', event);
+            this.server.to(this.userRoom(currentUserId)).emit('friend_request_canceled', event);
+            this.server.to(this.userRoom(payload.user_id)).emit('friend_request_canceled', event);
 
-        return { ok: true, event };
+            return { ok: true, event };
+        } catch (error) {
+            return { ok: false, error: this.getErrorMessage(error) };
+        }
     }
 
 
@@ -255,5 +267,12 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
 
         return null;
+    }
+
+    private getErrorMessage(error: unknown): string {
+        if (error instanceof Error && error.message) {
+            return error.message;
+        }
+        return 'social_request_failed';
     }
 }
