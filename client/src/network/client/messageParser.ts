@@ -1,4 +1,4 @@
-import { MessageType } from '@/network/client/messageTypes';
+import { CUSTOM_BIOME_MAX_COUNT, MessageType } from '@/network/client/messageTypes';
 import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
@@ -313,9 +313,12 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1): ArrayBuffer {
-    const buffer = new ArrayBuffer(28);
+export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = []): ArrayBuffer {
+    const fixedIntCount = 8;
+    const biomeCount = Math.min(Math.max(0, biomePercentages.length), CUSTOM_BIOME_MAX_COUNT);
+    const buffer = new ArrayBuffer((biomeCount > 0 ? fixedIntCount + CUSTOM_BIOME_MAX_COUNT : fixedIntCount - 1) * Int32Array.BYTES_PER_ELEMENT);
     const view = new DataView(buffer);
+
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
     view.setInt32(8, waterPercent, true);
@@ -323,6 +326,16 @@ export function encodeLobbyCreate(seed: number, radius: number, waterPercent: nu
     view.setInt32(16, isCustom ? 1 : 0, true);
     view.setInt32(20, aiCount, true);
     view.setInt32(24, aiDifficulty, true);
+
+    if (biomeCount === 0) return buffer;
+
+    view.setInt32(28, biomeCount, true);
+
+    for (let i = 0; i < biomeCount; i++) {
+        const percentage = Math.max(0, Math.min(100, Math.trunc(biomePercentages[i] ?? 0)));
+        view.setInt32(32 + i * Int32Array.BYTES_PER_ELEMENT, percentage, true);
+    }
+
     return buffer;
 }
 

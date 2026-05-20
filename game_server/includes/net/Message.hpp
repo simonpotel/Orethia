@@ -72,6 +72,8 @@ enum class AIDifficulty : int {
     JARL = 2
 };
 
+constexpr int CUSTOM_BIOME_MAX_COUNT = 16;
+
 struct PacketLobbyPlayers {
     int count;
     struct PlayerEntry {
@@ -97,6 +99,8 @@ struct PacketLobbyCreate {
     int isCustom; // !=0 = lobby privé (onglet Lobby), 0 = lobby normal listé dans le browser
     int aiCount;  // nombre d'IA incluses dans le total maxPlayers
     int aiDifficulty;
+    int biomeCount;
+    int biomePercents[CUSTOM_BIOME_MAX_COUNT];
 };
 
 struct PacketAuthenticate {

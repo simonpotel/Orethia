@@ -58,7 +58,7 @@ class Game {
     friend bool ai::buildThinkContext(Game& game, int playerId, ai::ThinkContext& ctx);
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR));
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR), const std::vector<int>& biomePercents = {});
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -198,6 +198,7 @@ private:
     bool customLobby = false;
     int configuredAICount = 0;
     int configuredAIDifficulty = static_cast<int>(AIDifficulty::HERSIR);
+    std::vector<int> customBiomePercents;
     bool aiPlayersInitialized = false;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;

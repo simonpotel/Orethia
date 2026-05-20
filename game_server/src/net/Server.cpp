@@ -311,13 +311,28 @@ void Server::onCampSendTroops(int clientSocket, void* data, int size) {
 }
 
 void Server::onLobbyCreate(int clientSocket, void* data, int size) {
-    if (data == nullptr || size < (int)sizeof(PacketLobbyCreate)) return;
+    constexpr int baseLobbyCreateSize = 7 * static_cast<int>(sizeof(int));
+    constexpr int biomeCountOffset = baseLobbyCreateSize;
+    constexpr int biomePercentsOffset = baseLobbyCreateSize + static_cast<int>(sizeof(int));
+
+    if (data == nullptr || size < baseLobbyCreateSize) return;
 
     PacketLobbyCreate* packet = (PacketLobbyCreate*)data;
 
     const int maxPlayers = std::max(1, std::min(packet->maxPlayers, 10));
     const int aiCount = std::max(0, std::min(packet->aiCount, maxPlayers - 1));
     const int aiDifficulty = std::max(0, std::min(packet->aiDifficulty, 2));
+    const bool isCustom = packet->isCustom != 0;
+
+    std::vector<int> biomePercents;
+    if (isCustom && size >= biomeCountOffset + static_cast<int>(sizeof(int))) {
+        const int availableBiomeValues = std::max(0, (size - biomePercentsOffset) / static_cast<int>(sizeof(int)));
+        const int biomeCount = std::max(0, std::min({ packet->biomeCount, CUSTOM_BIOME_MAX_COUNT, availableBiomeValues }));
+        biomePercents.reserve(biomeCount);
+        for (int i = 0; i < biomeCount; ++i) {
+            biomePercents.push_back(packet->biomePercents[i]);
+        }
+    }
     
     // crée le lobby dynamique
     int lobbyId = lobbyManager.createDynamicGame(
@@ -325,9 +340,10 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
         packet->radius,
         packet->waterPercent,
         maxPlayers,
-        packet->isCustom != 0,
+        isCustom,
         aiCount,
-        aiDifficulty
+        aiDifficulty,
+        biomePercents
     );
     
     // fait rejoindre le créateur automatiquement

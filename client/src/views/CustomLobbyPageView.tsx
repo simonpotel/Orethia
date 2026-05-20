@@ -8,6 +8,8 @@ import { SocialPanel } from '@/components/social/SocialPanel';
 import { useGameState } from '@/hooks/useGameState';
 import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
 import { AIDifficulty, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
+import { BIOMES, makeEvenBiomePercentages } from '@/constants/biomes';
+import { BiomePercentSlider } from '@/components/lobby/BiomePercentSlider';
 
 
 interface CustomLobbyPageViewProps {
@@ -22,6 +24,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
     const [aiCount, setAiCount] = useState<number>(0);
     const [aiDifficulty, setAiDifficulty] = useState<AIDifficultyValue>(AIDifficulty.HERSIR);
+    const [biomePercentages, setBiomePercentages] = useState<number[]>(() => makeEvenBiomePercentages(BIOMES.length));
 
 
     const lobbyId = useGameState(s => s.multiplayer.lobbyId);
@@ -34,7 +37,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const maxAiSlots = Math.max(0, maxPlayers - 1);
 
     const handleCreate = () => {
-        game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots), aiDifficulty);
+        game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots), aiDifficulty, biomePercentages);
     };
 
     const handleJoin = () => {
@@ -217,6 +220,17 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                             <span className="text-[#cba85d] text-xs font-lato">{waterPercent}%</span>
                                         </div>
                                         <Slider className="w-full h-1 accent-[#cba85d] bg-[#0a0908] rounded-full cursor-pointer" value={waterPercent} min={0} max={80} onChange={e => setWaterPercent(parseInt(e.target.value))} />
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between items-end mb-2">
+                                            <label className={labelClass + " mb-0"}>Biomes</label>
+                                            <span className="text-[#8c8577] text-[10px] font-lato">{BIOMES.length} types</span>
+                                        </div>
+                                        <BiomePercentSlider
+                                            biomes={BIOMES}
+                                            percentages={biomePercentages}
+                                            onChange={setBiomePercentages}
+                                        />
                                     </div>
 
                                     <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]">

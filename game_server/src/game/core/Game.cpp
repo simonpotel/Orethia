@@ -1,6 +1,7 @@
 #include <cmath>
 #include "ai/AI.hpp"
 #include "game/core/Game.hpp"
+#include "game/core/terrain/CustomTerrain.hpp"
 #include "game/core/terrain/Terrain.hpp"
 #include "game/core/World.hpp"
 #include "game/entities/Troop.hpp"
@@ -28,9 +29,10 @@ namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount, int aiDifficulty)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents)
     : manager(manager), id(id), maxPlayers(maxPlayers),
       mapRadius(radius), mapWaterPercent(waterPercent), customLobby(isCustom),
+      customBiomePercents(biomePercents),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
       network(clients),
@@ -73,9 +75,13 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
     if (mapSeed == 0) mapSeed = 1;
 
     // instancie le générateur de terrain avec les réglages de la partie
-    terrain::TerrainGenerator gen(mapSeed, mapRadius);
-    // génère la géométrie (tuiles) avant de placer les objets du monde
-    generatedMapTiles = gen.generate();
+    if (customLobby && !customBiomePercents.empty()) {
+        terrain::CustomTerrainGenerator gen(mapSeed, mapRadius, customBiomePercents);
+        generatedMapTiles = gen.generate();
+    } else {
+        terrain::TerrainGenerator gen(mapSeed, mapRadius);
+        generatedMapTiles = gen.generate();
+    }
 
     // charge le reste du monde (arbres, camps, animaux) qui dépend du terrain
     World::loadDefault(*this);

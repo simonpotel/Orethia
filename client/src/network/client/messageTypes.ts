@@ -64,6 +64,8 @@ export const AIDifficulty = {
     JARL: 2,
 } as const;
 
+export const CUSTOM_BIOME_MAX_COUNT = 16;
+
 export interface PacketAuthenticate {
     token: string;
 }

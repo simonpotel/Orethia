@@ -6,6 +6,8 @@
 #include <cstring>
 #include <algorithm>
 #include "game/core/terrain/Terrain.hpp"
+#include "game/core/terrain/CustomTerrain.hpp"
+#include "game/world/Biome.hpp"
 
 // graines de test fixes pour assurer la reproductibilité des bugs
 static const int TEST_SEEDS[] = { 42, 1337, 99991 };
@@ -104,6 +106,27 @@ TEST(TerrainTest, NoDuplicateCoords) {
             EXPECT_TRUE(seen.insert(key).second)
                 << "seed=" << seed << " coordonnée dupliquée: " << key;
         }
+    }
+}
+
+TEST(TerrainTest, CustomBiomePercentagesAreAppliedToLandTiles) {
+    const std::vector<int> requested = {10, 20, 30, 40};
+    terrain::CustomTerrainGenerator gen(42, 14, requested);
+    auto tiles = gen.generate();
+
+    std::vector<int> counts(static_cast<size_t>(game::world::BiomeId::COUNT), 0);
+    int landCount = 0;
+    for (const auto& tile : tiles) {
+        if (std::strstr(tile.mesh, "water") != nullptr) continue;
+        landCount++;
+        ASSERT_LT(tile.biome, static_cast<uint8_t>(game::world::BiomeId::COUNT));
+        counts[tile.biome]++;
+    }
+
+    ASSERT_GT(landCount, 0);
+    for (size_t i = 0; i < requested.size(); ++i) {
+        const double actual = static_cast<double>(counts[i]) * 100.0 / static_cast<double>(landCount);
+        EXPECT_NEAR(actual, requested[i], 1.0) << "biome=" << i;
     }
 }
 

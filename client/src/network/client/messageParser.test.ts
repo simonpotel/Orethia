@@ -2,6 +2,7 @@ import {
     decodeMessage,
     encodeCampInteract,
     encodeCampSendTroops,
+    encodeLobbyCreate,
     encodeMessage,
     parseGameConfig,
     parseMapConfig,
@@ -143,6 +144,24 @@ describe('messageParser', () => {
         expect(view.getInt32(16, true)).toBe(50);
         expect(view.getInt32(20, true)).toBe(1);
         expect(view.getInt32(20 + 49 * 4, true)).toBe(50);
+    });
+
+    it('encodes custom lobby biome percentages', () => {
+        const view = new DataView(encodeLobbyCreate(1, 50, 30, 4, true, 1, 2, [10, 20, 30, 40]));
+
+        expect(view.getInt32(0, true)).toBe(1);
+        expect(view.getInt32(16, true)).toBe(1);
+        expect(view.getInt32(28, true)).toBe(4);
+        expect(view.getInt32(32, true)).toBe(10);
+        expect(view.getInt32(36, true)).toBe(20);
+        expect(view.getInt32(40, true)).toBe(30);
+        expect(view.getInt32(44, true)).toBe(40);
+    });
+
+    it('keeps the legacy lobby create size without biome percentages', () => {
+        const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 1, 2);
+
+        expect(buffer.byteLength).toBe(28);
     });
 
     it('dispatches parseMessageData to the right parser', () => {
