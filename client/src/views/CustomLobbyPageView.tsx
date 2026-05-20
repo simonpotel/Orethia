@@ -4,12 +4,14 @@ import { Input } from '@/components/ui/Input';
 import { NumInput } from '@/components/ui/NumInput';
 import { Slider } from '@/components/ui/Slider';
 import { game } from '@/store/gameStore';
+import { AppStatus } from '@/store/stateTypes';
 import { SocialPanel } from '@/components/social/SocialPanel';
 import { useGameState } from '@/hooks/useGameState';
 import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
 import { AIDifficulty, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 import { BIOMES, makeEvenBiomePercentages } from '@/constants/biomes';
 import { BiomePercentSlider } from '@/components/lobby/BiomePercentSlider';
+import { MapSizePresetSelect, MAP_SIZE_PRESETS } from '@/components/lobby/MapSizePresetSelect';
 
 
 interface CustomLobbyPageViewProps {
@@ -19,7 +21,7 @@ interface CustomLobbyPageViewProps {
 export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const [joinCode, setJoinCode] = useState('');
     const [seed, setSeed] = useState<number>(-1);
-    const [radius, setRadius] = useState<number>(50);
+    const [radius, setRadius] = useState<number>(MAP_SIZE_PRESETS[0].radius);
     const [waterPercent, setWaterPercent] = useState<number>(30);
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
     const [aiCount, setAiCount] = useState<number>(0);
@@ -31,10 +33,13 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
     const lobbyCode = useGameState(s => s.multiplayer.lobbyCode);
     const players = useGameState(s => s.multiplayer.players);
     const lobbyMaxPlayers = useGameState(s => s.multiplayer.maxPlayers) || 4;
+    const lobbyJoinError = useGameState(s => s.multiplayer.lobbyJoinError);
+    const status = useGameState(s => s.status);
 
     const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
     const isHost = selfPlayerId === 1;
     const maxAiSlots = Math.max(0, maxPlayers - 1);
+    const isCreatingRoom = status === AppStatus.WAITING_JOINT;
 
     const handleCreate = () => {
         game.createLobby(seed, radius, waterPercent, maxPlayers, true, Math.min(aiCount, maxAiSlots), aiDifficulty, biomePercentages);
@@ -182,22 +187,19 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         <label className={labelClass}>Seed (-1 for random)</label>
                                         <NumInput value={seed} onChange={v => setSeed(Math.trunc(v) || -1)} className={inputClass} />
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className={labelClass}>Radius</label>
-                                            <NumInput value={radius} min={20} max={200} onChange={v => setRadius(Math.trunc(v) || 50)} className={inputClass} />
-                                        </div>
+                                    <div>
+                                        <label className={labelClass}>Map Size</label>
+                                        <MapSizePresetSelect value={radius} onChange={setRadius} />
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <label className={labelClass}>Max Players</label>
                                             <NumInput value={maxPlayers} min={1} max={10} onChange={v => setMaxPlayers(Math.trunc(v) || 4)} className={inputClass} />
                                         </div>
-                                    </div>
-                                    <div>
-                                        <label className={labelClass}>AI Players</label>
-                                        <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
-                                        <p className="mt-1 text-[10px] text-[#8c8577] font-lato">
-                                            Included in the total player count. Keep at least one human slot.
-                                        </p>
+                                        <div>
+                                            <label className={labelClass}>AI Players</label>
+                                            <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
+                                        </div>
                                     </div>
                                     <div>
                                         <label className={labelClass}>AI Difficulty</label>
@@ -233,9 +235,14 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         />
                                     </div>
 
-                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]">
-                                        CREATE PRIVATE ROOM
+                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]" disabled={isCreatingRoom}>
+                                        {isCreatingRoom ? 'CREATING ROOM...' : 'CREATE PRIVATE ROOM'}
                                     </Button>
+                                    {lobbyJoinError && (
+                                        <p className="text-xs font-lato text-rose-400">
+                                            {lobbyJoinError}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 

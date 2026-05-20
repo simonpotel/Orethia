@@ -4,6 +4,7 @@
 #include <iostream>
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <curl/curl.h>
 
 #ifdef _WIN32
@@ -335,16 +336,34 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
     }
     
     // crée le lobby dynamique
-    int lobbyId = lobbyManager.createDynamicGame(
-        packet->seed,
-        packet->radius,
-        packet->waterPercent,
-        maxPlayers,
-        isCustom,
-        aiCount,
-        aiDifficulty,
-        biomePercents
-    );
+    int lobbyId = -1;
+    try {
+        lobbyId = lobbyManager.createDynamicGame(
+            packet->seed,
+            packet->radius,
+            packet->waterPercent,
+            maxPlayers,
+            isCustom,
+            aiCount,
+            aiDifficulty,
+            biomePercents
+        );
+    } catch (const std::exception& e) {
+        std::cerr << "[LOBBY] Failed to create lobby: " << e.what() << std::endl;
+    } catch (...) {
+        std::cerr << "[LOBBY] Failed to create lobby: unknown error" << std::endl;
+    }
+
+    if (lobbyId < 0) {
+        PacketLobbyJoined response;
+        response.lobbyId = -1;
+        response.success = false;
+        response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3; // not found/unavailable
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        return;
+    }
     
     // fait rejoindre le créateur automatiquement
     auto game = lobbyManager.getGame(lobbyId);

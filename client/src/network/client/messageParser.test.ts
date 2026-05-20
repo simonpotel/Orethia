@@ -147,8 +147,10 @@ describe('messageParser', () => {
     });
 
     it('encodes custom lobby biome percentages', () => {
-        const view = new DataView(encodeLobbyCreate(1, 50, 30, 4, true, 1, 2, [10, 20, 30, 40]));
+        const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 1, 2, [10, 20, 30, 40]);
+        const view = new DataView(buffer);
 
+        expect(buffer.byteLength).toBe(96);
         expect(view.getInt32(0, true)).toBe(1);
         expect(view.getInt32(16, true)).toBe(1);
         expect(view.getInt32(28, true)).toBe(4);

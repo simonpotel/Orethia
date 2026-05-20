@@ -314,9 +314,11 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
 }
 
 export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = []): ArrayBuffer {
-    const fixedIntCount = 8;
+    const legacyIntCount = 7;
+    const fixedIntCount = legacyIntCount + 1;
+    const fullBiomePacketIntCount = fixedIntCount + CUSTOM_BIOME_MAX_COUNT;
     const biomeCount = Math.min(Math.max(0, biomePercentages.length), CUSTOM_BIOME_MAX_COUNT);
-    const buffer = new ArrayBuffer((biomeCount > 0 ? fixedIntCount + CUSTOM_BIOME_MAX_COUNT : fixedIntCount - 1) * Int32Array.BYTES_PER_ELEMENT);
+    const buffer = new ArrayBuffer((biomeCount > 0 ? fullBiomePacketIntCount : legacyIntCount) * Int32Array.BYTES_PER_ELEMENT);
     const view = new DataView(buffer);
 
     view.setInt32(0, seed, true);
