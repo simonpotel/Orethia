@@ -204,7 +204,7 @@ function GameApp() {
 
     const isDev = import.meta.env.DEV;
     const showDebug = isDev
-        ? (status === AppStatus.IN_LOBBY || status === AppStatus.EDITOR)
+        ? (status === AppStatus.IN_LOBBY || status === AppStatus.PLAYING || status === AppStatus.EDITOR)
         : (status === AppStatus.EDITOR);
 
     const filterStyle = colorBlindMode && colorBlindMode !== 'none'
