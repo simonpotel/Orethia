@@ -3,6 +3,8 @@ import { DatabaseService } from '../database/database.service';
 import { User, CreateUserInput } from '../types/user.type';
 import { generateSalt, hashPassword } from '../utils/hashing';
 
+const DEFAULT_AVATAR = '/avatars/Viking-blue.webp';
+
 @Injectable()
 export class UsersService {
     constructor(private readonly db: DatabaseService) {}
@@ -66,10 +68,10 @@ export class UsersService {
         const hashedPassword = await hashPassword(input.password, salt);
 
         const { rows } = await this.db.query(
-            `INSERT INTO users (email, pseudo, password, salt, failed_login_attempts)
-             VALUES ($1, $2, $3, $4, 0)
+            `INSERT INTO users (email, pseudo, password, salt, avatar, failed_login_attempts)
+             VALUES ($1, $2, $3, $4, $5, 0)
              RETURNING *`,
-            [input.email, input.pseudo, hashedPassword, salt]
+            [input.email, input.pseudo, hashedPassword, salt, DEFAULT_AVATAR]
         );
         return this.normalizeUser(rows[0]);
     }
@@ -77,6 +79,14 @@ export class UsersService {
     // remplace le hash du mot de passe
     async updatePassword(userId: number, passwordHash: string): Promise<void> {
         await this.db.query('UPDATE users SET password = $1 WHERE id = $2', [passwordHash, userId]);
+    }
+
+    async updateAvatar(userId: number, avatar: string): Promise<User | null> {
+        const { rows } = await this.db.query(
+            'UPDATE users SET avatar = $1 WHERE id = $2 RETURNING *',
+            [avatar, userId]
+        );
+        return rows.length === 0 ? null : this.normalizeUser(rows[0]);
     }
 
     // incrémente le compteur d'échecs de connexion, retourne la valeur courante

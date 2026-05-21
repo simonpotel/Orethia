@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
@@ -173,7 +174,7 @@ export function PlayerLobbyView({
                         )}
                         <div className="cursor-pointer transition-transform hover:scale-105" onClick={onOpenProfile}>
                             <Avatar
-                                src={user?.avatar || "/avatars/healer.webp"}
+                                src={user?.avatar || DEFAULT_PROFILE_AVATAR}
                                 alt="Avatar"
                                 shape="circle"
                                 borderVariant="gold"

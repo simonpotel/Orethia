@@ -10,14 +10,15 @@ import {
     Delete,
     Param,
     ParseIntPipe,
+    Patch,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { AccessTokenGuard } from './access-token.guard';
-import { AuthResult, SessionListItem } from '../types/user.type';
+import { AuthResult, SafeUser, SessionListItem } from '../types/user.type';
 import { ValidateResult } from '../types/token.type';
-import { RegisterDto, LoginDto } from '../dto/auth.dto';
+import { RegisterDto, LoginDto, UpdateAvatarDto } from '../dto/auth.dto';
 import { AuthRequestMeta } from '../types/session.type';
 import { hashClientIp } from '../utils/hashing';
 
@@ -95,6 +96,12 @@ export class AuthController {
     ): Promise<{ success: boolean }> {
         const auth = req.headers.authorization as string;
         return this.authService.revokeSession(auth.substring(7), id);
+    }
+
+    @UseGuards(AccessTokenGuard)
+    @Patch('avatar')
+    async updateAvatar(@Req() req: Request, @Body() dto: UpdateAvatarDto): Promise<SafeUser> {
+        return this.authService.updateAvatar(req.auth!.userId, dto.avatar);
     }
 
     @UseGuards(AccessTokenGuard)

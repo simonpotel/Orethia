@@ -1,6 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
+const DEFAULT_AVATAR = '/avatars/Viking-blue.webp';
+
 @Injectable()
 export class LeaderboardService implements OnModuleInit {
     private readonly logger = new Logger(LeaderboardService.name);
@@ -28,11 +30,11 @@ export class LeaderboardService implements OnModuleInit {
         const view = mode === 'ranked' ? 'leaderboard_ranked' : 'leaderboard_unranked';
 
         const { rows } = await this.db.query(
-            `SELECT rank, user_id AS id, pseudo, avatar, elo, wins, losses, playtime
+            `SELECT rank, user_id AS id, pseudo, COALESCE(avatar, $2) AS avatar, elo, wins, losses, playtime
              FROM ${view}
              ORDER BY rank ASC
              LIMIT $1`,
-            [lim]
+            [lim, DEFAULT_AVATAR]
         );
 
         return rows.map((r: any) => ({

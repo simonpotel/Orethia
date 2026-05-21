@@ -1,4 +1,5 @@
 import { Avatar } from '@/components/ui/Avatar';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 import { getRankAsset, getRankFromElo } from '@/services/rankSystem';
 import { type LeaderboardEntry } from '@/services/leaderboardService';
 
@@ -60,7 +61,7 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
                 <div className="relative">
                     {isTop1 && <div className="absolute -inset-1 bg-[#F5D76E] rounded-full opacity-20 animate-pulse"></div>}
                     <Avatar
-                        src={entry.avatar || "/avatars/healer.webp"}
+                        src={entry.avatar || DEFAULT_PROFILE_AVATAR}
                         alt={entry.pseudo}
                         shape="circle"
                         borderVariant={isTop1 ? "gold" : "none"}

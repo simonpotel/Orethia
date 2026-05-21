@@ -1,5 +1,6 @@
 // store d'authentification - gère l'état utilisateur et les tokens
 import { authService, type SafeUser } from '@/services/authService';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 
 const ACCESS_TOKEN_KEY = 'climatic_access_token';
 const REFRESH_TOKEN_KEY = 'climatic_refresh_token';
@@ -36,7 +37,7 @@ const DEV_USER: SafeUser = {
     id: 1,
     email: 'dev@dev.local',
     pseudo: 'dev',
-    avatar: null,
+    avatar: DEFAULT_PROFILE_AVATAR,
     elo: 40000,
     unranked_wins: 8,
     unranked_losses: 0,
@@ -175,13 +176,13 @@ export function getDevLeaderboard(mode: 'ranked' | 'unranked', user: SafeUser | 
             losses: currentUser.ranked_losses ?? 0,
             playtime: currentUser.ranked_playtime ?? 0,
         },
-        { rank: 2, id: 2, pseudo: 'VALTOR', avatar: '/avatars/viking.webp', elo: 4280, wins: 88, losses: 21, playtime: 43200 },
-        { rank: 3, id: 3, pseudo: 'AURELIA', avatar: '/avatars/healer.webp', elo: 3910, wins: 74, losses: 19, playtime: 38140 },
-        { rank: 4, id: 4, pseudo: 'TIDEBREAK', avatar: '/avatars/archer.webp', elo: 3520, wins: 69, losses: 24, playtime: 31540 },
-        { rank: 5, id: 5, pseudo: 'BLACKPINE', avatar: '/avatars/tank.webp', elo: 3010, wins: 53, losses: 18, playtime: 27210 },
-        { rank: 6, id: 6, pseudo: 'MISTRAL', avatar: '/avatars/support.webp', elo: 2645, wins: 41, losses: 16, playtime: 19300 },
-        { rank: 7, id: 7, pseudo: 'STONEVEIL', avatar: '/avatars/viking.webp', elo: 2280, wins: 35, losses: 18, playtime: 16680 },
-        { rank: 8, id: 8, pseudo: 'EMBER', avatar: '/avatars/healer.webp', elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 2, id: 2, pseudo: 'VALTOR', avatar: '/avatars/Viking-green.webp', elo: 4280, wins: 88, losses: 21, playtime: 43200 },
+        { rank: 3, id: 3, pseudo: 'AURELIA', avatar: '/avatars/Healer-blue.webp', elo: 3910, wins: 74, losses: 19, playtime: 38140 },
+        { rank: 4, id: 4, pseudo: 'TIDEBREAK', avatar: '/avatars/Archer-purple.webp', elo: 3520, wins: 69, losses: 24, playtime: 31540 },
+        { rank: 5, id: 5, pseudo: 'BLACKPINE', avatar: '/avatars/Tank-orange.webp', elo: 3010, wins: 53, losses: 18, playtime: 27210 },
+        { rank: 6, id: 6, pseudo: 'MISTRAL', avatar: '/avatars/Support-green.webp', elo: 2645, wins: 41, losses: 16, playtime: 19300 },
+        { rank: 7, id: 7, pseudo: 'STONEVEIL', avatar: '/avatars/Viking-purple.webp', elo: 2280, wins: 35, losses: 18, playtime: 16680 },
+        { rank: 8, id: 8, pseudo: 'EMBER', avatar: '/avatars/Healer-orange.webp', elo: 1875, wins: 27, losses: 15, playtime: 12480 },
     ];
 
     const unrankedEntries: DevLeaderboardEntry[] = [
@@ -195,13 +196,13 @@ export function getDevLeaderboard(mode: 'ranked' | 'unranked', user: SafeUser | 
             losses: currentUser.unranked_losses ?? 0,
             playtime: currentUser.unranked_playtime ?? 0,
         },
-        { rank: 2, id: 12, pseudo: 'RIVERHOLD', avatar: '/avatars/healer.webp', elo: 0, wins: 97, losses: 28, playtime: 55800 },
-        { rank: 3, id: 13, pseudo: 'WILLOW', avatar: '/avatars/support.webp', elo: 0, wins: 82, losses: 26, playtime: 49710 },
-        { rank: 4, id: 14, pseudo: 'FJORD', avatar: '/avatars/tank.webp', elo: 0, wins: 75, losses: 31, playtime: 45180 },
-        { rank: 5, id: 15, pseudo: 'NORTHWATCH', avatar: '/avatars/archer.webp', elo: 0, wins: 63, losses: 24, playtime: 34860 },
-        { rank: 6, id: 16, pseudo: 'DUNESTEP', avatar: '/avatars/viking.webp', elo: 0, wins: 58, losses: 29, playtime: 29700 },
-        { rank: 7, id: 17, pseudo: 'ELMWARD', avatar: '/avatars/healer.webp', elo: 0, wins: 47, losses: 20, playtime: 23820 },
-        { rank: 8, id: 18, pseudo: 'IRONMARCH', avatar: '/avatars/support.webp', elo: 0, wins: 38, losses: 16, playtime: 19410 },
+        { rank: 2, id: 12, pseudo: 'RIVERHOLD', avatar: '/avatars/Healer-green.webp', elo: 0, wins: 97, losses: 28, playtime: 55800 },
+        { rank: 3, id: 13, pseudo: 'WILLOW', avatar: '/avatars/Support-purple.webp', elo: 0, wins: 82, losses: 26, playtime: 49710 },
+        { rank: 4, id: 14, pseudo: 'FJORD', avatar: '/avatars/Tank-blue.webp', elo: 0, wins: 75, losses: 31, playtime: 45180 },
+        { rank: 5, id: 15, pseudo: 'NORTHWATCH', avatar: '/avatars/Archer-green.webp', elo: 0, wins: 63, losses: 24, playtime: 34860 },
+        { rank: 6, id: 16, pseudo: 'DUNESTEP', avatar: '/avatars/Viking-orange.webp', elo: 0, wins: 58, losses: 29, playtime: 29700 },
+        { rank: 7, id: 17, pseudo: 'ELMWARD', avatar: '/avatars/Healer-purple.webp', elo: 0, wins: 47, losses: 20, playtime: 23820 },
+        { rank: 8, id: 18, pseudo: 'IRONMARCH', avatar: '/avatars/Support-blue.webp', elo: 0, wins: 38, losses: 16, playtime: 19410 },
     ];
 
     return mode === 'ranked' ? rankedEntries : unrankedEntries;
@@ -320,6 +321,19 @@ function createAuthStore() {
         }
     }
 
+    async function getValidAccessToken(): Promise<string | null> {
+        if (IS_DEV) return DEV_TOKEN;
+        if (!state.accessToken) return null;
+        try {
+            const result = await authService.validate(state.accessToken);
+            if (result.valid) return state.accessToken;
+            // token expiré - on rafraîchit
+            return refreshAccessToken();
+        } catch {
+            return refreshAccessToken();
+        }
+    }
+
     return {
         getState: () => state,
 
@@ -333,16 +347,32 @@ function createAuthStore() {
         // retourne un token valide (refresh si nécessaire)
         refreshUser: refreshAccessToken,
 
-        getValidAccessToken: async (): Promise<string | null> => {
-            if (IS_DEV) return DEV_TOKEN;
-            if (!state.accessToken) return null;
+        getValidAccessToken,
+
+        updateAvatar: async (avatar: string): Promise<void> => {
+            if (IS_DEV) {
+                const user = { ...(state.user ?? DEV_USER), avatar };
+                setState({ user, isLoading: false, error: null });
+                return;
+            }
+
+            const token = await getValidAccessToken();
+            if (!token) {
+                throw new Error('not authenticated');
+            }
+
+            setState({ isLoading: true, error: null });
             try {
-                const result = await authService.validate(state.accessToken);
-                if (result.valid) return state.accessToken;
-                // token expiré - on rafraîchit
-                return refreshAccessToken();
-            } catch {
-                return refreshAccessToken();
+                const user = await authService.updateAvatar(token, avatar);
+                if (state.accessToken && state.refreshToken) {
+                    persist(user, state.accessToken, state.refreshToken, state.gameServer);
+                } else {
+                    localStorage.setItem(USER_KEY, JSON.stringify(user));
+                }
+                setState({ user, isLoading: false, error: null });
+            } catch (err) {
+                setState({ isLoading: false, error: (err as Error).message });
+                throw err;
             }
         },
 

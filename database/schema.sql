@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     pseudo                 VARCHAR(100) NOT NULL,
     password               VARCHAR(512) NOT NULL,
     salt                   VARCHAR(64)  NOT NULL,
-    avatar                 VARCHAR(255),
+    avatar                 VARCHAR(255) DEFAULT '/avatars/Viking-blue.webp',
     elo                    INTEGER      NOT NULL DEFAULT 0,
     unranked_wins          INTEGER      NOT NULL DEFAULT 0,
     unranked_losses        INTEGER      NOT NULL DEFAULT 0,
@@ -186,8 +186,10 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE TRIGGER trg_refresh_leaderboard_on_stats
-    AFTER UPDATE OF elo, ranked_wins, ranked_losses, ranked_playtime,
+DROP TRIGGER IF EXISTS trg_refresh_leaderboard_on_stats ON users;
+
+CREATE OR REPLACE TRIGGER trg_refresh_leaderboard_on_users_change
+    AFTER INSERT OR UPDATE OF elo, ranked_wins, ranked_losses, ranked_playtime,
                     unranked_wins, unranked_losses, unranked_playtime, avatar
     ON users
     FOR EACH STATEMENT

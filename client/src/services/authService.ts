@@ -138,4 +138,11 @@ export const authService = {
             method: 'POST',
             headers: authHeader(accessToken),
         }),
+
+    updateAvatar: (accessToken: string, avatar: string) =>
+        request<SafeUser>('/auth/avatar', {
+            method: 'PATCH',
+            headers: jsonHeaders(accessToken),
+            body: JSON.stringify({ avatar }),
+        }),
 };
