@@ -48,10 +48,10 @@ export class UsersService {
     async searchByPseudo(
         query: string,
         { excludeUserId, limit }: { excludeUserId: number; limit: number }
-    ): Promise<Array<Pick<User, 'id' | 'pseudo'>>> {
+    ): Promise<Array<Pick<User, 'id' | 'pseudo' | 'avatar'>>> {
         const lim = Math.max(1, Math.min(20, Math.floor(limit || 10)));
         const { rows } = await this.db.query(
-            `SELECT id, pseudo
+            `SELECT id, pseudo, avatar
              FROM users
              WHERE id <> $1
                AND pseudo ILIKE $2
@@ -59,7 +59,7 @@ export class UsersService {
              LIMIT $3`,
             [excludeUserId, `%${query}%`, lim]
         );
-        return rows.map((r: any) => ({ id: Number(r.id), pseudo: String(r.pseudo) }));
+        return rows.map((r: any) => ({ id: Number(r.id), pseudo: String(r.pseudo), avatar: r.avatar ?? null }));
     }
 
     // crée un nouvel utilisateur (hash du mot de passe ici)

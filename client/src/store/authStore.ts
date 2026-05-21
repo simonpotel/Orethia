@@ -146,16 +146,17 @@ const DEV_USER: SafeUser = {
 export interface DevFriend {
     userId: number;
     pseudo: string;
+    avatar: string;
     status: 'pending_in' | 'pending_out' | 'accepted' | 'blocked';
     lastEventAt: string;
 }
 
 export const FAKE_DEV_FRIENDS: DevFriend[] = [
-    { userId: 9901, pseudo: 'VALTOR', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9902, pseudo: 'AURELIA', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9903, pseudo: 'TIDEBREAK', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9904, pseudo: 'MISTRAL', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9905, pseudo: 'EMBER', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9901, pseudo: 'VALTOR', avatar: '/avatars/Viking-green.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9902, pseudo: 'AURELIA', avatar: '/avatars/Healer-blue.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9903, pseudo: 'TIDEBREAK', avatar: '/avatars/Archer-purple.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9904, pseudo: 'MISTRAL', avatar: '/avatars/Support-green.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9905, pseudo: 'EMBER', avatar: '/avatars/Healer-orange.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
 ];
 
 const DEV_GAME_SERVER = {

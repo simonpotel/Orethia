@@ -2,12 +2,14 @@ import { io, type Socket } from 'socket.io-client';
 import { authStore, FAKE_DEV_FRIENDS } from '@/store/authStore';
 import { PrivateMessageQueue } from '@/store/privateMessageQueue';
 import { readAckError, type PrivateMessageEvent, type SocialAck } from '@/store/socialProtocol';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 
 export type SocialConnectionState = 'disconnected' | 'connecting' | 'connected';
 
 export type SocialFriend = {
     userId: number;
     pseudo: string;
+    avatar: string;
     status: 'pending_in' | 'pending_out' | 'accepted' | 'blocked';
     lastEventAt: string;
 };
@@ -23,6 +25,14 @@ export type PrivateChatMessage = {
 export type SocialUserCandidate = {
     userId: number;
     pseudo: string;
+    avatar: string;
+};
+
+type SocialUserPayload = {
+    user_id?: number;
+    userId?: number;
+    pseudo?: string;
+    avatar?: string | null;
 };
 
 type FriendRequestEvent = {
@@ -31,6 +41,8 @@ type FriendRequestEvent = {
     from_user_pseudo?: string;
     to_user_id: number;
     to_user_pseudo?: string;
+    from_user?: SocialUserPayload;
+    to_user?: SocialUserPayload;
     requested_by: number;
     status: 'pending' | 'accepted' | 'blocked';
     created_at: string;
@@ -58,6 +70,7 @@ type SocialSyncPayload = {
     friends: Array<{
         user_id: number;
         pseudo: string;
+        avatar?: string | null;
         status: SocialFriend['status'];
         last_event_at: string;
     }>;
@@ -90,6 +103,19 @@ type SocialListener = (state: SocialState) => void;
 
 const MAX_MESSAGES_PER_CHAT = 100;
 const SOCIAL_LAST_READ_KEY = 'climatic_social_last_read';
+
+function normalizeAvatar(avatar?: string | null): string {
+    return avatar || DEFAULT_PROFILE_AVATAR;
+}
+
+function getRequestFriendProfile(event: FriendRequestEvent, currentUserId: number): { pseudo?: string; avatar?: string } {
+    const friendPayload = event.from_user_id === currentUserId ? event.to_user : event.from_user;
+    const fallbackPseudo = event.from_user_id === currentUserId ? event.to_user_pseudo : event.from_user_pseudo;
+    return {
+        pseudo: friendPayload?.pseudo || fallbackPseudo,
+        avatar: friendPayload?.avatar || undefined,
+    };
+}
 
 function getAuthBaseUrl(): string {
     const url = import.meta.env.VITE_AUTH_SERVER_HOST as string | undefined;
@@ -170,18 +196,23 @@ function createSocialStore() {
         notify();
     };
 
-    const upsertFriend = (friendId: number, status: SocialFriend['status'], at: string, pseudo?: string) => {
+    const upsertFriend = (
+        friendId: number,
+        status: SocialFriend['status'],
+        at: string,
+        profile: { pseudo?: string; avatar?: string | null } = {},
+    ) => {
         const current = state.friends.find((f) => f.userId === friendId);
         if (current) {
-            if (pseudo) {
-                current.pseudo = pseudo;
-            }
+            if (profile.pseudo) current.pseudo = profile.pseudo;
+            if (profile.avatar) current.avatar = normalizeAvatar(profile.avatar);
             current.status = status;
             current.lastEventAt = at;
         } else {
             state.friends.push({
                 userId: friendId,
-                pseudo: pseudo || `User #${friendId}`,
+                pseudo: profile.pseudo || `User #${friendId}`,
+                avatar: normalizeAvatar(profile.avatar),
                 status,
                 lastEventAt: at,
             });
@@ -249,6 +280,7 @@ function createSocialStore() {
             const friends = (payload.friends ?? []).map((f) => ({
                 userId: f.user_id,
                 pseudo: f.pseudo,
+                avatar: normalizeAvatar(f.avatar),
                 status: f.status,
                 lastEventAt: f.last_event_at,
             }));
@@ -301,7 +333,6 @@ function createSocialStore() {
             const me = authStore.getState().user?.id;
             if (!me) return;
             const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
-            const pseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
             const status: SocialFriend['status'] =
                 event.status === 'accepted'
                     ? 'accepted'
@@ -311,7 +342,7 @@ function createSocialStore() {
                             ? 'pending_out'
                             : 'pending_in';
 
-            upsertFriend(friendId, status, event.created_at, pseudo);
+            upsertFriend(friendId, status, event.created_at, getRequestFriendProfile(event, me));
             setState({ friends: [...state.friends] });
         });
 
@@ -464,8 +495,8 @@ function createSocialStore() {
                     if (!me) return;
                     const event = ack.event;
                     const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
-                    const eventPseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
-                    const pseudo = eventPseudo || state.searchResults.find((candidate) => candidate.userId === friendId)?.pseudo;
+                    const profile = getRequestFriendProfile(event, me);
+                    profile.pseudo = profile.pseudo || state.searchResults.find((candidate) => candidate.userId === friendId)?.pseudo;
                     const status: SocialFriend['status'] =
                         event.status === 'accepted'
                             ? 'accepted'
@@ -475,7 +506,7 @@ function createSocialStore() {
                                     ? 'pending_out'
                                     : 'pending_in';
 
-                    upsertFriend(friendId, status, event.created_at, pseudo);
+                    upsertFriend(friendId, status, event.created_at, profile);
                     setState({ friends: [...state.friends], searchResults: [], lastError: null });
                 }
             );
@@ -503,6 +534,7 @@ function createSocialStore() {
                     const candidates = data.map((user: any) => ({
                         userId: user.user_id || user.userId,
                         pseudo: user.pseudo,
+                        avatar: normalizeAvatar(user.avatar),
                     }));
                     setState({ searchResults: candidates, lastError: null });
                 }
@@ -612,8 +644,7 @@ function createSocialStore() {
                     if (!me) return;
                     const event = ack.event;
                     const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
-                    const pseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
-                    upsertFriend(friendId, 'accepted', event.created_at, pseudo);
+                    upsertFriend(friendId, 'accepted', event.created_at, getRequestFriendProfile(event, me));
                     setState({ friends: [...state.friends], lastError: null });
                 }
             );

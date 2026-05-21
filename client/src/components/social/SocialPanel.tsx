@@ -129,7 +129,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                     <div className="flex items-center gap-3">
                                         <div className="flex-1 flex items-center gap-3 text-left min-w-0">
                                             <Avatar
-                                                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.pseudo}`}
+                                                src={friend.avatar}
                                                 status={isOnline ? 'online' : 'offline'}
                                                 borderVariant={isOnline ? 'gold' : 'none'}
                                                 className="w-10 h-10"

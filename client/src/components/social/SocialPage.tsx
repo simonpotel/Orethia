@@ -115,9 +115,12 @@ export function SocialPage() {
                                         key={candidate.userId}
                                         className="flex items-center justify-between px-3 py-2 border-b border-[#1a2325] last:border-b-0 hover:bg-[#263335] transition-colors"
                                     >
-                                        <span className="text-xs font-bold text-[#f4eef5]">
-                                            {candidate.pseudo}
-                                        </span>
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <Avatar src={candidate.avatar} className="w-7 h-7" />
+                                            <span className="text-xs font-bold text-[#f4eef5] truncate">
+                                                {candidate.pseudo}
+                                            </span>
+                                        </div>
                                         <Button
                                             variant="simple"
                                             className="text-[#F5D76E] hover:text-white transition-all font-bold text-[10px] tracking-widest bg-transparent border-none cursor-pointer"
@@ -169,7 +172,7 @@ export function SocialPage() {
                                             onClick={() => socialStore.setActiveFriend(friend.userId)}
                                         >
                                             <Avatar
-                                                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.pseudo}`}
+                                                src={friend.avatar}
                                                 status={isOnline ? 'online' : 'offline'}
                                                 className="w-10 h-10"
                                             />
@@ -409,7 +412,7 @@ export function SocialPage() {
                                 <div key={friend.userId} className="border border-[#1a2325] bg-[#0d1417] p-3 rounded-sm animate-in slide-in-from-right-2">
                                     <div className="flex items-center gap-3 mb-3">
                                         <Avatar
-                                            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${friend.pseudo}`}
+                                            src={friend.avatar}
                                             className="w-8 h-8"
                                         />
                                         <div className="min-w-0">
