@@ -96,6 +96,8 @@ public:
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
     
     void startGame();
+    // appelé quand un client confirme qu'il a fini de charger (C2S_GAME_LOADED)
+    void onClientLoaded(int clientSocket);
 
     // accès aux camps
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
@@ -200,6 +202,12 @@ private:
     int configuredAIDifficulty = static_cast<int>(AIDifficulty::HERSIR);
     std::vector<int> customBiomePercents;
     bool aiPlayersInitialized = false;
+    // état du protocole de démarrage synchronisé (LOADED/READY).
+    // prepareInProgress=true entre l'envoi de S2C_GAME_PREPARE et le broadcast effectif
+    // de S2C_GAME_START. loadedClients contient les sockets ayant confirmé.
+    bool prepareInProgress = false;
+    std::set<int> loadedClients;
+    std::chrono::steady_clock::time_point prepareDeadline;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     std::map<int, int> playerToUserId;

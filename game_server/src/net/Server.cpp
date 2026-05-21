@@ -64,6 +64,7 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_LOBBY_CHECK, std::bind(&Server::onLobbyCheck, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_SHIP_ORDER, std::bind(&Server::onShipOrderHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_TROOP_MOVE_TO, std::bind(&Server::onTroopMoveToHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_GAME_LOADED, std::bind(&Server::onGameLoaded, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -151,9 +152,11 @@ void Server::handleClient(int clientSocket) {
 
         // traite TOUS les frames WebSocket présents dans le buffer résiduel
         size_t offset = 0;
+        bool closeRequested = false;
         while (offset < residual.size()) {
             std::vector<uint8_t> payload;
-            size_t consumed = WebSocket::decodeFrameAt(residual, offset, payload);
+            uint8_t opcode = 0;
+            size_t consumed = WebSocket::decodeFrameAt(residual, offset, payload, opcode);
 
             if (consumed == 0) {
                 // frame incomplète : on attend le prochain recv()
@@ -161,10 +164,26 @@ void Server::handleClient(int clientSocket) {
             }
             offset += consumed;
 
+            // frames de contrôle WebSocket (RFC 6455 §5.5)
+            if (opcode == WebSocket::OPCODE_CLOSE) {
+                std::cout << "[NET] CLOSE frame received on socket " << clientSocket << std::endl;
+                closeRequested = true;
+                break;
+            }
+            if (opcode == WebSocket::OPCODE_PING) {
+                // les frames PING WebSocket ne sont pas le PING applicatif :
+                // on répondrait normalement avec un PONG, mais notre Message::send n'encapsule
+                // pas d'opcode PONG. On ignore : la lib WebSocket côté client gère le timeout.
+                continue;
+            }
+            if (opcode == WebSocket::OPCODE_PONG) {
+                continue;
+            }
+
             // payload trop petit pour contenir un header
             if (payload.size() < 8) {
                 if (payload.size() > 0) {
-                    std::cerr << "[NET] ERROR: WebSocket payload too small (" << payload.size() << " < 8) on socket " << clientSocket << std::endl;
+                    std::cerr << "[NET] ERROR: WebSocket payload too small (" << payload.size() << " < 8) on socket " << clientSocket << " opcode=" << (int)opcode << std::endl;
                 }
                 continue;
             }
@@ -211,6 +230,10 @@ void Server::handleClient(int clientSocket) {
         // garde uniquement les octets non consommés (frame incomplète)
         if (offset > 0) {
             residual.erase(residual.begin(), residual.begin() + offset);
+        }
+
+        if (closeRequested) {
+            break;
         }
     }
 
@@ -431,15 +454,28 @@ void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
 
     PacketLobbyJoinCode* packet = (PacketLobbyJoinCode*)data;
     std::string code(packet->code);
-    std::cout << "[LOBBY] Client socket " << clientSocket << " requesting to join lobby via code=\"" << code << "\"" << std::endl;
-    
+    int userId = auth.getUserId(clientSocket);
+    std::cout << "[LOBBY] Client socket " << clientSocket << " (userId=" << userId << ") requesting to join lobby via code=\"" << code << "\"" << std::endl;
+
+    if (userId == 0) {
+        std::cerr << "[LOBBY] ERROR: socket " << clientSocket << " not authenticated, refusing join" << std::endl;
+        PacketLobbyJoined response;
+        response.lobbyId = -1;
+        response.success = false;
+        response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3;
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        return;
+    }
+
     auto game = lobbyManager.getGameByCode(code);
     if (game) {
-        std::cout << "[LOBBY] Lobby found for code=\"" << code << "\" (lobbyId=" << game->getId() << "), attempting to add socket " << clientSocket << std::endl;
+        std::cout << "[LOBBY] Lobby found for code=\"" << code << "\" (lobbyId=" << game->getId() << "), attempting to add socket " << clientSocket << " (userId=" << userId << ")" << std::endl;
         if (!game->addPlayer(clientSocket)) {
-            std::cout << "[LOBBY] Failed to add player on socket " << clientSocket << " to lobbyId=" << game->getId() << std::endl;
+            std::cout << "[LOBBY] Failed to add player on socket " << clientSocket << " (userId=" << userId << ") to lobbyId=" << game->getId() << std::endl;
         } else {
-            std::cout << "[LOBBY] Successfully added player on socket " << clientSocket << " to lobbyId=" << game->getId() << std::endl;
+            std::cout << "[LOBBY] Successfully added player on socket " << clientSocket << " (userId=" << userId << ") to lobbyId=" << game->getId() << std::endl;
         }
     } else {
         std::cout << "[LOBBY] Lobby code \"" << code << "\" NOT found for socket " << clientSocket << std::endl;
@@ -496,6 +532,13 @@ void Server::onShipOrderHandler(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->onShipOrder(clientSocket, packet);
+    }
+}
+
+void Server::onGameLoaded(int clientSocket, void* /*data*/, int /*size*/) {
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onClientLoaded(clientSocket);
     }
 }
 

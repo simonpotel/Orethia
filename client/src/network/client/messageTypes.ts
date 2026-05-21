@@ -55,7 +55,10 @@ export const MessageType = {
     C2S_TROOP_MOVE_TO: 0x32,
     S2C_PLAYER_ELIMINATED: 0x33,
     S2C_TROOP_MODELS: 0x34,
-    S2C_INCOME_TIMER: 0x35
+    S2C_INCOME_TIMER: 0x35,
+    // sync de démarrage : serveur annonce PREPARE, client répond LOADED quand prêt
+    S2C_GAME_PREPARE: 0x36,
+    C2S_GAME_LOADED: 0x37
 } as const;
 
 export const AIDifficulty = {

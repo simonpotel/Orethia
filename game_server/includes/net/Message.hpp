@@ -63,7 +63,10 @@ enum class MessageType : int {
     C2S_TROOP_MOVE_TO = 0x32,
     S2C_PLAYER_ELIMINATED = 0x33,
     S2C_TROOP_MODELS = 0x34,
-    S2C_INCOME_TIMER = 0x35
+    S2C_INCOME_TIMER = 0x35,
+    // sync de démarrage : le serveur annonce le début, attend les confirmations LOADED de tous les clients
+    S2C_GAME_PREPARE = 0x36,
+    C2S_GAME_LOADED = 0x37
 };
 
 enum class AIDifficulty : int {
@@ -215,6 +218,16 @@ struct PacketCampEntities {
 };
 
 struct PacketGameStart {
+    int dummy;
+};
+
+// envoyé une fois que le créateur a appuyé sur "lancer la partie".
+// Le client doit terminer son chargement local puis répondre par C2S_GAME_LOADED.
+struct PacketGamePrepare {
+    int expectedPlayers; // nombre de joueurs humains attendus
+};
+
+struct PacketGameLoaded {
     int dummy;
 };
 

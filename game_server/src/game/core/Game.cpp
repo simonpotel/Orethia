@@ -804,13 +804,46 @@ void Game::checkAutoStart() {
 
 void Game::startGame() {
     if (gameStarted) return;
-    
-    PacketGameStart packet;
-    packet.dummy = 0;
-    
-    network.broadcast(MessageType::S2C_GAME_START, &packet, sizeof(packet));
-    
-    onGameStarted();
+    if (prepareInProgress) return;
+
+    // Étape 1 : annonce le démarrage imminent à tous les clients.
+    // Le client passe en écran de chargement et confirmera via C2S_GAME_LOADED.
+    PacketGamePrepare prepPkt;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        prepareInProgress = true;
+        loadedClients.clear();
+        prepareDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        prepPkt.expectedPlayers = (int)clients.size();
+    }
+    std::cout << "[GAME] PREPARE: expecting " << prepPkt.expectedPlayers << " clients to confirm LOADED for game #" << id << std::endl;
+    network.broadcast(MessageType::S2C_GAME_PREPARE, &prepPkt, sizeof(prepPkt));
+}
+
+void Game::onClientLoaded(int clientSocket) {
+    bool everyoneReady = false;
+    int totalClients = 0;
+    int readyCount = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!prepareInProgress || gameStarted) return;
+        loadedClients.insert(clientSocket);
+        totalClients = (int)clients.size();
+        readyCount = (int)loadedClients.size();
+        if (readyCount >= totalClients) {
+            everyoneReady = true;
+            prepareInProgress = false;
+        }
+    }
+    std::cout << "[GAME] LOADED ack from socket " << clientSocket << " (" << readyCount << "/" << totalClients << ") for game #" << id << std::endl;
+
+    if (everyoneReady) {
+        PacketGameStart packet;
+        packet.dummy = 0;
+        std::cout << "[GAME] All clients ready, broadcasting S2C_GAME_START for game #" << id << std::endl;
+        network.broadcast(MessageType::S2C_GAME_START, &packet, sizeof(packet));
+        onGameStarted();
+    }
 }
 
 void Game::onGameStarted() {
@@ -1272,6 +1305,24 @@ Entity* Game::createStaticEntity(float x, float y, float z,
 int Game::checkGameEnd() {
     if (!gameStarted) {
         updateCountdown();
+        // surveille le timeout du protocole PREPARE/LOADED :
+        // si tous les clients n'ont pas confirmé dans le délai, on démarre quand même
+        // pour ne pas bloquer la partie (les clients en retard recevront S2C_GAME_START
+        // et tenteront de rattraper).
+        if (prepareInProgress && std::chrono::steady_clock::now() >= prepareDeadline) {
+            int total = 0, ready = 0;
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                total = (int)clients.size();
+                ready = (int)loadedClients.size();
+                prepareInProgress = false;
+            }
+            std::cout << "[GAME] PREPARE timeout for game #" << id << " (" << ready << "/" << total << " ready), starting anyway" << std::endl;
+            PacketGameStart packet;
+            packet.dummy = 0;
+            network.broadcast(MessageType::S2C_GAME_START, &packet, sizeof(packet));
+            onGameStarted();
+        }
         return -1;
     }
 

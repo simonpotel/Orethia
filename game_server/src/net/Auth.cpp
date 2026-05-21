@@ -4,7 +4,13 @@
 #include <curl/curl.h>
 
 #ifdef _WIN32
+    #include <winsock2.h>
     #define close(s) closesocket(s)
+    #ifndef SHUT_RDWR
+        #define SHUT_RDWR SD_BOTH
+    #endif
+#else
+    #include <sys/socket.h>
 #endif
 
 Auth::Auth(Server* server) : server(server) {}
@@ -21,15 +27,52 @@ int Auth::getUserId(int clientSocket) {
     return (it != authenticatedClients.end()) ? it->second : 0;
 }
 
+int Auth::getSocketForUser(int userId) {
+    auto it = userToSocket.find(userId);
+    return (it != userToSocket.end()) ? it->second : 0;
+}
+
 std::string Auth::getPseudo(int clientSocket) {
     auto it = clientPseudos.find(clientSocket);
     return (it != clientPseudos.end()) ? it->second : "Unknown";
 }
 
 // supprime les données d'un client à sa déconnexion
+// n'invalide la liaison userId->socket que si elle correspond toujours à ce socket :
+// si un autre client a déjà repris le même userId sur un nouveau FD, on préserve son binding
 void Auth::removeClient(int clientSocket) {
+    auto it = authenticatedClients.find(clientSocket);
+    if (it != authenticatedClients.end()) {
+        int userId = it->second;
+        auto uit = userToSocket.find(userId);
+        if (uit != userToSocket.end() && uit->second == clientSocket) {
+            userToSocket.erase(uit);
+        }
+    }
     authenticatedClients.erase(clientSocket);
     clientPseudos.erase(clientSocket);
+}
+
+// enregistre la liaison userId<->socket et évince l'ancienne socket du même userId si elle existe
+// (le serveur referme l'ancien FD pour libérer les ressources sans laisser de session zombie)
+static void bindUserSocket(Server* server,
+                           std::map<int, int>& authenticatedClients,
+                           std::map<int, int>& userToSocket,
+                           int clientSocket, int userId) {
+    auto existing = userToSocket.find(userId);
+    if (existing != userToSocket.end() && existing->second != clientSocket) {
+        int oldSocket = existing->second;
+        std::cout << "[AUTH] User " << userId << " re-authenticating on socket " << clientSocket
+                  << ", evicting previous socket " << oldSocket << std::endl;
+        authenticatedClients.erase(oldSocket);
+        // Note: la fermeture effective du socket sera détectée par handleClient (recv=0)
+        // qui appellera removeClient. On supprime juste l'entrée userToSocket ici pour
+        // éviter une réécriture incohérente.
+        ::shutdown(oldSocket, SHUT_RDWR);
+    }
+    authenticatedClients[clientSocket] = userId;
+    userToSocket[userId] = clientSocket;
+    (void)server; // server pourra être utilisé pour notifier les jeux d'une rebind
 }
 
 // vérifie si le client a le droit d'envoyer ce type de message
@@ -68,19 +111,29 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
     // log de début de validation
     std::cout << "[AUTH] Validation requested for client socket " << clientSocket << " with token size=" << token.size() << std::endl;
 
-    // en mode dev, on bypass la validation et on authentifie directement
+    // en mode dev, on bypass la validation http mais on dérive un userId STABLE
+    // depuis le token (pas depuis le FD : sinon deux sessions browser distinctes
+    // peuvent obtenir le même userId via réutilisation de FD côté OS).
+    // Le token dev est de la forme "dev:<suffix>" — on hash le suffix.
     const char* envMode = std::getenv("ENV");
     if (envMode && std::string(envMode) == "dev") {
-        std::cout << "[AUTH] DEV mode: skipping auth validation for client " << clientSocket << std::endl;
-        
-        // Use clientSocket as a base for unique IDs in dev mode to avoid identity collision
-        // (Socket IDs are unique for the duration of the connection)
-        int devUserId = clientSocket; 
-        std::string devPseudo = "DevPlayer_" + std::to_string(clientSocket);
-        
-        authenticatedClients[clientSocket] = devUserId;
+        std::cout << "[AUTH] DEV mode: skipping auth validation for client " << clientSocket << " (token=\"" << token << "\")" << std::endl;
+
+        // hash FNV-1a 32 bits du token → userId stable et reproductible par session client
+        uint32_t hash = 2166136261u;
+        for (char c : token) {
+            hash ^= (uint8_t)c;
+            hash *= 16777619u;
+        }
+        // garde dans [1, INT32_MAX] pour rester un userId positif
+        int devUserId = (int)(hash & 0x7FFFFFFF);
+        if (devUserId == 0) devUserId = 1;
+        std::string devPseudo = "DevPlayer_" + std::to_string(devUserId);
+
         clientPseudos[clientSocket] = devPseudo;
-        
+        bindUserSocket(server, authenticatedClients, userToSocket, clientSocket, devUserId);
+        std::cout << "[AUTH] DEV mode: bound socket " << clientSocket << " <-> userId " << devUserId << std::endl;
+
         PacketAuthResult response;
         response.success = true;
         response.userId = devUserId;
@@ -163,7 +216,7 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
 
     if (success) {
         std::cout << "[AUTH] SUCCESS: Client " << clientSocket << " authenticated as user " << userId << std::endl;
-        authenticatedClients[clientSocket] = userId;
+        bindUserSocket(server, authenticatedClients, userToSocket, clientSocket, userId);
     } else {
         std::cout << "[AUTH] FAILURE: Authentication denied for client " << clientSocket << std::endl;
     }

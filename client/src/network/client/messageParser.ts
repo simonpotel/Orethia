@@ -474,6 +474,8 @@ export function parseGameConfig(buffer: ArrayBuffer): PacketGameConfig {
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) {
         if (type === MessageType.S2C_START_LOAD || type === MessageType.S2C_START_END) return {};
+        if (type === MessageType.S2C_GAME_START) return {};
+        if (type === MessageType.S2C_GAME_PREPARE) return { expectedPlayers: 0 };
         return null;
     }
     try {
@@ -499,6 +501,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseCampEntities(data);
             case MessageType.S2C_GAME_START:
                 return {};
+            case MessageType.S2C_GAME_PREPARE: {
+                const pv = new DataView(data);
+                return { expectedPlayers: pv.byteLength >= 4 ? pv.getInt32(0, true) : 0 };
+            }
             case MessageType.S2C_GAME_END: {
                 const gv = new DataView(data);
                 return { winnerId: gv.getInt32(0, true), reason: gv.getInt32(4, true) };

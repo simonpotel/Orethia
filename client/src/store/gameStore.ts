@@ -342,11 +342,22 @@ export class Game {
                             }
                             break;
                         }
+                        case MessageType.S2C_GAME_PREPARE:
+                            // Le serveur annonce le début imminent. On affiche le loading
+                            // et on confirme via C2S_GAME_LOADED dès que possible.
+                            console.log("[Network] S2C_GAME_PREPARE received, confirming LOADED.");
+                            s.showWorldLoading = true;
+                            // envoi du LOADED hors du updateState (qui exige une fonction pure)
+                            queueMicrotask(() => {
+                                this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_GAME_LOADED, data: new ArrayBuffer(0) });
+                            });
+                            break;
                         case MessageType.S2C_GAME_START:
                             console.log("[Network] S2C_GAME_START received! Transitioning to PLAYING status.");
                             s.status = AppStatus.PLAYING;
                             s.gameStarted = true;
                             s.showStartMessage = true;
+                            s.showWorldLoading = false;
                             s.lobbyCountdown = null;
                             break;
                         case MessageType.S2C_GAME_END:
