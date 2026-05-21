@@ -67,6 +67,11 @@ export class PrivateMessageDto {
     @MinLength(1)
     @MaxLength(2000)
     body: string;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(80)
+    client_message_id?: string;
 }
 
 export class ListMessagesQueryDto {

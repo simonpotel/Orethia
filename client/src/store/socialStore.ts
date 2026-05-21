@@ -1,5 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import { authStore, FAKE_DEV_FRIENDS } from '@/store/authStore';
+import { PrivateMessageQueue } from '@/store/privateMessageQueue';
+import { readAckError, type PrivateMessageEvent, type SocialAck } from '@/store/socialProtocol';
 
 export type SocialConnectionState = 'disconnected' | 'connecting' | 'connected';
 
@@ -26,18 +28,11 @@ export type SocialUserCandidate = {
 type FriendRequestEvent = {
     friendship_id: number;
     from_user_id: number;
+    from_user_pseudo?: string;
     to_user_id: number;
+    to_user_pseudo?: string;
     requested_by: number;
     status: 'pending' | 'accepted' | 'blocked';
-    created_at: string;
-};
-
-type PrivateMessageEvent = {
-    friendship_id: number;
-    message_id: number;
-    from_user_id: number;
-    to_user_id: number;
-    body: string;
     created_at: string;
 };
 
@@ -57,11 +52,6 @@ type FriendRequestCanceledEvent = {
     by_user_id: number;
     target_user_id: number;
     canceled_at: string;
-};
-
-type SocialAck<TEvent> = {
-    ok: true;
-    event: TEvent;
 };
 
 type SocialSyncPayload = {
@@ -171,6 +161,7 @@ function createSocialStore() {
         lastError: null,
     });
     let lastReadByFriendId: Record<number, number> = loadLastReadMap();
+    let privateMessageQueue: PrivateMessageQueue | null = null;
     const listeners = new Set<SocialListener>();
 
     const notify = () => listeners.forEach((listener) => listener(state));
@@ -179,15 +170,18 @@ function createSocialStore() {
         notify();
     };
 
-    const upsertFriend = (friendId: number, status: SocialFriend['status'], at: string) => {
+    const upsertFriend = (friendId: number, status: SocialFriend['status'], at: string, pseudo?: string) => {
         const current = state.friends.find((f) => f.userId === friendId);
         if (current) {
+            if (pseudo) {
+                current.pseudo = pseudo;
+            }
             current.status = status;
             current.lastEventAt = at;
         } else {
             state.friends.push({
                 userId: friendId,
-                pseudo: `User #${friendId}`,
+                pseudo: pseudo || `User #${friendId}`,
                 status,
                 lastEventAt: at,
             });
@@ -240,9 +234,17 @@ function createSocialStore() {
             auth: { token },
         });
 
-        socket.on('connect', () => setState({ connection: 'connected', lastError: null }));
-        socket.on('disconnect', () => setState({ connection: 'disconnected' }));
-        socket.on('social_ready', () => setState({ connection: 'connected' }));
+        socket.on('connect', () => {
+            setState({ connection: 'connected', lastError: null });
+            privateMessageQueue?.flush();
+        });
+        socket.on('disconnect', () => {
+            setState({ connection: 'disconnected' });
+        });
+        socket.on('social_ready', () => {
+            setState({ connection: 'connected' });
+            privateMessageQueue?.flush();
+        });
         socket.on('social_sync', (payload: SocialSyncPayload) => {
             const friends = (payload.friends ?? []).map((f) => ({
                 userId: f.user_id,
@@ -299,6 +301,7 @@ function createSocialStore() {
             const me = authStore.getState().user?.id;
             if (!me) return;
             const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
+            const pseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
             const status: SocialFriend['status'] =
                 event.status === 'accepted'
                     ? 'accepted'
@@ -308,7 +311,7 @@ function createSocialStore() {
                             ? 'pending_out'
                             : 'pending_in';
 
-            upsertFriend(friendId, status, event.created_at);
+            upsertFriend(friendId, status, event.created_at, pseudo);
             setState({ friends: [...state.friends] });
         });
 
@@ -391,6 +394,12 @@ function createSocialStore() {
         });
     };
 
+    privateMessageQueue = new PrivateMessageQueue({
+        getSocket: () => socket,
+        onError: (lastError) => setState({ lastError }),
+        onReconnectNeeded: () => void connectSocket(),
+    });
+
     return {
         getState: () => state,
         subscribe: (listener: SocialListener) => {
@@ -442,11 +451,21 @@ function createSocialStore() {
                 'friend_request',
                 { pseudo },
                 (ack?: SocialAck<FriendRequestEvent>) => {
-                    if (!ack?.ok || !ack.event) return;
+                    const error = readAckError(ack, 'Friend request failed');
+                    if (error) {
+                        setState({ lastError: error });
+                        return;
+                    }
+                    if (!ack?.ok || !ack.event) {
+                        setState({ lastError: 'Friend request failed' });
+                        return;
+                    }
                     const me = authStore.getState().user?.id;
                     if (!me) return;
                     const event = ack.event;
                     const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
+                    const eventPseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
+                    const pseudo = eventPseudo || state.searchResults.find((candidate) => candidate.userId === friendId)?.pseudo;
                     const status: SocialFriend['status'] =
                         event.status === 'accepted'
                             ? 'accepted'
@@ -456,7 +475,7 @@ function createSocialStore() {
                                     ? 'pending_out'
                                     : 'pending_in';
 
-                    upsertFriend(friendId, status, event.created_at);
+                    upsertFriend(friendId, status, event.created_at, pseudo);
                     setState({ friends: [...state.friends], searchResults: [], lastError: null });
                 }
             );
@@ -475,6 +494,11 @@ function createSocialStore() {
                 'friend_search',
                 { query: normalized, limit: 10 },
                 (ack?: any) => {
+                    const error = readAckError(ack, 'Friend search failed');
+                    if (error) {
+                        setState({ searchResults: [], lastError: error });
+                        return;
+                    }
                     const data = Array.isArray(ack) ? ack : (ack?.event || []);
                     const candidates = data.map((user: any) => ({
                         userId: user.user_id || user.userId,
@@ -567,14 +591,12 @@ function createSocialStore() {
             }
 
             if (!socket || socket.disconnected) {
-                setState({ lastError: 'Social socket is disconnected' });
+                privateMessageQueue?.enqueue(targetUserId, trimmed);
+                setState({ lastError: 'Private message queued until social socket reconnects' });
+                void connectSocket();
                 return;
             }
-            socket.emit(
-                'private_message',
-                { to_user_id: targetUserId, body: trimmed },
-                () => setState({ lastError: null })
-            );
+            privateMessageQueue?.enqueue(targetUserId, trimmed);
         },
         acceptFriendRequest: (requesterUserId: number) => {
             if (!socket || socket.disconnected) {
@@ -590,7 +612,8 @@ function createSocialStore() {
                     if (!me) return;
                     const event = ack.event;
                     const friendId = event.from_user_id === me ? event.to_user_id : event.from_user_id;
-                    upsertFriend(friendId, 'accepted', event.created_at);
+                    const pseudo = event.from_user_id === me ? event.to_user_pseudo : event.from_user_pseudo;
+                    upsertFriend(friendId, 'accepted', event.created_at, pseudo);
                     setState({ friends: [...state.friends], lastError: null });
                 }
             );
@@ -625,7 +648,15 @@ function createSocialStore() {
                 'friend_request_cancel',
                 { user_id: targetUserId },
                 (ack?: SocialAck<FriendRequestCanceledEvent>) => {
-                    if (!ack?.ok || !ack.event) return;
+                    const error = readAckError(ack, 'Friend request cancel failed');
+                    if (error) {
+                        setState({ lastError: error });
+                        return;
+                    }
+                    if (!ack?.ok || !ack.event) {
+                        setState({ lastError: 'Friend request cancel failed' });
+                        return;
+                    }
                     const friends = state.friends.filter((f) => f.userId !== targetUserId);
                     const onlineUserIds = state.onlineUserIds.filter((id) => id !== targetUserId);
                     const unreadCounts = { ...state.unreadCounts };
