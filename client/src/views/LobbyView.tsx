@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
@@ -36,6 +36,7 @@ import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
 import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
 import { useRTSControls } from '@/hooks/useRTSControls';
+import { getMapBoundsFromTiles } from '@/game/mapBounds';
 import * as THREE from 'three';
 const LOCOMOTION_CONFIG = {
     SPEED: 4.0,
@@ -198,10 +199,20 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
-const groundPlaneGeometry = new THREE.PlaneGeometry(400, 400);
-groundPlaneGeometry.rotateX(-Math.PI / 2);
-
 function GroundClickPlane() {
+    const tiles = useGameState(s => s.map.tiles);
+    const bounds = useMemo(() => getMapBoundsFromTiles(tiles, 90), [tiles]);
+    const groundPlaneGeometry = useMemo(() => {
+        const geometry = new THREE.PlaneGeometry(
+            Math.max(400, bounds.width + 180),
+            Math.max(400, bounds.depth + 180),
+        );
+        geometry.rotateX(-Math.PI / 2);
+        return geometry;
+    }, [bounds]);
+
+    useEffect(() => () => groundPlaneGeometry.dispose(), [groundPlaneGeometry]);
+
     const handlePointerUp = useCallback((e: any) => {
         if (e.button === 2 && e.delta <= 5) {
             e.nativeEvent.preventDefault();
@@ -218,7 +229,7 @@ function GroundClickPlane() {
     return (
         <mesh
             geometry={groundPlaneGeometry}
-            position={[0, -0.05, 0]}
+            position={[bounds.centerX, -0.05, bounds.centerZ]}
             castShadow={false}
             receiveShadow={false}
             onPointerUp={handlePointerUp}
@@ -383,32 +394,6 @@ function BoxSelectProjector() {
     return null;
 }
 
-// centrage caméra via l'event DOM 'rts-camera-center'
-function RTSCameraCenter() {
-    const { camera } = useThree();
-    useEffect(() => {
-        const handle = (e: Event) => {
-            const { x, z } = (e as CustomEvent<{ x: number; z: number }>).detail;
-            // déplace la caméra pour centrer sur (x, z) en gardant son offset actuel
-            const controlsTarget = (camera as any)._target as THREE.Vector3 | undefined;
-            if (controlsTarget) {
-                const dx = x - controlsTarget.x;
-                const dz = z - controlsTarget.z;
-                camera.position.x += dx;
-                camera.position.z += dz;
-                controlsTarget.x = x;
-                controlsTarget.z = z;
-            } else {
-                camera.position.x = x;
-                camera.position.z = z;
-            }
-        };
-        window.addEventListener('rts-camera-center', handle);
-        return () => window.removeEventListener('rts-camera-center', handle);
-    }, [camera]);
-    return null;
-}
-
 function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, timeOfDay, options }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
@@ -471,7 +456,6 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             />
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={4} maxZoom={100} />
-            <RTSCameraCenter />
             <BoxSelectProjector />
         </>
     );
