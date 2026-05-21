@@ -136,6 +136,8 @@ export function ProfileView() {
     const overallWins = (user.ranked_wins || 0) + (user.unranked_wins || 0);
     const overallWinRate = totalMatches > 0 ? Math.round((overallWins / totalMatches) * 100) : 0;
     const currentAvatar = user.avatar || DEFAULT_PROFILE_AVATAR;
+    const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
+    const selectableAvatars = PROFILE_AVATARS.filter((avatar) => ownedAvatars.includes(avatar.path));
 
     const handleAvatarSelect = async (avatar: string) => {
         if (avatar === currentAvatar || savingAvatar) return;
@@ -198,7 +200,9 @@ export function ProfileView() {
                     <div className="flex flex-col gap-2 border-b border-[#314245]/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.avatar', 'avatar')}</p>
-                            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.avatar_collection', 'collection')}</p>
+                            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">
+                                {ownedAvatars.length}/{PROFILE_AVATARS.length} {t('profile.avatar_collection', 'collection')}
+                            </p>
                         </div>
                         {avatarError && (
                             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fca5a5]">
@@ -208,7 +212,7 @@ export function ProfileView() {
                     </div>
 
                     <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
-                        {PROFILE_AVATARS.map((avatar) => {
+                        {selectableAvatars.map((avatar) => {
                             const isSelected = avatar.path === currentAvatar;
                             const isSaving = savingAvatar === avatar.path;
                             return (

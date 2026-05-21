@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
     password               VARCHAR(512) NOT NULL,
     salt                   VARCHAR(64)  NOT NULL,
     avatar                 VARCHAR(255) DEFAULT '/avatars/Viking-blue.webp',
+    coins                  INTEGER      NOT NULL DEFAULT 0,
     elo                    INTEGER      NOT NULL DEFAULT 0,
     unranked_wins          INTEGER      NOT NULL DEFAULT 0,
     unranked_losses        INTEGER      NOT NULL DEFAULT 0,
@@ -25,6 +26,28 @@ CREATE INDEX IF NOT EXISTS idx_users_email    ON users (email);
 CREATE INDEX IF NOT EXISTS idx_users_pseudo   ON users (pseudo);
 CREATE INDEX IF NOT EXISTS idx_users_ranked   ON users (elo DESC, ranked_wins DESC);
 CREATE INDEX IF NOT EXISTS idx_users_unranked ON users (unranked_wins DESC, elo DESC);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS user_avatar_unlocks (
+    user_id     INTEGER      NOT NULL,
+    avatar      VARCHAR(255) NOT NULL,
+    unlocked_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, avatar),
+    CONSTRAINT fk_user_avatar_unlocks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_avatar_unlocks_user ON user_avatar_unlocks (user_id);
+
+INSERT INTO user_avatar_unlocks (user_id, avatar)
+SELECT id, COALESCE(avatar, '/avatars/Viking-blue.webp')
+FROM users
+ON CONFLICT DO NOTHING;
+
+INSERT INTO user_avatar_unlocks (user_id, avatar)
+SELECT id, '/avatars/Viking-blue.webp'
+FROM users
+ON CONFLICT DO NOTHING;
 
 CREATE OR REPLACE FUNCTION fn_set_updated_at()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$

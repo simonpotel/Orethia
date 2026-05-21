@@ -1,6 +1,6 @@
 // store d'authentification - gère l'état utilisateur et les tokens
 import { authService, type SafeUser } from '@/services/authService';
-import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
+import { DEFAULT_PROFILE_AVATAR, getProfileAvatarPrice } from '@/constants/avatars';
 
 const ACCESS_TOKEN_KEY = 'climatic_access_token';
 const REFRESH_TOKEN_KEY = 'climatic_refresh_token';
@@ -38,6 +38,8 @@ const DEV_USER: SafeUser = {
     email: 'dev@dev.local',
     pseudo: 'dev',
     avatar: DEFAULT_PROFILE_AVATAR,
+    coins: 5000,
+    owned_avatar_paths: [DEFAULT_PROFILE_AVATAR],
     elo: 40000,
     unranked_wins: 8,
     unranked_losses: 0,
@@ -351,7 +353,12 @@ function createAuthStore() {
 
         updateAvatar: async (avatar: string): Promise<void> => {
             if (IS_DEV) {
-                const user = { ...(state.user ?? DEV_USER), avatar };
+                const current = state.user ?? DEV_USER;
+                const owned = current.owned_avatar_paths ?? [DEFAULT_PROFILE_AVATAR];
+                if (!owned.includes(avatar)) {
+                    throw new Error('avatar_locked');
+                }
+                const user = { ...current, avatar };
                 setState({ user, isLoading: false, error: null });
                 return;
             }
@@ -364,6 +371,46 @@ function createAuthStore() {
             setState({ isLoading: true, error: null });
             try {
                 const user = await authService.updateAvatar(token, avatar);
+                if (state.accessToken && state.refreshToken) {
+                    persist(user, state.accessToken, state.refreshToken, state.gameServer);
+                } else {
+                    localStorage.setItem(USER_KEY, JSON.stringify(user));
+                }
+                setState({ user, isLoading: false, error: null });
+            } catch (err) {
+                setState({ isLoading: false, error: (err as Error).message });
+                throw err;
+            }
+        },
+
+        purchaseAvatar: async (avatar: string): Promise<void> => {
+            if (IS_DEV) {
+                const current = state.user ?? DEV_USER;
+                const owned = current.owned_avatar_paths ?? [DEFAULT_PROFILE_AVATAR];
+                if (owned.includes(avatar)) return;
+
+                const price = getProfileAvatarPrice(avatar);
+                if ((current.coins ?? 0) < price) {
+                    throw new Error('not_enough_coins');
+                }
+
+                const user = {
+                    ...current,
+                    coins: (current.coins ?? 0) - price,
+                    owned_avatar_paths: [...owned, avatar],
+                };
+                setState({ user, isLoading: false, error: null });
+                return;
+            }
+
+            const token = await getValidAccessToken();
+            if (!token) {
+                throw new Error('not authenticated');
+            }
+
+            setState({ isLoading: true, error: null });
+            try {
+                const user = await authService.purchaseAvatar(token, avatar);
                 if (state.accessToken && state.refreshToken) {
                     persist(user, state.accessToken, state.refreshToken, state.gameServer);
                 } else {

@@ -6,13 +6,14 @@ import { useTranslation } from 'react-i18next';
 interface PlayerLobbyMobileMenuProps {
     isOpen: boolean;
     onClose: () => void;
-    activeMenu: 'play' | 'social' | 'lobby' | 'profile' | 'leaderboard';
+    activeMenu: 'play' | 'social' | 'lobby' | 'profile' | 'leaderboard' | 'shop';
     pendingIncomingCount: number;
     onOpenPlay?: () => void;
     onOpenSocial?: () => void;
     onOpenLobby?: () => void;
     onOpenLeaderboard?: () => void;
     onOpenProfile?: () => void;
+    onOpenShop?: () => void;
     onLogout?: () => void;
 }
 
@@ -26,6 +27,7 @@ export function PlayerLobbyMobileMenu({
     onOpenLobby,
     onOpenLeaderboard,
     onOpenProfile,
+    onOpenShop,
     onLogout,
 }: PlayerLobbyMobileMenuProps) {
     const [render, setRender] = useState(isOpen);
@@ -54,6 +56,7 @@ export function PlayerLobbyMobileMenu({
         { id: 'lobby', label: t('lobby.browser_title', 'LOBBY'), icon: '/ui/House.webp', onClick: onOpenLobby, badge: 0 },
         { id: 'leaderboard', label: t('lobby.leaderboard', 'LEADERBOARD'), icon: '/ui/Sword.webp', onClick: onOpenLeaderboard, badge: 0 },
         { id: 'profile', label: t('lobby.profile', 'PROFILE'), icon: '/ui/Support.webp', onClick: onOpenProfile, badge: 0 },
+        { id: 'shop', label: 'BOUTIQUE', icon: '/ui/Market.png', onClick: onOpenShop, badge: 0 },
     ] as const;
 
     return (

@@ -28,5 +28,6 @@ export function useAuth() {
         getValidAccessToken: authStore.getValidAccessToken,
         refreshUser: authStore.refreshUser,
         updateAvatar: authStore.updateAvatar,
+        purchaseAvatar: authStore.purchaseAvatar,
     };
 }

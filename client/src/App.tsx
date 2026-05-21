@@ -26,7 +26,7 @@ function LandingPage() {
     return <LandingView onEnterGame={() => navigate('/game')} />;
 }
 
-type ViewMode = 'hub' | 'social' | 'lobby' | 'profile' | 'leaderboard';
+type ViewMode = 'hub' | 'social' | 'lobby' | 'profile' | 'leaderboard' | 'shop';
 
 function GameApp() {
     const status = useGameState(s => s.status);
@@ -151,6 +151,7 @@ function GameApp() {
         onOpenLobby: () => setViewMode('lobby'),
         onOpenProfile: () => setViewMode('profile'),
         onOpenLeaderboard: () => setViewMode('leaderboard'),
+        onOpenShop: () => setViewMode('shop'),
         onEnterNormal: () => {
             if (isBusy) return;
             setActiveSoloDifficulty(null);

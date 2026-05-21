@@ -2,8 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { User, CreateUserInput } from '../types/user.type';
 import { generateSalt, hashPassword } from '../utils/hashing';
-
-const DEFAULT_AVATAR = '/avatars/Viking-blue.webp';
+import { DEFAULT_AVATAR, DEFAULT_STARTING_COINS, getAvatarPrice } from '../constants/avatar-catalog';
 
 @Injectable()
 export class UsersService {
@@ -14,6 +13,7 @@ export class UsersService {
         return {
             ...row,
             elo:                   Number(row.elo),
+            coins:                 Number(row.coins ?? 0),
             unranked_wins:         Number(row.unranked_wins),
             unranked_losses:       Number(row.unranked_losses),
             unranked_playtime:     Number(row.unranked_playtime),
@@ -68,12 +68,14 @@ export class UsersService {
         const hashedPassword = await hashPassword(input.password, salt);
 
         const { rows } = await this.db.query(
-            `INSERT INTO users (email, pseudo, password, salt, avatar, failed_login_attempts)
-             VALUES ($1, $2, $3, $4, $5, 0)
+            `INSERT INTO users (email, pseudo, password, salt, avatar, coins, failed_login_attempts)
+             VALUES ($1, $2, $3, $4, $5, $6, 0)
              RETURNING *`,
-            [input.email, input.pseudo, hashedPassword, salt, DEFAULT_AVATAR]
+            [input.email, input.pseudo, hashedPassword, salt, DEFAULT_AVATAR, DEFAULT_STARTING_COINS]
         );
-        return this.normalizeUser(rows[0]);
+        const user = this.normalizeUser(rows[0]);
+        await this.ensureAvatarOwned(user.id, DEFAULT_AVATAR);
+        return user;
     }
 
     // remplace le hash du mot de passe
@@ -87,6 +89,83 @@ export class UsersService {
             [avatar, userId]
         );
         return rows.length === 0 ? null : this.normalizeUser(rows[0]);
+    }
+
+    async listOwnedAvatars(userId: number): Promise<string[]> {
+        const { rows } = await this.db.query(
+            `SELECT avatar
+             FROM user_avatar_unlocks
+             WHERE user_id = $1
+             ORDER BY unlocked_at ASC, avatar ASC`,
+            [userId]
+        );
+        return rows.map((row: any) => String(row.avatar));
+    }
+
+    async ownsAvatar(userId: number, avatar: string): Promise<boolean> {
+        const { rows } = await this.db.query(
+            'SELECT 1 FROM user_avatar_unlocks WHERE user_id = $1 AND avatar = $2',
+            [userId, avatar]
+        );
+        return rows.length > 0;
+    }
+
+    async ensureAvatarOwned(userId: number, avatar: string): Promise<void> {
+        await this.db.query(
+            `INSERT INTO user_avatar_unlocks (user_id, avatar)
+             VALUES ($1, $2)
+             ON CONFLICT DO NOTHING`,
+            [userId, avatar]
+        );
+    }
+
+    async purchaseAvatar(userId: number, avatar: string): Promise<User | null> {
+        const price = getAvatarPrice(avatar);
+        const client = await this.db.getClient();
+
+        try {
+            await client.query('BEGIN');
+
+            const userRows = await client.query('SELECT * FROM users WHERE id = $1 FOR UPDATE', [userId]);
+            if (userRows.rows.length === 0) {
+                await client.query('ROLLBACK');
+                return null;
+            }
+
+            const owned = await client.query(
+                'SELECT 1 FROM user_avatar_unlocks WHERE user_id = $1 AND avatar = $2',
+                [userId, avatar]
+            );
+            if (owned.rows.length > 0) {
+                await client.query('COMMIT');
+                return this.normalizeUser(userRows.rows[0]);
+            }
+
+            const currentCoins = Number(userRows.rows[0].coins ?? 0);
+            if (currentCoins < price) {
+                await client.query('ROLLBACK');
+                throw new Error('not_enough_coins');
+            }
+
+            const updated = await client.query(
+                'UPDATE users SET coins = coins - $1 WHERE id = $2 RETURNING *',
+                [price, userId]
+            );
+            await client.query(
+                `INSERT INTO user_avatar_unlocks (user_id, avatar)
+                 VALUES ($1, $2)
+                 ON CONFLICT DO NOTHING`,
+                [userId, avatar]
+            );
+
+            await client.query('COMMIT');
+            return this.normalizeUser(updated.rows[0]);
+        } catch (err) {
+            await client.query('ROLLBACK').catch(() => undefined);
+            throw err;
+        } finally {
+            client.release();
+        }
     }
 
     // incrémente le compteur d'échecs de connexion, retourne la valeur courante

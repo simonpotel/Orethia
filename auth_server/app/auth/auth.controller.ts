@@ -105,6 +105,12 @@ export class AuthController {
     }
 
     @UseGuards(AccessTokenGuard)
+    @Post('avatar/purchase')
+    async purchaseAvatar(@Req() req: Request, @Body() dto: UpdateAvatarDto): Promise<SafeUser> {
+        return this.authService.purchaseAvatar(req.auth!.userId, dto.avatar);
+    }
+
+    @UseGuards(AccessTokenGuard)
     @Post('logout-all')
     async logoutAll(@Req() req: Request): Promise<{ success: boolean }> {
         const auth = req.headers.authorization as string;

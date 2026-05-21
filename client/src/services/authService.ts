@@ -22,6 +22,8 @@ export interface SafeUser {
     email: string;
     pseudo: string;
     avatar: string | null;
+    coins: number;
+    owned_avatar_paths: string[];
     elo: number;
     unranked_wins: number;
     unranked_losses: number;
@@ -142,6 +144,13 @@ export const authService = {
     updateAvatar: (accessToken: string, avatar: string) =>
         request<SafeUser>('/auth/avatar', {
             method: 'PATCH',
+            headers: jsonHeaders(accessToken),
+            body: JSON.stringify({ avatar }),
+        }),
+
+    purchaseAvatar: (accessToken: string, avatar: string) =>
+        request<SafeUser>('/auth/avatar/purchase', {
+            method: 'POST',
             headers: jsonHeaders(accessToken),
             body: JSON.stringify({ avatar }),
         }),

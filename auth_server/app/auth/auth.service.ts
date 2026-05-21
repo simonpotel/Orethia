@@ -13,6 +13,7 @@ import { UsersService } from '../users/users.service';
 import { ProfileService } from '../profile/profile.service';
 import { SessionsService } from './sessions.service';
 import { TokensService } from './tokens.service';
+import { DEFAULT_AVATAR, isKnownAvatar } from '../constants/avatar-catalog';
 
 function parseIntSafe(
     raw: string | undefined,
@@ -58,7 +59,6 @@ if (Number.isNaN(GS_PORT)) {
 
 const ACCESS_TOKEN_TTL_MS  = 15 * 60 * 1000;
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const DEFAULT_AVATAR = '/avatars/Viking-blue.webp';
 
 type TokenPair = {
     access:  Token & { rawToken: string };
@@ -234,11 +234,37 @@ export class AuthService {
     }
 
     async updateAvatar(userId: number, avatar: string): Promise<SafeUser> {
+        if (!isKnownAvatar(avatar)) {
+            throw new BadRequestException('invalid_avatar');
+        }
+        const ownsAvatar = await this.usersService.ownsAvatar(userId, avatar);
+        if (!ownsAvatar) {
+            throw new BadRequestException('avatar_locked');
+        }
         const user = await this.usersService.updateAvatar(userId, avatar);
         if (!user) {
             throw new UnauthorizedException('user not found');
         }
         return this.buildSafeUser(user);
+    }
+
+    async purchaseAvatar(userId: number, avatar: string): Promise<SafeUser> {
+        if (!isKnownAvatar(avatar)) {
+            throw new BadRequestException('invalid_avatar');
+        }
+
+        try {
+            const user = await this.usersService.purchaseAvatar(userId, avatar);
+            if (!user) {
+                throw new UnauthorizedException('user not found');
+            }
+            return this.buildSafeUser(user);
+        } catch (err) {
+            if ((err as Error).message === 'not_enough_coins') {
+                throw new BadRequestException('not_enough_coins');
+            }
+            throw err;
+        }
     }
 
     // exige un access token valide, sinon 401
@@ -297,12 +323,19 @@ export class AuthService {
         if (!user.avatar) {
             await this.usersService.updateAvatar(user.id, DEFAULT_AVATAR);
         }
+        await this.usersService.ensureAvatarOwned(user.id, DEFAULT_AVATAR);
+        if (avatar !== DEFAULT_AVATAR) {
+            await this.usersService.ensureAvatarOwned(user.id, avatar);
+        }
+        const ownedAvatarPaths = await this.usersService.listOwnedAvatars(user.id);
 
         return {
             id:                user.id,
             email:             user.email,
             pseudo:            user.pseudo,
             avatar:            avatar,
+            coins:             user.coins,
+            owned_avatar_paths: ownedAvatarPaths,
             elo:               user.elo,
             unranked_wins:     user.unranked_wins,
             unranked_losses:   user.unranked_losses,
