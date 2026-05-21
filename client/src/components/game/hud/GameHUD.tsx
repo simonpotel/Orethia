@@ -7,8 +7,10 @@ import { TroopSendModal } from './TroopSendModal';
 import { BOAT_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
+import { useTranslation } from 'react-i18next';
 
 export function GameHUD() {
+    const { t } = useTranslation();
     const pendingShipLaunch = useGameState(s => s.pendingShipLaunch);
     const pendingShipAttack = useGameState(s => s.pendingShipAttack);
     const pendingTroopSend = useGameState(s => s.pendingTroopSend);
@@ -31,16 +33,21 @@ export function GameHUD() {
                 <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[2100] pointer-events-auto">
                     <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
                         <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#60a5fa]">Choose destination port</div>
+                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#60a5fa]">{t('hud.choose_destination_port', 'Choose destination port')}</div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                {BOAT_INFO[pendingShipLaunch.boatType]?.name ?? 'Ship'} from PORT #{pendingShipLaunch.fromPortId} / CREW {pendingShipLaunch.troopIds.length}
+                                {t('hud.ship_from_port', {
+                                    ship: BOAT_INFO[pendingShipLaunch.boatType]?.name ?? t('hud.ship', 'Ship'),
+                                    portId: pendingShipLaunch.fromPortId,
+                                    crew: pendingShipLaunch.troopIds.length,
+                                    defaultValue: '{{ship}} from PORT #{{portId}} / CREW {{crew}}',
+                                })}
                             </div>
                         </div>
                         <Button
                             onClick={() => game.cancelShipDestinationSelection()}
                             className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] text-[9px] font-black uppercase tracking-wider shadow-none h-auto"
                         >
-                            Cancel
+                            {t('common.cancel', 'Cancel')}
                         </Button>
                     </div>
                 </div>
@@ -51,17 +58,17 @@ export function GameHUD() {
                     <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
                         <div>
                             <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#4ade80]">
-                                Choose destination camp
+                                {t('hud.choose_destination_camp', 'Choose destination camp')}
                             </div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                Sending troops from Camp #{pendingTroopSend.fromCampId}
+                                {t('hud.sending_troops_from', { campId: pendingTroopSend.fromCampId, defaultValue: 'Sending troops from Camp #{{campId}}' })}
                             </div>
                         </div>
                         <Button
                             onClick={() => game.cancelTroopSend()}
                             className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] text-[9px] font-black uppercase tracking-wider shadow-none h-auto"
                         >
-                            Cancel
+                            {t('common.cancel', 'Cancel')}
                         </Button>
                     </div>
                 </div>
@@ -76,17 +83,17 @@ export function GameHUD() {
                     <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
                         <div>
                             <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#f59e0b]">
-                                Choose source camp
+                                {t('hud.choose_source_camp', 'Choose source camp')}
                             </div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                Send troops to Camp #{game.state.pendingTroopSendReverse.toCampId}
+                                {t('hud.send_troops_to', { campId: game.state.pendingTroopSendReverse.toCampId, defaultValue: 'Send troops to Camp #{{campId}}' })}
                             </div>
                         </div>
                         <Button
                             onClick={() => game.cancelTroopSend()}
                             className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] text-[9px] font-black uppercase tracking-wider shadow-none h-auto"
                         >
-                            Cancel
+                            {t('common.cancel', 'Cancel')}
                         </Button>
                     </div>
                 </div>
@@ -96,16 +103,16 @@ export function GameHUD() {
                 <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[2100] pointer-events-auto">
                     <div className={`${ui.panel} px-4 py-3 flex items-center gap-3`}>
                         <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#e11d48]">Choose water destination</div>
+                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#e11d48]">{t('hud.choose_water_destination', 'Choose water destination')}</div>
                             <div className="text-[11px] font-black uppercase text-[#f4eef5]">
-                                Ship #{pendingShipAttack.shipId}
+                                {t('hud.ship_number', { id: pendingShipAttack.shipId, defaultValue: 'Ship #{{id}}' })}
                             </div>
                         </div>
                         <Button
                             onClick={() => game.cancelShipAttack()}
                             className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] text-[9px] font-black uppercase tracking-wider shadow-none h-auto"
                         >
-                            Cancel
+                            {t('common.cancel', 'Cancel')}
                         </Button>
                     </div>
                 </div>

@@ -11,6 +11,7 @@ import { BackgroundMusic } from '@/components/audio/BackgroundMusic';
 import { GameMenu } from '@/components/game/menu/GameMenu';
 import { MatchmakingCard } from '@/components/matchmaking/MatchmakingCard';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { LandingView } from '@/views/LandingView';
 import type { AIDifficulty } from '@/network/client/messageTypes';
@@ -29,6 +30,7 @@ function LandingPage() {
 type ViewMode = 'hub' | 'social' | 'lobby' | 'profile' | 'leaderboard' | 'shop';
 
 function GameApp() {
+    const { t } = useTranslation();
     const status = useGameState(s => s.status);
     const gameStarted = useGameState(s => s.gameStarted);
     const multiplayerLobbyId = useGameState(s => s.multiplayer.lobbyId);
@@ -120,7 +122,7 @@ function GameApp() {
     if (isLoading && !isAuthenticated) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-[#111] text-slate-400 text-sm uppercase tracking-widest">
-                Loading...
+                {t('common.loading', 'Loading...')}
             </div>
         );
     }
@@ -198,7 +200,7 @@ function GameApp() {
                 return <GameEndView />;
 
             default:
-                return <div>Unknown State</div>;
+                return <div>{t('status.unknown', 'Unknown status')}</div>;
         }
     };
 

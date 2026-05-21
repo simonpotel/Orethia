@@ -1,4 +1,5 @@
 import { useGameState } from '@/hooks/useGameState';
+import { useTranslation } from 'react-i18next';
 import { ui } from '@/components/ui/theme';
 import { game } from '@/store/gameStore';
 import { BOAT_INFO, BOAT_TYPES, BoatType, CampType, TROOP_TYPES, TROOP_INFO } from '@/network/client/messageTypes';
@@ -14,6 +15,7 @@ interface CampPanelProps {
 }
 
 export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }: CampPanelProps) {
+    const { t } = useTranslation();
     const isOwner = campData.ownerId === selfPlayerId;
     const isNeutral = campData.ownerId === 0;
     const isBeingCaptured = campData.captureProgress > 0;
@@ -65,7 +67,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                 style={{ width: 'min(24rem, 100%)', maxHeight: 'min(calc(100vh - 7rem), 44rem)' }}
             >
                 <div className={`flex items-center justify-between px-3 py-2 ${ui.panelHeader}`}>
-                    <h2 className={ui.label}>{isPort ? 'PORT' : 'CAMP'} #{campId}</h2>
+                    <h2 className={ui.label}>{isPort ? t('hud.port') : t('hud.camp')} #{campId}</h2>
                     <Button variant="simple" size="sm" onClick={onClose} className="px-2 min-h-0 h-6">
                         ✕
                     </Button>
@@ -74,16 +76,16 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                 <div className="p-3 sm:p-4 flex flex-col gap-3 overflow-y-auto">
                     <div className={`${ui.card} p-3`}>
                         <div className="flex justify-between items-center">
-                            <span className={ui.label}>STATUS</span>
+                            <span className={ui.label}>{t('hud.status')}</span>
                             <span className="text-xs font-bold uppercase tracking-wider text-[#f4eef5]">
-                                {isOwner ? 'OWNED' : isNeutral ? 'NEUTRAL' : 'HOSTILE'}
+                                {isOwner ? t('hud.owned') : isNeutral ? t('hud.neutral') : t('hud.hostile')}
                             </span>
                         </div>
 
                         {isBeingCaptured && (
                             <div className="mt-2 space-y-1">
                                 <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-[#F5D76E]">
-                                    <span>CONTESTING</span>
+                                    <span>{t('hud.contesting')}</span>
                                     <span>{Math.round(campData.captureProgress * 100)}%</span>
                                 </div>
                                 <div className={ui.progressBase}>
@@ -99,18 +101,18 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                     {regionEntry && (
                         <div className={`${ui.card} p-3`}>
                             <div className="flex items-center justify-between mb-1">
-                                <span className={ui.label}>REGION #{regionEntry.regionId}</span>
+                                <span className={ui.label}>{t('hud.region_number', { id: regionEntry.regionId })}</span>
                                 <span className="w-3 h-3 rounded-sm border border-[#1a2325]" style={{ backgroundColor: regionEntry.color }} />
                             </div>
                             <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider">
-                                <span className="text-[#8b9ba0]">CONTROL</span>
+                                <span className="text-[#8b9ba0]">{t('hud.control')}</span>
                                 <span className={regionEntry.controllingPlayerId === selfPlayerId && selfPlayerId !== null ? 'text-[#4ade80]' : 'text-[#f4eef5]'}>
                                     {regionOwnedByMe} / {regionEntry.campIds.length}
                                 </span>
                             </div>
                             {regionEntry.controllingPlayerId === selfPlayerId && selfPlayerId !== null && (
                                 <div className="mt-1 text-[10px] font-bold uppercase tracking-wider text-[#4ade80]">
-                                    BONUS ACTIVE
+                                    {t('hud.bonus_active')}
                                 </div>
                             )}
                         </div>
@@ -118,18 +120,18 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
 
                     <div className="grid grid-cols-2 gap-2">
                         <div className={`${ui.card} p-2.5 flex flex-col items-center`}>
-                            <div className={`${ui.label} mb-0.5`}>TROOPS</div>
+                            <div className={`${ui.label} mb-0.5`}>{t('hud.troops')}</div>
                             <div className="text-lg font-bold text-[#4ade80] leading-none">{campData.troopIds.length}</div>
                         </div>
                         <div className={`${ui.card} p-2.5 flex flex-col items-center`}>
-                            <div className={`${ui.label} mb-0.5`}>DEFENSE</div>
+                            <div className={`${ui.label} mb-0.5`}>{t('hud.defense')}</div>
                             <div className="text-lg font-bold text-[#60a5fa] leading-none">{campData.otherIds.length}</div>
                         </div>
                     </div>
 
                     {isOwner && !isPort && (
                         <div className={`${ui.card} p-3`}>
-                            <div className={`${ui.label} mb-2`}>MOBILIZATION</div>
+                            <div className={`${ui.label} mb-2`}>{t('hud.mobilization')}</div>
                             <div className="flex flex-col gap-1.5">
                                 {TROOP_TYPES.map((type, idx) => {
                                     const info = TROOP_INFO[type];
@@ -156,7 +158,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
 
                     {isOwner && isPort && (
                         <div className="bg-[#050507] border-2 border-[#0d0d0f] p-3 rounded-sm">
-                            <div className="text-[8px] font-black text-[#2a2a35] uppercase tracking-[0.2em] mb-3">SHIPYARD</div>
+                            <div className="text-[8px] font-black text-[#2a2a35] uppercase tracking-[0.2em] mb-3">{t('hud.shipyard')}</div>
                             <div className="grid grid-cols-1 gap-1.5">
                                 {BOAT_TYPES.map((type) => {
                                     const info = BOAT_INFO[type];
@@ -189,14 +191,14 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
 
                     {isOwner && campData.troopIds.length > 0 && (
                         <div className={`${ui.card} p-3`}>
-                            <div className={`${ui.label} mb-2`}>LOGISTICS</div>
+                            <div className={`${ui.label} mb-2`}>{t('hud.logistics')}</div>
                             <Button
                                 variant="gold"
                                 size="sm"
                                 className="w-full"
                                 onClick={() => { game.startTroopSendSelection(campId); onClose(); }}
                             >
-                                Send Troops
+                                {t('hud.send_troops')}
                             </Button>
                         </div>
                     )}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
 import { ui } from '@/components/ui/theme';
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
 export const ChatWindow = () => {
+    const { t } = useTranslation();
     const [chat, setChat] = useState(game.state.chat);
     const [selfId, setSelfId] = useState(game.state.multiplayer.selfPlayerId);
     const [message, setMessage] = useState('');
@@ -59,7 +61,7 @@ export const ChatWindow = () => {
         return (
             <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-[1000] pointer-events-auto">
                 <Button variant="simple" size="sm" onClick={toggleMinimize} className="relative">
-                    CHAT
+                    {t('hud.chat', 'CHAT')}
                     {unreadCount > 0 && (
                         <span className="absolute -top-1 -right-1 bg-[#d94848] text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
                             {unreadCount > 9 ? '9+' : unreadCount}
@@ -79,7 +81,7 @@ export const ChatWindow = () => {
             }}
         >
             <div className={`flex items-center justify-between px-3 py-2 ${ui.panelHeader}`}>
-                <span className={`${ui.label} truncate`}>Channel: Global</span>
+                <span className={`${ui.label} truncate`}>{t('hud.channel_global', 'Channel: Global')}</span>
                 <Button variant="simple" size="sm" onClick={toggleMinimize} className="px-2 min-h-0 h-6">
                     _
                 </Button>
@@ -109,13 +111,13 @@ export const ChatWindow = () => {
                     type="text"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Type a message..."
+                    placeholder={t('hud.type_message', 'Type a message...')}
                     onKeyDown={(e) => e.stopPropagation()}
                     className="flex-1 min-w-0"
                     autoFocus
                 />
                 <Button type="submit" variant="simple" size="sm" disabled={!message.trim()}>
-                    SEND
+                    {t('hud.send', 'SEND')}
                 </Button>
             </form>
         </div>

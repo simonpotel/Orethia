@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { ParticlesWrapper } from './UIParticle';
 
@@ -22,6 +23,7 @@ export function FeaturedCard({
     className = '',
     disabled = false,
 }: FeaturedCardProps) {
+    const { t } = useTranslation();
     return (
         <div className={`relative group rounded-sm p-[1px] bg-gradient-to-b from-white/40 to-white/10 ${!disabled && 'hover:from-[#F5D76E] hover:to-[#AA7C11]'} ${disabled ? 'opacity-50 grayscale-[60%] pointer-events-none cursor-not-allowed' : 'cursor-pointer'} shadow-[0_0_30px_rgba(245,215,110,0.05)] hover:shadow-[0_0_60px_rgba(245,215,110,0.18)] transition-all duration-500 h-64 sm:h-80 lg:h-auto lg:flex-1 lg:min-h-0 ${className}`}>
             <div className="relative overflow-hidden rounded-sm flex flex-col bg-[#080c0e]/70 backdrop-blur-md w-full h-full">
@@ -69,10 +71,10 @@ export function FeaturedCard({
 
                     <div className="flex flex-wrap gap-4 lg:gap-6 mt-auto items-center">
                         <ParticlesWrapper theme="gold" density={28} alwaysOn>
-                            <Button variant="gold" onClick={onEnterQueue} disabled={disabled}>ENTER QUEUE</Button>
+                            <Button variant="gold" onClick={onEnterQueue} disabled={disabled}>{t('lobby.enter_queue')}</Button>
                         </ParticlesWrapper>
 
-                        <Button variant="simple" onClick={onLearnMore}>LEARN MORE</Button>
+                        <Button variant="simple" onClick={onLearnMore}>{t('lobby.learn_more')}</Button>
                     </div>
 
                 </div>

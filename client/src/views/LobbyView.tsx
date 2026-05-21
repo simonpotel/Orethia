@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { Models } from '@/components/game/entities/Models';
@@ -525,6 +526,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
 
 function MatchOverlays() {
+    const { t } = useTranslation();
     const showStartMessage = useGameState((s) => s.showStartMessage);
     const winnerId = useGameState((s) => s.winnerId);
     const selfPlayerIdHud = useGameState((s) => s.multiplayer.selfPlayerId);
@@ -538,7 +540,7 @@ function MatchOverlays() {
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none">
                     <div className={`${ui.panel} flex items-center gap-4 px-4 py-2 border border-[#314245] bg-[#0d1417]/90`}>
                         <div className="text-[9px] font-black uppercase tracking-[0.22em] text-[#8b9ba0]">
-                            match starts in
+                            {t('hud.match_starts_in', 'match starts in')}
                         </div>
                         <div className="text-2xl font-black tabular-nums text-[#F5D76E]">
                             {lobbyCountdown}
@@ -552,10 +554,10 @@ function MatchOverlays() {
                     <div className={`${ui.panel} border border-[#314245] bg-[#0d1417]/92 px-8 py-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]`}>
                         <div className="text-center">
                             <div className="text-[10px] font-black uppercase tracking-[0.32em] text-[#8b9ba0]">
-                                operation live
+                                {t('hud.operation_live', 'operation live')}
                             </div>
                             <div className="mt-2 text-3xl font-black uppercase tracking-[0.12em] text-[#F5D76E]">
-                                engage
+                                {t('hud.engage', 'engage')}
                             </div>
                         </div>
                     </div>
@@ -569,13 +571,13 @@ function MatchOverlays() {
                     <div className={`${ui.panel} border border-[#7f1d1d] bg-[#0d1417]/92 px-10 py-6 shadow-[0_18px_40px_rgba(0,0,0,0.55)]`}>
                         <div className="text-center">
                             <div className="text-[10px] font-black uppercase tracking-[0.32em] text-[#fca5a5]">
-                                defeat
+                                {t('game_end.defeat', 'defeat')}
                             </div>
                             <div className="mt-2 text-3xl font-black uppercase tracking-[0.12em] text-[#ef4444]">
-                                vous avez perdu
+                                {t('game_end.you_lost', 'you lost')}
                             </div>
                             <div className="mt-2 text-[11px] uppercase tracking-[0.18em] text-[#8b9ba0]">
-                                spectate jusqu'à la fin du match
+                                {t('game_end.spectate_until_end', 'spectate until the end of the match')}
                             </div>
                         </div>
                     </div>
@@ -585,15 +587,15 @@ function MatchOverlays() {
             {winnerId !== null && (
                 <div className="absolute inset-0 z-[300] flex items-center justify-center bg-[#080c0e]/90 backdrop-blur-xl animate-in fade-in duration-1000">
                     <div className={`${ui.panel} p-12 text-center max-w-lg border-t-4 border-t-[#F5D76E] shadow-[0_0_100px_rgba(245,215,110,0.1)]`}>
-                        <div className="text-[#F5D76E] text-[10px] font-bold uppercase tracking-[0.6em] mb-6">Operation Concluded</div>
-                        <h2 className="text-[#f4eef5] text-5xl font-black mb-2 uppercase tracking-tight">VICTORY</h2>
+                        <div className="text-[#F5D76E] text-[10px] font-bold uppercase tracking-[0.6em] mb-6">{t('game_end.operation_concluded', 'Operation Concluded')}</div>
+                        <h2 className="text-[#f4eef5] text-5xl font-black mb-2 uppercase tracking-tight">{t('game_end.victory', 'VICTORY')}</h2>
                         <div className="text-[#60a5fa] text-xl font-bold mb-10 tracking-widest uppercase">
-                            COMMANDER {winnerId} TRIUMPHANT
+                            {t('game_end.commander_triumphant', 'COMMANDER {{id}} TRIUMPHANT', { id: winnerId })}
                         </div>
                         <div className="flex justify-center">
                             <ParticlesWrapper theme="gold" density={35}>
                                 <Button variant="gold" onClick={() => game.returnToLobby()}>
-                                    DEPLOY TO BASE
+                                    {t('game_end.deploy_to_base', 'DEPLOY TO BASE')}
                                 </Button>
                             </ParticlesWrapper>
                         </div>
@@ -613,6 +615,7 @@ interface BoxState {
 }
 
 export function LobbyView() {
+    const { t } = useTranslation();
     // On n'utilise plus gameState entier pour éviter de tout re-rendre quand un effet pop
     const entities = useGameState(s => s.entities);
     const camps = useGameState(s => s.camps);
@@ -739,7 +742,7 @@ export function LobbyView() {
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
                 <Button onClick={() => game.toggleAr(false)} variant="danger">
-                    Desktop
+                    {t('game.desktop_view')}
                 </Button>
             </div>
             <div className="absolute inset-0">

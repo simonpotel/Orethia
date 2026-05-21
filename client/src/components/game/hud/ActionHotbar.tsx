@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 import { useGameState } from '@/hooks/useGameState';
@@ -11,6 +12,7 @@ function boatLabel(type: number) {
 }
 
 export function ActionHotbar() {
+    const { t } = useTranslation();
     const selectedCampId = useGameState((s) => s.selectedCampId);
     const selectedEntityId = useGameState((s) => s.editor.selectedEntityId);
     const camps = useGameState((s) => s.camps);
@@ -132,14 +134,14 @@ export function ActionHotbar() {
                                 className="h-7 w-7 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
                             />
                             <div className="min-w-0">
-                                <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">selection</div>
+                                <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{t('hud.selection')}</div>
                                 <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#f4eef5]">
-                                    {pendingShipAttack && `ship #${pendingShipAttack.shipId}`}
+                                    {pendingShipAttack && t('hud.ship_number', { id: pendingShipAttack.shipId })}
                                     {!pendingShipAttack && pendingShipLaunch && `${boatLabel(pendingShipLaunch.boatType)} #${pendingShipLaunch.fromPortId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && selectedCamp && `${selectedCampIsPort ? 'port' : 'camp'} #${selectedCampId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedGroundPoint && `position ${Math.round(selectedGroundPoint.x)}, ${Math.round(selectedGroundPoint.z)}`}
+                                    {!pendingShipAttack && !pendingShipLaunch && selectedCamp && `${selectedCampIsPort ? t('hud.port') : t('hud.camp')} #${selectedCampId}`}
+                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedGroundPoint && t('hud.position', { x: Math.round(selectedGroundPoint.x), z: Math.round(selectedGroundPoint.z) })}
                                     {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && !selectedGroundPoint && selectedEntity && entityLabel}
-                                    {!hasSelection && 'none'}
+                                    {!hasSelection && t('hud.none')}
                                 </div>
                             </div>
                         </div>
@@ -159,8 +161,8 @@ export function ActionHotbar() {
 
                     {!hasSelection && (
                         <div className="shrink-0 rounded-sm border border-[#1a2325] bg-[#0d1417]/80 px-2 py-1">
-                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">hint</div>
-                            <div className="text-[10px] font-black uppercase text-[#f4eef5]">select camp or unit</div>
+                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{t('hud.hint')}</div>
+                            <div className="text-[10px] font-black uppercase text-[#f4eef5]">{t('hud.select_camp_or_unit')}</div>
                         </div>
                     )}
                 </div>
@@ -171,27 +173,27 @@ export function ActionHotbar() {
                             <div className={`${ui.card} p-2`}>
                                 <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                                     <img src={uiAsset('Shield')} alt="Status" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>status</span>
+                                    <span>{t('hud.status')}</span>
                                 </div>
                                 <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">
-                                    {selectedCampIsOwner ? 'owned' : selectedCampIsNeutral ? 'neutral' : 'hostile'}
+                                    {selectedCampIsOwner ? t('hud.owned') : selectedCampIsNeutral ? t('hud.neutral') : t('hud.hostile')}
                                 </div>
                             </div>
 
                             <div className={`${ui.card} p-2`}>
                                 <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                                     <img src={selectedCampIsPort ? uiAsset('Boat') : uiAsset('House')} alt="Type" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>type</span>
+                                    <span>{t('hud.type')}</span>
                                 </div>
                                 <div className="mt-0.5 text-[11px] font-black uppercase text-[#f4eef5]">
-                                    {selectedCampIsPort ? 'port' : 'camp'}
+                                    {selectedCampIsPort ? t('hud.port') : t('hud.camp')}
                                 </div>
                             </div>
 
                             <div className={`${ui.card} p-2`}>
                                 <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                                     <img src={uiAsset('Tree')} alt="Region" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>region</span>
+                                    <span>{t('hud.region')}</span>
                                 </div>
                                 <div className="mt-0.5 flex items-center gap-2">
                                     <span className="text-[11px] font-black uppercase text-[#f4eef5]">
@@ -206,7 +208,7 @@ export function ActionHotbar() {
                             <div className={`${ui.card} p-2`}>
                                 <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                                     <img src={uiAsset('House')} alt="Control" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>control</span>
+                                    <span>{t('hud.control')}</span>
                                 </div>
                                 <div className="mt-0.5 text-[11px] font-black uppercase text-[#60a5fa]">
                                     {regionEntry ? `${regionOwnedByMe}/${regionEntry.campIds.length}` : '--'}
@@ -216,10 +218,10 @@ export function ActionHotbar() {
                             <div className={`${ui.card} p-2 md:col-span-2`}>
                                 <div className="flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                                     <img src={uiAsset('Gold')} alt="Bonus" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>bonus</span>
+                                    <span>{t('hud.bonus')}</span>
                                 </div>
                                 <div className={`mt-0.5 text-[11px] font-black uppercase ${regionEntry?.controllingPlayerId === selfPlayerId && selfPlayerId !== null ? 'text-[#4ade80]' : 'text-[#8b9ba0]'}`}>
-                                    {regionEntry?.controllingPlayerId === selfPlayerId && selfPlayerId !== null ? 'active' : 'inactive'}
+                                    {regionEntry?.controllingPlayerId === selfPlayerId && selfPlayerId !== null ? t('hud.active') : t('hud.inactive')}
                                 </div>
                             </div>
                         </div>
@@ -229,7 +231,7 @@ export function ActionHotbar() {
                                 <div className="mb-1 flex items-center justify-between text-[9px] font-black uppercase tracking-[0.16em] text-[#F5D76E]">
                                     <span className="flex items-center gap-1.5">
                                         <img src={uiAsset('Sword')} alt="Capture" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                        <span>capture</span>
+                                        <span>{t('hud.capture')}</span>
                                     </span>
                                     <span>{Math.round(selectedCamp.captureProgress * 100)}%</span>
                                 </div>
@@ -246,7 +248,7 @@ export function ActionHotbar() {
 
                 {selectedCamp && selectedCampIsOwner && !selectedCampIsPort && (
                     <div className="flex flex-col gap-1.5">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">mobilization</div>
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.mobilization')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                         {troopButtons.map((troop, index) => (
                             <Button
@@ -272,7 +274,7 @@ export function ActionHotbar() {
 
                 {selectedCamp && selectedCampIsOwner && selectedCampIsPort && (
                     <div className="flex flex-col gap-1.5">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">shipyard</div>
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.shipyard')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                         {BOAT_TYPES.map((type) => (
                             <Button
@@ -293,7 +295,7 @@ export function ActionHotbar() {
                                 <img src={uiAsset('Boat')} alt={boatLabel(type)} className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                 <span className="h-3 w-1 rounded-full" style={{ backgroundColor: BOAT_INFO[type]?.color ?? '#60a5fa' }} />
                                 <span>{boatLabel(type)}</span>
-                                <span className="text-[#60a5fa]">{type === BoatType.TRANSPORT ? 'route' : 'launch'}</span>
+                                <span className="text-[#60a5fa]">{type === BoatType.TRANSPORT ? t('hud.route_short') : t('hud.launch')}</span>
                             </Button>
                         ))}
                         </div>
@@ -302,7 +304,7 @@ export function ActionHotbar() {
 
                 {selectedCamp && (
                     <div className="flex flex-col gap-1.5 mt-1">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">actions</div>
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.actions')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                             {selectedTroopIds.size > 0 && (
                                 <Button
@@ -317,7 +319,7 @@ export function ActionHotbar() {
                                     className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
                                 >
                                     <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>SEND SELECTED TROOPS HERE</span>
+                                    <span>{t('hud.send_selected_troops_here')}</span>
                                 </Button>
                             )}
 
@@ -328,9 +330,9 @@ export function ActionHotbar() {
                                 className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/10 text-[#f59e0b] transition-colors"
                             >
                                 <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                <span>SEND TROOPS FROM A CAMP...</span>
+                                <span>{t('hud.send_troops_from_camp')}</span>
                             </Button>
-                            
+
                             {selectedCampIsOwner && selectedCamp.troopIds.length > 0 && (
                                 <Button
                                     variant="simple"
@@ -339,7 +341,7 @@ export function ActionHotbar() {
                                     className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#60a5fa]/50 hover:bg-[#60a5fa]/10 text-[#60a5fa] transition-colors"
                                 >
                                     <img src={uiAsset('Support')} alt="Deploy" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>DEPLOY TROOPS TO...</span>
+                                    <span>{t('hud.deploy_troops_to')}</span>
                                 </Button>
                             )}
                         </div>
@@ -347,7 +349,7 @@ export function ActionHotbar() {
                 )}
                 {!selectedCamp && selectedEntity && selectedEntityIsTransportShip && (
                     <div className="flex flex-col gap-1.5 mt-1">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">transport</div>
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.transport')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                             <Button
                                 variant="simple"
@@ -356,14 +358,14 @@ export function ActionHotbar() {
                                 className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#34d399]/50 hover:bg-[#34d399]/10 text-[#34d399] transition-colors"
                             >
                                 <img src={uiAsset('Support')} alt="Disembark" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                <span>DISEMBARK TROOPS</span>
+                                <span>{t('hud.disembark_troops')}</span>
                             </Button>
                         </div>
                     </div>
                 )}
                 {selectedGroundPoint && (
                     <div className="flex flex-col gap-1.5 mt-1">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">actions</div>
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.actions')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                             {selectedTroopIds.size > 0 && (
                                 <Button
@@ -377,7 +379,7 @@ export function ActionHotbar() {
                                     className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
                                 >
                                     <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>SEND SELECTED TROOPS HERE</span>
+                                    <span>{t('hud.send_selected_troops_here')}</span>
                                 </Button>
                             )}
 
@@ -393,7 +395,7 @@ export function ActionHotbar() {
                                 className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/10 text-[#f59e0b] transition-colors"
                             >
                                 <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                <span>SEND TROOPS FROM A CAMP...</span>
+                                <span>{t('hud.send_troops_from_camp')}</span>
                             </Button>
                         </div>
                     </div>

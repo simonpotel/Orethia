@@ -2,6 +2,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 import { getRankAsset, getRankFromElo } from '@/services/rankSystem';
 import { type LeaderboardEntry } from '@/services/leaderboardService';
+import { useTranslation } from 'react-i18next';
 
 interface LeaderboardRowProps {
     entry: LeaderboardEntry;
@@ -20,6 +21,7 @@ function formatPlaytime(seconds: number): string {
 }
 
 export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
+    const { t } = useTranslation();
     const rankInfo = mode === 'ranked' ? getRankFromElo(entry.elo) : null;
     const isTop1 = idx === 0;
     const isTop2 = idx === 1;
@@ -73,7 +75,7 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
                         {entry.pseudo}
                     </span>
                     <span className="text-[9px] text-[#8b9ba0] tracking-[0.2em] uppercase opacity-60">
-                        Level {Math.floor(entry.playtime / 3600) + 1}
+                        {t('leaderboard.level', { level: Math.floor(entry.playtime / 3600) + 1 })}
                     </span>
                 </div>
             </div>

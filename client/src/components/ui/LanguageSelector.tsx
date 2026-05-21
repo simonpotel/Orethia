@@ -1,42 +1,24 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-
-const LANGUAGES = [
-    { code: 'fr', label: 'Français', flag: '🇫🇷' },
-    { code: 'en', label: 'English', flag: '🇬🇧' },
-    { code: 'es', label: 'Español', flag: '🇪🇸' },
-    { code: 'de', label: 'Deutsch', flag: '🇩🇪' },
-    { code: 'it', label: 'Italiano', flag: '🇮🇹' },
-    { code: 'pt', label: 'Português', flag: '🇧🇷' },
-    { code: 'ru', label: 'Русский', flag: '🇷🇺' },
-    { code: 'zh', label: '中文', flag: '🇨🇳' },
-];
-
-const SUPPORTED_LANGS = new Set(LANGUAGES.map(l => l.code));
+import { LANGUAGES, LANGUAGE_STORAGE_KEY, normalizeLanguage } from '@/i18nLanguages';
 
 export function LanguageSelector() {
     const { i18n } = useTranslation();
-    
-    // Initialisation réactive de la langue sélectionnée
-    const [current, setCurrent] = useState(() => {
-        const lang = i18n.resolvedLanguage || i18n.language || 'en';
-        const baseLang = lang.split('-')[0];
-        return SUPPORTED_LANGS.has(baseLang) ? baseLang : 'en';
-    });
+
+    const [current, setCurrent] = useState(() => normalizeLanguage(i18n.resolvedLanguage || i18n.language));
 
     useEffect(() => {
-        const lang = i18n.resolvedLanguage || i18n.language || 'en';
-        const baseLang = lang.split('-')[0];
-        const matched = SUPPORTED_LANGS.has(baseLang) ? baseLang : 'en';
+        const matched = normalizeLanguage(i18n.resolvedLanguage || i18n.language);
         if (matched !== current) {
             setCurrent(matched);
         }
     }, [i18n.resolvedLanguage, i18n.language, current]);
 
     const change = (lang: string) => {
-        setCurrent(lang);
-        i18n.changeLanguage(lang);
-        localStorage.setItem('orethia_lang', lang);
+        const matched = normalizeLanguage(lang);
+        setCurrent(matched);
+        i18n.changeLanguage(matched);
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, matched);
     };
 
     return (
@@ -52,9 +34,9 @@ export function LanguageSelector() {
                     backgroundSize: '14px',
                 }}
             >
-                {LANGUAGES.map(l => (
-                    <option key={l.code} value={l.code} className="bg-[#080c0e] text-[#f4eef5]">
-                        {l.flag} {l.label}
+                {LANGUAGES.map(language => (
+                    <option key={language.code} value={language.code} className="bg-[#080c0e] text-[#f4eef5]">
+                        {language.flag} {language.label}
                     </option>
                 ))}
             </select>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import { authStore } from '@/store/authStore';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +15,7 @@ export interface SocialPanelProps {
 }
 
 export function SocialPanel({ variant = 'floating', className = '' }: SocialPanelProps) {
+    const { t } = useTranslation();
     const [state, setState] = useState<SocialState>(() => socialStore.getState());
     const [searchInput, setSearchInput] = useState('');
     const [messageInput, setMessageInput] = useState('');
@@ -92,18 +94,18 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                 <div className="flex items-center justify-between mb-4 border-b border-[#314245] pb-3">
                     <div className="flex items-center gap-2">
                         <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
-                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">Social Network</h3>
+                        <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{t('social.network_title')}</h3>
                     </div>
                     <span className="text-[9px] font-bold text-[#4ade80] tracking-[0.25em] flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] shadow-[0_0_6px_rgba(74,222,128,0.6)]" />
-                        {onlineCount} ONLINE
+                        {onlineCount} {t('social.online').toUpperCase()}
                     </span>
                 </div>
 
                 <div className="relative mb-4">
                     <Input
                         className="w-full pl-9 pr-3 bg-[#0a0f11] border border-[#233033] focus:border-[#F5D76E]/50 rounded-sm text-xs h-9 transition-colors text-[#f4eef5] placeholder-[#5a6c70]"
-                        placeholder="Search friend..."
+                        placeholder={t('social.search_friends')}
                         value={searchInput}
                         onChange={(e) => setSearchInput(e.target.value)}
                     />
@@ -115,7 +117,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                 <div className="flex-1 min-h-0 overflow-y-auto chat-scrollbar space-y-2 pr-1">
                     {filteredFriends.length === 0 ? (
                         <div className="py-8 text-center opacity-30">
-                            <p className="text-[11px] font-bold text-[#8b9ba0]">No contacts found.</p>
+                            <p className="text-[11px] font-bold text-[#8b9ba0]">{t('social.no_contacts_found')}</p>
                         </div>
                     ) : (
                         filteredFriends.map((friend) => {
@@ -139,7 +141,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                     {friend.pseudo}
                                                 </div>
                                                 <div className={`text-[9px] font-bold uppercase tracking-widest ${isOnline ? 'text-[#4ade80]' : 'text-[#5a6c70]'}`}>
-                                                    {isOnline ? 'Available' : 'Offline'}
+                                                    {isOnline ? t('social.available') : t('social.offline')}
                                                 </div>
                                             </div>
                                         </div>
@@ -185,7 +187,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                         setMenuFriendId(null);
                                                     }}
                                                 >
-                                                    INVITE
+                                                    {t('social.invite')}
                                                 </Button>
                                             )}
                                             <Button
@@ -193,13 +195,13 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                 size="sm"
                                                 className="font-cinzel text-[10px] tracking-[0.15em] font-bold"
                                                 onClick={() => {
-                                                    if (window.confirm(`Remove ${friend.pseudo}?`)) {
+                                                    if (window.confirm(t('social.remove_confirm', { pseudo: friend.pseudo }))) {
                                                         socialStore.removeFriend(friend.userId);
                                                         setMenuFriendId(null);
                                                     }
                                                 }}
                                             >
-                                                REMOVE
+                                                {t('social.remove')}
                                             </Button>
                                         </div>
                                     )}
@@ -212,7 +214,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                 {(import.meta.env.DEV || state.lastError) && (
                     <div className="mt-3 flex items-center justify-between text-[9px] font-bold text-[#5a6c70] tracking-widest border-t border-[#1a2325] pt-2">
                         <span>{import.meta.env.DEV ? `WS: ${state.connection.toUpperCase()}` : ''}</span>
-                        {state.lastError && <span className="text-[#d94848] animate-pulse">ERROR DETECTED</span>}
+                        {state.lastError && <span className="text-[#d94848] animate-pulse">{t('social.error_detected')}</span>}
                     </div>
                 )}
             </aside>
@@ -249,7 +251,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                     <div className="h-64 overflow-y-auto p-4 flex flex-col gap-4 chat-scrollbar bg-[#0d1417]/30">
                         {activeMessages.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-center opacity-30">
-                                <p className="text-[10px] font-bold text-[#8b9ba0]">Secure connection established.</p>
+                                <p className="text-[10px] font-bold text-[#8b9ba0]">{t('social.secure_connection')}</p>
                             </div>
                         ) : (
                             (() => {
@@ -282,7 +284,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                     <div className="flex items-center gap-2 mb-1 px-1">
                                                         <span className="text-[8px] text-[#5a6c70] font-bold tabular-nums">{time}</span>
                                                         <span className={`text-[8px] font-bold uppercase tracking-wider ${isMe ? 'text-[#F5D76E]' : 'text-[#60a5fa]'}`}>
-                                                            {isMe ? 'You' : chatFriend.pseudo}
+                                                            {isMe ? t('social.you') : chatFriend.pseudo}
                                                         </span>
                                                     </div>
                                                     <p className={`max-w-[85%] text-[11px] font-medium leading-relaxed break-words px-3 py-2 border rounded-sm shadow-[0_2px_8px_rgba(0,0,0,0.15)] ${
@@ -290,7 +292,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                     }`}>
                                                         {msg.body.startsWith('[LOBBY_INVITE]:') ? (
                                                             <div className="mt-1.5 p-3 bg-[#1a1500] border border-[#AA7C11] rounded-sm shadow-[0_0_10px_rgba(245,215,110,0.1)]">
-                                                                <div className="font-cinzel text-[#F5D76E] text-[10px] font-bold tracking-[0.18em] mb-1 text-center [text-shadow:0_0_8px_rgba(245,215,110,0.4)]">LOBBY INVITATION</div>
+                                                                <div className="font-cinzel text-[#F5D76E] text-[10px] font-bold tracking-[0.18em] mb-1 text-center [text-shadow:0_0_8px_rgba(245,215,110,0.4)]">{t('social.lobby_invitation')}</div>
                                                                 {msg.body.split(':')[3] && (
                                                                     <div className="text-[#8b9ba0] text-[10px] text-center italic mb-2.5">"{msg.body.split(':')[3]}"</div>
                                                                 )}
@@ -314,7 +316,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                                     }
                                                                                 }}
                                                                             >
-                                                                                {isInactive ? 'SESSION EXPIRED' : 'JOIN LOBBY'}
+                                                                                {isInactive ? t('social.session_expired') : t('social.join_lobby')}
                                                                             </Button>
                                                                             {!isInactive && lCode && (
                                                                                 <Button
@@ -323,11 +325,11 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                                                                                         e.stopPropagation();
                                                                                         const link = `${window.location.origin}/join/${lCode}`;
                                                                                         navigator.clipboard.writeText(link);
-                                                                                        alert('Joining link copied!');
+                                                                                        alert(t('social.link_copied'));
                                                                                     }}
                                                                                     className="w-full text-center text-[9px] font-cinzel text-[#8b9ba0] hover:text-[#F5D76E] transition-colors tracking-widest uppercase mt-0.5"
                                                                                 >
-                                                                                    Copy Join Link
+                                                                                    {t('social.copy_link')}
                                                                                 </Button>
                                                                             )}
                                                                         </div>
@@ -358,12 +360,12 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                     >
                         <Input
                             className="flex-1 px-3 h-9 text-[11px] bg-[#0b0e10] border border-[#1f2a2d] focus:border-[#F5D76E]/50 rounded-sm text-[#f4eef5] placeholder-[#5a6c70]"
-                            placeholder="Transmit message..."
+                            placeholder={t('social.enter_message')}
                             value={messageInput}
                             onChange={(e) => setMessageInput(e.target.value)}
                         />
                         <Button variant="gold" size="sm" type="submit" disabled={!messageInput.trim()} className="font-cinzel text-[10px] font-bold tracking-[0.18em]">
-                            SEND
+                            {t('social.send')}
                         </Button>
                     </form>
                 </div>

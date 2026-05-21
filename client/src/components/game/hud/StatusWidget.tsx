@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameState } from '@/hooks/useGameState';
 import { ui } from '@/components/ui/theme';
 import { CampType, TROOP_TYPES } from '@/network/client/messageTypes';
@@ -33,6 +34,7 @@ function uiIcon(baseName: string) {
 }
 
 export function StatusWidget() {
+    const { t } = useTranslation();
     const selfPlayerId = useGameState((s) => s.multiplayer.selfPlayerId);
     const lobbyPlayers = useGameState((s) => s.multiplayer.players);
     const maxPlayers = useGameState((s) => s.multiplayer.maxPlayers);
@@ -95,7 +97,7 @@ export function StatusWidget() {
                 }
                 return {
                     id,
-                    pseudo: lobbyPlayers.find((p) => p.id === id)?.pseudo ?? `Commander ${id}`,
+                    pseudo: lobbyPlayers.find((p) => p.id === id)?.pseudo ?? t('hud.commander', 'Commander {{id}}', { id }),
                     isAI: lobbyPlayers.find((p) => p.id === id)?.isAI ?? false,
                     camps: campsByPlayer.get(id) ?? 0,
                     ports: portsByPlayer.get(id) ?? 0,
@@ -112,7 +114,7 @@ export function StatusWidget() {
                 b.gold - a.gold ||
                 a.id - b.id,
             );
-    }, [camps, lobbyPlayers, players, regions, troops]);
+    }, [camps, lobbyPlayers, players, regions, troops, t]);
 
     const totalCampCount = camps.size;
     const totalRegionCount = regions.size;
@@ -130,12 +132,12 @@ export function StatusWidget() {
         <div className={`${ui.panel} pointer-events-auto w-[22rem] overflow-hidden`}>
             {/* header */}
             <div className={`flex items-center justify-between px-2.5 py-1.5 ${ui.panelHeader}`}>
-                <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">game</span>
+                <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">{t('hud.game', 'game')}</span>
                 <div className="flex items-center gap-2">
                     <span className="text-[9px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
                         {activePlayers}/{Math.max(maxPlayers || 0, scoreboard.length || 0)}
                     </span>
-                    <span className="text-[9px] font-black uppercase tracking-[0.22em] text-[#8b9ba0]">live</span>
+                    <span className="text-[9px] font-black uppercase tracking-[0.22em] text-[#8b9ba0]">{t('hud.live', 'live')}</span>
                 </div>
             </div>
 
@@ -154,7 +156,7 @@ export function StatusWidget() {
                     {totalPortCount}
                 </span>
                 <span className="ml-auto flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#8b9ba0]">
-                    cycle {formatCycle(gameConfig.incomeInterval ?? 0)}
+                    {t('hud.cycle', 'cycle {{time}}', { time: formatCycle(gameConfig.incomeInterval ?? 0) })}
                 </span>
                 <span className="flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.12em] text-[#4ade80]">
                     <img src={uiIcon('Gold')} alt="" className="h-3 w-3 object-contain opacity-80" />
@@ -166,7 +168,7 @@ export function StatusWidget() {
             <div className="flex flex-col gap-px bg-[#1a2325] p-px">
                 {scoreboard.length === 0 && (
                     <div className="bg-[#0d1417]/90 px-2.5 py-3 text-xs text-[#8b9ba0]">
-                        waiting for player data
+                        {t('hud.waiting_player_data', 'waiting for player data')}
                     </div>
                 )}
 
@@ -192,7 +194,7 @@ export function StatusWidget() {
                                 </span>
                                 {row.isAI && (
                                     <span className="rounded border border-[#60a5fa]/40 bg-[#60a5fa]/10 px-1 py-0.5 text-[7px] font-black uppercase tracking-[0.16em] text-[#93c5fd]">
-                                        ai
+                                        {t('hud.ai', 'ai')}
                                     </span>
                                 )}
                                 <span className="flex items-center gap-0.5 text-[9px] font-black text-[#F5D76E]">
@@ -206,15 +208,15 @@ export function StatusWidget() {
 
                             {/* row bottom: camps · regions · ports */}
                             <div className="flex items-center gap-2 pl-5">
-                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#f4eef5]" title="camps">
+                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#f4eef5]" title={t('hud.camps', 'camps')}>
                                     <img src={uiIcon('House')} alt="" className="h-3 w-3 object-contain opacity-80" />
                                     {row.camps}/{totalCampCount}
                                 </span>
-                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#60a5fa]" title="regions">
+                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#60a5fa]" title={t('hud.regions', 'regions')}>
                                     <img src={uiIcon('Tree')} alt="" className="h-3 w-3 object-contain opacity-80" />
                                     {row.regions}/{totalRegionCount}
                                 </span>
-                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#60a5fa]" title="ports">
+                                <span className="flex items-center gap-0.5 text-[8px] font-black text-[#60a5fa]" title={t('hud.ports', 'ports')}>
                                     <img src={uiIcon('Boat')} alt="" className="h-3 w-3 object-contain opacity-80" />
                                     {row.ports}/{totalPortCount}
                                 </span>
