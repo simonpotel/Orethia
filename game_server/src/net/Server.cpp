@@ -158,27 +158,16 @@ void Server::handleClient(int clientSocket) {
             uint8_t opcode = 0;
             size_t consumed = WebSocket::decodeFrameAt(residual, offset, payload, opcode);
 
-            if (consumed == 0) {
-                // frame incomplète : on attend le prochain recv()
-                break;
-            }
+            if (consumed == 0) break;
             offset += consumed;
 
-            // frames de contrôle WebSocket (RFC 6455 §5.5)
             if (opcode == WebSocket::OPCODE_CLOSE) {
                 std::cout << "[NET] CLOSE frame received on socket " << clientSocket << std::endl;
                 closeRequested = true;
                 break;
             }
-            if (opcode == WebSocket::OPCODE_PING) {
-                // les frames PING WebSocket ne sont pas le PING applicatif :
-                // on répondrait normalement avec un PONG, mais notre Message::send n'encapsule
-                // pas d'opcode PONG. On ignore : la lib WebSocket côté client gère le timeout.
-                continue;
-            }
-            if (opcode == WebSocket::OPCODE_PONG) {
-                continue;
-            }
+            if (opcode == WebSocket::OPCODE_PING) continue;
+            if (opcode == WebSocket::OPCODE_PONG) continue;
 
             // payload trop petit pour contenir un header
             if (payload.size() < 8) {
@@ -232,9 +221,7 @@ void Server::handleClient(int clientSocket) {
             residual.erase(residual.begin(), residual.begin() + offset);
         }
 
-        if (closeRequested) {
-            break;
-        }
+        if (closeRequested) break;
     }
 
     disconnect:
@@ -358,6 +345,27 @@ void Server::onCampSendTroops(int clientSocket, void* data, int size) {
     }
 }
 
+static bool isUserAlreadyInGame(LobbyManager& lm, Auth& auth, int clientSocket) {
+    if (lm.getGameForPlayer(clientSocket)) return true;
+    int userId = auth.getUserId(clientSocket);
+    if (userId <= 0) return false;
+    int existingSocket = auth.getSocketForUser(userId);
+    if (existingSocket > 0 && existingSocket != clientSocket) {
+        if (lm.getGameForPlayer(existingSocket)) return true;
+    }
+    return false;
+}
+
+static void sendLobbyJoinRefusal(Server* server, int clientSocket, int reason) {
+    PacketLobbyJoined response;
+    response.lobbyId = -1;
+    response.success = false;
+    response.playerId = -1;
+    response.maxPlayers = 0;
+    response.reason = reason;
+    server->sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+}
+
 void Server::onLobbyCreate(int clientSocket, void* data, int size) {
     constexpr int baseLobbyCreateSize = 7 * static_cast<int>(sizeof(int));
     constexpr int biomeCountOffset = baseLobbyCreateSize;
@@ -365,6 +373,12 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
 
     if (data == nullptr || size < baseLobbyCreateSize) {
         std::cerr << "[LOBBY] ERROR: Create packet data is null or size too small on socket " << clientSocket << std::endl;
+        return;
+    }
+
+    if (isUserAlreadyInGame(lobbyManager, auth, clientSocket)) {
+        std::cerr << "[LOBBY] REFUSED create from socket " << clientSocket << " (userId=" << auth.getUserId(clientSocket) << "): already in a game" << std::endl;
+        sendLobbyJoinRefusal(this, clientSocket, 3);
         return;
     }
 
@@ -459,13 +473,13 @@ void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
 
     if (userId == 0) {
         std::cerr << "[LOBBY] ERROR: socket " << clientSocket << " not authenticated, refusing join" << std::endl;
-        PacketLobbyJoined response;
-        response.lobbyId = -1;
-        response.success = false;
-        response.playerId = -1;
-        response.maxPlayers = 0;
-        response.reason = 3;
-        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        sendLobbyJoinRefusal(this, clientSocket, 3);
+        return;
+    }
+
+    if (isUserAlreadyInGame(lobbyManager, auth, clientSocket)) {
+        std::cerr << "[LOBBY] REFUSED join from socket " << clientSocket << " (userId=" << userId << "): already in a game" << std::endl;
+        sendLobbyJoinRefusal(this, clientSocket, 3);
         return;
     }
 

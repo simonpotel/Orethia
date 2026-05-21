@@ -15,10 +15,22 @@ function formatTime(seconds: number): string {
 }
 
 export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
-    const { status, elapsedSeconds, queueStatus, matchFound } = useMatchmaking(mode);
+    const { status, elapsedSeconds, queueStatus, matchFound, phase, lastError } = useMatchmaking(mode);
     const { user } = useAuth();
 
-    if (!mode || matchFound) return null;
+    if (!mode) return null;
+
+    const phaseLabels: Record<string, string> = {
+        connecting: 'Connecting to matchmaking server...',
+        queued: 'In queue, waiting for opponents...',
+        matched: 'Match found! Waiting for host to create lobby...',
+        creating_lobby: 'Generating the map and creating the lobby...',
+        joining_lobby: 'Joining the lobby...',
+        waiting_players: 'Waiting for other players to join...',
+        in_lobby: 'In lobby, preparing to start...',
+        failed: 'Matchmaking failed',
+    };
+    const phaseLabel = phaseLabels[phase] ?? status;
 
     const isRanked = mode === 'ranked';
     const activeColor = isRanked ? '#60a5fa' : '#F5D76E';
@@ -26,16 +38,16 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
     const userRank = getRankFromElo(user?.elo ?? 0);
 
     return (
-        <div 
+        <div
             className="fixed bottom-6 right-6 z-[200] w-[340px] overflow-hidden rounded-sm border backdrop-blur-xl bg-[#080c0e]/95 shadow-[0_15px_50px_rgba(0,0,0,0.9)] p-5 flex flex-col gap-4 font-cinzel transition-all duration-300 transform translate-y-0"
-            style={{ 
+            style={{
                 borderColor: `${activeColor}40`,
                 boxShadow: `0 10px 40px -10px ${activeGlow}`
             }}
         >
             {/* Background glowing gradient overlay */}
             <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                <div 
+                <div
                     className="absolute -top-12 -left-12 w-32 h-32 rounded-full opacity-10 filter blur-2xl animate-pulse"
                     style={{ background: activeColor, animationDuration: '4s' }}
                 />
@@ -46,18 +58,18 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
             <div className="relative z-10 flex items-center gap-4">
                 {/* Sonar Radar Matchmaking Scanner */}
                 <div className="relative flex items-center justify-center w-14 h-14 shrink-0 bg-[#0e1619] border border-[#314245] rounded-sm p-1">
-                    <div 
-                        className="absolute inset-2 rounded-full border opacity-20 animate-ping" 
-                        style={{ borderColor: activeColor }} 
+                    <div
+                        className="absolute inset-2 rounded-full border opacity-20 animate-ping"
+                        style={{ borderColor: activeColor }}
                     />
-                    <div 
-                        className="absolute inset-1.5 rounded-full border-2 border-t-transparent animate-spin" 
-                        style={{ borderColor: activeColor, borderTopColor: 'transparent', animationDuration: '1.5s' }} 
+                    <div
+                        className="absolute inset-1.5 rounded-full border-2 border-t-transparent animate-spin"
+                        style={{ borderColor: activeColor, borderTopColor: 'transparent', animationDuration: '1.5s' }}
                     />
-                    <img 
-                        src={isRanked ? getRankAsset(userRank.tier) : "/ui/Sword.webp"} 
-                        className={`${isRanked ? 'w-8 h-8' : 'w-6 h-6'} object-contain drop-shadow-[0_0_5px_rgba(245,215,110,0.4)] animate-pulse`} 
-                        alt="" 
+                    <img
+                        src={isRanked ? getRankAsset(userRank.tier) : "/ui/Sword.webp"}
+                        className={`${isRanked ? 'w-8 h-8' : 'w-6 h-6'} object-contain drop-shadow-[0_0_5px_rgba(245,215,110,0.4)] animate-pulse`}
+                        alt=""
                         style={{ animationDuration: '2s' }}
                     />
                 </div>
@@ -65,7 +77,7 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
                 {/* Queue status & info */}
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <div className="flex items-center justify-between">
-                        <span 
+                        <span
                             className="text-xs font-black tracking-[0.18em] uppercase"
                             style={{ color: activeColor }}
                         >
@@ -77,8 +89,13 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
                     </div>
 
                     <div className="text-[#a8b5b8] text-[10px] font-bold uppercase tracking-[0.15em] truncate">
-                        {status}
+                        {matchFound ? phaseLabel : status}
                     </div>
+                    {lastError && (
+                        <div className="text-[#d94848] text-[10px] font-bold uppercase tracking-[0.15em] truncate">
+                            {lastError.reason}{lastError.requeued ? ' (requeued)' : ''}
+                        </div>
+                    )}
 
                     {queueStatus && !matchFound && (
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8b9ba0]">

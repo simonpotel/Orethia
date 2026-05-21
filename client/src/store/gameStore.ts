@@ -490,9 +490,18 @@ export class Game {
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_CHAT_SEND, data: buffer }, [buffer]);
     }
 
+    private isAlreadyEngaged(): boolean {
+        const s = this.state.status;
+        return s === AppStatus.WAITING_JOINT || s === AppStatus.IN_LOBBY || s === AppStatus.PLAYING;
+    }
+
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
     public createLobby(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = []) {
+        if (this.isAlreadyEngaged()) {
+            console.warn(`[gameStore] createLobby ignored: already engaged (status=${this.state.status})`);
+            return;
+        }
         this.startJoinWithTimeout();
         this.updateState(s => { s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
         const buffer = encodeLobbyCreate(seed, radius, islandCount, maxPlayers, isCustom, aiCount, aiDifficulty, biomePercentages);
@@ -500,11 +509,19 @@ export class Game {
     }
 
     public createAIGame(aiDifficulty: AIDifficultyValue) {
+        if (this.isAlreadyEngaged()) {
+            console.warn(`[gameStore] createAIGame ignored: already engaged (status=${this.state.status})`);
+            return;
+        }
         this.pendingAIQuickStart = true;
         this.createLobby(Date.now() % 1000000, 100, CUSTOM_ISLAND_COUNT_DISABLED, 2, true, 1, aiDifficulty);
     }
 
     public joinLobbyByCode(code: string) {
+        if (this.isAlreadyEngaged()) {
+            console.warn(`[gameStore] joinLobbyByCode ignored: already engaged (status=${this.state.status})`);
+            return;
+        }
         this.startJoinWithTimeout();
         // rejoindre par code → forcément un lobby custom
         this.updateState(s => { s.multiplayer.isCustomLobby = true; });

@@ -89,11 +89,18 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
     async onJoinQueue(
         @ConnectedSocket() client: MatchmakingSocket,
         @MessageBody() payload: { type: 'ranked' | 'unranked' },
-    ): Promise<{ ok: boolean }> {
+    ): Promise<{ ok: boolean; reason?: string }> {
         const userId = client.data.userId;
         const user = await this.usersService.findById(userId);
 
-        if (!user) return { ok: false };
+        if (!user) return { ok: false, reason: 'user_not_found' };
+
+        for (const info of this.pendingMatches.values()) {
+            if (info.hostId === userId || info.guestIds.includes(userId)) {
+                client.emit('match_error', { reason: 'already_in_match' });
+                return { ok: false, reason: 'already_in_match' };
+            }
+        }
 
         this.matchmakingService.removeFromQueue(userId.toString());
 

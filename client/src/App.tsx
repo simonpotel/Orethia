@@ -94,8 +94,8 @@ function GameApp() {
         if (status === AppStatus.IN_LOBBY && !gameStarted && !activeQueue) {
             setViewMode('lobby');
         }
-    // NE PAS inclure activeQueue : on ne veut pas rediriger vers lobby quand on annule le matchmaking
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // NE PAS inclure activeQueue : on ne veut pas rediriger vers lobby quand on annule le matchmaking
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [status, gameStarted]);
 
     useEffect(() => {
@@ -137,6 +137,13 @@ function GameApp() {
         );
     }
 
+
+    const isBusy = activeQueue !== null
+        || activeSoloDifficulty !== null
+        || status === AppStatus.WAITING_JOINT
+        || status === AppStatus.IN_LOBBY
+        || status === AppStatus.PLAYING;
+
     const lobbyProps = {
         user,
         onOpenPlay: () => setViewMode('hub'),
@@ -145,14 +152,17 @@ function GameApp() {
         onOpenProfile: () => setViewMode('profile'),
         onOpenLeaderboard: () => setViewMode('leaderboard'),
         onEnterNormal: () => {
+            if (isBusy) return;
             setActiveSoloDifficulty(null);
             setActiveQueue('unranked');
         },
         onEnterRanked: () => {
+            if (isBusy) return;
             setActiveSoloDifficulty(null);
             setActiveQueue('ranked');
         },
         onEnterAI: (difficulty: AIDifficulty) => {
+            if (isBusy) return;
             setActiveQueue(null);
             setActiveSoloDifficulty(difficulty);
             game.createAIGame(difficulty);
@@ -213,6 +223,21 @@ function GameApp() {
                     setViewMode('hub');
                     setActiveQueue(null);
                 }} />
+
+
+                {status === AppStatus.WAITING_JOINT && activeQueue === null && (
+                    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-none">
+                        <div className="flex flex-col items-center gap-3 px-8 py-6 bg-[#080c0e]/95 border border-[#F5D76E]/30 rounded-sm shadow-[0_15px_50px_rgba(0,0,0,0.9)]">
+                            <div className="w-10 h-10 border-2 border-[#F5D76E]/30 border-t-[#F5D76E] rounded-full animate-spin" />
+                            <div className="text-[#F5D76E] text-sm font-bold uppercase tracking-[0.2em] font-cinzel">
+                                Generating map...
+                            </div>
+                            <div className="text-[#8b9ba0] text-[10px] uppercase tracking-[0.15em]">
+                                Creating game
+                            </div>
+                        </div>
+                    </div>
+                )}
                 {isMenuOpen && (
                     <GameMenu
                         onClose={() => setIsMenuOpen(false)}
