@@ -206,6 +206,7 @@ export class Game {
                                 s.status = AppStatus.CONNECTED;
                                 const reasons = ["Lobby full", "Game already started", "Lobby not found"];
                                 s.multiplayer.lobbyJoinError = reasons[payload.reason - 1] || "Failed to join lobby";
+                                s.multiplayer.lobbyCode = null;
                                 if (this.pendingAIQuickStart) {
                                     clearPendingAIQuickStart = true;
                                 }
@@ -523,9 +524,13 @@ export class Game {
             return;
         }
         this.startJoinWithTimeout();
+        const lobbyCode = code.trim().toUpperCase();
         // rejoindre par code → forcément un lobby custom
-        this.updateState(s => { s.multiplayer.isCustomLobby = true; });
-        const buffer = encodeLobbyJoinCode(code);
+        this.updateState(s => {
+            s.multiplayer.isCustomLobby = true;
+            s.multiplayer.lobbyCode = lobbyCode;
+        });
+        const buffer = encodeLobbyJoinCode(lobbyCode);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_JOIN_CODE, data: buffer }, [buffer]);
     }
 
