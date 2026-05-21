@@ -232,6 +232,7 @@ private:
     
     float incomeTimer = 0.0f;
     float incomeTimerBroadcastAccum = 0.0f; // accumule le temps pour broadcast S2C_INCOME_TIMER chaque seconde
+    float campCaptureBroadcastAccum = 0.0f;
     int troopPrices[7] = {50, 75, 100, 60, 150, 125, 80}; // Viking, Support, Healer, Archer, Tank, Anti-Armor, Morter
     int goldPerCamp = 25;
     // bonus or par camp d'une region intégralement contrôlée (ajouté au revenu de base)

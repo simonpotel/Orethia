@@ -352,7 +352,10 @@ void Game::onTick(float deltaTime) {
         keepTroopOnLand(troop);
     }
 
+    constexpr float kCaptureBroadcastInterval = 0.10f;
+    campCaptureBroadcastAccum += deltaTime;
     bool campChanged = false;
+    bool forceCampBroadcast = false;
     for (auto& camp : camps) {
         const float captureRadius = 15.0f;
         const float captureRadiusSq = captureRadius * captureRadius;
@@ -393,6 +396,7 @@ void Game::onTick(float deltaTime) {
                 camp->setCaptureProgress(0.0f);
                 camp->setCapturingPlayerId(0);
                 campChanged = true;
+                forceCampBroadcast = true;
             }
             continue;
         }
@@ -402,6 +406,7 @@ void Game::onTick(float deltaTime) {
             camp->setCapturingPlayerId(capturingPlayer);
             camp->setCaptureProgress(0.0f);
             campChanged = true;
+            forceCampBroadcast = true;
         }
         
         float progress = camp->getCaptureProgress();
@@ -441,9 +446,12 @@ void Game::onTick(float deltaTime) {
             }
 
             campChanged = true;
+            forceCampBroadcast = true;
         } else {
             camp->setCaptureProgress(progress);
-            campChanged = true;
+            if (campCaptureBroadcastAccum >= kCaptureBroadcastInterval) {
+                campChanged = true;
+            }
         }
     }
     
@@ -455,13 +463,14 @@ void Game::onTick(float deltaTime) {
         aiManager->tick(*this, deltaTime);
     }
 
-    if (campChanged) {
+    if (forceCampBroadcast || (campChanged && campCaptureBroadcastAccum >= kCaptureBroadcastInterval)) {
         // recalcule le contrôle territorial avant le broadcast pour que client et
         // serveur restent cohérents en un seul tick.
         updateRegionControl();
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
         }
+        campCaptureBroadcastAccum = 0.0f;
     }
 }
 
