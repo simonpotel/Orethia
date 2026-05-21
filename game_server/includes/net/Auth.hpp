@@ -13,6 +13,7 @@ private:
     Server* server;
     std::map<int, int> authenticatedClients; // socket -> userId
     std::map<int, std::string> clientPseudos; // socket -> pseudo
+    std::map<int, int> userToSocket;          // userId -> socket (réverse, dernière connexion gagne)
 
 public:
     Auth(Server* server);
@@ -20,9 +21,11 @@ public:
 
     // vérifie si un client est authentifié
     bool isAuthenticated(int clientSocket);
-    
+
     // récupère l'id de l'utilisateur pour une socket
     int getUserId(int clientSocket);
+    // récupère la socket associée à un userId (0 si aucun)
+    int getSocketForUser(int userId);
     std::string getPseudo(int clientSocket);
     
     // vérifie si un message est autorisé pour ce client (sécurité)

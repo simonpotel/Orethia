@@ -58,7 +58,7 @@ class Game {
     friend bool ai::buildThinkContext(Game& game, int playerId, ai::ThinkContext& ctx);
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int waterPercent = 2, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR));
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int islandCount = CUSTOM_ISLAND_COUNT_DISABLED, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR), const std::vector<int>& biomePercents = {});
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -75,7 +75,7 @@ public:
     bool isGameStarted() const { return gameStarted; }
     int getMapSeed() const { return mapSeed; }         // seed utilisée pour générer le terrain
     int getMapRadius() const { return mapRadius; }     // rayon de l'hexagone monde
-    int getMapWaterPercent() const { return mapWaterPercent; } // ratio indicatif terre/eau
+    int getMapIslandCount() const { return mapIslandCount; }
     const std::vector<PacketMapTile>& getGeneratedMapTiles() const { return generatedMapTiles; } // données géométriques
     std::vector<PacketMapTile>& getGeneratedMapTiles() { return generatedMapTiles; } 
     const EntityMap& getEntities() const { return entities; }
@@ -96,6 +96,8 @@ public:
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
     
     void startGame();
+    // appelé quand un client confirme qu'il a fini de charger (C2S_GAME_LOADED)
+    void onClientLoaded(int clientSocket);
 
     // accès aux camps
     Camp* getCamp(size_t index) { return index < camps.size() ? camps[index].get() : nullptr; }
@@ -192,13 +194,20 @@ private:
     int lastBroadcastedCountdown{-1};
     int mapSeed = 1337;
     int mapRadius = 100;
-    int mapWaterPercent = 0;
+    int mapIslandCount = CUSTOM_ISLAND_COUNT_DISABLED;
     // les lobbies custom (créés depuis l'onglet Lobby) ne sont pas listés dans le browser
     // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie
     bool customLobby = false;
     int configuredAICount = 0;
     int configuredAIDifficulty = static_cast<int>(AIDifficulty::HERSIR);
+    std::vector<int> customBiomePercents;
     bool aiPlayersInitialized = false;
+    // état du protocole de démarrage synchronisé (LOADED/READY).
+    // prepareInProgress=true entre l'envoi de S2C_GAME_PREPARE et le broadcast effectif
+    // de S2C_GAME_START. loadedClients contient les sockets ayant confirmé.
+    bool prepareInProgress = false;
+    std::set<int> loadedClients;
+    std::chrono::steady_clock::time_point prepareDeadline;
     std::vector<PacketMapTile> generatedMapTiles;
     bool allowSameOwnerCombat_ = false;
     std::map<int, int> playerToUserId;

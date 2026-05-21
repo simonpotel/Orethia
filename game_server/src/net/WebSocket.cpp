@@ -84,6 +84,47 @@ bool WebSocket::decodeFrame(const std::vector<uint8_t>& frame, std::vector<uint8
     return true;
 }
 
+// décode un frame websocket à partir d'un offset dans le buffer
+// retourne le nombre d'octets consommés, ou 0 si le frame est incomplet/invalide
+// outOpcode reçoit l'opcode (data: 0x1/0x2, contrôle: 0x8 close, 0x9 ping, 0xA pong)
+size_t WebSocket::decodeFrameAt(const std::vector<uint8_t>& buffer, size_t offset, std::vector<uint8_t>& payload, uint8_t& outOpcode) {
+    if (buffer.size() < offset + 2) return 0;
+
+    outOpcode = buffer[offset] & 0x0F;
+    bool masked = (buffer[offset + 1] & 0x80) != 0;
+    uint64_t payloadLen = buffer[offset + 1] & 0x7F;
+
+    size_t pos = offset + 2;
+
+    if (payloadLen == 126) {
+        if (buffer.size() < pos + 2) return 0;
+        payloadLen = ((uint64_t)buffer[pos] << 8) | buffer[pos + 1];
+        pos += 2;
+    } else if (payloadLen == 127) {
+        if (buffer.size() < pos + 8) return 0;
+        payloadLen = 0;
+        for (int i = 0; i < 8; i++) payloadLen = (payloadLen << 8) | buffer[pos + i];
+        pos += 8;
+    }
+
+    uint8_t mask[4] = {0};
+    if (masked) {
+        if (buffer.size() < pos + 4) return 0;
+        memcpy(mask, &buffer[pos], 4);
+        pos += 4;
+    }
+
+    if (buffer.size() < pos + payloadLen) return 0;
+
+    payload.resize(payloadLen);
+    for (size_t i = 0; i < payloadLen; i++) {
+        payload[i] = buffer[pos + i] ^ (masked ? mask[i % 4] : 0);
+    }
+
+    return pos + payloadLen - offset; // octets consommés depuis l'offset
+}
+
+
 // encode un payload en frame websocket
 // les frames du serveur ne sont jamais masquées
 std::vector<uint8_t> WebSocket::encodeFrame(const std::vector<uint8_t>& payload) {

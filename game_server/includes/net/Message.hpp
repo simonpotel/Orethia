@@ -63,7 +63,10 @@ enum class MessageType : int {
     C2S_TROOP_MOVE_TO = 0x32,
     S2C_PLAYER_ELIMINATED = 0x33,
     S2C_TROOP_MODELS = 0x34,
-    S2C_INCOME_TIMER = 0x35
+    S2C_INCOME_TIMER = 0x35,
+    // sync de démarrage : le serveur annonce le début, attend les confirmations LOADED de tous les clients
+    S2C_GAME_PREPARE = 0x36,
+    C2S_GAME_LOADED = 0x37
 };
 
 enum class AIDifficulty : int {
@@ -71,6 +74,10 @@ enum class AIDifficulty : int {
     HERSIR = 1,
     JARL = 2
 };
+
+constexpr int CUSTOM_BIOME_MAX_COUNT = 16;
+constexpr int CUSTOM_ISLAND_COUNT_DISABLED = -1;
+constexpr int CUSTOM_ISLAND_MAX_COUNT = 6;
 
 struct PacketLobbyPlayers {
     int count;
@@ -92,11 +99,13 @@ struct PacketLobbyCode {
 struct PacketLobbyCreate {
     int seed;
     int radius;
-    int waterPercent;
+    int islandCount;
     int maxPlayers;
     int isCustom; // !=0 = lobby privé (onglet Lobby), 0 = lobby normal listé dans le browser
     int aiCount;  // nombre d'IA incluses dans le total maxPlayers
     int aiDifficulty;
+    int biomeCount;
+    int biomePercents[CUSTOM_BIOME_MAX_COUNT];
 };
 
 struct PacketAuthenticate {
@@ -212,6 +221,16 @@ struct PacketGameStart {
     int dummy;
 };
 
+// envoyé une fois que le créateur a appuyé sur "lancer la partie".
+// Le client doit terminer son chargement local puis répondre par C2S_GAME_LOADED.
+struct PacketGamePrepare {
+    int expectedPlayers; // nombre de joueurs humains attendus
+};
+
+struct PacketGameLoaded {
+    int dummy;
+};
+
 struct PacketGameEnd {
     int winnerId;
     int reason; // 0 = conquest, 1 = forfeit, 2 = last_standing
@@ -308,7 +327,7 @@ struct PacketEffectCreate {
 struct PacketMapConfig {
     int seed;
     int radius;
-    int waterPercent; // 0..100
+    int islandCount;  // nombre de petites iles satellites demandees pour les lobbies custom
     int tileCount;    // nb de tiles que le client va recevoir pour cette map
 };
 

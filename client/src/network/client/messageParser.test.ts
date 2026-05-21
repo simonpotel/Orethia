@@ -2,6 +2,7 @@ import {
     decodeMessage,
     encodeCampInteract,
     encodeCampSendTroops,
+    encodeLobbyCreate,
     encodeMessage,
     parseGameConfig,
     parseMapConfig,
@@ -41,7 +42,7 @@ describe('messageParser', () => {
         expect(parseMapConfig(buffer)).toEqual({
             seed: 77,
             radius: 18,
-            waterPercent: 12,
+            islandCount: 12,
             tileCount: 450,
         });
     });
@@ -145,6 +146,26 @@ describe('messageParser', () => {
         expect(view.getInt32(20 + 49 * 4, true)).toBe(50);
     });
 
+    it('encodes custom lobby biome percentages', () => {
+        const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 1, 2, [10, 20, 30, 40]);
+        const view = new DataView(buffer);
+
+        expect(buffer.byteLength).toBe(96);
+        expect(view.getInt32(0, true)).toBe(1);
+        expect(view.getInt32(16, true)).toBe(1);
+        expect(view.getInt32(28, true)).toBe(4);
+        expect(view.getInt32(32, true)).toBe(10);
+        expect(view.getInt32(36, true)).toBe(20);
+        expect(view.getInt32(40, true)).toBe(30);
+        expect(view.getInt32(44, true)).toBe(40);
+    });
+
+    it('keeps the legacy lobby create size without biome percentages', () => {
+        const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 1, 2);
+
+        expect(buffer.byteLength).toBe(28);
+    });
+
     it('dispatches parseMessageData to the right parser', () => {
         const buffer = new ArrayBuffer(16);
         const view = new DataView(buffer);
@@ -156,7 +177,7 @@ describe('messageParser', () => {
         expect(parseMessageData(MessageType.S2C_MAP_CONFIG, buffer)).toEqual({
             seed: 11,
             radius: 22,
-            waterPercent: 33,
+            islandCount: 33,
             tileCount: 44,
         });
         expect(parseMessageData(MessageType.S2C_START_LOAD, undefined)).toEqual({});

@@ -55,7 +55,10 @@ export const MessageType = {
     C2S_TROOP_MOVE_TO: 0x32,
     S2C_PLAYER_ELIMINATED: 0x33,
     S2C_TROOP_MODELS: 0x34,
-    S2C_INCOME_TIMER: 0x35
+    S2C_INCOME_TIMER: 0x35,
+    // sync de démarrage : serveur annonce PREPARE, client répond LOADED quand prêt
+    S2C_GAME_PREPARE: 0x36,
+    C2S_GAME_LOADED: 0x37
 } as const;
 
 export const AIDifficulty = {
@@ -63,6 +66,10 @@ export const AIDifficulty = {
     HERSIR: 1,
     JARL: 2,
 } as const;
+
+export const CUSTOM_BIOME_MAX_COUNT = 16;
+export const CUSTOM_ISLAND_COUNT_DISABLED = -1;
+export const CUSTOM_ISLAND_MAX_COUNT = 6;
 
 export interface PacketAuthenticate {
     token: string;
@@ -213,7 +220,7 @@ export interface PacketTimeUpdate {
 export interface PacketMapConfig {
     seed: number;
     radius: number;
-    waterPercent: number;
+    islandCount: number;
     tileCount: number;
 }
 

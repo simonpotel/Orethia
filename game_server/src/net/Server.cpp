@@ -4,6 +4,7 @@
 #include <iostream>
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <curl/curl.h>
 
 #ifdef _WIN32
@@ -63,6 +64,7 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     dispatcher.registerHandler(MessageType::C2S_LOBBY_CHECK, std::bind(&Server::onLobbyCheck, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_SHIP_ORDER, std::bind(&Server::onShipOrderHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
     dispatcher.registerHandler(MessageType::C2S_TROOP_MOVE_TO, std::bind(&Server::onTroopMoveToHandler, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+    dispatcher.registerHandler(MessageType::C2S_GAME_LOADED, std::bind(&Server::onGameLoaded, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
 }
 
 Server::~Server() {
@@ -102,6 +104,7 @@ void Server::acceptConnections() {
         if (clientSocket < 0) {
             continue;
         }
+        std::cout << "[NET] Accepted connection on socket " << clientSocket << std::endl;
         clients.push_back(clientSocket);
         wsHandshake[clientSocket] = false;
         
@@ -112,96 +115,133 @@ void Server::acceptConnections() {
 }
 
 void Server::handleClient(int clientSocket) {
-    char buffer[4096];
-    
+    // buffer résiduel : accumule les octets partiels entre deux recv()
+    std::vector<uint8_t> residual;
+    char recvBuf[8192];
+
     while (running) {
-        // reçoit des données
-        int received = recv(clientSocket, buffer, sizeof(buffer), 0);
-        
+        int received = recv(clientSocket, recvBuf, sizeof(recvBuf), 0);
+
         if (received <= 0) {
+            std::cout << "[NET] Connection closed or recv error on socket " << clientSocket << ", received=" << received << std::endl;
             break;
         }
-        
-        // si le handshake websocket n'est pas fait
+
+        // handshake websocket
         if (!wsHandshake[clientSocket]) {
-            std::string request(buffer, received);
-            
+            std::string request(recvBuf, received);
             std::string key = WebSocket::extractWebSocketKey(request);
-            
             if (!key.empty()) {
-                // envoie la réponse de handshake
                 std::string response = WebSocket::createHandshakeResponse(key);
-                
                 ssize_t sent = ::send(clientSocket, response.c_str(), response.length(), 0);
-                
                 if (sent == (ssize_t)response.length()) {
                     wsHandshake[clientSocket] = true;
-                    
-                    // envoie la liste des lobbies au client
+                    std::cout << "[NET] WebSocket handshake successful for socket " << clientSocket << std::endl;
                     sendLobbyList(clientSocket);
                 } else {
-                    std::cerr << "[WS] ERROR: Failed to send full handshake response!" << std::endl;
+                    std::cerr << "[WS] ERROR: Failed to send full handshake response on socket " << clientSocket << "!" << std::endl;
                 }
             } else {
+                std::cerr << "[WS] ERROR: Empty key in handshake request on socket " << clientSocket << "!" << std::endl;
             }
             continue;
         }
-        
-        // décode le frame websocket
-        std::vector<uint8_t> frame(buffer, buffer + received);
-        std::vector<uint8_t> payload;
-        
-        if (!WebSocket::decodeFrame(frame, payload)) {
-            continue;
-        }
-        
-        // traite le payload comme un message
-        if (payload.size() < 8) {
-            continue;
-        }
-        
-        // décode le header
-        MessageHeader header;
-        memcpy(&header, payload.data(), sizeof(MessageHeader));
-        
-        
-        // extrait les données
-        void* data = nullptr;
-        if (header.size > 0 && payload.size() >= 8 + header.size) {
-            data = new char[header.size];
-            memcpy(data, payload.data() + 8, header.size);
-        }
-        
-        // récupère les handlers pour ce type de message
-        auto* handlers = dispatcher.getHandlers(header.type);
-        if (handlers) {
-            // vérifie la sécurité via le composant auth
-            if (!auth.checkSecurity(clientSocket, header.type)) {
+
+        // accumule les octets reçus dans le buffer résiduel
+        residual.insert(residual.end(), recvBuf, recvBuf + received);
+
+        // traite TOUS les frames WebSocket présents dans le buffer résiduel
+        size_t offset = 0;
+        bool closeRequested = false;
+        while (offset < residual.size()) {
+            std::vector<uint8_t> payload;
+            uint8_t opcode = 0;
+            size_t consumed = WebSocket::decodeFrameAt(residual, offset, payload, opcode);
+
+            if (consumed == 0) {
+                // frame incomplète : on attend le prochain recv()
                 break;
             }
+            offset += consumed;
 
-            // exécute tous les handlers enregistrés
-            for (auto& handler : *handlers) {
-                handler(clientSocket, data, header.size);
+            // frames de contrôle WebSocket (RFC 6455 §5.5)
+            if (opcode == WebSocket::OPCODE_CLOSE) {
+                std::cout << "[NET] CLOSE frame received on socket " << clientSocket << std::endl;
+                closeRequested = true;
+                break;
             }
-            
-            // envoie la réponse automatique si nécessaire
+            if (opcode == WebSocket::OPCODE_PING) {
+                // les frames PING WebSocket ne sont pas le PING applicatif :
+                // on répondrait normalement avec un PONG, mais notre Message::send n'encapsule
+                // pas d'opcode PONG. On ignore : la lib WebSocket côté client gère le timeout.
+                continue;
+            }
+            if (opcode == WebSocket::OPCODE_PONG) {
+                continue;
+            }
+
+            // payload trop petit pour contenir un header
+            if (payload.size() < 8) {
+                if (payload.size() > 0) {
+                    std::cerr << "[NET] ERROR: WebSocket payload too small (" << payload.size() << " < 8) on socket " << clientSocket << " opcode=" << (int)opcode << std::endl;
+                }
+                continue;
+            }
+
+            // décode le header du message
+            MessageHeader header;
+            memcpy(&header, payload.data(), sizeof(MessageHeader));
+
+            // extrait les données
+            void* data = nullptr;
+            if (header.size > 0 && payload.size() >= 8 + (size_t)header.size) {
+                data = new char[header.size];
+                memcpy(data, payload.data() + 8, header.size);
+            }
+
+            // PING → PONG immédiat, pas de handler dédié
             if (header.type == MessageType::PING) {
                 sendMessage(clientSocket, MessageType::PONG, nullptr, 0);
+                if (data) delete[] (char*)data;
+                continue;
             }
-        } else {
+
+            // dispatche vers les handlers enregistrés
+            auto* handlers = dispatcher.getHandlers(header.type);
+            if (handlers) {
+                std::cout << "[NET] Received message type " << (int)header.type << " (size=" << header.size << ") from socket " << clientSocket << std::endl;
+
+                if (!auth.checkSecurity(clientSocket, header.type)) {
+                    std::cout << "[NET] WARNING: message type " << (int)header.type << " blocked by security check on socket " << clientSocket << std::endl;
+                    if (data) delete[] (char*)data;
+                    goto disconnect;
+                }
+
+                for (auto& handler : *handlers) {
+                    handler(clientSocket, data, header.size);
+                }
+            } else {
+                std::cout << "[NET] WARNING: No handlers registered for message type " << (int)header.type << " from socket " << clientSocket << std::endl;
+            }
+
+            if (data) delete[] (char*)data;
         }
-        
-        // libère la mémoire des données du message
-        if (data) {
-            delete[] (char*)data;
+
+        // garde uniquement les octets non consommés (frame incomplète)
+        if (offset > 0) {
+            residual.erase(residual.begin(), residual.begin() + offset);
+        }
+
+        if (closeRequested) {
+            break;
         }
     }
-    
-    // client déconnecté
+
+    disconnect:
     removeClient(clientSocket);
     close(clientSocket);
 }
+
 
 
 void Server::removeClient(int clientSocket) {
@@ -224,16 +264,24 @@ void Server::removeClient(int clientSocket) {
 }
 
 void Server::onJoinLobby(int clientSocket, void* data, int size) {
-    if (size < sizeof(PacketJoinLobby)) return;
+    if (size < sizeof(PacketJoinLobby)) {
+        std::cerr << "[LOBBY] ERROR: Join packet size mismatch on socket " << clientSocket << std::endl;
+        return;
+    }
     
     PacketJoinLobby* packet = (PacketJoinLobby*)data;
+    std::cout << "[LOBBY] Client socket " << clientSocket << " requesting to join lobbyId=" << packet->lobbyId << std::endl;
     auto game = lobbyManager.getGame(packet->lobbyId);
     
     if (game) {
+        std::cout << "[LOBBY] LobbyId=" << packet->lobbyId << " found, attempting to add player on socket " << clientSocket << std::endl;
         if (!game->addPlayer(clientSocket)) {
-            // addPlayer sends its own failure packet with specific reason
+            std::cout << "[LOBBY] Failed to add player on socket " << clientSocket << " to lobbyId=" << packet->lobbyId << std::endl;
+        } else {
+            std::cout << "[LOBBY] Successfully added player on socket " << clientSocket << " to lobbyId=" << packet->lobbyId << std::endl;
         }
     } else {
+        std::cout << "[LOBBY] LobbyId=" << packet->lobbyId << " NOT found for socket " << clientSocket << std::endl;
         PacketLobbyJoined response;
         response.lobbyId = packet->lobbyId;
         response.success = false;
@@ -311,53 +359,126 @@ void Server::onCampSendTroops(int clientSocket, void* data, int size) {
 }
 
 void Server::onLobbyCreate(int clientSocket, void* data, int size) {
-    if (data == nullptr || size < (int)sizeof(PacketLobbyCreate)) return;
+    constexpr int baseLobbyCreateSize = 7 * static_cast<int>(sizeof(int));
+    constexpr int biomeCountOffset = baseLobbyCreateSize;
+    constexpr int biomePercentsOffset = baseLobbyCreateSize + static_cast<int>(sizeof(int));
+
+    if (data == nullptr || size < baseLobbyCreateSize) {
+        std::cerr << "[LOBBY] ERROR: Create packet data is null or size too small on socket " << clientSocket << std::endl;
+        return;
+    }
 
     PacketLobbyCreate* packet = (PacketLobbyCreate*)data;
 
     const int maxPlayers = std::max(1, std::min(packet->maxPlayers, 10));
     const int aiCount = std::max(0, std::min(packet->aiCount, maxPlayers - 1));
     const int aiDifficulty = std::max(0, std::min(packet->aiDifficulty, 2));
+    const bool isCustom = packet->isCustom != 0;
+
+    std::vector<int> biomePercents;
+    if (isCustom && size >= biomeCountOffset + static_cast<int>(sizeof(int))) {
+        const int availableBiomeValues = std::max(0, (size - biomePercentsOffset) / static_cast<int>(sizeof(int)));
+        const int biomeCount = std::max(0, std::min({ packet->biomeCount, CUSTOM_BIOME_MAX_COUNT, availableBiomeValues }));
+        biomePercents.reserve(biomeCount);
+        for (int i = 0; i < biomeCount; ++i) {
+            biomePercents.push_back(packet->biomePercents[i]);
+        }
+    }
+    const int islandCount = (!biomePercents.empty())
+        ? std::max(0, std::min(packet->islandCount, CUSTOM_ISLAND_MAX_COUNT))
+        : CUSTOM_ISLAND_COUNT_DISABLED;
     
+    std::cout << "[LOBBY] Client socket " << clientSocket << " requesting lobby creation: maxPlayers=" << maxPlayers 
+              << ", aiCount=" << aiCount << ", isCustom=" << isCustom << ", seed=" << packet->seed 
+              << ", radius=" << packet->radius << ", islandCount=" << islandCount << std::endl;
+
     // crée le lobby dynamique
-    int lobbyId = lobbyManager.createDynamicGame(
-        packet->seed,
-        packet->radius,
-        packet->waterPercent,
-        maxPlayers,
-        packet->isCustom != 0,
-        aiCount,
-        aiDifficulty
-    );
+    int lobbyId = -1;
+    try {
+        lobbyId = lobbyManager.createDynamicGame(
+            packet->seed,
+            packet->radius,
+            islandCount,
+            maxPlayers,
+            isCustom,
+            aiCount,
+            aiDifficulty,
+            biomePercents
+        );
+    } catch (const std::exception& e) {
+        std::cerr << "[LOBBY] Failed to create lobby on socket " << clientSocket << ": " << e.what() << std::endl;
+    } catch (...) {
+        std::cerr << "[LOBBY] Failed to create lobby on socket " << clientSocket << ": unknown error" << std::endl;
+    }
+
+    if (lobbyId < 0) {
+        std::cout << "[LOBBY] Lobby creation FAILED for socket " << clientSocket << std::endl;
+        PacketLobbyJoined response;
+        response.lobbyId = -1;
+        response.success = false;
+        response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3; // not found/unavailable
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        return;
+    }
     
+    std::cout << "[LOBBY] Lobby creation SUCCESS: lobbyId=" << lobbyId << " for socket " << clientSocket << std::endl;
+
     // fait rejoindre le créateur automatiquement
     auto game = lobbyManager.getGame(lobbyId);
     if (game) {
+        std::cout << "[LOBBY] Attempting to auto-add creator socket " << clientSocket << " to lobbyId=" << lobbyId << std::endl;
         if (game->addPlayer(clientSocket)) {
+            std::cout << "[LOBBY] Creator socket " << clientSocket << " auto-added to lobbyId=" << lobbyId << " successfully" << std::endl;
             // envoye le code au créateur
             std::string code = lobbyManager.getCodeForGame(lobbyId);
             if (!code.empty()) {
+                std::cout << "[LOBBY] Sending code \"" << code << "\" to creator socket " << clientSocket << " for lobbyId=" << lobbyId << std::endl;
                 PacketLobbyCode codePacket;
                 strncpy(codePacket.code, code.c_str(), 7);
                 codePacket.code[7] = '\0';
                 sendMessage(clientSocket, MessageType::S2C_LOBBY_CODE, &codePacket, sizeof(codePacket));
             }
+        } else {
+            std::cerr << "[LOBBY] Failed to auto-add creator socket " << clientSocket << " to lobbyId=" << lobbyId << std::endl;
         }
     }
 }
 
 void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
-    if (data == nullptr || size < (int)sizeof(PacketLobbyJoinCode)) return;
+    if (data == nullptr || size < (int)sizeof(PacketLobbyJoinCode)) {
+        std::cerr << "[LOBBY] ERROR: Lobby join code packet size mismatch on socket " << clientSocket << std::endl;
+        return;
+    }
 
     PacketLobbyJoinCode* packet = (PacketLobbyJoinCode*)data;
     std::string code(packet->code);
-    
+    int userId = auth.getUserId(clientSocket);
+    std::cout << "[LOBBY] Client socket " << clientSocket << " (userId=" << userId << ") requesting to join lobby via code=\"" << code << "\"" << std::endl;
+
+    if (userId == 0) {
+        std::cerr << "[LOBBY] ERROR: socket " << clientSocket << " not authenticated, refusing join" << std::endl;
+        PacketLobbyJoined response;
+        response.lobbyId = -1;
+        response.success = false;
+        response.playerId = -1;
+        response.maxPlayers = 0;
+        response.reason = 3;
+        sendMessage(clientSocket, MessageType::S2C_LOBBY_JOINED, &response, sizeof(response));
+        return;
+    }
+
     auto game = lobbyManager.getGameByCode(code);
     if (game) {
+        std::cout << "[LOBBY] Lobby found for code=\"" << code << "\" (lobbyId=" << game->getId() << "), attempting to add socket " << clientSocket << " (userId=" << userId << ")" << std::endl;
         if (!game->addPlayer(clientSocket)) {
-            // addPlayer sends its own failure packet
+            std::cout << "[LOBBY] Failed to add player on socket " << clientSocket << " (userId=" << userId << ") to lobbyId=" << game->getId() << std::endl;
+        } else {
+            std::cout << "[LOBBY] Successfully added player on socket " << clientSocket << " (userId=" << userId << ") to lobbyId=" << game->getId() << std::endl;
         }
     } else {
+        std::cout << "[LOBBY] Lobby code \"" << code << "\" NOT found for socket " << clientSocket << std::endl;
         PacketLobbyJoined response;
         response.lobbyId = -1;
         response.success = false;
@@ -411,6 +532,13 @@ void Server::onShipOrderHandler(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         game->onShipOrder(clientSocket, packet);
+    }
+}
+
+void Server::onGameLoaded(int clientSocket, void* /*data*/, int /*size*/) {
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        game->onClientLoaded(clientSocket);
     }
 }
 

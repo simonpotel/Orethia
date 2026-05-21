@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGameState } from '@/hooks/useGameState';
 import type { PacketMapTile } from '@/network/client/messageTypes';
+import { BIOMES } from '@/constants/biomes';
 
 const SQRT3 = Math.sqrt(3);
 const PI_OVER_3 = Math.PI / 3;
@@ -26,7 +27,6 @@ const MESH_TO_PATH: Record<string, string> = {
 
 const ALL_PATHS = Object.values(MESH_TO_PATH);
 const UNIQUE_MESHES = Object.keys(MESH_TO_PATH);
-const BIOME_COUNT = 4;
 const MAX_INSTANCES = 50000;
 
 const _instMat  = new THREE.Matrix4();
@@ -73,18 +73,13 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         return out;
     }, [loaded]);
 
-    const texGroup = useTexture([
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval.webp',
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Summer.webp',
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Fall.webp',
-        '/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Textures/hexagons_medieval_Winter.webp',
-    ]);
+    const texGroup = useTexture(BIOMES.map((biome) => biome.texturePath));
 
     const materialsByKey = useMemo(() => {
         texGroup.forEach(tex => { tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; });
         const out: Record<string, THREE.Material> = {};
         for (const name of UNIQUE_MESHES) {
-            for (let b = 0; b < BIOME_COUNT; b++) {
+            for (let b = 0; b < BIOMES.length; b++) {
                 const mat = meshByName[name].material.clone() as THREE.MeshStandardMaterial;
                 mat.map = texGroup[b];
                 mat.needsUpdate = true;
@@ -98,7 +93,7 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         const keys: Array<{ meshName: string; key: string }> = [];
         for (const name of UNIQUE_MESHES) {
             if (name === 'hex_water') continue;
-            for (let b = 0; b < BIOME_COUNT; b++) keys.push({ meshName: name, key: `${name}_${b}` });
+            for (let b = 0; b < BIOMES.length; b++) keys.push({ meshName: name, key: `${name}_${b}` });
         }
         return keys;
     }, []);
@@ -129,7 +124,8 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         for (let i = 0; i < len; i++) {
             const t = tiles[i];
             if (t.mesh === 'hex_water') continue;
-            const key = t.mesh + '_' + (t.biome ?? 0);
+            const biome = Math.max(0, Math.min(BIOMES.length - 1, t.biome ?? 0));
+            const key = t.mesh + '_' + biome;
             let arr = buckets.get(key);
             if (!arr) { arr = []; buckets.set(key, arr); }
             arr.push(i);

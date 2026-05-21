@@ -5,12 +5,62 @@
 #include <unordered_set>
 #include <cstring>
 #include <algorithm>
+#include <queue>
+#include <string>
 #include "game/core/terrain/Terrain.hpp"
+#include "game/world/Biome.hpp"
 
 // graines de test fixes pour assurer la reproductibilité des bugs
 static const int TEST_SEEDS[] = { 42, 1337, 99991 };
 // rayon réduit pour que les tests tournent en quelques millisecondes
 static const int SMALL_RADIUS = 10;
+
+static std::string coordKey(int q, int r) {
+    return std::to_string(q) + "," + std::to_string(r);
+}
+
+static bool isWaterTile(const PacketMapTile& tile) {
+    return std::strstr(tile.mesh, "water") != nullptr;
+}
+
+static int countLandComponents(const std::vector<PacketMapTile>& tiles) {
+    std::unordered_set<std::string> land;
+    for (const auto& tile : tiles) {
+        if (!isWaterTile(tile)) {
+            land.insert(coordKey(tile.q, tile.r));
+        }
+    }
+
+    std::unordered_set<std::string> visited;
+    int components = 0;
+
+    for (const auto& start : land) {
+        if (visited.count(start) > 0) continue;
+        components++;
+
+        std::queue<std::string> queue;
+        queue.push(start);
+        visited.insert(start);
+
+        while (!queue.empty()) {
+            const std::string current = queue.front();
+            queue.pop();
+
+            const size_t comma = current.find(',');
+            const int q = std::stoi(current.substr(0, comma));
+            const int r = std::stoi(current.substr(comma + 1));
+
+            for (const auto& dir : kAxialDirs) {
+                const std::string next = coordKey(q + dir.q, r + dir.r);
+                if (land.count(next) == 0 || visited.count(next) > 0) continue;
+                visited.insert(next);
+                queue.push(next);
+            }
+        }
+    }
+
+    return components;
+}
 
 // test 1 : vérifie la cohérence du nombre de tuiles générées (rayon -> aire hex)
 TEST(TerrainTest, CorrectTileCount) {
@@ -105,6 +155,37 @@ TEST(TerrainTest, NoDuplicateCoords) {
                 << "seed=" << seed << " coordonnée dupliquée: " << key;
         }
     }
+}
+
+TEST(TerrainTest, CustomBiomePercentagesAreAppliedToLandTiles) {
+    constexpr int satelliteIslandCount = 3;
+    const std::vector<int> requested = {10, 20, 30, 40};
+    terrain::TerrainGenerator gen(42, 14, satelliteIslandCount, requested);
+    auto tiles = gen.generate();
+
+    std::vector<int> counts(static_cast<size_t>(game::world::BiomeId::COUNT), 0);
+    int landCount = 0;
+    for (const auto& tile : tiles) {
+        if (std::strstr(tile.mesh, "water") != nullptr) continue;
+        landCount++;
+        ASSERT_LT(tile.biome, static_cast<uint8_t>(game::world::BiomeId::COUNT));
+        counts[tile.biome]++;
+    }
+
+    ASSERT_GT(landCount, 0);
+    for (size_t i = 0; i < requested.size(); ++i) {
+        const double actual = static_cast<double>(counts[i]) * 100.0 / static_cast<double>(landCount);
+        EXPECT_NEAR(actual, requested[i], 1.0) << "biome=" << i;
+    }
+}
+
+TEST(TerrainTest, CustomSatelliteIslandCountCreatesSeparateLandMasses) {
+    constexpr int requestedIslands = 6;
+    const std::vector<int> requestedBiomes = {25, 25, 25, 25};
+    terrain::TerrainGenerator gen(42, 50, requestedIslands, requestedBiomes);
+    auto tiles = gen.generate();
+
+    EXPECT_GE(countLandComponents(tiles), requestedIslands + 1);
 }
 
 // benchmark : évalue la performance de l'algorithme wfc sur de grands rayons

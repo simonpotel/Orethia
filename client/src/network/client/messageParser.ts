@@ -1,4 +1,4 @@
-import { MessageType } from '@/network/client/messageTypes';
+import { CUSTOM_BIOME_MAX_COUNT, MessageType } from '@/network/client/messageTypes';
 import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
@@ -192,7 +192,7 @@ export function parseMapConfig(buffer: ArrayBuffer): PacketMapConfig {
     return {
         seed: view.getInt32(0, true),
         radius: view.getInt32(4, true),
-        waterPercent: view.getInt32(8, true),
+        islandCount: view.getInt32(8, true),
         tileCount: view.getInt32(12, true),
     };
 }
@@ -313,16 +313,31 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, waterPercent: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1): ArrayBuffer {
-    const buffer = new ArrayBuffer(28);
+export function encodeLobbyCreate(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = []): ArrayBuffer {
+    const legacyIntCount = 7;
+    const fixedIntCount = legacyIntCount + 1;
+    const fullBiomePacketIntCount = fixedIntCount + CUSTOM_BIOME_MAX_COUNT;
+    const biomeCount = Math.min(Math.max(0, biomePercentages.length), CUSTOM_BIOME_MAX_COUNT);
+    const buffer = new ArrayBuffer((biomeCount > 0 ? fullBiomePacketIntCount : legacyIntCount) * Int32Array.BYTES_PER_ELEMENT);
     const view = new DataView(buffer);
+
     view.setInt32(0, seed, true);
     view.setInt32(4, radius, true);
-    view.setInt32(8, waterPercent, true);
+    view.setInt32(8, islandCount, true);
     view.setInt32(12, maxPlayers, true);
     view.setInt32(16, isCustom ? 1 : 0, true);
     view.setInt32(20, aiCount, true);
     view.setInt32(24, aiDifficulty, true);
+
+    if (biomeCount === 0) return buffer;
+
+    view.setInt32(28, biomeCount, true);
+
+    for (let i = 0; i < biomeCount; i++) {
+        const percentage = Math.max(0, Math.min(100, Math.trunc(biomePercentages[i] ?? 0)));
+        view.setInt32(32 + i * Int32Array.BYTES_PER_ELEMENT, percentage, true);
+    }
+
     return buffer;
 }
 
@@ -459,6 +474,8 @@ export function parseGameConfig(buffer: ArrayBuffer): PacketGameConfig {
 export function parseMessageData(type: MessageType, data: ArrayBuffer | undefined): any {
     if (!data) {
         if (type === MessageType.S2C_START_LOAD || type === MessageType.S2C_START_END) return {};
+        if (type === MessageType.S2C_GAME_START) return {};
+        if (type === MessageType.S2C_GAME_PREPARE) return { expectedPlayers: 0 };
         return null;
     }
     try {
@@ -484,6 +501,10 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseCampEntities(data);
             case MessageType.S2C_GAME_START:
                 return {};
+            case MessageType.S2C_GAME_PREPARE: {
+                const pv = new DataView(data);
+                return { expectedPlayers: pv.byteLength >= 4 ? pv.getInt32(0, true) : 0 };
+            }
             case MessageType.S2C_GAME_END: {
                 const gv = new DataView(data);
                 return { winnerId: gv.getInt32(0, true), reason: gv.getInt32(4, true) };

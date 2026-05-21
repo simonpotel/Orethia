@@ -28,9 +28,10 @@ namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int waterPercent, bool isCustom, int aiCount, int aiDifficulty)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int islandCount, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents)
     : manager(manager), id(id), maxPlayers(maxPlayers),
-      mapRadius(radius), mapWaterPercent(waterPercent), customLobby(isCustom),
+      mapRadius(radius), mapIslandCount(islandCount), customLobby(isCustom),
+      customBiomePercents(biomePercents),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
       network(clients),
@@ -73,9 +74,13 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
     if (mapSeed == 0) mapSeed = 1;
 
     // instancie le générateur de terrain avec les réglages de la partie
-    terrain::TerrainGenerator gen(mapSeed, mapRadius);
-    // génère la géométrie (tuiles) avant de placer les objets du monde
-    generatedMapTiles = gen.generate();
+    if (customLobby && !customBiomePercents.empty()) {
+        terrain::TerrainGenerator gen(mapSeed, mapRadius, mapIslandCount, customBiomePercents);
+        generatedMapTiles = gen.generate();
+    } else {
+        terrain::TerrainGenerator gen(mapSeed, mapRadius);
+        generatedMapTiles = gen.generate();
+    }
 
     // charge le reste du monde (arbres, camps, animaux) qui dépend du terrain
     World::loadDefault(*this);
@@ -544,6 +549,7 @@ bool Game::addPlayer(int clientSocket) {
         
         // vérifie que la partie n'a pas commencé
         if (gameStarted) {
+            std::cout << "[GAME] Client on socket " << clientSocket << " CANNOT join lobby #" << id << " because game already started" << std::endl;
             failPacket.reason = 2; // started
             Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
             return false;
@@ -551,12 +557,14 @@ bool Game::addPlayer(int clientSocket) {
 
         // vérifie que le joueur n'est pas déjà connecté
         if (players.hasPlayer(clientSocket)) {
+            std::cout << "[GAME] Client on socket " << clientSocket << " is ALREADY in lobby #" << id << std::endl;
             return false;
         }
         
         // vérifie qu'il reste de la place
         const int humanSlots = std::max(1, maxPlayers - configuredAICount);
         if (players.getHumanPlayerCount() >= humanSlots) {
+            std::cout << "[GAME] Client on socket " << clientSocket << " CANNOT join lobby #" << id << " because it is FULL (" << players.getHumanPlayerCount() << "/" << humanSlots << ")" << std::endl;
             failPacket.reason = 1; // full
             Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
             return false;
@@ -565,6 +573,7 @@ bool Game::addPlayer(int clientSocket) {
         // ajoute le joueur
         clients.push_back(clientSocket);
         if (!players.addPlayer(clientSocket, playerId)) {
+            std::cout << "[GAME] ERROR: players.addPlayer failed for client on socket " << clientSocket << " in lobby #" << id << std::endl;
             clients.pop_back();
             return false;
         }
@@ -584,6 +593,7 @@ bool Game::addPlayer(int clientSocket) {
     }
     
     // envoie la confirmation au joueur
+    std::cout << "[GAME] SUCCESS: Client on socket " << clientSocket << " joined lobby #" << id << " as playerId=" << playerId << std::endl;
     PacketLobbyJoined packet;
     packet.lobbyId = id;
     packet.success = true;
@@ -595,7 +605,7 @@ bool Game::addPlayer(int clientSocket) {
     PacketMapConfig mapCfg;
     mapCfg.seed = mapSeed;
     mapCfg.radius = mapRadius;
-    mapCfg.waterPercent = mapWaterPercent;
+    mapCfg.islandCount = mapIslandCount;
     mapCfg.tileCount = (int)generatedMapTiles.size();
     Message::send(clientSocket, MessageType::S2C_MAP_CONFIG, &mapCfg, sizeof(mapCfg));
 
@@ -794,13 +804,46 @@ void Game::checkAutoStart() {
 
 void Game::startGame() {
     if (gameStarted) return;
-    
-    PacketGameStart packet;
-    packet.dummy = 0;
-    
-    network.broadcast(MessageType::S2C_GAME_START, &packet, sizeof(packet));
-    
-    onGameStarted();
+    if (prepareInProgress) return;
+
+    // Étape 1 : annonce le démarrage imminent à tous les clients.
+    // Le client passe en écran de chargement et confirmera via C2S_GAME_LOADED.
+    PacketGamePrepare prepPkt;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        prepareInProgress = true;
+        loadedClients.clear();
+        prepareDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        prepPkt.expectedPlayers = (int)clients.size();
+    }
+    std::cout << "[GAME] PREPARE: expecting " << prepPkt.expectedPlayers << " clients to confirm LOADED for game #" << id << std::endl;
+    network.broadcast(MessageType::S2C_GAME_PREPARE, &prepPkt, sizeof(prepPkt));
+}
+
+void Game::onClientLoaded(int clientSocket) {
+    bool everyoneReady = false;
+    int totalClients = 0;
+    int readyCount = 0;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!prepareInProgress || gameStarted) return;
+        loadedClients.insert(clientSocket);
+        totalClients = (int)clients.size();
+        readyCount = (int)loadedClients.size();
+        if (readyCount >= totalClients) {
+            everyoneReady = true;
+            prepareInProgress = false;
+        }
+    }
+    std::cout << "[GAME] LOADED ack from socket " << clientSocket << " (" << readyCount << "/" << totalClients << ") for game #" << id << std::endl;
+
+    if (everyoneReady) {
+        PacketGameStart packet;
+        packet.dummy = 0;
+        std::cout << "[GAME] All clients ready, broadcasting S2C_GAME_START for game #" << id << std::endl;
+        network.broadcast(MessageType::S2C_GAME_START, &packet, sizeof(packet));
+        onGameStarted();
+    }
 }
 
 void Game::onGameStarted() {
@@ -1262,6 +1305,24 @@ Entity* Game::createStaticEntity(float x, float y, float z,
 int Game::checkGameEnd() {
     if (!gameStarted) {
         updateCountdown();
+        // surveille le timeout du protocole PREPARE/LOADED :
+        // si tous les clients n'ont pas confirmé dans le délai, on démarre quand même
+        // pour ne pas bloquer la partie (les clients en retard recevront S2C_GAME_START
+        // et tenteront de rattraper).
+        if (prepareInProgress && std::chrono::steady_clock::now() >= prepareDeadline) {
+            int total = 0, ready = 0;
+            {
+                std::lock_guard<std::mutex> lock(mutex);
+                total = (int)clients.size();
+                ready = (int)loadedClients.size();
+                prepareInProgress = false;
+            }
+            std::cout << "[GAME] PREPARE timeout for game #" << id << " (" << ready << "/" << total << " ready), starting anyway" << std::endl;
+            PacketGameStart packet;
+            packet.dummy = 0;
+            network.broadcast(MessageType::S2C_GAME_START, &packet, sizeof(packet));
+            onGameStarted();
+        }
         return -1;
     }
 
