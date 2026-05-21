@@ -8,7 +8,6 @@
 #include <queue>
 #include <string>
 #include "game/core/terrain/Terrain.hpp"
-#include "game/core/terrain/CustomTerrain.hpp"
 #include "game/world/Biome.hpp"
 
 // graines de test fixes pour assurer la reproductibilité des bugs
@@ -161,7 +160,7 @@ TEST(TerrainTest, NoDuplicateCoords) {
 TEST(TerrainTest, CustomBiomePercentagesAreAppliedToLandTiles) {
     constexpr int satelliteIslandCount = 3;
     const std::vector<int> requested = {10, 20, 30, 40};
-    terrain::CustomTerrainGenerator gen(42, 14, satelliteIslandCount, requested);
+    terrain::TerrainGenerator gen(42, 14, satelliteIslandCount, requested);
     auto tiles = gen.generate();
 
     std::vector<int> counts(static_cast<size_t>(game::world::BiomeId::COUNT), 0);
@@ -183,7 +182,7 @@ TEST(TerrainTest, CustomBiomePercentagesAreAppliedToLandTiles) {
 TEST(TerrainTest, CustomSatelliteIslandCountCreatesSeparateLandMasses) {
     constexpr int requestedIslands = 6;
     const std::vector<int> requestedBiomes = {25, 25, 25, 25};
-    terrain::CustomTerrainGenerator gen(42, 50, requestedIslands, requestedBiomes);
+    terrain::TerrainGenerator gen(42, 50, requestedIslands, requestedBiomes);
     auto tiles = gen.generate();
 
     EXPECT_GE(countLandComponents(tiles), requestedIslands + 1);

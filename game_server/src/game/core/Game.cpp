@@ -1,7 +1,6 @@
 #include <cmath>
 #include "ai/AI.hpp"
 #include "game/core/Game.hpp"
-#include "game/core/terrain/CustomTerrain.hpp"
 #include "game/core/terrain/Terrain.hpp"
 #include "game/core/World.hpp"
 #include "game/entities/Troop.hpp"
@@ -76,7 +75,7 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
 
     // instancie le générateur de terrain avec les réglages de la partie
     if (customLobby && !customBiomePercents.empty()) {
-        terrain::CustomTerrainGenerator gen(mapSeed, mapRadius, mapIslandCount, customBiomePercents);
+        terrain::TerrainGenerator gen(mapSeed, mapRadius, mapIslandCount, customBiomePercents);
         generatedMapTiles = gen.generate();
     } else {
         terrain::TerrainGenerator gen(mapSeed, mapRadius);
@@ -550,6 +549,7 @@ bool Game::addPlayer(int clientSocket) {
         
         // vérifie que la partie n'a pas commencé
         if (gameStarted) {
+            std::cout << "[GAME] Client on socket " << clientSocket << " CANNOT join lobby #" << id << " because game already started" << std::endl;
             failPacket.reason = 2; // started
             Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
             return false;
@@ -557,12 +557,14 @@ bool Game::addPlayer(int clientSocket) {
 
         // vérifie que le joueur n'est pas déjà connecté
         if (players.hasPlayer(clientSocket)) {
+            std::cout << "[GAME] Client on socket " << clientSocket << " is ALREADY in lobby #" << id << std::endl;
             return false;
         }
         
         // vérifie qu'il reste de la place
         const int humanSlots = std::max(1, maxPlayers - configuredAICount);
         if (players.getHumanPlayerCount() >= humanSlots) {
+            std::cout << "[GAME] Client on socket " << clientSocket << " CANNOT join lobby #" << id << " because it is FULL (" << players.getHumanPlayerCount() << "/" << humanSlots << ")" << std::endl;
             failPacket.reason = 1; // full
             Message::send(clientSocket, MessageType::S2C_LOBBY_JOINED, &failPacket, sizeof(failPacket));
             return false;
@@ -571,6 +573,7 @@ bool Game::addPlayer(int clientSocket) {
         // ajoute le joueur
         clients.push_back(clientSocket);
         if (!players.addPlayer(clientSocket, playerId)) {
+            std::cout << "[GAME] ERROR: players.addPlayer failed for client on socket " << clientSocket << " in lobby #" << id << std::endl;
             clients.pop_back();
             return false;
         }
@@ -590,6 +593,7 @@ bool Game::addPlayer(int clientSocket) {
     }
     
     // envoie la confirmation au joueur
+    std::cout << "[GAME] SUCCESS: Client on socket " << clientSocket << " joined lobby #" << id << " as playerId=" << playerId << std::endl;
     PacketLobbyJoined packet;
     packet.lobbyId = id;
     packet.success = true;

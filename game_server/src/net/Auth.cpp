@@ -57,12 +57,16 @@ static size_t WriteCallback(void* contents, size_t size, size_t nmemb, void* use
 
 // gère le paquet d'authentification envoyé par le client
 void Auth::onAuthenticate(int clientSocket, void* data, int size) {
-    if (size < (int)sizeof(PacketAuthenticate)) return;
+    if (size < (int)sizeof(PacketAuthenticate)) {
+        std::cout << "[AUTH] ERROR: Auth packet size too small (" << size << " < " << sizeof(PacketAuthenticate) << ") for client socket " << clientSocket << std::endl;
+        close(clientSocket);
+        return;
+    }
     PacketAuthenticate* packet = (PacketAuthenticate*)data;
     std::string token(packet->token);
 
     // log de début de validation
-    std::cout << "[AUTH] Validation requested for client " << clientSocket << std::endl;
+    std::cout << "[AUTH] Validation requested for client socket " << clientSocket << " with token size=" << token.size() << std::endl;
 
     // en mode dev, on bypass la validation et on authentifie directement
     const char* envMode = std::getenv("ENV");
@@ -86,14 +90,24 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
 
     CURL* curl = curl_easy_init();
     if (!curl) {
-        std::cerr << "[AUTH] ERROR: CURL initialization failed" << std::endl;
+        std::cerr << "[AUTH] ERROR: CURL initialization failed for client socket " << clientSocket << std::endl;
+        PacketAuthResult response;
+        response.success = false;
+        response.userId = 0;
+        server->sendMessage(clientSocket, MessageType::S2C_AUTH_RESULT, &response, sizeof(response));
+        close(clientSocket);
         return;
     }
 
     // configuration de l'url vers le serveur d'auth (doit être définie par env)
     const char* envUrl = std::getenv("AUTH_SERVER_URL");
     if (!envUrl) {
-        std::cerr << "[AUTH] ERROR: AUTH_SERVER_URL environment variable is not defined" << std::endl;
+        std::cerr << "[AUTH] ERROR: AUTH_SERVER_URL environment variable is not defined for client socket " << clientSocket << std::endl;
+        PacketAuthResult response;
+        response.success = false;
+        response.userId = 0;
+        server->sendMessage(clientSocket, MessageType::S2C_AUTH_RESULT, &response, sizeof(response));
+        close(clientSocket);
         curl_easy_cleanup(curl);
         return;
     }

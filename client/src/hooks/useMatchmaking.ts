@@ -127,6 +127,9 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
 
     useEffect(() => {
         if (!mode) return;
+
+        // game.subscribe() appelle le listener immédiatement avec l'état courant,
+        // puis à chaque mise à jour — cela couvre la race condition sans getState().
         const unsubscribe = game.subscribe((state) => {
             const ws = socketRef.current;
             if (matchFound && matchIdRef.current && ws?.connected && !lobbyCreatedRef.current) {
