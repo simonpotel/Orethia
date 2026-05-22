@@ -1,9 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
 import { useAvatarShop } from '@/hooks/useAvatarShop';
 import { AvatarShopCard } from '@/components/shop/AvatarShopCard';
 import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
+
+const SHOP_REVEALS_STORAGE_PREFIX = 'orethia_shop_reveals';
+
+function readRevealedAvatars(storageKey: string, allowedAvatars: Set<string>): Set<string> {
+    if (typeof window === 'undefined') return new Set();
+
+    try {
+        const rawValue = window.localStorage.getItem(storageKey);
+        if (!rawValue) return new Set();
+
+        const parsedValue = JSON.parse(rawValue);
+        if (!Array.isArray(parsedValue)) return new Set();
+
+        return new Set(parsedValue.filter((avatar): avatar is string => typeof avatar === 'string' && allowedAvatars.has(avatar)));
+    } catch {
+        return new Set();
+    }
+}
+
+function writeRevealedAvatars(storageKey: string, avatars: Set<string>) {
+    if (typeof window === 'undefined') return;
+
+    try {
+        window.localStorage.setItem(storageKey, JSON.stringify([...avatars]));
+    } catch {
+        // The reveal state is cosmetic, so storage failures should not block the shop.
+    }
+}
 
 function shopErrorLabel(error: string | null): string | null {
     if (!error) return null;
@@ -45,18 +73,29 @@ export function ShopView() {
     const [busyAvatar, setBusyAvatar] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [now, setNow] = useState(() => Date.now());
+    const [revealedAvatars, setRevealedAvatars] = useState<Set<string>>(() => new Set());
+    const shopItems = shop.items;
+    const shopItemKey = shopItems.map((avatar) => avatar.path).join('|');
+    const shopRevealStorageKey = useMemo(
+        () => `${SHOP_REVEALS_STORAGE_PREFIX}:${shop.generated_at}:${shopItemKey}`,
+        [shop.generated_at, shopItemKey],
+    );
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 1000);
         return () => window.clearInterval(timer);
     }, []);
 
+    useEffect(() => {
+        const allowedAvatars = new Set(shopItemKey ? shopItemKey.split('|') : []);
+        setRevealedAvatars(readRevealedAvatars(shopRevealStorageKey, allowedAvatars));
+    }, [shopRevealStorageKey, shopItemKey]);
+
     if (!user) return null;
 
     const currentAvatar = user.avatar || DEFAULT_PROFILE_AVATAR;
     const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
     const ownedCount = ownedAvatars.length;
-    const shopItems = shop.items;
     const catalogCount = catalogAvatars.length;
 
     const handleBuy = async (avatar: string) => {
@@ -81,6 +120,17 @@ export function ShopView() {
         } finally {
             setBusyAvatar(null);
         }
+    };
+
+    const handleReveal = (avatar: string) => {
+        setRevealedAvatars((current) => {
+            if (current.has(avatar)) return current;
+
+            const next = new Set(current);
+            next.add(avatar);
+            writeRevealedAvatars(shopRevealStorageKey, next);
+            return next;
+        });
     };
 
     return (
@@ -131,9 +181,11 @@ export function ShopView() {
                                 canAfford={(user.coins ?? 0) >= avatar.price}
                                 isBusy={busyAvatar === avatar.path}
                                 isOwned={isOwned}
+                                isRevealed={revealedAvatars.has(avatar.path)}
                                 isSelected={currentAvatar === avatar.path}
                                 onBuy={handleBuy}
                                 onEquip={handleEquip}
+                                onReveal={handleReveal}
                             />
                         );
                     })}
