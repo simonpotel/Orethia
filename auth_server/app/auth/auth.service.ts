@@ -13,7 +13,7 @@ import { UsersService } from '../users/users.service';
 import { ProfileService } from '../profile/profile.service';
 import { SessionsService } from './sessions.service';
 import { TokensService } from './tokens.service';
-import { DEFAULT_AVATAR, isKnownAvatar } from '../constants/avatar-catalog';
+import { DEFAULT_AVATAR } from '../constants/avatar-catalog';
 
 function parseIntSafe(
     raw: string | undefined,
@@ -233,40 +233,6 @@ export class AuthService {
         }));
     }
 
-    async updateAvatar(userId: number, avatar: string): Promise<SafeUser> {
-        if (!isKnownAvatar(avatar)) {
-            throw new BadRequestException('invalid_avatar');
-        }
-        const ownsAvatar = await this.usersService.ownsAvatar(userId, avatar);
-        if (!ownsAvatar) {
-            throw new BadRequestException('avatar_locked');
-        }
-        const user = await this.usersService.updateAvatar(userId, avatar);
-        if (!user) {
-            throw new UnauthorizedException('user not found');
-        }
-        return this.buildSafeUser(user);
-    }
-
-    async purchaseAvatar(userId: number, avatar: string): Promise<SafeUser> {
-        if (!isKnownAvatar(avatar)) {
-            throw new BadRequestException('invalid_avatar');
-        }
-
-        try {
-            const user = await this.usersService.purchaseAvatar(userId, avatar);
-            if (!user) {
-                throw new UnauthorizedException('user not found');
-            }
-            return this.buildSafeUser(user);
-        } catch (err) {
-            if ((err as Error).message === 'not_enough_coins') {
-                throw new BadRequestException('not_enough_coins');
-            }
-            throw err;
-        }
-    }
-
     // exige un access token valide, sinon 401
     private async requireAccessToken(accessToken: string): Promise<Token> {
         const token = await this.tokensService.findByRaw(accessToken);
@@ -317,7 +283,7 @@ export class AuthService {
     }
 
     // construit la version publique d'un utilisateur
-    private async buildSafeUser(user: User): Promise<SafeUser> {
+    async buildSafeUser(user: User): Promise<SafeUser> {
         const { rank, recent_matches } = await this.profileService.getProfileSummary(user.id, 10);
         const avatar = user.avatar ?? DEFAULT_AVATAR;
         if (!user.avatar) {

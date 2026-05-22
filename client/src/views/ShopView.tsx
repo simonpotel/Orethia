@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
+import { useAvatarShop } from '@/hooks/useAvatarShop';
 import { AvatarShopCard } from '@/components/shop/AvatarShopCard';
 import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 
@@ -8,20 +9,55 @@ function shopErrorLabel(error: string | null): string | null {
     if (!error) return null;
     if (error === 'not_enough_coins') return 'Not enough coins';
     if (error === 'avatar_locked') return 'Avatar locked';
+    if (error === 'avatar_not_in_shop') return 'Avatar not in shop';
     return error;
+}
+
+function formatCountdown(value: string, now: number): string {
+    const target = new Date(value).getTime();
+    if (Number.isNaN(target)) return '--:--:--';
+    const remaining = Math.max(0, target - now);
+    const hours = Math.floor(remaining / 3_600_000);
+    const minutes = Math.floor((remaining % 3_600_000) / 60_000);
+    const seconds = Math.floor((remaining % 60_000) / 1000);
+    return [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
+}
+
+function CountdownText({ value }: { value: string }) {
+    return (
+        <div className="flex w-[9.5ch] shrink-0 items-center justify-end font-cinzel text-4xl font-black leading-none tracking-normal text-[#F5D76E] [text-shadow:0_0_18px_rgba(245,215,110,0.4)] sm:text-5xl">
+            {value.split('').map((char, index) => (
+                <span
+                    key={`${char}-${index}`}
+                    className={char === ':' ? 'w-[0.5ch] text-center' : 'w-[1ch] text-center'}
+                >
+                    {char}
+                </span>
+            ))}
+        </div>
+    );
 }
 
 export function ShopView() {
     const { user, purchaseAvatar, updateAvatar } = useAuth();
-    const { avatars, isLoading: isCatalogLoading, error: catalogError } = useAvatarCatalog();
+    const { avatars: catalogAvatars, error: catalogError } = useAvatarCatalog();
+    const { shop, isLoading: isShopLoading, error: shopError } = useAvatarShop();
     const [busyAvatar, setBusyAvatar] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, []);
 
     if (!user) return null;
 
     const currentAvatar = user.avatar || DEFAULT_PROFILE_AVATAR;
     const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
     const ownedCount = ownedAvatars.length;
+    const shopItems = shop.items;
+    const catalogCount = catalogAvatars.length;
 
     const handleBuy = async (avatar: string) => {
         setBusyAvatar(avatar);
@@ -52,25 +88,28 @@ export function ShopView() {
             <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-5 pb-6">
                 <section className="rounded-sm border border-[#314245] bg-[linear-gradient(145deg,rgba(17,22,24,0.98),rgba(10,14,16,0.94))] p-5 shadow-2xl sm:p-6 lg:p-8">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                        <div>
+                        <div className="flex-1">
                             <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#F5D76E]">Boutique</p>
-                            <h1 className="mt-2 font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">
-                                Avatars
-                            </h1>
+                            <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                                <h1 className="font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">
+                                    Avatars du jour
+                                </h1>
+                                <CountdownText value={formatCountdown(shop.next_rotation_at, now)} />
+                            </div>
                             <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-[#8b9ba0]">
-                                {ownedCount}/{avatars.length} unlocked
+                                {ownedCount}/{catalogCount} unlocked
                             </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
-                            {isCatalogLoading && (
+                            {isShopLoading && (
                                 <span className="rounded-sm border border-[#314245] bg-[#0d1417] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9ba0]">
                                     Loading
                                 </span>
                             )}
-                            {catalogError && (
+                            {(shopError || catalogError) && (
                                 <span className="rounded-sm border border-[#7f1d1d]/60 bg-[#2a0d0d] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca5a5]">
-                                    Catalog unavailable
+                                    Shop fallback
                                 </span>
                             )}
                             {shopErrorLabel(error) && (
@@ -82,8 +121,8 @@ export function ShopView() {
                     </div>
                 </section>
 
-                <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-8">
-                    {avatars.map((avatar) => {
+                <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    {shopItems.map((avatar) => {
                         const isOwned = ownedAvatars.includes(avatar.path);
                         return (
                             <AvatarShopCard

@@ -66,6 +66,12 @@ export interface SessionListItem {
     current: boolean;
 }
 
+export interface AvatarShopPayload {
+    items: ProfileAvatarOption[];
+    generated_at: string;
+    next_rotation_at: string;
+}
+
 // helper HTTP
 async function request<T>(path: string, options: RequestInit): Promise<T> {
     const res = await fetch(`${getAuthUrl()}${path}`, options);
@@ -144,21 +150,26 @@ export const authService = {
         }),
 
     updateAvatar: (accessToken: string, avatar: string) =>
-        request<SafeUser>('/auth/avatar', {
+        request<SafeUser>('/preferences/avatar', {
             method: 'PATCH',
             headers: jsonHeaders(accessToken),
             body: JSON.stringify({ avatar }),
         }),
 
     purchaseAvatar: (accessToken: string, avatar: string) =>
-        request<SafeUser>('/auth/avatar/purchase', {
+        request<SafeUser>('/preferences/avatar/purchase', {
             method: 'POST',
             headers: jsonHeaders(accessToken),
             body: JSON.stringify({ avatar }),
         }),
 
     avatarCatalog: () =>
-        request<ProfileAvatarOption[]>('/auth/avatar/catalog', {
+        request<ProfileAvatarOption[]>('/shop/avatar/catalog', {
+            headers: jsonHeaders(),
+        }),
+
+    avatarShop: () =>
+        request<AvatarShopPayload>('/shop/avatar', {
             headers: jsonHeaders(),
         }),
 };
