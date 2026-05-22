@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
+import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
 import { AvatarOptionCard } from '@/components/profile/AvatarOptionCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
-import { DEFAULT_PROFILE_AVATAR, PROFILE_AVATARS } from '@/constants/avatars';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 import { getNextRankThreshold, getRankAsset, getRankFromElo, getRankTierBadges, RANKS } from '@/services/rankSystem';
 
 function formatPlaytime(seconds: number): string {
@@ -110,6 +111,7 @@ function SummaryPanel({
 export function ProfileView() {
     const { t } = useTranslation();
     const { user, refreshUser, updateAvatar } = useAuth();
+    const { avatars, error: catalogError } = useAvatarCatalog();
     const [savingAvatar, setSavingAvatar] = useState<string | null>(null);
     const [avatarError, setAvatarError] = useState<string | null>(null);
 
@@ -137,7 +139,7 @@ export function ProfileView() {
     const overallWinRate = totalMatches > 0 ? Math.round((overallWins / totalMatches) * 100) : 0;
     const currentAvatar = user.avatar || DEFAULT_PROFILE_AVATAR;
     const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
-    const selectableAvatars = PROFILE_AVATARS.filter((avatar) => ownedAvatars.includes(avatar.path));
+    const selectableAvatars = avatars.filter((avatar) => ownedAvatars.includes(avatar.path));
 
     const handleAvatarSelect = async (avatar: string) => {
         if (avatar === currentAvatar || savingAvatar) return;
@@ -201,12 +203,12 @@ export function ProfileView() {
                         <div>
                             <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.avatar', 'avatar')}</p>
                             <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">
-                                {ownedAvatars.length}/{PROFILE_AVATARS.length} {t('profile.avatar_collection', 'collection')}
+                                {ownedAvatars.length}/{avatars.length} {t('profile.avatar_collection', 'collection')}
                             </p>
                         </div>
-                        {avatarError && (
+                        {(avatarError || catalogError) && (
                             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fca5a5]">
-                                {avatarError}
+                                {avatarError || t('profile.avatar_catalog_unavailable', 'catalog unavailable')}
                             </span>
                         )}
                     </div>

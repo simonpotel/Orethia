@@ -1,4 +1,15 @@
 export type ProfileAvatarColor = 'blue' | 'green' | 'orange' | 'purple';
+export type ProfileAvatarName =
+    | 'Viking'
+    | 'AntiArmor'
+    | 'Archer'
+    | 'Destroyer'
+    | 'Frigates'
+    | 'Healer'
+    | 'Morter'
+    | 'Support'
+    | 'Tank'
+    | 'Transport';
 
 export interface ProfileAvatarOption {
     path: string;
@@ -7,7 +18,6 @@ export interface ProfileAvatarOption {
     price: number;
 }
 
-export const DEFAULT_PROFILE_AVATAR = '/avatars/Viking-blue.webp';
 export const AVATAR_PRICE_BY_COLOR: Record<ProfileAvatarColor, number> = {
     blue: 150,
     green: 250,
@@ -15,65 +25,57 @@ export const AVATAR_PRICE_BY_COLOR: Record<ProfileAvatarColor, number> = {
     purple: 600,
 };
 
-function avatar(path: string, name: string, color: ProfileAvatarColor, price = AVATAR_PRICE_BY_COLOR[color]): ProfileAvatarOption {
+const AVATAR_NAMES: ProfileAvatarName[] = [
+    'Viking',
+    'AntiArmor',
+    'Archer',
+    'Destroyer',
+    'Frigates',
+    'Healer',
+    'Morter',
+    'Support',
+    'Tank',
+    'Transport',
+];
+const AVATAR_COLORS: ProfileAvatarColor[] = ['blue', 'green', 'orange', 'purple'];
+const AVATAR_FILE_PREFIX: Record<ProfileAvatarName, string> = {
+    Viking: 'Viking',
+    AntiArmor: 'AntiArmor',
+    Archer: 'Archer',
+    Destroyer: 'destroyer',
+    Frigates: 'frigates',
+    Healer: 'Healer',
+    Morter: 'Morter',
+    Support: 'Support',
+    Tank: 'Tank',
+    Transport: 'Transport',
+};
+
+export function getProfileAvatarPath(name: ProfileAvatarName, color: ProfileAvatarColor): string {
+    const suffix = name === 'Transport' && color === 'green' ? 'vert' : color;
+    return `/avatars/${AVATAR_FILE_PREFIX[name]}-${suffix}.webp`;
+}
+
+export const DEFAULT_PROFILE_AVATAR = getProfileAvatarPath('Viking', 'blue');
+
+function profileAvatar(name: ProfileAvatarName, color: ProfileAvatarColor): ProfileAvatarOption {
+    const path = getProfileAvatarPath(name, color);
     return {
         path,
         name,
         color,
-        price: path === DEFAULT_PROFILE_AVATAR ? 0 : price,
+        price: path === DEFAULT_PROFILE_AVATAR ? 0 : AVATAR_PRICE_BY_COLOR[color],
     };
 }
 
-export const PROFILE_AVATARS: ProfileAvatarOption[] = [
-    avatar('/avatars/Viking-blue.webp', 'Viking', 'blue'),
-    avatar('/avatars/Viking-green.webp', 'Viking', 'green'),
-    avatar('/avatars/Viking-orange.webp', 'Viking', 'orange'),
-    avatar('/avatars/Viking-purple.webp', 'Viking', 'purple'),
-    avatar('/avatars/AntiArmor-blue.webp', 'AntiArmor', 'blue'),
-    avatar('/avatars/AntiArmor-green.webp', 'AntiArmor', 'green'),
-    avatar('/avatars/AntiArmor-orange.webp', 'AntiArmor', 'orange'),
-    avatar('/avatars/AntiArmor-purple.webp', 'AntiArmor', 'purple'),
-    avatar('/avatars/Archer-blue.webp', 'Archer', 'blue'),
-    avatar('/avatars/Archer-green.webp', 'Archer', 'green'),
-    avatar('/avatars/Archer-orange.webp', 'Archer', 'orange'),
-    avatar('/avatars/Archer-purple.webp', 'Archer', 'purple'),
-    avatar('/avatars/destroyer-blue.webp', 'Destroyer', 'blue'),
-    avatar('/avatars/destroyer-green.webp', 'Destroyer', 'green'),
-    avatar('/avatars/destroyer-orange.webp', 'Destroyer', 'orange'),
-    avatar('/avatars/destroyer-purple.webp', 'Destroyer', 'purple'),
-    avatar('/avatars/frigates-blue.webp', 'Frigates', 'blue'),
-    avatar('/avatars/frigates-green.webp', 'Frigates', 'green'),
-    avatar('/avatars/frigates-orange.webp', 'Frigates', 'orange'),
-    avatar('/avatars/frigates-purple.webp', 'Frigates', 'purple'),
-    avatar('/avatars/Healer-blue.webp', 'Healer', 'blue'),
-    avatar('/avatars/Healer-green.webp', 'Healer', 'green'),
-    avatar('/avatars/Healer-orange.webp', 'Healer', 'orange'),
-    avatar('/avatars/Healer-purple.webp', 'Healer', 'purple'),
-    avatar('/avatars/Morter-blue.webp', 'Morter', 'blue'),
-    avatar('/avatars/Morter-green.webp', 'Morter', 'green'),
-    avatar('/avatars/Morter-orange.webp', 'Morter', 'orange'),
-    avatar('/avatars/Morter-purple.webp', 'Morter', 'purple'),
-    avatar('/avatars/Support-blue.webp', 'Support', 'blue'),
-    avatar('/avatars/Support-green.webp', 'Support', 'green'),
-    avatar('/avatars/Support-orange.webp', 'Support', 'orange'),
-    avatar('/avatars/Support-purple.webp', 'Support', 'purple'),
-    avatar('/avatars/Tank-blue.webp', 'Tank', 'blue'),
-    avatar('/avatars/Tank-green.webp', 'Tank', 'green'),
-    avatar('/avatars/Tank-orange.webp', 'Tank', 'orange'),
-    avatar('/avatars/Tank-purple.webp', 'Tank', 'purple'),
-    avatar('/avatars/Transport-blue.webp', 'Transport', 'blue'),
-    avatar('/avatars/Transport-vert.webp', 'Transport', 'green'),
-    avatar('/avatars/Transport-orange.webp', 'Transport', 'orange'),
-    avatar('/avatars/Transport-purple.webp', 'Transport', 'purple'),
-];
-
-export const AVATAR_COLOR_STYLES: Record<ProfileAvatarColor, string> = {
-    blue: '#60a5fa',
-    green: '#4ade80',
-    orange: '#fb923c',
-    purple: '#c084fc',
-};
+export const LOCAL_PROFILE_AVATAR_CATALOG: ProfileAvatarOption[] = AVATAR_NAMES.flatMap((name) =>
+    AVATAR_COLORS.map((color) => profileAvatar(name, color))
+);
 
 export function getProfileAvatarPrice(path: string): number {
-    return PROFILE_AVATARS.find((avatarOption) => avatarOption.path === path)?.price ?? 0;
+    if (path === DEFAULT_PROFILE_AVATAR) return 0;
+    const match = path.match(/-(blue|green|orange|purple|vert)\.webp$/);
+    if (!match) return 0;
+    const color = match[1] === 'vert' ? 'green' : match[1];
+    return AVATAR_PRICE_BY_COLOR[color as ProfileAvatarColor] ?? 0;
 }

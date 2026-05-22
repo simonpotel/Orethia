@@ -1,4 +1,4 @@
-import { AVATAR_COLOR_STYLES, type ProfileAvatarOption } from '@/constants/avatars';
+import type { ProfileAvatarOption } from '@/constants/avatars';
 
 interface AvatarOptionCardProps {
     avatar: ProfileAvatarOption;
@@ -32,10 +32,6 @@ export function AvatarOptionCard({
                 src={avatar.path}
                 alt={`${avatar.name} ${avatar.color}`}
                 className="h-full w-full rounded-sm object-cover transition-transform duration-200 group-hover:scale-[1.04]"
-            />
-            <span
-                className="absolute bottom-2 right-2 h-3 w-3 rounded-full border border-black/50"
-                style={{ backgroundColor: AVATAR_COLOR_STYLES[avatar.color] }}
             />
             {(isSelected || isSaving) && (
                 <span className="absolute left-2 top-2 rounded-sm border border-black/40 bg-[#080c0e]/85 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#F5D76E]">

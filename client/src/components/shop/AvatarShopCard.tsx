@@ -1,4 +1,4 @@
-import { AVATAR_COLOR_STYLES, type ProfileAvatarOption } from '@/constants/avatars';
+import type { ProfileAvatarOption } from '@/constants/avatars';
 import { Button } from '@/components/ui/Button';
 
 interface AvatarShopCardProps {
@@ -26,10 +26,6 @@ export function AvatarShopCard({
         <div className={`rounded-sm border bg-[#10171a] p-3 transition-colors ${isSelected ? 'border-[#F5D76E]' : 'border-[#314245] hover:border-[#8b9ba0]'}`}>
             <div className="relative aspect-square overflow-hidden rounded-sm border border-[#1a2325] bg-[#0d1417]">
                 <img src={avatar.path} alt={`${avatar.name} ${avatar.color}`} className="h-full w-full object-cover" />
-                <span
-                    className="absolute bottom-2 right-2 h-3 w-3 rounded-full border border-black/50"
-                    style={{ backgroundColor: AVATAR_COLOR_STYLES[avatar.color] }}
-                />
                 {isOwned && (
                     <span className="absolute left-2 top-2 rounded-sm border border-black/40 bg-[#080c0e]/85 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#F5D76E]">
                         owned

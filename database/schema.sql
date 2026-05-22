@@ -27,6 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_users_pseudo   ON users (pseudo);
 CREATE INDEX IF NOT EXISTS idx_users_ranked   ON users (elo DESC, ranked_wins DESC);
 CREATE INDEX IF NOT EXISTS idx_users_unranked ON users (unranked_wins DESC, elo DESC);
 
+-- Idempotent migration for databases created before the shop existed.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS user_avatar_unlocks (
@@ -39,14 +40,18 @@ CREATE TABLE IF NOT EXISTS user_avatar_unlocks (
 
 CREATE INDEX IF NOT EXISTS idx_user_avatar_unlocks_user ON user_avatar_unlocks (user_id);
 
+-- Backfill avatar ownership for existing accounts.
+-- Each user must own the avatar currently saved on users.avatar and the default avatar.
+-- New accounts are handled in application code when the user is created.
 INSERT INTO user_avatar_unlocks (user_id, avatar)
-SELECT id, COALESCE(avatar, '/avatars/Viking-blue.webp')
-FROM users
-ON CONFLICT DO NOTHING;
-
-INSERT INTO user_avatar_unlocks (user_id, avatar)
-SELECT id, '/avatars/Viking-blue.webp'
-FROM users
+SELECT user_id, avatar
+FROM (
+    SELECT id AS user_id, COALESCE(avatar, '/avatars/Viking-blue.webp') AS avatar
+    FROM users
+    UNION
+    SELECT id AS user_id, '/avatars/Viking-blue.webp' AS avatar
+    FROM users
+) AS existing_user_avatars
 ON CONFLICT DO NOTHING;
 
 CREATE OR REPLACE FUNCTION fn_set_updated_at()

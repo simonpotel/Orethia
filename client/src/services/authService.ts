@@ -1,4 +1,6 @@
 // service d'authentification - communication avec l'auth_server
+import type { ProfileAvatarOption } from '@/constants/avatars';
+
 function getAuthUrl(): string {
     const url = import.meta.env.VITE_AUTH_SERVER_HOST as string | undefined;
     if (!url) {
@@ -153,5 +155,10 @@ export const authService = {
             method: 'POST',
             headers: jsonHeaders(accessToken),
             body: JSON.stringify({ avatar }),
+        }),
+
+    avatarCatalog: () =>
+        request<ProfileAvatarOption[]>('/auth/avatar/catalog', {
+            headers: jsonHeaders(),
         }),
 };

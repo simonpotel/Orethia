@@ -21,6 +21,7 @@ import { ValidateResult } from '../types/token.type';
 import { RegisterDto, LoginDto, UpdateAvatarDto } from '../dto/auth.dto';
 import { AuthRequestMeta } from '../types/session.type';
 import { hashClientIp } from '../utils/hashing';
+import { AVATAR_CATALOG, type AvatarCatalogEntry } from '../constants/avatar-catalog';
 
 @Controller('auth')
 export class AuthController {
@@ -108,6 +109,11 @@ export class AuthController {
     @Post('avatar/purchase')
     async purchaseAvatar(@Req() req: Request, @Body() dto: UpdateAvatarDto): Promise<SafeUser> {
         return this.authService.purchaseAvatar(req.auth!.userId, dto.avatar);
+    }
+
+    @Get('avatar/catalog')
+    async avatarCatalog(): Promise<AvatarCatalogEntry[]> {
+        return AVATAR_CATALOG;
     }
 
     @UseGuards(AccessTokenGuard)

@@ -1,7 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
-
-const DEFAULT_AVATAR = '/avatars/Viking-blue.webp';
+import { DEFAULT_AVATAR } from '../constants/avatar-catalog';
 
 @Injectable()
 export class LeaderboardService implements OnModuleInit {

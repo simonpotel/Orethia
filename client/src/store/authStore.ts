@@ -1,6 +1,6 @@
 // store d'authentification - gère l'état utilisateur et les tokens
 import { authService, type SafeUser } from '@/services/authService';
-import { DEFAULT_PROFILE_AVATAR, getProfileAvatarPrice } from '@/constants/avatars';
+import { DEFAULT_PROFILE_AVATAR, getProfileAvatarPath, getProfileAvatarPrice } from '@/constants/avatars';
 
 const ACCESS_TOKEN_KEY = 'climatic_access_token';
 const REFRESH_TOKEN_KEY = 'climatic_refresh_token';
@@ -152,11 +152,11 @@ export interface DevFriend {
 }
 
 export const FAKE_DEV_FRIENDS: DevFriend[] = [
-    { userId: 9901, pseudo: 'VALTOR', avatar: '/avatars/Viking-green.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9902, pseudo: 'AURELIA', avatar: '/avatars/Healer-blue.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9903, pseudo: 'TIDEBREAK', avatar: '/avatars/Archer-purple.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9904, pseudo: 'MISTRAL', avatar: '/avatars/Support-green.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
-    { userId: 9905, pseudo: 'EMBER', avatar: '/avatars/Healer-orange.webp', status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9901, pseudo: 'VALTOR', avatar: getProfileAvatarPath('Viking', 'green'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9902, pseudo: 'AURELIA', avatar: getProfileAvatarPath('Healer', 'blue'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9903, pseudo: 'TIDEBREAK', avatar: getProfileAvatarPath('Archer', 'purple'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9904, pseudo: 'MISTRAL', avatar: getProfileAvatarPath('Support', 'green'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9905, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), status: 'accepted', lastEventAt: new Date().toISOString() },
 ];
 
 const DEV_GAME_SERVER = {
@@ -179,13 +179,13 @@ export function getDevLeaderboard(mode: 'ranked' | 'unranked', user: SafeUser | 
             losses: currentUser.ranked_losses ?? 0,
             playtime: currentUser.ranked_playtime ?? 0,
         },
-        { rank: 2, id: 2, pseudo: 'VALTOR', avatar: '/avatars/Viking-green.webp', elo: 4280, wins: 88, losses: 21, playtime: 43200 },
-        { rank: 3, id: 3, pseudo: 'AURELIA', avatar: '/avatars/Healer-blue.webp', elo: 3910, wins: 74, losses: 19, playtime: 38140 },
-        { rank: 4, id: 4, pseudo: 'TIDEBREAK', avatar: '/avatars/Archer-purple.webp', elo: 3520, wins: 69, losses: 24, playtime: 31540 },
-        { rank: 5, id: 5, pseudo: 'BLACKPINE', avatar: '/avatars/Tank-orange.webp', elo: 3010, wins: 53, losses: 18, playtime: 27210 },
-        { rank: 6, id: 6, pseudo: 'MISTRAL', avatar: '/avatars/Support-green.webp', elo: 2645, wins: 41, losses: 16, playtime: 19300 },
-        { rank: 7, id: 7, pseudo: 'STONEVEIL', avatar: '/avatars/Viking-purple.webp', elo: 2280, wins: 35, losses: 18, playtime: 16680 },
-        { rank: 8, id: 8, pseudo: 'EMBER', avatar: '/avatars/Healer-orange.webp', elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 2, id: 2, pseudo: 'VALTOR', avatar: getProfileAvatarPath('Viking', 'green'), elo: 4280, wins: 88, losses: 21, playtime: 43200 },
+        { rank: 3, id: 3, pseudo: 'AURELIA', avatar: getProfileAvatarPath('Healer', 'blue'), elo: 3910, wins: 74, losses: 19, playtime: 38140 },
+        { rank: 4, id: 4, pseudo: 'TIDEBREAK', avatar: getProfileAvatarPath('Archer', 'purple'), elo: 3520, wins: 69, losses: 24, playtime: 31540 },
+        { rank: 5, id: 5, pseudo: 'BLACKPINE', avatar: getProfileAvatarPath('Tank', 'orange'), elo: 3010, wins: 53, losses: 18, playtime: 27210 },
+        { rank: 6, id: 6, pseudo: 'MISTRAL', avatar: getProfileAvatarPath('Support', 'green'), elo: 2645, wins: 41, losses: 16, playtime: 19300 },
+        { rank: 7, id: 7, pseudo: 'STONEVEIL', avatar: getProfileAvatarPath('Viking', 'purple'), elo: 2280, wins: 35, losses: 18, playtime: 16680 },
+        { rank: 8, id: 8, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
     ];
 
     const unrankedEntries: DevLeaderboardEntry[] = [
@@ -199,13 +199,13 @@ export function getDevLeaderboard(mode: 'ranked' | 'unranked', user: SafeUser | 
             losses: currentUser.unranked_losses ?? 0,
             playtime: currentUser.unranked_playtime ?? 0,
         },
-        { rank: 2, id: 12, pseudo: 'RIVERHOLD', avatar: '/avatars/Healer-green.webp', elo: 0, wins: 97, losses: 28, playtime: 55800 },
-        { rank: 3, id: 13, pseudo: 'WILLOW', avatar: '/avatars/Support-purple.webp', elo: 0, wins: 82, losses: 26, playtime: 49710 },
-        { rank: 4, id: 14, pseudo: 'FJORD', avatar: '/avatars/Tank-blue.webp', elo: 0, wins: 75, losses: 31, playtime: 45180 },
-        { rank: 5, id: 15, pseudo: 'NORTHWATCH', avatar: '/avatars/Archer-green.webp', elo: 0, wins: 63, losses: 24, playtime: 34860 },
-        { rank: 6, id: 16, pseudo: 'DUNESTEP', avatar: '/avatars/Viking-orange.webp', elo: 0, wins: 58, losses: 29, playtime: 29700 },
-        { rank: 7, id: 17, pseudo: 'ELMWARD', avatar: '/avatars/Healer-purple.webp', elo: 0, wins: 47, losses: 20, playtime: 23820 },
-        { rank: 8, id: 18, pseudo: 'IRONMARCH', avatar: '/avatars/Support-blue.webp', elo: 0, wins: 38, losses: 16, playtime: 19410 },
+        { rank: 2, id: 12, pseudo: 'RIVERHOLD', avatar: getProfileAvatarPath('Healer', 'green'), elo: 0, wins: 97, losses: 28, playtime: 55800 },
+        { rank: 3, id: 13, pseudo: 'WILLOW', avatar: getProfileAvatarPath('Support', 'purple'), elo: 0, wins: 82, losses: 26, playtime: 49710 },
+        { rank: 4, id: 14, pseudo: 'FJORD', avatar: getProfileAvatarPath('Tank', 'blue'), elo: 0, wins: 75, losses: 31, playtime: 45180 },
+        { rank: 5, id: 15, pseudo: 'NORTHWATCH', avatar: getProfileAvatarPath('Archer', 'green'), elo: 0, wins: 63, losses: 24, playtime: 34860 },
+        { rank: 6, id: 16, pseudo: 'DUNESTEP', avatar: getProfileAvatarPath('Viking', 'orange'), elo: 0, wins: 58, losses: 29, playtime: 29700 },
+        { rank: 7, id: 17, pseudo: 'ELMWARD', avatar: getProfileAvatarPath('Healer', 'purple'), elo: 0, wins: 47, losses: 20, playtime: 23820 },
+        { rank: 8, id: 18, pseudo: 'IRONMARCH', avatar: getProfileAvatarPath('Support', 'blue'), elo: 0, wins: 38, losses: 16, playtime: 19410 },
     ];
 
     return mode === 'ranked' ? rankedEntries : unrankedEntries;

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
 import { AvatarShopCard } from '@/components/shop/AvatarShopCard';
-import { DEFAULT_PROFILE_AVATAR, PROFILE_AVATARS } from '@/constants/avatars';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 
 function shopErrorLabel(error: string | null): string | null {
     if (!error) return null;
@@ -12,6 +13,7 @@ function shopErrorLabel(error: string | null): string | null {
 
 export function ShopView() {
     const { user, purchaseAvatar, updateAvatar } = useAuth();
+    const { avatars, isLoading: isCatalogLoading, error: catalogError } = useAvatarCatalog();
     const [busyAvatar, setBusyAvatar] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -56,11 +58,21 @@ export function ShopView() {
                                 Avatars
                             </h1>
                             <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-[#8b9ba0]">
-                                {ownedCount}/{PROFILE_AVATARS.length} unlocked
+                                {ownedCount}/{avatars.length} unlocked
                             </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
+                            {isCatalogLoading && (
+                                <span className="rounded-sm border border-[#314245] bg-[#0d1417] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9ba0]">
+                                    Loading
+                                </span>
+                            )}
+                            {catalogError && (
+                                <span className="rounded-sm border border-[#7f1d1d]/60 bg-[#2a0d0d] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca5a5]">
+                                    Catalog unavailable
+                                </span>
+                            )}
                             {shopErrorLabel(error) && (
                                 <span className="rounded-sm border border-[#7f1d1d]/60 bg-[#2a0d0d] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca5a5]">
                                     {shopErrorLabel(error)}
@@ -71,7 +83,7 @@ export function ShopView() {
                 </section>
 
                 <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-8">
-                    {PROFILE_AVATARS.map((avatar) => {
+                    {avatars.map((avatar) => {
                         const isOwned = ownedAvatars.includes(avatar.path);
                         return (
                             <AvatarShopCard
