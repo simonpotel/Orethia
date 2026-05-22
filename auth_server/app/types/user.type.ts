@@ -5,6 +5,7 @@ export interface User {
     password: string;
     salt: string;
     avatar: string | null;
+    coins: number;
     elo: number;
     unranked_wins: number;
     unranked_losses: number;
@@ -42,6 +43,8 @@ export interface SafeUser {
     email: string;
     pseudo: string;
     avatar: string | null;
+    coins: number;
+    owned_avatar_paths: string[];
     elo: number;
     unranked_wins: number;
     unranked_losses: number;

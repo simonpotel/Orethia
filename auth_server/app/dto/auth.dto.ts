@@ -64,3 +64,4 @@ export class LoginDto {
     @MaxLength(200)
     device_label?: string;
 }
+

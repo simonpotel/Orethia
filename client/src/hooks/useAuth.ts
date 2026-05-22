@@ -27,5 +27,7 @@ export function useAuth() {
         clearError: authStore.clearError,
         getValidAccessToken: authStore.getValidAccessToken,
         refreshUser: authStore.refreshUser,
+        updateAvatar: authStore.updateAvatar,
+        purchaseAvatar: authStore.purchaseAvatar,
     };
 }

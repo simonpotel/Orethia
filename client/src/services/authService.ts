@@ -1,4 +1,6 @@
 // service d'authentification - communication avec l'auth_server
+import type { ProfileAvatarOption } from '@/constants/avatars';
+
 function getAuthUrl(): string {
     const url = import.meta.env.VITE_AUTH_SERVER_HOST as string | undefined;
     if (!url) {
@@ -22,6 +24,8 @@ export interface SafeUser {
     email: string;
     pseudo: string;
     avatar: string | null;
+    coins: number;
+    owned_avatar_paths: string[];
     elo: number;
     unranked_wins: number;
     unranked_losses: number;
@@ -60,6 +64,12 @@ export interface SessionListItem {
     created_at: string;
     last_seen_at: string;
     current: boolean;
+}
+
+export interface AvatarShopPayload {
+    items: ProfileAvatarOption[];
+    generated_at: string;
+    next_rotation_at: string;
 }
 
 // helper HTTP
@@ -137,5 +147,29 @@ export const authService = {
         request<{ success: boolean }>('/auth/logout-all', {
             method: 'POST',
             headers: authHeader(accessToken),
+        }),
+
+    updateAvatar: (accessToken: string, avatar: string) =>
+        request<SafeUser>('/preferences/avatar', {
+            method: 'PATCH',
+            headers: jsonHeaders(accessToken),
+            body: JSON.stringify({ avatar }),
+        }),
+
+    purchaseAvatar: (accessToken: string, avatar: string) =>
+        request<SafeUser>('/preferences/avatar/purchase', {
+            method: 'POST',
+            headers: jsonHeaders(accessToken),
+            body: JSON.stringify({ avatar }),
+        }),
+
+    avatarCatalog: () =>
+        request<ProfileAvatarOption[]>('/shop/avatar/catalog', {
+            headers: jsonHeaders(),
+        }),
+
+    avatarShop: () =>
+        request<AvatarShopPayload>('/shop/avatar', {
+            headers: jsonHeaders(),
         }),
 };

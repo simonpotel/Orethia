@@ -63,6 +63,74 @@
     100% { transform: translateY(-15px) scale(0); opacity: 0; }
   }
 
+  @keyframes shop-avatar-materialize {
+    0% {
+      clip-path: inset(48% 48% 48% 48%);
+      filter: blur(18px) brightness(0.35) saturate(0.7);
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    28% {
+      clip-path: inset(34% 24% 34% 24%);
+      opacity: 0.65;
+    }
+    58% {
+      clip-path: inset(12% 7% 12% 7%);
+      filter: blur(7px) brightness(0.85) saturate(1.15);
+      opacity: 1;
+      transform: scale(0.98);
+    }
+    100% {
+      clip-path: inset(0 0 0 0);
+      filter: blur(0) brightness(1) saturate(1);
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes shop-cover-collapse {
+    0% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+      transform: scale(1);
+    }
+    54% {
+      clip-path: inset(10% 8% 10% 8%);
+      opacity: 0.82;
+      transform: scale(1.02);
+    }
+    100% {
+      clip-path: inset(43% 45% 43% 45%);
+      opacity: 0;
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes shop-reveal-scan {
+    0% {
+      opacity: 0;
+      transform: translateY(-110%);
+    }
+    12% {
+      opacity: 1;
+    }
+    74% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(255%);
+    }
+  }
+
+  @keyframes shop-reveal-signal {
+    0%, 100% { opacity: 0; }
+    18%, 32% { opacity: 0.45; }
+    48% { opacity: 0.2; }
+    64% { opacity: 0.55; }
+    82% { opacity: 0.12; }
+  }
+
   .animate-float {
     animation-name: float-particle;
     animation-timing-function: ease-out;
@@ -105,4 +173,4 @@ html.lenis body {
 }
 
 /* Google Translate: keep page at top, hide banner */
-#google_translate_container { display: block !important; }
+#google_translate_container { display: block !important; }

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
+import { CoinBalanceButton } from '@/components/shop/CoinBalanceButton';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
@@ -9,6 +11,7 @@ import { SocialPage } from '@/components/social/SocialPage';
 import { CustomLobbyPageView } from '@/views/CustomLobbyPageView';
 import { ProfileView } from '@/views/ProfileView';
 import { LeaderboardView } from '@/views/LeaderboardView';
+import { ShopView } from '@/views/ShopView';
 import { authStore } from '@/store/authStore';
 import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
@@ -19,19 +22,18 @@ import type { AIDifficulty } from '@/network/client/messageTypes';
 
 export interface PlayerLobbyViewProps {
     user?: SafeUser | null;
-    activeMenu?: 'play' | 'social' | 'lobby' | 'profile' | 'leaderboard';
+    activeMenu?: 'play' | 'social' | 'lobby' | 'profile' | 'leaderboard' | 'shop';
     onOpenPlay?: () => void;
     onOpenSocial?: () => void;
     onOpenLobby?: () => void;
     onOpenProfile?: () => void;
     onOpenLeaderboard?: () => void;
+    onOpenShop?: () => void;
     onEnterNormal?: () => void;
     onEnterRanked?: () => void;
     onEnterAI?: (difficulty: AIDifficulty) => void;
     onLogout?: () => void;
 }
-
-const MOCK_GOLD = 0;
 
 export function PlayerLobbyView({
     user,
@@ -41,6 +43,7 @@ export function PlayerLobbyView({
     onOpenLobby,
     onOpenProfile,
     onOpenLeaderboard,
+    onOpenShop,
     onEnterNormal,
     onEnterRanked,
     onEnterAI,
@@ -63,6 +66,8 @@ export function PlayerLobbyView({
     }, []);
 
     const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
+    const coins = user?.coins ?? 0;
+    const currentAvatar = user?.avatar || DEFAULT_PROFILE_AVATAR;
     const navButtonClass = (isActive: boolean) =>
         `h-10 min-h-0 px-3 text-lg font-bold tracking-[0.2em] shadow-none ${
             isActive
@@ -153,15 +158,19 @@ export function PlayerLobbyView({
                             <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
                             {t('lobby.profile', 'PROFILE')}
                         </Button>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            className={navButtonClass(activeMenu === 'shop')}
+                            onClick={onOpenShop}
+                        >
+                            <img src="/ui/Market.png" alt="" className="w-5 h-5 object-contain" />
+                            BOUTIQUE
+                        </Button>
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
-                    <div className="hidden sm:flex items-center gap-2 lg:gap-3 bg-[#263335] px-3 lg:px-4 py-1 lg:py-2 border border-[#314245] rounded-sm group cursor-pointer hover:border-[#F5D76E]/50 transition-colors">
-                        <img src="/ui/Gold.webp" alt="Gold" className="w-5 h-5 lg:w-6 lg:h-6 rounded-full group-hover:scale-110 transition-transform" />
-                        <span className="font-cinzel font-bold text-[#f4eef5] text-sm lg:text-lg">{MOCK_GOLD.toLocaleString()}</span>
-                        <div className="w-[1px] h-4 lg:h-6 bg-[#314245] mx-1 lg:mx-2" />
-                        <span className="text-lg lg:text-xl text-[#F5D76E] font-bold pb-1">+</span>
-                    </div>
+                    <CoinBalanceButton coins={coins} />
                     <div className="flex items-center gap-3 lg:gap-4">
                         {user && (
                             <span
@@ -173,7 +182,7 @@ export function PlayerLobbyView({
                         )}
                         <div className="cursor-pointer transition-transform hover:scale-105" onClick={onOpenProfile}>
                             <Avatar
-                                src={user?.avatar || "/avatars/healer.webp"}
+                                src={currentAvatar}
                                 alt="Avatar"
                                 shape="circle"
                                 borderVariant="gold"
@@ -217,6 +226,7 @@ export function PlayerLobbyView({
                 onOpenLobby={onOpenLobby}
                 onOpenLeaderboard={onOpenLeaderboard}
                 onOpenProfile={onOpenProfile}
+                onOpenShop={onOpenShop}
                 onLogout={onLogout}
             />
 
@@ -307,6 +317,7 @@ export function PlayerLobbyView({
                 {activeMenu === 'lobby' && <CustomLobbyPageView onOpenPlay={onOpenPlay!} />}
                 {activeMenu === 'profile' && <ProfileView />}
                 {activeMenu === 'leaderboard' && <LeaderboardView />}
+                {activeMenu === 'shop' && <ShopView />}
             </main>
             {aiMenuOpen && (
                 <div

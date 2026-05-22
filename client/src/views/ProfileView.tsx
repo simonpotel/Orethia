@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
+import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
+import { AvatarOptionCard } from '@/components/profile/AvatarOptionCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
+import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 import { getNextRankThreshold, getRankAsset, getRankFromElo, getRankTierBadges, RANKS } from '@/services/rankSystem';
 
 function formatPlaytime(seconds: number): string {
@@ -107,7 +110,10 @@ function SummaryPanel({
 
 export function ProfileView() {
     const { t } = useTranslation();
-    const { user, refreshUser } = useAuth();
+    const { user, refreshUser, updateAvatar } = useAuth();
+    const { avatars, error: catalogError } = useAvatarCatalog();
+    const [savingAvatar, setSavingAvatar] = useState<string | null>(null);
+    const [avatarError, setAvatarError] = useState<string | null>(null);
 
     useEffect(() => {
         refreshUser();
@@ -131,6 +137,22 @@ export function ProfileView() {
     const totalMatches = totalRanked + totalNormal;
     const overallWins = (user.ranked_wins || 0) + (user.unranked_wins || 0);
     const overallWinRate = totalMatches > 0 ? Math.round((overallWins / totalMatches) * 100) : 0;
+    const currentAvatar = user.avatar || DEFAULT_PROFILE_AVATAR;
+    const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
+    const selectableAvatars = avatars.filter((avatar) => ownedAvatars.includes(avatar.path));
+
+    const handleAvatarSelect = async (avatar: string) => {
+        if (avatar === currentAvatar || savingAvatar) return;
+        setSavingAvatar(avatar);
+        setAvatarError(null);
+        try {
+            await updateAvatar(avatar);
+        } catch (err) {
+            setAvatarError((err as Error).message);
+        } finally {
+            setSavingAvatar(null);
+        }
+    };
 
     // paliers visuels des ranks
     const rankBadges = getRankTierBadges();
@@ -144,7 +166,7 @@ export function ProfileView() {
                         <div className="flex min-w-0 items-center gap-4 sm:gap-5">
                             <ParticlesWrapper theme="gold" density={16} alwaysOn>
                                 <Avatar
-                                    src={user.avatar || '/avatars/healer.webp'}
+                                    src={currentAvatar}
                                     alt={user.pseudo}
                                     shape="circle"
                                     borderVariant="gold"
@@ -173,6 +195,41 @@ export function ProfileView() {
                             <StatCard label={t('profile.win_rate', 'taux de victoire')} value={`${overallWinRate}%`} tone="text-[#4ade80]" />
                             <StatCard label={t('profile.playtime', 'temps de jeu')} value={formatPlaytime(totalPlaytimeSeconds)} />
                         </div>
+                    </div>
+                </section>
+
+                <section className="rounded-sm border border-[#314245] bg-[#0d1214]/95 p-5 sm:p-6">
+                    <div className="flex flex-col gap-2 border-b border-[#314245]/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.avatar', 'avatar')}</p>
+                            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">
+                                {ownedAvatars.length}/{avatars.length} {t('profile.avatar_collection', 'collection')}
+                            </p>
+                        </div>
+                        {(avatarError || catalogError) && (
+                            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fca5a5]">
+                                {avatarError || t('profile.avatar_catalog_unavailable', 'catalog unavailable')}
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
+                        {selectableAvatars.map((avatar) => {
+                            const isSelected = avatar.path === currentAvatar;
+                            const isSaving = savingAvatar === avatar.path;
+                            return (
+                                <AvatarOptionCard
+                                    key={avatar.path}
+                                    avatar={avatar}
+                                    disabled={!!savingAvatar}
+                                    isSaving={isSaving}
+                                    isSelected={isSelected}
+                                    savingLabel={t('profile.saving', 'save')}
+                                    selectedLabel={t('profile.selected', 'ok')}
+                                    onSelect={handleAvatarSelect}
+                                />
+                            );
+                        })}
                     </div>
                 </section>
 

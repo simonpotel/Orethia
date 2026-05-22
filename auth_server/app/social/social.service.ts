@@ -3,7 +3,8 @@ import { DatabaseService } from '../database/database.service';
 import { UsersService } from '../users/users.service';
 import { User } from '../types/user.type';
 import { FriendshipRow, FriendshipStatus, FriendshipMessageRow } from '../types/friendship.type';
-import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload } from '../types/social-event.type';
+import { DEFAULT_AVATAR } from '../constants/avatar-catalog';
+import { FriendRemovedEvent, FriendRequestCanceledEvent, FriendRequestEvent, FriendRequestRejectedEvent, PrivateMessageEvent, SocialSearchResult, SocialSyncPayload, SocialUserSummary } from '../types/social-event.type';
 
 @Injectable()
 export class SocialService {
@@ -11,6 +12,22 @@ export class SocialService {
         private readonly db:           DatabaseService,
         private readonly usersService: UsersService,
     ) { }
+
+    private toSocialUserSummary(user: Pick<User, 'id' | 'pseudo' | 'avatar'>): SocialUserSummary {
+        return {
+            user_id: user.id,
+            pseudo: user.pseudo,
+            avatar: user.avatar || DEFAULT_AVATAR,
+        };
+    }
+
+    private async getSocialUserSummary(userId: number): Promise<SocialUserSummary> {
+        const user = await this.usersService.findById(userId);
+        if (!user) {
+            throw new NotFoundException('user_not_found');
+        }
+        return this.toSocialUserSummary(user);
+    }
 
     // récupère la ligne d'amitié entre deux utilisateurs
     private async findFriendshipBetweenUsers(userId1: number, userId2: number): Promise<FriendshipRow | null> {
@@ -61,47 +78,49 @@ export class SocialService {
     }
 
     // liste les amis acceptés d'un utilisateur
-    private async listFriendsForUser(userId: number): Promise<Array<{ friendship: FriendshipRow; friend: Pick<User, 'id' | 'pseudo'> }>> {
+    private async listFriendsForUser(userId: number): Promise<Array<{ friendship: FriendshipRow; friend: Pick<User, 'id' | 'pseudo' | 'avatar'> }>> {
         const { rows } = await this.db.query(
             `SELECT
                f.*,
                u.id   AS friend_id,
-               u.pseudo AS friend_pseudo
+               u.pseudo AS friend_pseudo,
+               COALESCE(u.avatar, $2) AS friend_avatar
              FROM friendships f
              JOIN users u
                ON u.id = CASE WHEN f.user_a_id = $1 THEN f.user_b_id ELSE f.user_a_id END
              WHERE (f.user_a_id = $1 OR f.user_b_id = $1)
                AND f.status = 'accepted'
              ORDER BY f.updated_at DESC`,
-            [userId]
+            [userId, DEFAULT_AVATAR]
         );
         return rows.map((r: any) => ({
             friendship: r as FriendshipRow,
-            friend: { id: Number(r.friend_id), pseudo: String(r.friend_pseudo) },
+            friend: { id: Number(r.friend_id), pseudo: String(r.friend_pseudo), avatar: String(r.friend_avatar) },
         }));
     }
 
     // liste les demandes en attente (entrantes + sortantes)
     private async listPendingFriendRequestsForUser(userId: number): Promise<{
-        incoming: Array<{ friendship: FriendshipRow; from: Pick<User, 'id' | 'pseudo'> }>;
-        outgoing: Array<{ friendship: FriendshipRow; to:   Pick<User, 'id' | 'pseudo'> }>;
+        incoming: Array<{ friendship: FriendshipRow; from: Pick<User, 'id' | 'pseudo' | 'avatar'> }>;
+        outgoing: Array<{ friendship: FriendshipRow; to:   Pick<User, 'id' | 'pseudo' | 'avatar'> }>;
     }> {
         const { rows: incomingRows } = await this.db.query(
-            `SELECT f.*, u.id AS from_id, u.pseudo AS from_pseudo
+            `SELECT f.*, u.id AS from_id, u.pseudo AS from_pseudo, COALESCE(u.avatar, $2) AS from_avatar
              FROM friendships f
              JOIN users u ON u.id = f.requested_by
              WHERE (f.user_a_id = $1 OR f.user_b_id = $1)
                AND f.status = 'pending'
                AND f.requested_by <> $1
              ORDER BY f.created_at DESC`,
-            [userId]
+            [userId, DEFAULT_AVATAR]
         );
 
         const { rows: outgoingRows } = await this.db.query(
             `SELECT
                f.*,
                u.id     AS to_id,
-               u.pseudo AS to_pseudo
+               u.pseudo AS to_pseudo,
+               COALESCE(u.avatar, $2) AS to_avatar
              FROM friendships f
              JOIN users u
                ON u.id = CASE WHEN f.user_a_id = $1 THEN f.user_b_id ELSE f.user_a_id END
@@ -109,17 +128,17 @@ export class SocialService {
                AND f.status = 'pending'
                AND f.requested_by = $1
              ORDER BY f.created_at DESC`,
-            [userId]
+            [userId, DEFAULT_AVATAR]
         );
 
         return {
             incoming: incomingRows.map((r: any) => ({
                 friendship: r as FriendshipRow,
-                from: { id: Number(r.from_id), pseudo: String(r.from_pseudo) },
+                from: { id: Number(r.from_id), pseudo: String(r.from_pseudo), avatar: String(r.from_avatar) },
             })),
             outgoing: outgoingRows.map((r: any) => ({
                 friendship: r as FriendshipRow,
-                to: { id: Number(r.to_id), pseudo: String(r.to_pseudo) },
+                to: { id: Number(r.to_id), pseudo: String(r.to_pseudo), avatar: String(r.to_avatar) },
             })),
         };
     }
@@ -202,6 +221,7 @@ export class SocialService {
             friends.push({
                 user_id: row.friend.id,
                 pseudo: row.friend.pseudo,
+                avatar: row.friend.avatar || DEFAULT_AVATAR,
                 status: 'accepted',
                 last_event_at: row.friendship.updated_at ?? row.friendship.created_at,
             });
@@ -210,6 +230,7 @@ export class SocialService {
             friends.push({
                 user_id: row.from.id,
                 pseudo: row.from.pseudo,
+                avatar: row.from.avatar || DEFAULT_AVATAR,
                 status: 'pending_in',
                 last_event_at: row.friendship.created_at,
             });
@@ -218,6 +239,7 @@ export class SocialService {
             friends.push({
                 user_id: row.to.id,
                 pseudo: row.to.pseudo,
+                avatar: row.to.avatar || DEFAULT_AVATAR,
                 status: 'pending_out',
                 last_event_at: row.friendship.created_at,
             });
@@ -287,7 +309,7 @@ export class SocialService {
         const normalized = query.trim();
         if (normalized.length < 2) return [];
         const users = await this.usersService.searchByPseudo(normalized, { excludeUserId: fromUserId, limit });
-        return users.map((u) => ({ user_id: u.id, pseudo: u.pseudo }));
+        return users.map((u) => ({ user_id: u.id, pseudo: u.pseudo, avatar: u.avatar || DEFAULT_AVATAR }));
     }
 
     async createFriendRequest(fromUserId: number, targetPseudo: string): Promise<FriendRequestEvent> {
@@ -323,12 +345,16 @@ export class SocialService {
         }
 
         const friendship = await this.createFriendshipRequest(fromUserId, toUserId);
+        const fromUser = await this.getSocialUserSummary(fromUserId);
+        const toUser = this.toSocialUserSummary(target);
         return {
             friendship_id: friendship.id,
             from_user_id: fromUserId,
             from_user_pseudo: requester.pseudo,
             to_user_id: toUserId,
             to_user_pseudo: target.pseudo,
+            from_user: fromUser,
+            to_user: toUser,
             requested_by: friendship.requested_by,
             status: friendship.status,
             created_at: friendship.created_at,
@@ -358,20 +384,18 @@ export class SocialService {
             throw new BadRequestException('friendship_not_found_after_accept');
         }
 
-        const [requester, currentUser] = await Promise.all([
-            this.usersService.findById(requesterUserId),
-            this.usersService.findById(currentUserId),
+        const [fromUser, toUser] = await Promise.all([
+            this.getSocialUserSummary(requesterUserId),
+            this.getSocialUserSummary(currentUserId),
         ]);
-        if (!requester || !currentUser) {
-            throw new NotFoundException('friend_request_user_not_found');
-        }
-
         return {
             friendship_id: updated.id,
             from_user_id: requesterUserId,
-            from_user_pseudo: requester.pseudo,
+            from_user_pseudo: fromUser.pseudo,
             to_user_id: currentUserId,
-            to_user_pseudo: currentUser.pseudo,
+            to_user_pseudo: toUser.pseudo,
+            from_user: fromUser,
+            to_user: toUser,
             requested_by: updated.requested_by,
             status: updated.status,
             created_at: updated.updated_at ?? updated.created_at,

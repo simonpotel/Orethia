@@ -11,6 +11,6 @@ import { UsersModule } from '../users/users.module';
     imports: [UsersModule, ProfileModule],
     controllers: [AuthController],
     providers: [AuthService, AccessTokenGuard, SessionsService, TokensService],
-    exports: [AuthService],
+    exports: [AuthService, AccessTokenGuard],
 })
 export class AuthModule { }

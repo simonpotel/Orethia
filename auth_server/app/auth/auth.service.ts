@@ -5,7 +5,7 @@ import {
     burnCredentialTiming,
     passwordRowHasArgon2Wrap,
 } from '../utils/hashing';
-import { User, AuthResult, SessionListItem } from '../types/user.type';
+import { User, AuthResult, SafeUser, SessionListItem } from '../types/user.type';
 import { Token, ValidateResult } from '../types/token.type';
 import { RegisterDto, LoginDto } from '../dto/auth.dto';
 import { AuthRequestMeta } from '../types/session.type';
@@ -13,6 +13,7 @@ import { UsersService } from '../users/users.service';
 import { ProfileService } from '../profile/profile.service';
 import { SessionsService } from './sessions.service';
 import { TokensService } from './tokens.service';
+import { DEFAULT_AVATAR } from '../constants/avatar-catalog';
 
 function parseIntSafe(
     raw: string | undefined,
@@ -281,28 +282,43 @@ export class AuthService {
         return { access, refresh };
     }
 
-    // construit la réponse d'authentification (user safe + tokens + game server)
-    private async buildAuthResult(user: User, tokens: TokenPair): Promise<AuthResult> {
+    // construit la version publique d'un utilisateur
+    async buildSafeUser(user: User): Promise<SafeUser> {
         const { rank, recent_matches } = await this.profileService.getProfileSummary(user.id, 10);
+        const avatar = user.avatar ?? DEFAULT_AVATAR;
+        if (!user.avatar) {
+            await this.usersService.updateAvatar(user.id, DEFAULT_AVATAR);
+        }
+        await this.usersService.ensureAvatarOwned(user.id, DEFAULT_AVATAR);
+        if (avatar !== DEFAULT_AVATAR) {
+            await this.usersService.ensureAvatarOwned(user.id, avatar);
+        }
+        const ownedAvatarPaths = await this.usersService.listOwnedAvatars(user.id);
 
         return {
-            user: {
-                id:                user.id,
-                email:             user.email,
-                pseudo:            user.pseudo,
-                avatar:            user.avatar,
-                elo:               user.elo,
-                unranked_wins:     user.unranked_wins,
-                unranked_losses:   user.unranked_losses,
-                unranked_playtime: user.unranked_playtime,
-                ranked_wins:       user.ranked_wins,
-                ranked_losses:     user.ranked_losses,
-                ranked_playtime:   user.ranked_playtime,
-                rank:              rank,
-                recent_matches:    recent_matches,
-                last_ranked_match_at: user.last_ranked_match_at,
-                created_at:        user.created_at,
-            },
+            id:                user.id,
+            email:             user.email,
+            pseudo:            user.pseudo,
+            avatar:            avatar,
+            coins:             user.coins,
+            owned_avatar_paths: ownedAvatarPaths,
+            elo:               user.elo,
+            unranked_wins:     user.unranked_wins,
+            unranked_losses:   user.unranked_losses,
+            unranked_playtime: user.unranked_playtime,
+            ranked_wins:       user.ranked_wins,
+            ranked_losses:     user.ranked_losses,
+            ranked_playtime:   user.ranked_playtime,
+            rank:              rank,
+            recent_matches:    recent_matches,
+            last_ranked_match_at: user.last_ranked_match_at,
+            created_at:        user.created_at,
+        };
+    }
+
+    private async buildAuthResult(user: User, tokens: TokenPair): Promise<AuthResult> {
+        return {
+            user:          await this.buildSafeUser(user),
             access_token:  tokens.access.rawToken,
             refresh_token: tokens.refresh.rawToken,
             game_server: {
