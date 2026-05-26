@@ -30,22 +30,25 @@ bool Archer::performCombatActions(Game& game, float /*dt*/, const CombatCallback
         }
     }
 
-    if (target) {
-        float dx = target->getState().x - state.x;
-        float dz = target->getState().z - state.z;
-        setRotation(0.0f, std::atan2(dx, dz), 0.0f);
+        if (target) {
+            float dx = target->getState().x - state.x;
+            float dz = target->getState().z - state.z;
+            setRotation(0.0f, std::atan2(dx, dz), 0.0f);
 
-        int finalDamage = static_cast<int>(getDamage() * getDamageMultiplier());
-        target->setHp(target->getHp() - finalDamage);
+            int finalDamage = static_cast<int>(getDamage() * getDamageMultiplier());
+            target->setHp(target->getHp() - finalDamage);
 
-        if (cb.onHpChanged) cb.onHpChanged(target);
-        if (!target->isAlive()) {
-            if (cb.onKilled) cb.onKilled(target);
+            // Effet de projectile de flèche : de l'archer vers la cible
+            game.spawnWorldEffect(static_cast<int>(EffectType::ARROW), target->getId(), state.x, state.y + 1.2f, state.z, 0.5f);
+
+            if (cb.onHpChanged) cb.onHpChanged(target);
+            if (!target->isAlive()) {
+                if (cb.onKilled) cb.onKilled(target);
+            }
+
+            outAnimIds.push_back(ANIM_TIR);
+            return true;
         }
-
-        outAnimIds.push_back(ANIM_TIR);
-        return true;
-    }
 
     return false;
 }

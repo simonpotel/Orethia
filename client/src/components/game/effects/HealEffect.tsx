@@ -1,41 +1,65 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { EntityState } from '@/network/client/messageTypes';
-import type { EffectState } from '@/store/stateTypes';
 import * as THREE from 'three';
-
-const GEOMETRY = new THREE.SphereGeometry(1, 8, 8);
-const MATERIAL = new THREE.MeshBasicMaterial({
-    color: "#3b82f6",
-    transparent: true,
-    opacity: 0.4
-});
+import type { EffectState } from '@/store/stateTypes';
+import type { EntityState } from '@/network/client/messageTypes';
 
 export function HealEffect({ effect, entities }: { effect: EffectState, entities: Map<number, EntityState> }) {
-    const meshRef = useRef<THREE.Mesh>(null);
+    const groupRef = useRef<THREE.Group>(null);
     const targetEntity = effect.entityId !== -1 ? entities.get(effect.entityId) : null;
     
-    useFrame(() => {
-        if (!meshRef.current) return;
-        
+    // Particules de soin
+    const particles = useRef<{ mesh: THREE.Mesh, speed: number, offset: THREE.Vector3 }[]>([]);
+    const lastStartTime = useRef(effect.startTime);
+
+    if (particles.current.length === 0 || lastStartTime.current !== effect.startTime) {
+        lastStartTime.current = effect.startTime;
+        particles.current = [];
+        for (let i = 0; i < 8; i++) {
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.2, 0.6, 0.2), // Croix verticale
+                new THREE.MeshStandardMaterial({ color: "#4ade80", emissive: "#22c55e", emissiveIntensity: 2, transparent: true })
+            );
+            const horizontal = new THREE.Mesh(
+                new THREE.BoxGeometry(0.6, 0.2, 0.2),
+                (mesh.material as THREE.MeshStandardMaterial).clone()
+            );
+            mesh.add(horizontal);
+            
+            const offset = new THREE.Vector3(
+                (Math.random() - 0.5) * 2,
+                Math.random() * 2,
+                (Math.random() - 0.5) * 2
+            );
+            particles.current.push({ mesh, speed: 1 + Math.random() * 2, offset });
+        }
+    }
+
+    useFrame((_, delta) => {
+        if (!groupRef.current) return;
         const now = Date.now() / 1000;
-        const progress = (now - effect.startTime) / effect.duration;
+        const progress = Math.min(1.0, Math.max(0.0, (now - effect.startTime) / Math.max(0.01, effect.duration)));
         
         if (targetEntity) {
-            meshRef.current.position.set(targetEntity.x, targetEntity.y + 10, targetEntity.z);
+            groupRef.current.position.set(targetEntity.x, targetEntity.y, targetEntity.z);
         } else {
-            meshRef.current.position.set(effect.x, effect.y, effect.z);
+            groupRef.current.position.set(effect.x, effect.y, effect.z);
         }
-        
-        const scale = 8 + Math.sin(progress * Math.PI) * 4;
-        meshRef.current.scale.set(scale, scale, scale);
-        
-        if (meshRef.current.material instanceof THREE.Material) {
-            meshRef.current.material.opacity = Math.sin(progress * Math.PI) * 0.4;
-        }
+
+        particles.current.forEach(p => {
+            p.mesh.position.y += p.speed * delta;
+            p.mesh.rotation.y += delta * 2;
+            (p.mesh.material as THREE.MeshStandardMaterial).opacity = (1 - progress) * 0.8;
+            p.mesh.scale.setScalar(1 - progress * 0.3);
+        });
     });
 
     return (
-        <mesh ref={meshRef} geometry={GEOMETRY} material={MATERIAL} />
+        <group ref={groupRef}>
+            {particles.current.map((p, i) => (
+                <primitive key={i} object={p.mesh} position={[p.offset.x, p.offset.y, p.offset.z]} />
+            ))}
+            <pointLight color="#4ade80" intensity={2 * (1 - (Date.now()/1000 - effect.startTime)/effect.duration)} distance={8} />
+        </group>
     );
 }

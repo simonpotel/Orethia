@@ -27,18 +27,21 @@ bool Healer::performCombatActions(Game& game, float /*dt*/, const CombatCallback
         }
     }
 
-    if (target) {
-        float dx = target->getState().x - state.x;
-        float dz = target->getState().z - state.z;
-        setRotation(0.0f, std::atan2(dx, dz), 0.0f);
+        if (target) {
+            float dx = target->getState().x - state.x;
+            float dz = target->getState().z - state.z;
+            setRotation(0.0f, std::atan2(dx, dz), 0.0f);
 
-        int healAmt = static_cast<int>(getDamage() * getDamageMultiplier());
-        target->setHp(target->getHp() + healAmt);
+            int healAmt = static_cast<int>(getDamage() * getDamageMultiplier());
+            target->setHp(target->getHp() + healAmt);
 
-        if (cb.onHpChanged) cb.onHpChanged(target);
-        outAnimIds.push_back(ANIM_HEAL);
-        return true;
-    }
+            // Effet de soin sur la cible
+            game.spawnWorldEffect(static_cast<int>(EffectType::HEAL), target->getId(), target->getState().x, target->getState().y, target->getState().z, 1.5f);
+
+            if (cb.onHpChanged) cb.onHpChanged(target);
+            outAnimIds.push_back(ANIM_HEAL);
+            return true;
+        }
 
     return false;
 }

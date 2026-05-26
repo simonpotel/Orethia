@@ -30,22 +30,25 @@ bool AntiArmor::performCombatActions(Game& game, float /*dt*/, const CombatCallb
         }
     }
 
-    if (target) {
-        float dx = target->getState().x - state.x;
-        float dz = target->getState().z - state.z;
-        setRotation(0.0f, std::atan2(dx, dz), 0.0f);
+        if (target) {
+            float dx = target->getState().x - state.x;
+            float dz = target->getState().z - state.z;
+            setRotation(0.0f, std::atan2(dx, dz), 0.0f);
 
-        int finalDamage = static_cast<int>(getDamage() * getDamageMultiplier());
-        target->setHp(target->getHp() - finalDamage);
+            int finalDamage = static_cast<int>(getDamage() * getDamageMultiplier());
+            target->setHp(target->getHp() - finalDamage);
 
-        if (cb.onHpChanged) cb.onHpChanged(target);
-        if (!target->isAlive()) {
-            if (cb.onKilled) cb.onKilled(target);
+            // Effet d'impact de mêlée sur la cible
+            game.spawnWorldEffect(static_cast<int>(EffectType::MELEE_HIT), target->getId(), target->getState().x, target->getState().y + 1.0f, target->getState().z, 0.4f);
+
+            if (cb.onHpChanged) cb.onHpChanged(target);
+            if (!target->isAlive()) {
+                if (cb.onKilled) cb.onKilled(target);
+            }
+
+            outAnimIds.push_back(ANIM_ATTACK);
+            return true;
         }
-
-        outAnimIds.push_back(ANIM_ATTACK);
-        return true;
-    }
 
     return false;
 }
