@@ -28,6 +28,95 @@ export class Game {
     // callback pour le debug
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
 
+    private capturePacketProbe = {
+        activeCampIds: new Set<number>(),
+        packetTypes: new Map<number, number>(),
+        packetCount: 0,
+        startedAtMs: 0
+    };
+
+    private resetCapturePacketProbe() {
+        this.capturePacketProbe.activeCampIds.clear();
+        this.capturePacketProbe.packetTypes.clear();
+        this.capturePacketProbe.packetCount = 0;
+        this.capturePacketProbe.startedAtMs = 0;
+    }
+
+    private countCaptureProbePacket(type: number) {
+        this.capturePacketProbe.packetCount++;
+        this.capturePacketProbe.packetTypes.set(type, (this.capturePacketProbe.packetTypes.get(type) ?? 0) + 1);
+    }
+
+    private formatCaptureProbeBreakdown() {
+        return Array.from(this.capturePacketProbe.packetTypes.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([type, count]) => {
+                const name = Object.entries(MessageType).find(([, value]) => value === type)?.[0] ?? `0x${type.toString(16)}`;
+                return `${name}=${count}`;
+            })
+            .join(', ');
+    }
+
+    private shouldApplyCampEntitiesUpdate(payload: import('@/network/client/messageTypes').PacketCampEntities) {
+        const current = this.state.camps.get(payload.campId);
+        if (!current) return true;
+        if (
+            current.x !== payload.x ||
+            current.y !== payload.y ||
+            current.z !== payload.z ||
+            current.ownerId !== payload.ownerId ||
+            current.campType !== (payload.campType ?? 0)
+        ) {
+            return true;
+        }
+        if (current.troopIds.length !== payload.troopIds.length || current.otherIds.length !== payload.otherIds.length) {
+            return true;
+        }
+        for (let i = 0; i < current.troopIds.length; i++) {
+            if (current.troopIds[i] !== payload.troopIds[i]) return true;
+        }
+        for (let i = 0; i < current.otherIds.length; i++) {
+            if (current.otherIds[i] !== payload.otherIds[i]) return true;
+        }
+        return false;
+    }
+
+    private areMapsShallowEqual<K, V>(prev: Map<K, V>, next: Map<K, V>) {
+        if (prev.size !== next.size) return false;
+        for (const [key, value] of prev) {
+            if (!next.has(key) || next.get(key) !== value) return false;
+        }
+        return true;
+    }
+
+    private areSetsShallowEqual<T>(prev: Set<T>, next: Set<T>) {
+        if (prev.size !== next.size) return false;
+        for (const value of prev) {
+            if (!next.has(value)) return false;
+        }
+        return true;
+    }
+
+    private tryApplyLightweightWorkerUpdates(updates: any[]) {
+        if (updates.length === 0) return false;
+        if (!updates.every((update) => update.type === MessageType.S2C_TIME_UPDATE || update.type === MessageType.S2C_INCOME_TIMER)) {
+            return false;
+        }
+
+        const nextState: GameState = { ...this.state };
+        for (const update of updates) {
+            if (update.type === MessageType.S2C_TIME_UPDATE) {
+                nextState.timeOfDay = update.payload.timeOfDay;
+            } else if (update.type === MessageType.S2C_INCOME_TIMER) {
+                nextState.nextIncomeIn = update.payload.timeUntilNextIncome;
+            }
+        }
+        this.state = nextState;
+        this.notifyListeners();
+        return true;
+    }
+
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
@@ -40,6 +129,7 @@ export class Game {
             regions: new Map(),
             gameStarted: false,
             showStartMessage: false,
+            captureStatusMessage: null,
             winnerId: null,
             gameEndReason: null,
             eliminatedPlayers: new Set(),
@@ -58,6 +148,7 @@ export class Game {
                 case 'DISCONNECTED':
                     // vider le buffer de spawn progressif avant de reset le state
                     this.pendingTiles = [];
+                    this.resetCapturePacketProbe();
                     if (this.tileFlushRaf !== null) {
                         cancelAnimationFrame(this.tileFlushRaf);
                         this.tileFlushRaf = null;
@@ -65,6 +156,8 @@ export class Game {
                     this.updateState(s => {
                         s.status = AppStatus.DISCONNECTED;
                         s.showWorldLoading = false;
+                        s.captureStatusMessage = null;
+                        s.captureStatusProgress = 0;
                         s.map = { ...initialGameState.map };
                         s.entities.clear();
                         s.troops.clear();
@@ -123,6 +216,52 @@ export class Game {
 
     // traitement du batch reçu du worker
     public handleWorkerBatch(updates: any[]) {
+        let captureStatusChanged = false;
+        let nextCaptureStatusMessage: string | null | undefined;
+        let nextCaptureStatusProgress: number | undefined;
+
+        for (const update of updates) {
+            if (update.type === MessageType.S2C_CAMP_ENTITIES) {
+                const payload = update.payload;
+                const wasCapturing = this.capturePacketProbe.activeCampIds.has(payload.campId)
+                    || (this.state.camps.get(payload.campId)?.captureProgress ?? 0) > 0;
+                const isCapturing = payload.captureProgress > 0;
+
+                if (!wasCapturing && isCapturing) {
+                    if (this.capturePacketProbe.activeCampIds.size === 0) {
+                        this.capturePacketProbe.packetCount = 0;
+                        this.capturePacketProbe.startedAtMs = Date.now();
+                    }
+                    this.capturePacketProbe.activeCampIds.add(payload.campId);
+                    captureStatusChanged = true;
+                }
+
+                if (this.capturePacketProbe.activeCampIds.size > 0) {
+                    this.countCaptureProbePacket(update.type);
+                    nextCaptureStatusProgress = Math.max(nextCaptureStatusProgress ?? 0, payload.captureProgress);
+                }
+
+                if (wasCapturing && !isCapturing) {
+                    this.capturePacketProbe.activeCampIds.delete(payload.campId);
+                    captureStatusChanged = true;
+                    if (this.capturePacketProbe.activeCampIds.size === 0) {
+                        this.capturePacketProbe.packetCount = 0;
+                        this.capturePacketProbe.packetTypes.clear();
+                        this.capturePacketProbe.startedAtMs = 0;
+                        nextCaptureStatusProgress = 0;
+                    }
+                }
+            } else if (this.capturePacketProbe.activeCampIds.size > 0) {
+                this.countCaptureProbePacket(update.type);
+            }
+        }
+
+        if (captureStatusChanged && this.capturePacketProbe.activeCampIds.size > 0) {
+            const ids = Array.from(this.capturePacketProbe.activeCampIds).sort((a, b) => a - b);
+            nextCaptureStatusMessage = `Capture en cours: camp${ids.length > 1 ? 's' : ''} #${ids.join(', #')}`;
+        } else if (captureStatusChanged && this.capturePacketProbe.activeCampIds.size === 0) {
+            nextCaptureStatusMessage = null;
+        }
         // 0. fast path tiles: respecte l'ordre réseau.
         // Si MAP_CONFIG et MAP_TILE arrivent dans le même batch, on doit vider
         // l'ancienne file AVANT d'empiler les tiles de la nouvelle map.
@@ -157,12 +296,29 @@ export class Game {
 
         // 2. slow path: filtrage des updates nécessitant une notif react (créations, suppressions, lobby...)
         // on exclut S2C_ENTITY_MOVE (traité en fast path) et S2C_MAP_TILE (traité en buffer progressif)
-        const reactUpdates = updates.filter(u => u.type !== MessageType.S2C_ENTITY_MOVE && u.type !== MessageType.S2C_MAP_TILE);
+        const reactUpdates = updates.filter(u => (
+            u.type !== MessageType.S2C_ENTITY_MOVE &&
+            u.type !== MessageType.S2C_MAP_TILE &&
+            (u.type !== MessageType.S2C_CAMP_ENTITIES || this.shouldApplyCampEntitiesUpdate(u.payload))
+        ));
 
-        if (reactUpdates.length > 0) {
+        if (
+            nextCaptureStatusMessage === undefined &&
+            this.tryApplyLightweightWorkerUpdates(reactUpdates)
+        ) {
+            return;
+        }
+
+        if (reactUpdates.length > 0 || nextCaptureStatusMessage !== undefined || nextCaptureStatusProgress !== undefined) {
             let shouldAutoStartAI = false;
             let clearPendingAIQuickStart = false;
             this.updateState(s => {
+                if (nextCaptureStatusMessage !== undefined) {
+                    s.captureStatusMessage = nextCaptureStatusMessage;
+                }
+                if (nextCaptureStatusProgress !== undefined) {
+                    s.captureStatusProgress = Math.min(1, Math.max(0, nextCaptureStatusProgress));
+                }
                 for (const update of reactUpdates) {
                     const { type, payload } = update;
                     switch (type) {
@@ -362,9 +518,12 @@ export class Game {
                             s.lobbyCountdown = null;
                             break;
                         case MessageType.S2C_GAME_END:
+                            this.resetCapturePacketProbe();
                             s.status = AppStatus.GAME_END;
                             s.gameStarted = false;
                             s.showStartMessage = false;
+                            s.captureStatusMessage = null;
+                            s.captureStatusProgress = 0;
                             s.winnerId = payload.winnerId;
                             s.gameEndReason = payload.reason ?? null;
                             s.entities.clear();
@@ -864,6 +1023,17 @@ export class Game {
             troopGroups: { ...this.state.troopGroups }
         };
         updater(newState);
+        if (this.areMapsShallowEqual(this.state.entities, newState.entities)) newState.entities = this.state.entities;
+        if (this.areMapsShallowEqual(this.state.troops, newState.troops)) newState.troops = this.state.troops;
+        if (this.areMapsShallowEqual(this.state.camps, newState.camps)) newState.camps = this.state.camps;
+        if (this.areMapsShallowEqual(this.state.regions, newState.regions)) newState.regions = this.state.regions;
+        if (this.areMapsShallowEqual(this.state.players, newState.players)) newState.players = this.state.players;
+        if (this.areMapsShallowEqual(this.state.vrPlayers, newState.vrPlayers)) newState.vrPlayers = this.state.vrPlayers;
+        if (this.areMapsShallowEqual(this.state.effects, newState.effects)) newState.effects = this.state.effects;
+        if (this.areSetsShallowEqual(this.state.selectedTroopIds, newState.selectedTroopIds)) newState.selectedTroopIds = this.state.selectedTroopIds;
+        if (this.areSetsShallowEqual(this.state.multiplayer.inactiveLobbies, newState.multiplayer.inactiveLobbies)) {
+            newState.multiplayer.inactiveLobbies = this.state.multiplayer.inactiveLobbies;
+        }
         this.state = newState;
         this.notifyListeners();
     }
@@ -902,6 +1072,7 @@ export class Game {
 
     public returnToLobby() {
         this.pendingAIQuickStart = false;
+        this.resetCapturePacketProbe();
         // vider le buffer de spawn progressif
         this.pendingTiles = [];
         if (this.tileFlushRaf !== null) {
@@ -912,6 +1083,8 @@ export class Game {
             s.status = AppStatus.CONNECTED;
             s.gameStarted = false;
             s.showStartMessage = false;
+            s.captureStatusMessage = null;
+            s.captureStatusProgress = 0;
             s.showWorldLoading = false;
             s.winnerId = null;
             s.gameEndReason = null;

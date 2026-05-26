@@ -356,6 +356,7 @@ void Game::onTick(float deltaTime) {
     campCaptureBroadcastAccum += deltaTime;
     bool campChanged = false;
     bool forceCampBroadcast = false;
+    std::set<int> dirtyCampIds;
     for (auto& camp : camps) {
         const float captureRadius = 15.0f;
         const float captureRadiusSq = captureRadius * captureRadius;
@@ -397,6 +398,7 @@ void Game::onTick(float deltaTime) {
                 camp->setCapturingPlayerId(0);
                 campChanged = true;
                 forceCampBroadcast = true;
+                dirtyCampIds.insert(camp->getCampId());
             }
             continue;
         }
@@ -407,6 +409,7 @@ void Game::onTick(float deltaTime) {
             camp->setCaptureProgress(0.0f);
             campChanged = true;
             forceCampBroadcast = true;
+            dirtyCampIds.insert(camp->getCampId());
         }
         
         float progress = camp->getCaptureProgress();
@@ -447,10 +450,12 @@ void Game::onTick(float deltaTime) {
 
             campChanged = true;
             forceCampBroadcast = true;
+            dirtyCampIds.insert(camp->getCampId());
         } else {
             camp->setCaptureProgress(progress);
             if (campCaptureBroadcastAccum >= kCaptureBroadcastInterval) {
                 campChanged = true;
+                dirtyCampIds.insert(camp->getCampId());
             }
         }
     }
@@ -466,9 +471,13 @@ void Game::onTick(float deltaTime) {
     if (forceCampBroadcast || (campChanged && campCaptureBroadcastAccum >= kCaptureBroadcastInterval)) {
         // recalcule le contrôle territorial avant le broadcast pour que client et
         // serveur restent cohérents en un seul tick.
-        updateRegionControl();
+        std::set<int> regionDirtyCampIds = updateRegionControl();
+        dirtyCampIds.insert(regionDirtyCampIds.begin(), regionDirtyCampIds.end());
         for (int socket : clients) {
-            network.sendCampEntities(socket, camps);
+            for (int campId : dirtyCampIds) {
+                Camp* camp = getCampById(campId);
+                if (camp) network.sendCampEntity(socket, *camp);
+            }
         }
         campCaptureBroadcastAccum = 0.0f;
     }

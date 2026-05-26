@@ -19,7 +19,9 @@ int sharedOwner(const Region& region, const Game& game) {
 
 }
 
-void Game::updateRegionControl() {
+std::set<int> Game::updateRegionControl() {
+    std::set<int> dirtyCampIds;
+
     for (Region& region : regions) {
         if (region.campIds.empty()) continue;
 
@@ -33,6 +35,7 @@ void Game::updateRegionControl() {
         // si la region vient d'être prise complètement, octroie le bonus d'unités au nouveau contrôleur
         if (newOwner != 0 && previousOwner != newOwner) {
             grantRegionUnitBonus(region, newOwner);
+            dirtyCampIds.insert(region.campIds.begin(), region.campIds.end());
         }
 
         PacketRegionControl pkt;
@@ -40,6 +43,7 @@ void Game::updateRegionControl() {
         pkt.controllingPlayerId = newOwner;
         network.broadcast(MessageType::S2C_REGION_CONTROL, &pkt, sizeof(pkt));
     }
+    return dirtyCampIds;
 }
 
 void Game::grantRegionUnitBonus(const Region& region, int playerId) {

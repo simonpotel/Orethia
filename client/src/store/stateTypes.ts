@@ -80,6 +80,8 @@ export interface GameState {
     gameStarted: boolean;
     showStartMessage: boolean;
     showWorldLoading: boolean;
+    captureStatusMessage: string | null;
+    captureStatusProgress: number;
     winnerId: number | null;
     gameEndReason: number | null;
     eliminatedPlayers: Set<number>;
@@ -162,6 +164,8 @@ export const initialGameState: GameState = {
     gameStarted: false,
     showStartMessage: false,
     showWorldLoading: false,
+    captureStatusMessage: null,
+    captureStatusProgress: 0,
     winnerId: null,
     gameEndReason: null,
     eliminatedPlayers: new Set<number>(),

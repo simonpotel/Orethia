@@ -243,7 +243,7 @@ private:
 
     // recalcule le contrôle de chaque region après tout changement de propriétaire de camp.
     // émet S2C_REGION_CONTROL et déclenche les bonus de prise (troupes) pour les transitions.
-    void updateRegionControl();
+    std::set<int> updateRegionControl();
     // accorde le bonus d'unités au joueur qui vient de prendre l'intégralité d'une region.
     void grantRegionUnitBonus(const Region& region, int playerId);
     

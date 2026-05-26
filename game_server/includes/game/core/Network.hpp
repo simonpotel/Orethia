@@ -22,6 +22,7 @@ public:
     void sendInitialState(int clientSocket, const std::map<int, std::unique_ptr<Entity>>& entities, 
                           const std::vector<ChatMessageData>& chatHistory, 
                           const std::map<int, PacketVRPosition>& vrPlayers);
+    void sendCampEntity(int clientSocket, const Camp& camp);
     void sendCampEntities(int clientSocket, const std::vector<std::unique_ptr<Camp>>& camps);
     // envoie la liste statique des regions (1x au join) avec leurs camps rattachés
     void sendRegions(int clientSocket, const std::vector<Region>& regions);

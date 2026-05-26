@@ -127,43 +127,45 @@ void Network::sendInitialState(int clientSocket, const std::map<int, std::unique
     }
 }
 
+void Network::sendCampEntity(int clientSocket, const Camp& camp) {
+    PacketCampEntities packet;
+    memset(&packet, 0, sizeof(packet));
+
+    packet.campId = camp.getCampId();
+    packet.x = camp.getX();
+    packet.y = camp.getY();
+    packet.z = camp.getZ();
+    packet.ownerId = camp.getOwnerId();
+
+    packet.troopCount = 0;
+    packet.otherCount = 0;
+    packet.captureProgress = camp.getCaptureProgress();
+    packet.capturingPlayerId = camp.getCapturingPlayerId();
+    packet.campType = static_cast<int>(camp.getKind());
+
+    for (Entity* entity : camp.getStaticEntities()) {
+        if (!entity) continue;
+        if (packet.otherCount < 50) {
+            packet.otherIds[packet.otherCount++] = entity->getId();
+        }
+    }
+
+    for (TroopGroup* group : camp.getGroups()) {
+        if (!group) continue;
+        for (Troop* troop : group->troops) {
+            if (!troop) continue;
+            if (packet.troopCount < 50) {
+                packet.troopIds[packet.troopCount++] = troop->getId();
+            }
+        }
+    }
+
+    Message::send(clientSocket, MessageType::S2C_CAMP_ENTITIES, &packet, sizeof(packet));
+}
+
 void Network::sendCampEntities(int clientSocket, const std::vector<std::unique_ptr<Camp>>& camps) {
     for (const auto& camp : camps) {
-        PacketCampEntities packet;
-        memset(&packet, 0, sizeof(packet));
-        
-        packet.campId = camp->getCampId();
-        packet.x = camp->getX();
-        packet.y = camp->getY();
-        packet.z = camp->getZ();
-        packet.ownerId = camp->getOwnerId();
-        
-        packet.troopCount = 0;
-        packet.otherCount = 0;
-        packet.captureProgress = camp->getCaptureProgress();
-        packet.capturingPlayerId = camp->getCapturingPlayerId();
-        packet.campType = static_cast<int>(camp->getKind());
-        
-        // entités statiques du camp
-        for (Entity* entity : camp->getStaticEntities()) {
-            if (!entity) continue;
-            if (packet.otherCount < 50) {
-                packet.otherIds[packet.otherCount++] = entity->getId();
-            }
-        }
-
-        // troupes via les groupes
-        for (TroopGroup* group : camp->getGroups()) {
-            if (!group) continue;
-            for (Troop* troop : group->troops) {
-                if (!troop) continue;
-                if (packet.troopCount < 50) {
-                    packet.troopIds[packet.troopCount++] = troop->getId();
-                }
-            }
-        }
-        
-        Message::send(clientSocket, MessageType::S2C_CAMP_ENTITIES, &packet, sizeof(packet));
+        sendCampEntity(clientSocket, *camp);
     }
 }
 

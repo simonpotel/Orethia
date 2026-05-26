@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { Billboard, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
@@ -132,7 +132,7 @@ interface CampCellsInstancedProps {
     onCampClick: (id: number) => void;
 }
 
-function CampCellsInstanced({
+const CampCellsInstanced = memo(function CampCellsInstanced({
     allCells,
     perimeterCells,
     hitGeometry,
@@ -267,11 +267,10 @@ function CampCellsInstanced({
             )}
         </>
     );
-}
+});
 
 export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }: CampMarkersProps) {
     const { t } = useTranslation();
-    const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
     const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
     const regions = useGameState((s) => s.regions);
@@ -313,8 +312,22 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
         return m;
     }, [mapTiles]);
 
+    const campGeometryKey = useMemo(() => {
+        return Array.from(camps.entries())
+            .map(([campId, campData]) => {
+                const staticEntityKey = campData.otherIds
+                    .map((id) => {
+                        const ent = entities.get(id);
+                        return ent ? `${id}:${ent.x.toFixed(2)}:${ent.z.toFixed(2)}` : `${id}:missing`;
+                    })
+                    .join(',');
+                return `${campId}:${campData.x.toFixed(2)}:${campData.z.toFixed(2)}:${staticEntityKey}`;
+            })
+            .join('|');
+    }, [camps, entities]);
+
     const campGeometries = useMemo<CampGeometry[]>(() => {
-        return campList.map(([campId, campData]) => {
+        return Array.from(camps.entries()).map(([campId, campData]) => {
             const snapped = snapWorldToHexCenter(campData.x, campData.z, DEFAULT_HEX_SIZE);
             const groundY = getCampGroundY(snapped.x, snapped.z, mapTiles as PacketMapTile[] | undefined, terrainBaseY, campYOffset);
             const centerTile = tileByKey.get(`${snapped.axial.q},${snapped.axial.r}`);
@@ -350,7 +363,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
 
             return { campId, snapped, groundY, localCellList, perimeterCellList };
         });
-    }, [campList, mapTiles, tileByKey, entities]);
+    }, [campGeometryKey, mapTiles, tileByKey]);
 
     useEffect(() => {
         return () => {
@@ -370,7 +383,6 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
                 const isSelected = selectedCampId === campId;
                 const ownerStyle = ownerTone(campData.ownerId, selfPlayerId);
                 const ownerColor = ownerStyle.fill;
-                const isBeingCaptured = campData.captureProgress > 0;
                 const regionInfo = regionByCampId.get(campId);
                 const tileColor = regionInfo?.color ?? ownerColor;
                 const ringOpacity = isSelected ? 0.75 : isOwned ? 0.55 : isNeutral ? 0.35 : 0.50;
@@ -441,24 +453,6 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
                                 </Text>
                             </group>
                         </Billboard>
-
-                        {isBeingCaptured && (
-                            <Billboard follow position={[0, 7.2 * CAMP_ZONE_SCALE, 0]}>
-                                <group>
-                                    <mesh>
-                                        <planeGeometry args={[16 * CAMP_ZONE_SCALE, 1.5 * CAMP_ZONE_SCALE]} />
-                                        <meshBasicMaterial color="#000000" transparent opacity={0.7} depthTest={false} />
-                                    </mesh>
-                                    <mesh
-                                        position={[-(16 * CAMP_ZONE_SCALE * (1 - campData.captureProgress)) / 2, 0, 0.01]}
-                                        scale={[campData.captureProgress, 1, 1]}
-                                    >
-                                        <planeGeometry args={[16 * CAMP_ZONE_SCALE, 1.3 * CAMP_ZONE_SCALE]} />
-                                        <meshBasicMaterial color="#f97316" depthTest={false} />
-                                    </mesh>
-                                </group>
-                            </Billboard>
-                        )}
                     </group>
                 );
             })}

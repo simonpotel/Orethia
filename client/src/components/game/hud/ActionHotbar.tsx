@@ -225,24 +225,6 @@ export function ActionHotbar() {
                                 </div>
                             </div>
                         </div>
-
-                        {selectedCamp.captureProgress > 0 && (
-                            <div className={`${ui.card} p-2`}>
-                                <div className="mb-1 flex items-center justify-between text-[9px] font-black uppercase tracking-[0.16em] text-[#F5D76E]">
-                                    <span className="flex items-center gap-1.5">
-                                        <img src={uiAsset('Sword')} alt="Capture" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                        <span>{t('hud.capture')}</span>
-                                    </span>
-                                    <span>{Math.round(selectedCamp.captureProgress * 100)}%</span>
-                                </div>
-                                <div className={ui.progressBase}>
-                                    <div
-                                        className={`${ui.progressFill} bg-[#F5D76E]`}
-                                        style={{ width: `${Math.min(100, selectedCamp.captureProgress * 100)}%` }}
-                                    />
-                                </div>
-                            </div>
-                        )}
                     </div>
                 )}
 
@@ -250,24 +232,24 @@ export function ActionHotbar() {
                     <div className="flex flex-col gap-1.5">
                         <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.mobilization')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                        {troopButtons.map((troop, index) => (
-                            <Button
-                                key={troop.type}
-                                variant="simple"
-                                size="sm"
-                                onClick={() => selectedCampId !== null && game.sendCampInteract(selectedCampId, 1, troop.type)}
-                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
-                            >
-                                <img src={troopAsset(troop.type)} alt={troop.label} className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                <span className="h-3 w-1 rounded-full" style={{ backgroundColor: troop.color }} />
-                                <span>{troop.label}</span>
-                                <span className="text-[#8b9ba0]">{index + 1}</span>
-                                <div className="flex items-center gap-0.5 text-[#F5D76E]">
-                                    <img src={uiAsset('Gold')} alt="" className="w-3 h-3 object-contain" />
-                                    <span>{troop.price}</span>
-                                </div>
-                            </Button>
-                        ))}
+                            {troopButtons.map((troop, index) => (
+                                <Button
+                                    key={troop.type}
+                                    variant="simple"
+                                    size="sm"
+                                    onClick={() => selectedCampId !== null && game.sendCampInteract(selectedCampId, 1, troop.type)}
+                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
+                                >
+                                    <img src={troopAsset(troop.type)} alt={troop.label} className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                    <span className="h-3 w-1 rounded-full" style={{ backgroundColor: troop.color }} />
+                                    <span>{troop.label}</span>
+                                    <span className="text-[#8b9ba0]">{index + 1}</span>
+                                    <div className="flex items-center gap-0.5 text-[#F5D76E]">
+                                        <img src={uiAsset('Gold')} alt="" className="w-3 h-3 object-contain" />
+                                        <span>{troop.price}</span>
+                                    </div>
+                                </Button>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -276,28 +258,28 @@ export function ActionHotbar() {
                     <div className="flex flex-col gap-1.5">
                         <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.shipyard')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                        {BOAT_TYPES.map((type) => (
-                            <Button
-                                key={type}
-                                variant="simple"
-                                size="sm"
-                                disabled={!canLaunchShip}
-                                onClick={() => {
-                                    if (selectedCampId === null || !canLaunchShip) return;
-                                    if (type === BoatType.TRANSPORT) {
-                                        game.startShipDestinationSelection(selectedCampId, type);
-                                        return;
-                                    }
-                                    game.launchShipFromPort(selectedCampId, type);
-                                }}
-                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
-                            >
-                                <img src={uiAsset('Boat')} alt={boatLabel(type)} className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                <span className="h-3 w-1 rounded-full" style={{ backgroundColor: BOAT_INFO[type]?.color ?? '#60a5fa' }} />
-                                <span>{boatLabel(type)}</span>
-                                <span className="text-[#60a5fa]">{type === BoatType.TRANSPORT ? t('hud.route_short') : t('hud.launch')}</span>
-                            </Button>
-                        ))}
+                            {BOAT_TYPES.map((type) => (
+                                <Button
+                                    key={type}
+                                    variant="simple"
+                                    size="sm"
+                                    disabled={!canLaunchShip}
+                                    onClick={() => {
+                                        if (selectedCampId === null || !canLaunchShip) return;
+                                        if (type === BoatType.TRANSPORT) {
+                                            game.startShipDestinationSelection(selectedCampId, type);
+                                            return;
+                                        }
+                                        game.launchShipFromPort(selectedCampId, type);
+                                    }}
+                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
+                                >
+                                    <img src={uiAsset('Boat')} alt={boatLabel(type)} className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                    <span className="h-3 w-1 rounded-full" style={{ backgroundColor: BOAT_INFO[type]?.color ?? '#60a5fa' }} />
+                                    <span>{boatLabel(type)}</span>
+                                    <span className="text-[#60a5fa]">{type === BoatType.TRANSPORT ? t('hud.route_short') : t('hud.launch')}</span>
+                                </Button>
+                            ))}
                         </div>
                     </div>
                 )}

@@ -18,7 +18,6 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const { t } = useTranslation();
     const isOwner = campData.ownerId === selfPlayerId;
     const isNeutral = campData.ownerId === 0;
-    const isBeingCaptured = campData.captureProgress > 0;
     const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
     const isPort = campData.campType === CampType.PORT;
     const regions = useGameState(s => s.regions);
@@ -81,21 +80,6 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                                 {isOwner ? t('hud.owned') : isNeutral ? t('hud.neutral') : t('hud.hostile')}
                             </span>
                         </div>
-
-                        {isBeingCaptured && (
-                            <div className="mt-2 space-y-1">
-                                <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-[#F5D76E]">
-                                    <span>{t('hud.contesting')}</span>
-                                    <span>{Math.round(campData.captureProgress * 100)}%</span>
-                                </div>
-                                <div className={ui.progressBase}>
-                                    <div
-                                        className={`${ui.progressFill} bg-[#F5D76E]`}
-                                        style={{ width: `${Math.min(100, campData.captureProgress * 100)}%` }}
-                                    />
-                                </div>
-                            </div>
-                        )}
                     </div>
 
                     {regionEntry && (

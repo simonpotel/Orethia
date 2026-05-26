@@ -14,6 +14,7 @@ export function GameHUD() {
     const pendingShipLaunch = useGameState(s => s.pendingShipLaunch);
     const pendingShipAttack = useGameState(s => s.pendingShipAttack);
     const pendingTroopSend = useGameState(s => s.pendingTroopSend);
+    const captureStatusMessage = useGameState(s => s.captureStatusMessage);
 
     return (
         <>
@@ -28,6 +29,19 @@ export function GameHUD() {
             </div>
 
             <ChatWindow />
+
+            {captureStatusMessage && (
+                <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[2100] pointer-events-none">
+                    <div className={`${ui.panel} px-4 py-3 text-center`}>
+                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F5D76E]">
+                            Capture
+                        </div>
+                        <div className="text-[11px] font-black uppercase text-[#f4eef5]">
+                            {captureStatusMessage}
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {pendingShipLaunch && (
                 <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[2100] pointer-events-auto">

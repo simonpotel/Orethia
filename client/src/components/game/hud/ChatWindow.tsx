@@ -6,12 +6,16 @@ import { ui } from '@/components/ui/theme';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
+function canShowChat(status: AppStatus) {
+    return status === AppStatus.IN_LOBBY || status === AppStatus.CONNECTED || status === AppStatus.PLAYING;
+}
+
 export const ChatWindow = () => {
     const { t } = useTranslation();
     const [chat, setChat] = useState(game.state.chat);
     const [selfId, setSelfId] = useState(game.state.multiplayer.selfPlayerId);
     const [message, setMessage] = useState('');
-    const [isConnected, setIsConnected] = useState(game.state.status === AppStatus.IN_LOBBY || game.state.status === AppStatus.CONNECTED);
+    const [isConnected, setIsConnected] = useState(canShowChat(game.state.status));
     const [isMinimized, setIsMinimized] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const endRef = useRef<HTMLDivElement>(null);
@@ -21,7 +25,7 @@ export const ChatWindow = () => {
         return game.subscribe((state) => {
             setChat(state.chat);
             setSelfId(state.multiplayer.selfPlayerId);
-            setIsConnected(state.status === AppStatus.IN_LOBBY || state.status === AppStatus.CONNECTED);
+            setIsConnected(canShowChat(state.status));
         });
     }, []);
 
