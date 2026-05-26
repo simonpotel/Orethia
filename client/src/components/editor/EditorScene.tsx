@@ -8,6 +8,7 @@ import { Lightning } from '@/components/game/render/Lightning';
 import { Terrain } from '@/components/game/world/Terrain';
 import { Water } from '@/components/game/world/Water';
 import { Models } from '@/components/game/entities/Models';
+import { EntityInterpolationManager } from '@/components/game/entities/EntityInterpolationManager';
 import { SelectionIndicator } from '@/components/editor/SelectionIndicator';
 import { Slider } from '@/components/ui/Slider';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
@@ -69,6 +70,7 @@ export function EditorScene({ entities, selectedEntity, onDrop, showHitboxes = f
                 <PerspectiveCamera makeDefault position={[30, 30, 30]} far={8000} />
                 <Lightning timeOfDay={timeOfDay} intensity={1} />
                 <SceneLoader>
+                    <EntityInterpolationManager />
                     <Terrain />
                     <Water />
                     <group position={[0, 0.2, 0]}>

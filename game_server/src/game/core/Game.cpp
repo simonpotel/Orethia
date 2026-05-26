@@ -340,6 +340,12 @@ void Game::onTick(float deltaTime) {
     }
 
     for (Troop* troop : troops) {
+        if (!troop->isAlive()) continue;
+        if (passengerTroopIds.find(troop->getId()) != passengerTroopIds.end()) continue;
+        game::troop_utils::resolveTroopStaticCollisions(troop, entities);
+    }
+
+    for (Troop* troop : troops) {
         keepTroopOnLand(troop);
     }
 

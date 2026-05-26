@@ -14,7 +14,7 @@ namespace {
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
     const EntityState st = troop->getState();
-    return std::max(0.55f, std::max(st.bbHalfX, st.bbHalfZ));
+    return std::max(0.55f, st.bbHalfX);
 }
 
 PacketTroopUpdate makeTroopUpdate(Troop* troop) {
@@ -320,7 +320,11 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
         return;
     }
 
-    auto findFormationPosition = [this](float centerX, float centerZ, int slot, float& outX, float& outZ) {
+    auto isFormationPositionClear = [this](float x, float z, float radius) {
+        return game::troop_utils::isTroopSpawnPositionClear(*this, entities, x, z, radius);
+    };
+
+    auto findFormationPosition = [this, &isFormationPositionClear](float centerX, float centerZ, int slot, float& outX, float& outZ) {
         constexpr float kGoldenAngle = 2.39996323f;
         outX = centerX;
         outZ = centerZ;
@@ -336,7 +340,7 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
                 float cx = centerX + std::cos(angle) * radius;
                 float cz = centerZ + std::sin(angle) * radius;
                 snapPositionToLand(cx, cz);
-                if (game::troop_utils::isTroopSpawnPositionClear(*this, entities, cx, cz, 0.55f)) {
+                if (isFormationPositionClear(cx, cz, 0.55f)) {
                     outX = cx;
                     outZ = cz;
                     return;

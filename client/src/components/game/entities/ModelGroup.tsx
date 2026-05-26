@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useMemo, memo, useEffect, useState, useCallback } from 'react';
-import { useGLTF, useAnimations } from '@react-three/drei';
+import { useLayoutEffect, useRef, useMemo, memo, useEffect, useCallback } from 'react';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { useEntityInterpolation } from '@/hooks/useEntityInterpolation';
+import { registerEntity, unregisterEntity, createEntry } from '@/components/game/entities/interpolationRegistry';
 import type { EntityState } from '@/network/client/messageTypes';
 import type { ModelGroupProps, MeshData } from '@/components/game/entities/modelTypes';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -73,15 +73,8 @@ function teamToKey(team: number): TeamKey {
     return 'neutral';
 }
 
-function entitySignature(e: EntityState): string {
-    return `${e.x}|${e.y}|${e.z}|${e.rotX}|${e.rotY}|${e.rotZ}|${e.scale}`;
-}
-
-// diffed sync of matrices and colors onto an instanced mesh.
-// only writes indices whose signature changed, and skips the gpu upload
-// entirely when nothing changed since the last sync.
 class InstancedSync {
-    private prevSigs: string[] = [];
+    private prevState = new Float32Array(0);
     private prevColors: TeamKey[] = [];
     private prevCount = 0;
 
@@ -93,21 +86,33 @@ class InstancedSync {
     ): void {
         const count = entities.length;
         const meshLen = meshRefs.length;
+        const useColor = entityToTeam !== null;
 
-        const newSigs = new Array<string>(count);
-        const newColors = new Array<TeamKey>(count);
+        const needed = count * 7;
+        if (this.prevState.length < needed) {
+            const next = new Float32Array(needed);
+            next.set(this.prevState);
+            this.prevState = next;
+        }
+
         const dirtyMatrix: number[] = [];
         const dirtyColor: number[] = [];
-        const useColor = entityToTeam !== null;
+        const newColors = useColor ? new Array<TeamKey>(count) : null;
+        const prev = this.prevState;
 
         for (let i = 0; i < count; i++) {
             const e = entities[i];
-            const sig = entitySignature(e);
-            newSigs[i] = sig;
-            if (this.prevSigs[i] !== sig) dirtyMatrix.push(i);
+            const b = i * 7;
+            if (
+                prev[b] !== e.x || prev[b + 1] !== e.y || prev[b + 2] !== e.z ||
+                prev[b + 3] !== e.rotX || prev[b + 4] !== e.rotY || prev[b + 5] !== e.rotZ ||
+                prev[b + 6] !== e.scale
+            ) {
+                dirtyMatrix.push(i);
+            }
 
-            if (useColor) {
-                const key = teamToKey(entityToTeam.get(e.id) ?? 0);
+            if (useColor && newColors) {
+                const key = teamToKey(entityToTeam!.get(e.id) ?? 0);
                 newColors[i] = key;
                 if (this.prevColors[i] !== key) dirtyColor.push(i);
             }
@@ -119,7 +124,6 @@ class InstancedSync {
 
         if (!matrixDirty && !colorDirty) return;
 
-        // when count changes, indices have shifted so we rewrite everything.
         const mIndices = countChanged ? null : dirtyMatrix;
         const cIndices = countChanged ? null : dirtyColor;
 
@@ -145,7 +149,7 @@ class InstancedSync {
                 mesh.instanceMatrix.needsUpdate = true;
             }
 
-            if (colorDirty) {
+            if (colorDirty && newColors) {
                 const n = cIndices ? cIndices.length : count;
                 for (let k = 0; k < n; k++) {
                     const i = cIndices ? cIndices[k] : k;
@@ -156,14 +160,18 @@ class InstancedSync {
             }
         }
 
-        // recompute bounding sphere whenever positions change, so the
-        // frustum culler can still reject off screen instances correctly.
-        if (count > 0 && matrixDirty) {
+        if (count > 0 && countChanged) {
             for (let m = 0; m < meshLen; m++) meshRefs[m]?.computeBoundingSphere();
         }
 
-        this.prevSigs = newSigs;
-        this.prevColors = newColors;
+        for (let i = 0; i < count; i++) {
+            const e = entities[i];
+            const b = i * 7;
+            prev[b] = e.x; prev[b + 1] = e.y; prev[b + 2] = e.z;
+            prev[b + 3] = e.rotX; prev[b + 4] = e.rotY; prev[b + 5] = e.rotZ;
+            prev[b + 6] = e.scale;
+        }
+        if (useColor && newColors) this.prevColors = newColors;
         this.prevCount = count;
     }
 }
@@ -386,43 +394,46 @@ interface AnimatedInstanceProps {
 // props change, not when a sibling moves.
 const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animations, onSelect }: AnimatedInstanceProps) {
     const groupRef = useRef<THREE.Group>(null);
-    const [localAnimId, setLocalAnimId] = useState(entity.animId);
 
     const clonedScene = useMemo(() => SkeletonPool.acquire(scene), [scene]);
-    useEffect(() => {
-        return () => SkeletonPool.release(scene, clonedScene);
-    }, [scene, clonedScene]);
-
-    const { actions, names } = useAnimations(animations, groupRef);
 
     useEffect(() => {
-        setLocalAnimId(entity.animId);
-    }, [entity.animId, entity.destX, entity.destZ]);
+        const group = groupRef.current;
+        if (!group) return;
 
-    useEffect(() => {
-        if (!groupRef.current) return;
+        const mixer = new THREE.AnimationMixer(group);
+        const actions: Record<string, THREE.AnimationAction> = {};
+        const names: string[] = [];
+        for (const clip of animations) {
+            names.push(clip.name);
+            actions[clip.name] = mixer.clipAction(clip);
+        }
+        const entry = createEntry(entity, groupRef, mixer, actions, names);
+
+        if (names.length > 0) {
+            const id = entity.animId >= 0 ? entity.animId : 0;
+            const animName = names[id] ?? names[0];
+            const action = actions[animName];
+            if (action) {
+                entry.currentAction = action;
+                action.reset().play();
+            }
+        }
+
         if (!(window as any).__entityVisuals) (window as any).__entityVisuals = new Map();
-        (window as any).__entityVisuals.set(entity.id, groupRef.current);
+        (window as any).__entityVisuals.set(entity.id, group);
+        registerEntity(entity.id, entry);
+
         return () => {
+            mixer.stopAllAction();
+            unregisterEntity(entity.id);
             (window as any).__entityVisuals?.delete(entity.id);
         };
     }, [entity.id]);
 
-    // animation transitions with fade in and fade out for smooth blending.
     useEffect(() => {
-        if (names.length === 0 || localAnimId < 0) return;
-        const animName = names[localAnimId] || names[0];
-        const action = actions[animName];
-        if (action) {
-            action.reset().fadeIn(0.2).play();
-            return () => { action.fadeOut(0.2); };
-        }
-    }, [localAnimId, actions, names]);
-
-    const handleArrival = useCallback((id: number) => setLocalAnimId(id), []);
-    const handleAnimChange = useCallback((id: number) => setLocalAnimId(id), []);
-
-    useEntityInterpolation({ entity, groupRef, onArrival: handleArrival, onAnimChange: handleAnimChange });
+        return () => SkeletonPool.release(scene, clonedScene);
+    }, [scene, clonedScene]);
 
     const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
         if (!onSelect) return;

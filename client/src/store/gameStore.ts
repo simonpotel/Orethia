@@ -106,6 +106,8 @@ export class Game {
         return true;
     }
 
+    public estimatedHalfRTT = 0;
+
     constructor() {
         // worker network optimisé
         this.worker = new Worker(new URL('../workers/gameNetwork.worker.ts', import.meta.url), { type: 'module' });
@@ -169,6 +171,9 @@ export class Game {
                     import('@/store/authStore').then(({ authStore }) => {
                         authStore.refreshUser().catch(() => { /* ignore */ });
                     });
+                    break;
+                case 'LATENCY_UPDATE':
+                    this.estimatedHalfRTT = msg.halfRTT;
                     break;
                 case 'RECONNECT_EXHAUSTED':
                     console.error("network: reconnect attempts exhausted");
@@ -284,29 +289,53 @@ export class Game {
             this.scheduleTileFlush();
         }
 
-        // 1. fast path: application directe des mouvements (0 latence, pas de react)
+        const MAX_HALF_RTT_MS = 100;
+        const halfRttSec = Math.min(this.estimatedHalfRTT, MAX_HALF_RTT_MS) / 1000;
         for (const update of updates) {
             if (update.type === MessageType.S2C_ENTITY_MOVE) {
                 const { payload } = update;
                 const e = this.state.entities.get(payload.id);
                 if (e) {
-                    e.x = payload.x; e.y = payload.y; e.z = payload.z;
                     e.rotX = payload.rotX; e.rotY = payload.rotY; e.rotZ = payload.rotZ;
                     e.destX = payload.destX; e.destY = payload.destY; e.destZ = payload.destZ;
                     e.velX = payload.velX; e.velY = payload.velY; e.velZ = payload.velZ;
                     e.animId = payload.moveAnimId;
                     e.finalAnimId = payload.finalAnimId;
+
+                    if (halfRttSec > 0.001 && (payload.velX !== 0 || payload.velZ !== 0)) {
+                        const extX = payload.x + payload.velX * halfRttSec;
+                        const extY = payload.y + payload.velY * halfRttSec;
+                        const extZ = payload.z + payload.velZ * halfRttSec;
+                        const remX = payload.destX - payload.x;
+                        const remZ = payload.destZ - payload.z;
+                        const dX = extX - payload.x;
+                        const dZ = extZ - payload.z;
+                        if (remX * dX + remZ * dZ >= 0 && dX * dX + dZ * dZ <= remX * remX + remZ * remZ) {
+                            e.x = extX; e.y = extY; e.z = extZ;
+                        } else {
+                            e.x = payload.destX; e.y = payload.destY; e.z = payload.destZ;
+                        }
+                    } else {
+                        e.x = payload.x; e.y = payload.y; e.z = payload.z;
+                    }
+                }
+            } else if (update.type === MessageType.S2C_ENTITY_UPDATE) {
+                const { payload } = update;
+                const e = this.state.entities.get(payload.id);
+                if (e) {
+                    Object.assign(e, payload);
+                    if (!e.collision) { e.bbHalfX = 0; e.bbHalfY = 0; e.bbHalfZ = 0; }
                 }
             }
         }
 
         // 2. slow path: filtrage des updates nécessitant une notif react (créations, suppressions, lobby...)
-        // on exclut S2C_ENTITY_MOVE (traité en fast path) et S2C_MAP_TILE (traité en buffer progressif)
-        const reactUpdates = updates.filter(u => (
-            u.type !== MessageType.S2C_ENTITY_MOVE &&
-            u.type !== MessageType.S2C_MAP_TILE &&
-            (u.type !== MessageType.S2C_CAMP_ENTITIES || this.shouldApplyCampEntitiesUpdate(u.payload))
-        ));
+        const reactUpdates = updates.filter(u => {
+            if (u.type === MessageType.S2C_ENTITY_MOVE || u.type === MessageType.S2C_MAP_TILE) return false;
+            if (u.type === MessageType.S2C_ENTITY_UPDATE && this.state.entities.has(u.payload.id)) return false;
+            if (u.type === MessageType.S2C_CAMP_ENTITIES && !this.shouldApplyCampEntitiesUpdate(u.payload)) return false;
+            return true;
+        });
 
         if (
             nextCaptureStatusMessage === undefined &&

@@ -11,7 +11,7 @@ namespace {
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
     const EntityState st = troop->getState();
-    return std::max(0.55f, std::max(st.bbHalfX, st.bbHalfZ));
+    return std::max(0.55f, st.bbHalfX);
 }
 
 bool startTroopNavigationTo(Troop* troop, Game& game, float targetX, float targetZ,
@@ -20,18 +20,11 @@ bool startTroopNavigationTo(Troop* troop, Game& game, float targetX, float targe
 
     game::troop_utils::NavigationPath route;
     const EntityState st = troop->getState();
-    if (!game::troop_utils::findTroopNavigationPath(
-            game.getEntities(),
-            game.getGeneratedMapTiles(),
-            st.x,
-            st.z,
-            targetX,
-            targetZ,
-            route,
-            troopNavigationRadius(troop)) || route.empty()) {
-        return false;
-    }
+    const float radius = troopNavigationRadius(troop);
 
+    const bool pathFound = game::troop_utils::findTroopNavigationPath(game.getEntities(), game.getGeneratedMapTiles(), st.x, st.z, targetX, targetZ, route, radius);
+
+    if (!pathFound || route.empty()) return false;
     troop->setNavigationPath(route);
     return troop->moveToNextNavigationWaypoint(speed, moveAnimId, finalAnimId);
 }
@@ -95,6 +88,7 @@ Troop::Troop(int id, float x, float y, float z,
     spawnX = x;
     spawnZ = z;
     waitTime = 0.5f + ((rand() % 200) / 100.0f);
+    seekPathCooldown_ = static_cast<float>(rand() % 300) / 1000.0f;
     // les troupes ont toujours une collision
     state.collision = true;
     
@@ -169,6 +163,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     // tick des buffs
     tickBuff(dt);
+    if (seekPathCooldown_ > 0.0f) seekPathCooldown_ -= dt;
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
         Camp* destinationCamp = game.getCampById(pendingDestinationCampId);
@@ -370,7 +365,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
                 resetPatrolState();
                 seekNearestEnemy(game, enemy);
             } else if (campId != -1) {
-                wanderNearCamp(game, dt);
+                resetPatrolState();
             } else {
                 wanderNearCamp(game, dt);
             }
@@ -429,10 +424,13 @@ void Troop::seekNearestEnemy(Game& game, Troop* knownTarget) {
         state.destX = state.x;
         state.destZ = state.z;
         setRotation(0.0f, std::atan2(dx, dz), 0.0f);
-    } else {
+        seekPathCooldown_ = 0.0f;
+    } else if (seekPathCooldown_ <= 0.0f) {
         float tx = target->getState().x - (dx / dist) * stopDist;
         float tz = target->getState().z - (dz / dist) * stopDist;
-        if (!startTroopNavigationTo(this, game, tx, tz, getWalkSpeed(), getAnimRun(), getAnimIdle())) {
+        if (startTroopNavigationTo(this, game, tx, tz, getWalkSpeed(), getAnimRun(), getAnimIdle())) {
+            seekPathCooldown_ = 0.20f + static_cast<float>(rand() % 400) / 1000.0f;
+        } else {
             state.velX = 0.0f;
             state.velZ = 0.0f;
             state.destX = state.x;

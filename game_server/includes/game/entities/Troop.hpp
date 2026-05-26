@@ -116,6 +116,7 @@ protected:
     float waitTime = 0.0f;
     bool patrolMoving_ = false;
     float patrolPause_ = 0.f;
+    float seekPathCooldown_ = 0.0f;
 
     static constexpr float WAIT_DURATION = 3.0f;
     static constexpr float DEFAULT_SCALE = 1.0f;

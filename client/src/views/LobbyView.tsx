@@ -36,6 +36,7 @@ import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
 import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
+import { EntityInterpolationManager } from '@/components/game/entities/EntityInterpolationManager';
 import { useRTSControls } from '@/hooks/useRTSControls';
 import { getMapBoundsFromTiles } from '@/game/mapBounds';
 import * as THREE from 'three';
@@ -341,6 +342,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
 
     return (
         <SceneLoader>
+            <EntityInterpolationManager />
             {terrainEnabled && <Terrain />}
             {waterEnabled && <Water timeOfDay={timeOfDay} />}
             <Wind />
