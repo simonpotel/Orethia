@@ -358,6 +358,7 @@ export interface TroopState {
     buildTime: number;
     walkSpeed: number;
     range: number;
+    ownerId: number;
 }
 
 export interface PacketEffectCreate {

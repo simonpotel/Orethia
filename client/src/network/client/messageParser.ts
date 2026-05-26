@@ -349,7 +349,7 @@ export function parseAuthResult(buffer: ArrayBuffer): { success: boolean; userId
     };
 }
 
-// parse un troop state (44 bytes: 7 ints + 4 floats)
+// parse un troop state (48 bytes: 8 ints + 4 floats)
 export function parseTroopState(view: DataView, offset: number): TroopState {
     return {
         id: view.getInt32(offset, true),
@@ -363,10 +363,11 @@ export function parseTroopState(view: DataView, offset: number): TroopState {
         buildTime: view.getFloat32(offset + 32, true),
         walkSpeed: view.getFloat32(offset + 36, true),
         range: view.getFloat32(offset + 40, true),
+        ownerId: view.getInt32(offset + 44, true),
     };
 }
 
-// parse un troop create (entitystate 333 bytes + troopstate 44 bytes)
+// parse un troop create (entitystate 333 bytes + troopstate 48 bytes)
 export function parseTroopCreate(buffer: ArrayBuffer): { entityState: EntityState; troopState: TroopState } {
     const view = new DataView(buffer);
     return {
