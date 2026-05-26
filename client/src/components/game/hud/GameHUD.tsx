@@ -2,7 +2,7 @@ import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
 import { ChatWindow } from './ChatWindow';
 import { StatusWidget } from './StatusWidget';
-import { ActionHotbar } from './ActionHotbar';
+import { ActionHotbar, SkillHotbar } from './ActionHotbar';
 import { TroopSendModal } from './TroopSendModal';
 import { BOAT_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
@@ -19,12 +19,14 @@ export function GameHUD() {
     return (
         <>
             <div className="fixed inset-0 pointer-events-none z-40 p-3 sm:p-4">
-                <div className="flex h-full flex-col justify-between gap-4">
+                <div className="absolute left-3 right-3 top-3 sm:left-4 sm:right-4 sm:top-4">
                     <StatusWidget />
-
-                    <div className="flex justify-center">
-                        <ActionHotbar />
-                    </div>
+                </div>
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 sm:bottom-4">
+                    <ActionHotbar />
+                </div>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 sm:right-4">
+                    <SkillHotbar />
                 </div>
             </div>
 

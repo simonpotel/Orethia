@@ -425,11 +425,11 @@ struct PacketTroopMoveTo {
 };
 
 struct PacketUseSkill {
-    int troopType;
+    int skillId;
 };
 
 struct PacketSkillCooldownUpdate {
-    int troopType;
+    int skillId;
     float remaining;
     float total;
 };

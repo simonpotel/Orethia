@@ -357,7 +357,39 @@
     "deselect_shortcut": "Deselect [Esc]",
     "match_starts_in": "match starts in",
     "operation_live": "operation live",
-    "engage": "engage"
+    "engage": "engage",
+    "skill_recharging": "RECHARGING {{time}}s",
+    "skill_cooldown": "CD: {{time}}s",
+    "skills": {
+      "0": {
+        "name": "Bloodlust",
+        "description": "Doubles Viking damage and increases attack speed for 5s."
+      },
+      "1": {
+        "name": "Warhorn",
+        "description": "Buffs nearby allies with damage, attack speed, and movement speed for 8s."
+      },
+      "2": {
+        "name": "Runemend",
+        "description": "Heals nearby allies around each Healer."
+      },
+      "3": {
+        "name": "Hailstorm",
+        "description": "Doubles Archer damage for 5s."
+      },
+      "4": {
+        "name": "Bulwark",
+        "description": "Restores 30% max HP to all Tanks."
+      },
+      "5": {
+        "name": "Bonebreaker",
+        "description": "Anti-Armor units deal more damage and attack faster for 6s."
+      },
+      "6": {
+        "name": "Siegefall",
+        "description": "Mortars hit harder and fire twice as fast for 5s."
+      }
+    }
   },
   "game_end": {
     "victory": "VICTORY",

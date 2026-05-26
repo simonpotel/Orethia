@@ -357,7 +357,39 @@
     "deselect_shortcut": "Désélectionner [Échap]",
     "match_starts_in": "début du match dans",
     "operation_live": "opération lancée",
-    "engage": "engagez"
+    "engage": "engagez",
+    "skill_recharging": "RECHARGE {{time}}s",
+    "skill_cooldown": "CD : {{time}}s",
+    "skills": {
+      "0": {
+        "name": "Fureur sanguine",
+        "description": "Double les dégâts des Vikings et augmente leur vitesse d'attaque pendant 5 s."
+      },
+      "1": {
+        "name": "Cor de guerre",
+        "description": "Renforce les alliés proches avec dégâts, vitesse d'attaque et vitesse de déplacement pendant 8 s."
+      },
+      "2": {
+        "name": "Soin runique",
+        "description": "Soigne les alliés proches autour de chaque soigneur."
+      },
+      "3": {
+        "name": "Grêle de flèches",
+        "description": "Double les dégâts des archers pendant 5 s."
+      },
+      "4": {
+        "name": "Rempart",
+        "description": "Rend 30 % des PV max à tous les tanks."
+      },
+      "5": {
+        "name": "Brise-os",
+        "description": "Les anti-armures infligent plus de dégâts et attaquent plus vite pendant 6 s."
+      },
+      "6": {
+        "name": "Chute de siège",
+        "description": "Les mortiers frappent plus fort et tirent deux fois plus vite pendant 5 s."
+      }
+    }
   },
   "game_end": {
     "victory": "VICTOIRE",

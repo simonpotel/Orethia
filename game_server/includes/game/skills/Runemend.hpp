@@ -2,27 +2,28 @@
 #define SKILL_RUNEMEND_HPP
 
 #include "game/skills/Skill.hpp"
-#include "game/core/Game.hpp"
+#include "game/skills/SkillUtils.hpp"
 
 class Runemend : public Skill {
 public:
     const SkillDef& getDef() const override { return def_; }
 
-    void execute(Game& game, int playerId, int troopType) override {
-        for (auto& pair : game.getEntities()) {
-            Troop* t = dynamic_cast<Troop*>(pair.second.get());
-            if (!t || !t->isAlive() || t->getOwnerId() != playerId) continue;
-            if (static_cast<int>(t->getTroopType()) != troopType) continue;
-            std::vector<Troop*> allies, enemies;
-            game.queryNearbyTroops(*t, t->hitRadius() * 2.0f, allies, enemies);
-            int healAmt = static_cast<int>(t->getDamage() * 3.0f);
-            for (Troop* a : allies) {
-                if (!a->isAlive()) continue;
-                a->setHp(a->getHp() + healAmt);
-                game.broadcastTroopStatUpdate(a->getId(), 1, static_cast<float>(a->getHp()));
+    bool execute(Game& game, int playerId) override {
+        bool used = false;
+        skill_utils::EffectBudget effects;
+        skill_utils::forEachOwnedTroop(game, playerId, def_.troopType, [&](Troop& source) {
+            std::vector<Troop*> allies;
+            std::vector<Troop*> enemies;
+            const int healAmount = static_cast<int>(source.getDamage() * 3.0f);
+            game.queryNearbyTroops(source, source.hitRadius() * 2.0f, allies, enemies);
+            for (Troop* ally : allies) {
+                if (!ally || !ally->isAlive()) continue;
+                if (!skill_utils::healTroop(game, *ally, healAmount)) continue;
+                effects.spawn(game, EffectType::HEAL, *ally, 1.5f);
+                used = true;
             }
-            game.spawnWorldEffect(1, t->getId(), t->getState().x, t->getState().y, t->getState().z, 1.5f);
-        }
+        });
+        return used;
     }
 
 private:

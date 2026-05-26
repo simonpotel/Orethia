@@ -416,7 +416,7 @@ export interface PacketShipOrder {
 }
 
 export interface PacketSkillCooldownUpdate {
-    troopType: number;
+    skillId: number;
     remaining: number;
     total: number;
 }

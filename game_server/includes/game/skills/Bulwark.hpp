@@ -2,23 +2,22 @@
 #define SKILL_BULWARK_HPP
 
 #include "game/skills/Skill.hpp"
-#include "game/core/Game.hpp"
-#include <algorithm>
+#include "game/skills/SkillUtils.hpp"
 
 class Bulwark : public Skill {
 public:
     const SkillDef& getDef() const override { return def_; }
 
-    void execute(Game& game, int playerId, int troopType) override {
-        for (auto& pair : game.getEntities()) {
-            Troop* t = dynamic_cast<Troop*>(pair.second.get());
-            if (!t || !t->isAlive() || t->getOwnerId() != playerId) continue;
-            if (static_cast<int>(t->getTroopType()) != troopType) continue;
-            int healAmt = static_cast<int>(t->getMaxHp() * 0.30f);
-            t->setHp(std::min(t->getHp() + healAmt, t->getMaxHp()));
-            game.broadcastTroopStatUpdate(t->getId(), 1, static_cast<float>(t->getHp()));
-            game.spawnWorldEffect(4, t->getId(), t->getState().x, t->getState().y, t->getState().z, 2.0f);
-        }
+    bool execute(Game& game, int playerId) override {
+        bool used = false;
+        skill_utils::EffectBudget effects;
+        skill_utils::forEachOwnedTroop(game, playerId, def_.troopType, [&](Troop& troop) {
+            const int healAmount = static_cast<int>(troop.getMaxHp() * 0.30f);
+            if (!skill_utils::healTroop(game, troop, healAmount)) return;
+            effects.spawn(game, EffectType::SHIELD, troop, 2.0f);
+            used = true;
+        });
+        return used;
     }
 
 private:

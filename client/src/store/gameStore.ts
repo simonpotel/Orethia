@@ -47,17 +47,6 @@ export class Game {
         this.capturePacketProbe.packetTypes.set(type, (this.capturePacketProbe.packetTypes.get(type) ?? 0) + 1);
     }
 
-    private formatCaptureProbeBreakdown() {
-        return Array.from(this.capturePacketProbe.packetTypes.entries())
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 4)
-            .map(([type, count]) => {
-                const name = Object.entries(MessageType).find(([, value]) => value === type)?.[0] ?? `0x${type.toString(16)}`;
-                return `${name}=${count}`;
-            })
-            .join(', ');
-    }
-
     private shouldApplyCampEntitiesUpdate(payload: import('@/network/client/messageTypes').PacketCampEntities) {
         const current = this.state.camps.get(payload.campId);
         if (!current) return true;
@@ -218,11 +207,11 @@ export class Game {
                         });
                     }
                     if (hasCooldownUpdate) {
-                        s.skillCooldowns.forEach((cd, troopType) => {
+                        s.skillCooldowns.forEach((cd, skillId) => {
                             if (cd.remaining > 0) {
                                 let newRemaining = cd.remaining - 0.1;
                                 if (newRemaining < 0) newRemaining = 0;
-                                s.skillCooldowns.set(troopType, { ...cd, remaining: newRemaining });
+                                s.skillCooldowns.set(skillId, { ...cd, remaining: newRemaining });
                             }
                         });
                     }
@@ -613,7 +602,7 @@ export class Game {
                             s.multiplayer.players = payload.players;
                             break;
                         case MessageType.S2C_SKILL_COOLDOWN_UPDATE:
-                            s.skillCooldowns.set(payload.troopType, {
+                            s.skillCooldowns.set(payload.skillId, {
                                 remaining: payload.remaining,
                                 total: payload.total
                             });
@@ -1030,8 +1019,8 @@ export class Game {
         });
     }
 
-    public useSkill(troopType: number) {
-        const buffer = encodeUseSkill(troopType);
+    public useSkill(skillId: number) {
+        const buffer = encodeUseSkill(skillId);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_USE_SKILL, data: buffer }, [buffer]);
     }
 

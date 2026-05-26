@@ -357,7 +357,39 @@
     "deselect_shortcut": "Deseleccionar [Esc]",
     "match_starts_in": "la partida empieza en",
     "operation_live": "operación en vivo",
-    "engage": "atacar"
+    "engage": "atacar",
+    "skill_recharging": "RECARGANDO {{time}}s",
+    "skill_cooldown": "REC: {{time}}s",
+    "skills": {
+      "0": {
+        "name": "Sed de sangre",
+        "description": "Duplica el daño de los vikingos y aumenta su velocidad de ataque durante 5 s."
+      },
+      "1": {
+        "name": "Cuerno de guerra",
+        "description": "Mejora a los aliados cercanos con daño, velocidad de ataque y velocidad de movimiento durante 8 s."
+      },
+      "2": {
+        "name": "Remiendo rúnico",
+        "description": "Cura a los aliados cercanos alrededor de cada sanador."
+      },
+      "3": {
+        "name": "Tormenta de flechas",
+        "description": "Duplica el daño de los arqueros durante 5 s."
+      },
+      "4": {
+        "name": "Baluarte",
+        "description": "Restaura un 30 % de los PV máximos de todos los tanques."
+      },
+      "5": {
+        "name": "Rompehuesos",
+        "description": "Las unidades antiarmadura infligen más daño y atacan más rápido durante 6 s."
+      },
+      "6": {
+        "name": "Caída de asedio",
+        "description": "Los morteros golpean más fuerte y disparan el doble de rápido durante 5 s."
+      }
+    }
   },
   "game_end": {
     "victory": "VICTORIA",

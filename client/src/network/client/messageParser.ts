@@ -642,16 +642,16 @@ export function encodeTroopMoveTo(troopIds: number[], targetX: number, targetZ: 
     return buffer;
 }
 
-export function encodeUseSkill(troopType: number): ArrayBuffer {
+export function encodeUseSkill(skillId: number): ArrayBuffer {
     const buffer = new ArrayBuffer(4);
-    new DataView(buffer).setInt32(0, troopType, true);
+    new DataView(buffer).setInt32(0, skillId, true);
     return buffer;
 }
 
 export function parseSkillCooldownUpdate(buffer: ArrayBuffer): PacketSkillCooldownUpdate {
     const view = new DataView(buffer);
     return {
-        troopType: view.getInt32(0, true),
+        skillId: view.getInt32(0, true),
         remaining: view.getFloat32(4, true),
         total: view.getFloat32(8, true)
     };

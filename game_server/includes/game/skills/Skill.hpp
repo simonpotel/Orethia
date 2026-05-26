@@ -20,7 +20,7 @@ class Skill {
 public:
     virtual ~Skill() = default;
     virtual const SkillDef& getDef() const = 0;
-    virtual void execute(Game& game, int playerId, int troopType) = 0;
+    virtual bool execute(Game& game, int playerId) = 0;
 };
 
 #endif

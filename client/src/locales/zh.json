@@ -357,7 +357,39 @@
     "deselect_shortcut": "取消选择 [Esc]",
     "match_starts_in": "对局即将开始",
     "operation_live": "行动中",
-    "engage": "出击"
+    "engage": "出击",
+    "skill_recharging": "充能中 {{time}}秒",
+    "skill_cooldown": "冷却：{{time}}秒",
+    "skills": {
+      "0": {
+        "name": "嗜血",
+        "description": "维京人的伤害翻倍，并在 5 秒内提高攻击速度。"
+      },
+      "1": {
+        "name": "战争号角",
+        "description": "在 8 秒内强化附近友军的伤害、攻击速度和移动速度。"
+      },
+      "2": {
+        "name": "符文愈合",
+        "description": "治疗每名治疗者周围的附近友军。"
+      },
+      "3": {
+        "name": "箭雨",
+        "description": "弓箭手的伤害在 5 秒内翻倍。"
+      },
+      "4": {
+        "name": "壁垒",
+        "description": "为所有坦克恢复 30% 最大生命值。"
+      },
+      "5": {
+        "name": "碎骨",
+        "description": "反甲单位在 6 秒内造成更多伤害并攻击更快。"
+      },
+      "6": {
+        "name": "攻城坠击",
+        "description": "迫击炮在 5 秒内命中更重，并以两倍速度开火。"
+      }
+    }
   },
   "game_end": {
     "victory": "胜利",

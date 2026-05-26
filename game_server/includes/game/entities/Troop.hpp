@@ -43,7 +43,7 @@ public:
     int getDamage() const { return damage; }
     float getHitSpeed() const { return hitSpeed; }
     float getBuildTime() const { return buildTime; }
-    float getWalkSpeed() const { return walkSpeed; }
+    float getWalkSpeed() const { return walkSpeed * walkSpeedMultiplier; }
     float getRange() const { return range; }
     /// portée effective pour détecter / frapper (marge vs collision + mêlée si range=0)
     float hitRadius() const;
@@ -140,9 +140,10 @@ public:
 
     float getDamageMultiplier() const { return damageMultiplier; }
     float getHitSpeedMultiplier() const { return hitSpeedMultiplier; }
-    void applyBuff(float dmgMult, float hsMult, float duration) {
+    void applyBuff(float dmgMult, float hsMult, float duration, float moveMult = 1.0f) {
         damageMultiplier = dmgMult;
         hitSpeedMultiplier = hsMult;
+        walkSpeedMultiplier = moveMult;
         buffTimeRemaining = duration;
     }
     void tickBuff(float dt) {
@@ -152,6 +153,7 @@ public:
             buffTimeRemaining = 0.0f;
             damageMultiplier = 1.0f;
             hitSpeedMultiplier = 1.0f;
+            walkSpeedMultiplier = 1.0f;
         }
     }
 
@@ -160,6 +162,7 @@ public:
 
     float damageMultiplier = 1.0f;
     float hitSpeedMultiplier = 1.0f;
+    float walkSpeedMultiplier = 1.0f;
     float buffTimeRemaining = 0.0f;
 
 protected:

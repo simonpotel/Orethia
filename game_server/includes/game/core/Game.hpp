@@ -181,7 +181,7 @@ private:
     std::vector<std::unique_ptr<TroopGroup>> troopGroups;
     int nextTroopGroupId = 1;
     
-    // player skill cooldowns: PlayerId -> (TroopType -> CooldownRemaining)
+    // player skill cooldowns: PlayerId -> (SkillId -> CooldownRemaining)
     std::map<int, std::map<int, float>> playerSkillCooldowns;
     
     // systèmes qui gèrent différents aspects du jeu
