@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls as DreiOrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
+import { useGameState } from '@/hooks/useGameState';
+import { FALLBACK_MAP_BOUNDS, getMapBoundsFromTiles, type WorldMapBounds } from '@/game/mapBounds';
 
-// angle polaire fixe pour vue isométrique (environ 45 degrés)
 const ISOMETRIC_POLAR_ANGLE = Math.PI / 4;
+const EDGE_OCEAN_MARGIN = 12;
+const MAX_TARGET_OFFSET_X_FACTOR = 0.38;
+const MAX_TARGET_OFFSET_Z_FACTOR = 0.28;
 
 interface IsometricControlsProps {
     minZoom?: number;
@@ -13,16 +17,58 @@ interface IsometricControlsProps {
     panSpeed?: number;
 }
 
-// contrôles isométriques : rotation horizontale uniquement, pas de tilt vertical
+function clampValue(value: number, min: number, max: number): number {
+    return Math.max(min, Math.min(max, value));
+}
+
+function moveCameraTarget(camera: THREE.Camera, target: THREE.Vector3, nextX: number, nextZ: number): boolean {
+    const shiftX = nextX - target.x;
+    const shiftZ = nextZ - target.z;
+    if (Math.abs(shiftX) < 0.001 && Math.abs(shiftZ) < 0.001) return false;
+
+    target.x = nextX;
+    target.z = nextZ;
+    camera.position.x += shiftX;
+    camera.position.z += shiftZ;
+    return true;
+}
+
+function clampCameraTargetToMap(
+    camera: THREE.Camera,
+    target: THREE.Vector3,
+    bounds: WorldMapBounds,
+): boolean {
+    if (camera.type !== 'OrthographicCamera') return false;
+
+    const maxOffsetX = bounds.width * MAX_TARGET_OFFSET_X_FACTOR + EDGE_OCEAN_MARGIN;
+    const maxOffsetZ = bounds.depth * MAX_TARGET_OFFSET_Z_FACTOR + EDGE_OCEAN_MARGIN;
+
+    const nextX = clampValue(target.x, bounds.centerX - maxOffsetX, bounds.centerX + maxOffsetX);
+    const nextZ = clampValue(target.z, bounds.centerZ - maxOffsetZ, bounds.centerZ + maxOffsetZ);
+
+    return moveCameraTarget(camera, target, nextX, nextZ);
+}
+
 export function IsometricControls({
     minZoom = 4,
     maxZoom = 60,
-    panSpeed = 1.5
+    panSpeed = 1.5,
 }: IsometricControlsProps) {
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const { camera } = useThree();
-
-    // État des touches pour le mouvement clavier
+    const mapTiles = useGameState(s => s.map.tiles);
+    const mapSeed = useGameState(s => s.map.seed);
+    const mapRadius = useGameState(s => s.map.radius);
+    const mapWaterPercent = useGameState(s => s.map.waterPercent);
+    const totalTiles = useGameState(s => s.mapLoad.totalTiles);
+    const mapBounds = useMemo(() => getMapBoundsFromTiles(mapTiles, 8, false), [mapTiles]);
+    const mapReady = mapTiles.length > 0 && (totalTiles <= 0 || mapTiles.length >= totalTiles);
+    const clampBounds = mapReady ? mapBounds : FALLBACK_MAP_BOUNDS;
+    const mapKey = useMemo(() => {
+        if (!mapReady) return null;
+        return [mapSeed, mapRadius, mapWaterPercent, totalTiles].join(':');
+    }, [mapReady, mapSeed, mapRadius, mapWaterPercent, totalTiles]);
+    const centeredMapKeyRef = useRef<string | null>(null);
     const keys = useRef<Record<string, boolean>>({});
 
     useEffect(() => {
@@ -56,64 +102,54 @@ export function IsometricControls({
         };
     }, []);
 
+    useEffect(() => {
+        if (!controlsRef.current || !mapKey || centeredMapKeyRef.current === mapKey) return;
+        centeredMapKeyRef.current = mapKey;
+        moveCameraTarget(camera, controlsRef.current.target, mapBounds.centerX, mapBounds.centerZ);
+        controlsRef.current.update();
+    }, [camera, mapBounds, mapKey]);
+
+    useEffect(() => {
+        const handleCenter = (e: Event) => {
+            if (!controlsRef.current) return;
+            const { x, z } = (e as CustomEvent<{ x: number; z: number }>).detail;
+            const target = controlsRef.current.target;
+
+            moveCameraTarget(camera, target, x, z);
+            clampCameraTargetToMap(camera, target, clampBounds);
+            controlsRef.current.update();
+        };
+
+        window.addEventListener('rts-camera-center', handleCenter);
+        return () => window.removeEventListener('rts-camera-center', handleCenter);
+    }, [camera, clampBounds]);
+
     useFrame((_, delta) => {
-        if (controlsRef.current) {
-            // Déplacement clavier (WASD / Flèches)
-            const speed = 15 * delta * (camera.type === 'OrthographicCamera' ? 10 / (camera as any).zoom : 1);
-            const moveX = (keys.current['d'] || keys.current['arrowright'] ? 1 : 0) - (keys.current['q'] || keys.current['a'] || keys.current['arrowleft'] ? 1 : 0);
-            const moveZ = (keys.current['s'] || keys.current['arrowdown'] ? 1 : 0) - (keys.current['z'] || keys.current['w'] || keys.current['arrowup'] ? 1 : 0);
+        if (!controlsRef.current) return;
 
-            if (moveX !== 0 || moveZ !== 0) {
-                // On déplace le target et la caméra en conservant l'angle
-                const target = controlsRef.current.target;
-                
-                // Calcul du vecteur de mouvement relatif à l'orientation de la caméra (horizontale)
-                const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
-                forward.y = 0;
-                forward.normalize();
-                const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-                right.y = 0;
-                right.normalize();
+        (camera as any)._target = controlsRef.current.target;
 
-                const movement = right.multiplyScalar(moveX * speed).add(forward.multiplyScalar(moveZ * speed));
-                
-                target.add(movement);
-                camera.position.add(movement);
-                controlsRef.current.update();
-            }
+        const speed = 15 * delta * (camera.type === 'OrthographicCamera' ? 10 / (camera as THREE.OrthographicCamera).zoom : 1);
+        const moveX = (keys.current['d'] || keys.current['arrowright'] ? 1 : 0) - (keys.current['q'] || keys.current['a'] || keys.current['arrowleft'] ? 1 : 0);
+        const moveZ = (keys.current['s'] || keys.current['arrowdown'] ? 1 : 0) - (keys.current['z'] || keys.current['w'] || keys.current['arrowup'] ? 1 : 0);
 
-            if (camera.type === 'OrthographicCamera') {
-                const orthoCam = camera as THREE.OrthographicCamera;
-                let currentZoom = orthoCam.zoom;
-                if (currentZoom < minZoom) currentZoom = minZoom;
+        if (moveX !== 0 || moveZ !== 0) {
+            const target = controlsRef.current.target;
+            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+            forward.y = 0;
+            forward.normalize();
+            const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+            right.y = 0;
+            right.normalize();
 
-                const MAX_MAP_RADIUS = 80;
-                const maxPanRadius = MAX_MAP_RADIUS * Math.max(0, 1 - (minZoom / currentZoom));
+            const movement = right.multiplyScalar(moveX * speed).add(forward.multiplyScalar(moveZ * speed));
+            target.add(movement);
+            camera.position.add(movement);
+            controlsRef.current.update();
+        }
 
-                const target = controlsRef.current.target;
-                const dist = Math.sqrt(target.x * target.x + target.z * target.z);
-
-                if (dist > maxPanRadius) {
-                    let newX, newZ;
-                    if (maxPanRadius === 0) {
-                        newX = 0;
-                        newZ = 0;
-                    } else {
-                        newX = (target.x / dist) * maxPanRadius;
-                        newZ = (target.z / dist) * maxPanRadius;
-                    }
-
-                    const shiftX = newX - target.x;
-                    const shiftZ = newZ - target.z;
-
-                    target.x = newX;
-                    target.z = newZ;
-
-                    camera.position.x += shiftX;
-                    camera.position.z += shiftZ;
-                    controlsRef.current.update();
-                }
-            }
+        if (clampCameraTargetToMap(camera, controlsRef.current.target, clampBounds)) {
+            controlsRef.current.update();
         }
     });
 
@@ -127,20 +163,18 @@ export function IsometricControls({
             panSpeed={panSpeed}
             minZoom={minZoom}
             maxZoom={maxZoom}
-            // bloque l'angle vertical à 45 degrés (vue isométrique)
             minPolarAngle={ISOMETRIC_POLAR_ANGLE}
             maxPolarAngle={ISOMETRIC_POLAR_ANGLE}
-            // rotation azimutale libre (horizontale)
             minAzimuthAngle={-Infinity}
             maxAzimuthAngle={Infinity}
             mouseButtons={{
-                LEFT: (isShiftHeld && !isSpaceHeld) ? undefined : 2, // Left click + Move = PAN (unless Shift is held and Space is not)
-                MIDDLE: 2,                         // Middle click = PAN
-                RIGHT: 0                           // Right click + Move = ROTATE
+                LEFT: (isShiftHeld && !isSpaceHeld) ? undefined : 2,
+                MIDDLE: 2,
+                RIGHT: 0,
             }}
             touches={{
-                ONE: undefined,                   // Un doigt libéré pour la sélection
-                TWO: 2                            // Deux doigts = PAN / ZOOM
+                ONE: undefined,
+                TWO: 2,
             }}
         />
     );

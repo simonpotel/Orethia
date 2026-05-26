@@ -54,7 +54,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
     const { t } = useTranslation();
     return (
         <SmoothScroll>
-            <div className="min-h-screen bg-[#080c0e] text-[#f4eef5] font-sans selection:bg-[#F5D76E] selection:text-black overflow-x-hidden">
+            <div className="min-h-screen bg-[#080c0e] text-[#f4eef5] selection:bg-[#F5D76E] selection:text-black overflow-x-hidden">
             <style dangerouslySetInnerHTML={{
                 __html: `
                 @keyframes fadeInUp {

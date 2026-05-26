@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
 import { authStore } from '@/store/authStore';
 import { game } from '@/store/gameStore';
@@ -30,25 +31,11 @@ export type MatchmakingState = {
     elapsedSeconds: number;
     queueStatus: QueueStatus | null;
     matchFound: boolean;
-    phase: MatchmakingPhase;
-    lastError: MatchmakingError | null;
 };
-
-// Texte présenté à l'utilisateur pour chaque raison renvoyée par le serveur.
-// Reste explicite : on veut que l'user comprenne ce qui s'est passé.
-const REASON_LABELS: Record<string, string> = {
-    timeout: 'Le match a expiré (un joueur n\'a pas répondu)',
-    join_failed: 'Impossible de rejoindre le lobby',
-    host_did_not_create: 'L\'hôte n\'a pas créé le lobby',
-    guest_did_not_join: 'L\'adversaire n\'a pas rejoint',
-    'Opponent disconnected': 'Adversaire déconnecté',
-};
-function describeReason(reason: string): string {
-    return REASON_LABELS[reason] ?? `Erreur: ${reason}`;
-}
 
 export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingState {
-    const [status, setStatus] = useState('Connecting...');
+    const { t } = useTranslation();
+    const [status, setStatus] = useState<string>(t('matchmaking.status.connecting'));
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     const [queueStatus, setQueueStatus] = useState<QueueStatus | null>(null);
     const [matchFound, setMatchFound] = useState(false);
@@ -67,7 +54,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
     useEffect(() => {
         if (!mode) return;
 
-        setStatus('Connecting...');
+        setStatus(t('matchmaking.status.connecting'));
         setElapsedSeconds(0);
         setQueueStatus(null);
         setMatchFound(false);
@@ -86,8 +73,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
             const token = await authStore.getValidAccessToken();
             if (cancelled) return;
             if (!token) {
-                setStatus('Auth required');
-                setPhase('failed');
+                setStatus(t('matchmaking.status.auth_required'));
                 return;
             }
             const host = import.meta.env.VITE_AUTH_SERVER_HOST || 'http://localhost:3043';
@@ -99,14 +85,13 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
             if (cancelled) { ws.disconnect(); ws = null; return; }
             socketRef.current = ws;
 
-            ws.on('connect', () => setStatus('Authenticating...'));
-            ws.on('connect_error', (err) => { setStatus(`Error: ${err.message}`); setPhase('failed'); });
-            ws.on('disconnect', (reason) => { if (!matchIdRef.current) setStatus(`Disconnected: ${reason}`); });
+            ws.on('connect', () => setStatus(t('matchmaking.status.authenticating')));
+            ws.on('connect_error', (err) => setStatus(t('matchmaking.status.error', { message: err.message })));
+            ws.on('disconnect', (reason) => { if (!matchIdRef.current) setStatus(t('matchmaking.status.disconnected', { reason })); });
 
             ws.on('queue_ready', () => {
                 if (matchIdRef.current) return;
-                setStatus(`In queue: ${mode.toUpperCase()}`);
-                setPhase('queued');
+                setStatus(t('matchmaking.status.in_queue', { mode: mode.toUpperCase() }));
                 ws!.emit('join_queue', { type: mode });
             });
 
@@ -117,9 +102,8 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                 isHostRef.current = true;
                 matchPlayerCountRef.current = payload.playerCount;
                 setMatchFound(true);
-                setPhase('creating_lobby');
-                setStatus('Match found! Creating lobby...');
-                game.createLobby(Date.now() % 10000, 100, CUSTOM_ISLAND_COUNT_DISABLED, payload.playerCount, true);
+                setStatus(t('matchmaking.status.match_found_preparing'));
+                game.createLobby(Date.now() % 10000, 100, 2, payload.playerCount, true);
             });
 
             ws.on('match_found_guest', (payload: { matchId: string; type: string; playerCount: number }) => {
@@ -127,13 +111,12 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                 isHostRef.current = false;
                 matchPlayerCountRef.current = payload.playerCount;
                 setMatchFound(true);
-                setPhase('matched');
-                setStatus('Match found! Waiting for host...');
+                setStatus(t('matchmaking.status.match_found_joining'));
             });
 
             ws.on('match_ready', (payload: { code: string }) => {
                 setPhase('joining_lobby');
-                setStatus('Joining lobby...');
+                setStatus(t('matchmaking.status.match_found_joining'));
                 game.joinLobbyByCode(payload.code);
                 // Watchdog : si on n'arrive pas IN_LOBBY dans 5s, signaler l'échec
                 if (joinWatchdogRef.current) clearTimeout(joinWatchdogRef.current);
@@ -150,7 +133,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
             // Erreur d'appairage côté serveur (pas encore en match)
             ws.on('match_error', (payload: { reason: string }) => {
                 if (matchIdRef.current) return;
-                setStatus(`Match failed: ${describeReason(payload.reason)}`);
+                setStatus(t('matchmaking.status.match_failed'));
                 setMatchFound(false);
                 setPhase('queued');
                 setLastError({ reason: payload.reason, requeued: false });
@@ -216,7 +199,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
                         code: state.multiplayer.lobbyCode,
                     });
                     setPhase('waiting_players');
-                    setStatus('Waiting for other players...');
+                    setStatus(t('matchmaking.status.in_queue'));
                 }
             }
 
@@ -243,5 +226,5 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         return unsubscribe;
     }, [mode, matchFound]);
 
-    return { status, elapsedSeconds, queueStatus, matchFound, phase, lastError };
+    return { status, elapsedSeconds, queueStatus, matchFound };
 }

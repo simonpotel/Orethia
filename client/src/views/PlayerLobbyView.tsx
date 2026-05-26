@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
 import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
 import { CoinBalanceButton } from '@/components/shop/CoinBalanceButton';
+import { LanguageSelector } from '@/components/ui/LanguageSelector';
 import { GameModeCard } from '@/components/ui/GameModeCard';
 import { FeaturedCard } from '@/components/ui/FeaturedCard';
 import { SocialPanel } from '@/components/social/SocialPanel';
@@ -115,7 +116,7 @@ export function PlayerLobbyView({
                             onClick={onOpenPlay}
                         >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.play', 'JOUER')}
+                            {t('lobby.play')}
                         </Button>
                         <Button
                             variant="simple"
@@ -124,7 +125,7 @@ export function PlayerLobbyView({
                             onClick={onOpenSocial}
                         >
                             <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.social', 'SOCIAL')}
+                            {t('lobby.social')}
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
@@ -138,7 +139,7 @@ export function PlayerLobbyView({
                             onClick={onOpenLobby}
                         >
                             <img src="/ui/House.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.browser_title', 'LOBBY')}
+                            {t('lobby.browser_title')}
                         </Button>
                         <Button
                             variant="simple"
@@ -147,7 +148,7 @@ export function PlayerLobbyView({
                             onClick={onOpenLeaderboard}
                         >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.leaderboard', 'LEADERBOARD')}
+                            {t('lobby.leaderboard')}
                         </Button>
                         <Button
                             variant="simple"
@@ -156,7 +157,7 @@ export function PlayerLobbyView({
                             onClick={onOpenProfile}
                         >
                             <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.profile', 'PROFILE')}
+                            {t('lobby.profile')}
                         </Button>
                         <Button
                             variant="simple"
@@ -170,6 +171,7 @@ export function PlayerLobbyView({
                     </nav>
                 </div>
                 <div className="flex items-center gap-4 lg:gap-8">
+                    <LanguageSelector />
                     <CoinBalanceButton coins={coins} />
                     <div className="flex items-center gap-3 lg:gap-4">
                         {user && (
@@ -196,7 +198,7 @@ export function PlayerLobbyView({
                                 onClick={onLogout}
                                 className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer"
                             >
-                                {t('lobby.logout', 'Déconnexion')}
+                                {t('lobby.logout')}
                             </Button>
                         )}
                         <Button
@@ -260,18 +262,18 @@ export function PlayerLobbyView({
                 <section className="w-full min-w-0 flex-1 flex flex-col justify-center items-center gap-5 lg:gap-6 h-auto lg:h-full relative z-20 py-2">
                     <div className="w-full max-w-[1100px] flex flex-col gap-5 lg:gap-6">
                         <FeaturedCard
-                            title={t('lobby.naval_battle', 'BATAILLE NAVALE')}
-                            description={t('lobby.naval_desc', 'Commandez votre flotte sur des eaux brumeuses. Déjouez vos adversaires et régnez sur les mers.')}
+                            title={t('lobby.naval_battle')}
+                            description={t('lobby.naval_desc')}
                             imageSrc="/photos/Naval.webp"
-                            label={t('lobby.new_event', 'NOUVEL ÉVÉNEMENT')}
+                            label={t('lobby.new_event')}
                             disabled
                             className="lg:flex-none lg:h-[260px]"
                         />
                         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 lg:gap-6 lg:h-[260px]">
                             <GameModeCard
-                                title={t('lobby.normal', 'NORMAL')}
-                                subtitle={t('lobby.normal_subtitle', 'Partie standard')}
-                                description={t('lobby.normal_desc', 'Parties sans enjeu de rang. Affinez votre stratégie et jouez à votre rythme.')}
+                                title={t('lobby.normal')}
+                                subtitle={t('lobby.normal_subtitle')}
+                                description={t('lobby.normal_desc')}
                                 imageSrc="/photos/Boats.webp"
                                 onClick={() => {
                                     setAiMenuOpen(false);
@@ -281,9 +283,9 @@ export function PlayerLobbyView({
                                 className="h-full"
                             />
                             <GameModeCard
-                                title={t('lobby.ranked', 'CLASSÉ')}
-                                subtitle={t('lobby.ranked_subtitle', 'Classement compétitif')}
-                                description={t('lobby.ranked_desc', 'Montez dans le classement par saison. Gagnez des récompenses exclusives.')}
+                                title={t('lobby.ranked')}
+                                subtitle={t('lobby.ranked_subtitle')}
+                                description={t('lobby.ranked_desc')}
                                 imageSrc="/photos/Fight.webp"
                                 colorScheme="ranked"
                                 onClick={() => {
@@ -294,16 +296,16 @@ export function PlayerLobbyView({
                             />
                             <div className="relative h-full min-h-[260px]">
                                 <GameModeCard
-                                    title="AI"
-                                    subtitle="Solo Skirmish"
-                                    description="Start an instant match against a Viking warlord driven by AI."
+                                    title={t('ai.card_title')}
+                                    subtitle={t('ai.solo_skirmish')}
+                                    description={t('ai.card_desc')}
                                     imageSrc="/photos/Snow2House.png"
                                     colorScheme="blue"
                                     onClick={() => setAiMenuOpen(true)}
                                     className="h-full"
                                     badge={
                                         <span className="rounded-full border border-[#60a5fa]/40 bg-[#0d1417]/70 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-[#93c5fd]">
-                                            solo
+                                            {t('ai.solo')}
                                         </span>
                                     }
                                 />
@@ -331,13 +333,13 @@ export function PlayerLobbyView({
                         <div className="mb-4 flex items-start justify-between gap-4">
                             <div>
                                 <div className="text-[10px] font-black uppercase tracking-[0.24em] text-[#93c5fd]">
-                                    Choose your rival
+                                    {t('ai.choose_rival')}
                                 </div>
                                 <h3 className="mt-2 font-cinzel text-2xl font-bold uppercase tracking-[0.14em] text-[#f4eef5]">
-                                    AI Difficulty
+                                    {t('ai.difficulty')}
                                 </h3>
                                 <div className="mt-2 max-w-[420px] text-sm leading-relaxed text-[#8b9ba0]">
-                                    Pick a Viking opponent. The lobby is created and the match starts as soon as it is ready.
+                                    {t('ai.difficulty_desc')}
                                 </div>
                             </div>
                             <Button
@@ -369,10 +371,10 @@ export function PlayerLobbyView({
                                             {option.name}
                                         </div>
                                         <div className="mt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#93c5fd]">
-                                            {option.title}
+                                            {t(`ai.${option.name.toLowerCase()}_title`)}
                                         </div>
                                         <div className="mt-2 text-sm leading-relaxed text-[#8b9ba0]">
-                                            {option.description}
+                                            {t(`ai.${option.name.toLowerCase()}_desc`)}
                                         </div>
                                     </div>
                                 </button>

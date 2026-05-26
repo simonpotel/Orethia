@@ -2,6 +2,7 @@ import { useMatchmaking } from '@/hooks/useMatchmaking';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
 import { getRankFromElo, getRankAsset } from '@/services/rankSystem';
+import { useTranslation } from 'react-i18next';
 
 interface MatchmakingCardProps {
     mode: 'ranked' | 'unranked' | null;
@@ -15,6 +16,7 @@ function formatTime(seconds: number): string {
 }
 
 export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
+    const { t } = useTranslation();
     const { status, elapsedSeconds, queueStatus, matchFound, phase, lastError } = useMatchmaking(mode);
     const { user } = useAuth();
 
@@ -81,7 +83,7 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
                             className="text-xs font-black tracking-[0.18em] uppercase"
                             style={{ color: activeColor }}
                         >
-                            {isRanked ? 'COMPETITIVE QUEUE' : 'CASUAL QUEUE'}
+                            {isRanked ? t('matchmaking.competitive_queue', 'COMPETITIVE QUEUE') : t('matchmaking.casual_queue', 'CASUAL QUEUE')}
                         </span>
                         <span className="text-[#f4eef5] text-lg font-bold font-lato tabular-nums tracking-normal drop-shadow-[0_0_6px_rgba(255,255,255,0.2)]">
                             {formatTime(elapsedSeconds)}
@@ -102,23 +104,23 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
                             {isRanked && (
                                 <>
                                     <div>
-                                        RANK: <span style={{ color: userRank.color }} className="font-bold">{userRank.tier} {userRank.division > 0 ? userRank.division : ''}</span>
+                                        {t('matchmaking.rank', 'RANK')}: <span style={{ color: userRank.color }} className="font-bold">{userRank.tier} {userRank.division > 0 ? userRank.division : ''}</span>
                                     </div>
                                     <span className="text-white/10">•</span>
                                 </>
                             )}
                             <div>
-                                PLAYERS: <span className="text-[#f4eef5]" style={{ color: activeColor }}>{queueStatus.queueSize}</span>
+                                {t('matchmaking.players', 'PLAYERS')}: <span className="text-[#f4eef5]" style={{ color: activeColor }}>{queueStatus.queueSize}</span>
                             </div>
                             <span className="text-white/10">•</span>
                             {queueStatus.queueSize < 2 ? (
-                                <div className="lowercase italic tracking-normal text-[#8b9ba0]/60">waiting...</div>
+                                <div className="lowercase italic tracking-normal text-[#8b9ba0]/60">{t('matchmaking.waiting', 'waiting...')}</div>
                             ) : queueStatus.forceStartInMs !== null && queueStatus.forceStartInMs > 0 ? (
                                 <div>
-                                    STARTS IN <span className="text-white font-bold" style={{ color: activeColor }}>{Math.ceil(queueStatus.forceStartInMs / 1000)}S</span>
+                                    {t('matchmaking.starts_in', 'STARTS IN')} <span className="text-white font-bold" style={{ color: activeColor }}>{Math.ceil(queueStatus.forceStartInMs / 1000)}S</span>
                                 </div>
                             ) : (
-                                <div className="animate-pulse" style={{ color: activeColor }}>STARTING...</div>
+                                <div className="animate-pulse" style={{ color: activeColor }}>{t('matchmaking.starting', 'STARTING...')}</div>
                             )}
                         </div>
                     )}
@@ -133,7 +135,7 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
                     className="relative z-10 w-full bg-transparent border border-[#d94848]/40 hover:border-[#ff5e5e]/80 text-[#d94848] hover:text-[#ff5e5e] font-bold text-xs uppercase tracking-[0.2em] py-2 px-3 transition-all duration-300 rounded-sm cursor-pointer hover:bg-[#d94848]/5 active:scale-[0.98] overflow-hidden group"
                 >
                     <div className="absolute inset-0 bg-gradient-to-r from-[#d94848]/0 via-[#d94848]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                    CANCEL QUEUE
+                    {t('matchmaking.cancel_queue', 'CANCEL QUEUE')}
                 </Button>
             )}
         </div>

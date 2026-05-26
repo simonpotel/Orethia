@@ -485,11 +485,13 @@ void Server::onLobbyJoinCode(int clientSocket, void* data, int size) {
 
     auto game = lobbyManager.getGameByCode(code);
     if (game) {
-        std::cout << "[LOBBY] Lobby found for code=\"" << code << "\" (lobbyId=" << game->getId() << "), attempting to add socket " << clientSocket << " (userId=" << userId << ")" << std::endl;
-        if (!game->addPlayer(clientSocket)) {
-            std::cout << "[LOBBY] Failed to add player on socket " << clientSocket << " (userId=" << userId << ") to lobbyId=" << game->getId() << std::endl;
+        if (game->addPlayer(clientSocket)) {
+            PacketLobbyCode codePacket;
+            strncpy(codePacket.code, code.c_str(), 7);
+            codePacket.code[7] = '\0';
+            sendMessage(clientSocket, MessageType::S2C_LOBBY_CODE, &codePacket, sizeof(codePacket));
         } else {
-            std::cout << "[LOBBY] Successfully added player on socket " << clientSocket << " (userId=" << userId << ") to lobbyId=" << game->getId() << std::endl;
+            // addPlayer sends its own failure packet
         }
     } else {
         std::cout << "[LOBBY] Lobby code \"" << code << "\" NOT found for socket " << clientSocket << std::endl;

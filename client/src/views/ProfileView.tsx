@@ -18,21 +18,21 @@ function formatPlaytime(seconds: number): string {
     return `${m}m`;
 }
 
-function formatJoined(date: string): string {
-    return new Date(date).toLocaleDateString(undefined, {
+function formatJoined(date: string, locale: string): string {
+    return new Date(date).toLocaleDateString(locale, {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
     });
 }
 
-function formatShortDate(date: string): string {
+function formatShortDate(date: string, locale: string): string {
     const d = new Date(date);
-    const dateStr = d.toLocaleDateString(undefined, {
+    const dateStr = d.toLocaleDateString(locale, {
         day: '2-digit',
         month: 'short',
     });
-    const timeStr = d.toLocaleTimeString(undefined, {
+    const timeStr = d.toLocaleTimeString(locale, {
         hour: '2-digit',
         minute: '2-digit',
     });
@@ -81,27 +81,27 @@ function SummaryPanel({
             <div className="flex items-center justify-between border-b border-[#314245]/70 pb-4">
                 <h2 className="font-cinzel text-2xl font-black uppercase tracking-[0.18em] text-white">{title}</h2>
                 <span className="text-[10px] font-bold uppercase tracking-[0.28em]" style={{ color: accent }}>
-                    {t('profile.record', 'bilan')}
+                    {t('profile.record')}
                 </span>
             </div>
 
             <div className="mt-5 space-y-4">
                 <div className="flex items-center justify-between text-sm">
-                    <span className="uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.time_played', 'temps de jeu')}</span>
+                    <span className="uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.time_played')}</span>
                     <span className="font-cinzel text-xl font-black text-white">{playtime}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                    <span className="uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.victories', 'victoires')}</span>
+                    <span className="uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.victories')}</span>
                     <span className="font-cinzel text-xl font-black" style={{ color: accent }}>{wins}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                    <span className="uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.defeats', 'défaites')}</span>
+                    <span className="uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.defeats')}</span>
                     <span className="font-cinzel text-xl font-black text-[#8b9ba0]">{losses}</span>
                 </div>
             </div>
 
             <div className="mt-6 border-t border-[#314245]/70 pt-5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#8b9ba0]">{t('profile.win_rate', 'taux de victoire')}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#8b9ba0]">{t('profile.win_rate')}</p>
                 <p className="mt-2 font-cinzel text-5xl font-black text-white">{ratio}%</p>
             </div>
         </div>
@@ -109,7 +109,7 @@ function SummaryPanel({
 }
 
 export function ProfileView() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { user, refreshUser, updateAvatar } = useAuth();
     const { avatars, error: catalogError } = useAvatarCatalog();
     const [savingAvatar, setSavingAvatar] = useState<string | null>(null);
@@ -174,26 +174,26 @@ export function ProfileView() {
                                 />
                             </ParticlesWrapper>
                             <div className="min-w-0 flex-1">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#8b9ba0]">{t('profile.title', 'profil')}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#8b9ba0]">{t('profile.title')}</p>
                                 <h1 className="mt-2 font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-[#F5D76E] sm:text-5xl whitespace-nowrap">
                                     {user.pseudo}
                                 </h1>
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     <span className="rounded-sm border border-[#314245] bg-[#0d1214] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.28em] text-[#8b9ba0]">
-                                        {t('profile.member_since', 'membre depuis')} {formatJoined(user.created_at)}
+                                        {t('profile.member_since')} {formatJoined(user.created_at, i18n.resolvedLanguage ?? i18n.language)}
                                     </span>
                                     <span className="rounded-sm border border-[#314245] bg-[#0d1214] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.28em] text-[#8b9ba0]">
-                                        {t('profile.global_rank', 'global')} #{user.rank || 'n/a'}
+                                        {t('profile.global_rank')} #{user.rank || 'n/a'}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                            <StatCard label={t('profile.elo', 'elo')} value={elo} tone="text-[#F5D76E]" />
-                            <StatCard label={t('profile.matches', 'parties')} value={totalMatches} />
-                            <StatCard label={t('profile.win_rate', 'taux de victoire')} value={`${overallWinRate}%`} tone="text-[#4ade80]" />
-                            <StatCard label={t('profile.playtime', 'temps de jeu')} value={formatPlaytime(totalPlaytimeSeconds)} />
+                            <StatCard label={t('profile.elo')} value={elo} tone="text-[#F5D76E]" />
+                            <StatCard label={t('profile.matches')} value={totalMatches} />
+                            <StatCard label={t('profile.win_rate')} value={`${overallWinRate}%`} tone="text-[#4ade80]" />
+                            <StatCard label={t('profile.playtime')} value={formatPlaytime(totalPlaytimeSeconds)} />
                         </div>
                     </div>
                 </section>
@@ -241,7 +241,7 @@ export function ProfileView() {
                                 alt={currentRank.tier}
                                 className="h-32 w-32 object-contain drop-shadow-[0_0_25px_rgba(245,215,110,0.2)] sm:h-36 sm:w-36"
                             />
-                            <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.36em] text-[#8b9ba0]">{t('profile.current_rank', 'rang actuel')}</p>
+                            <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.36em] text-[#8b9ba0]">{t('profile.current_rank')}</p>
                             <p
                                 className="mt-3 w-full break-words text-center font-cinzel text-2xl font-black uppercase tracking-[0.1em] sm:text-3xl px-2"
                                 style={{ color: currentRank.color }}
@@ -254,16 +254,16 @@ export function ProfileView() {
                     <div className="rounded-sm border border-[#314245] bg-[#0d1214]/95 p-5 sm:p-6">
                         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.38em] text-[#8b9ba0]">{t('profile.ladder_progress', 'progression de la ligue')}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.38em] text-[#8b9ba0]">{t('profile.ladder_progress')}</p>
                                 <p className="mt-2 font-cinzel text-4xl font-black uppercase tracking-[0.14em] text-white sm:text-5xl">
                                     {elo} <span className="text-xl text-[#8b9ba0] sm:text-2xl">elo</span>
                                 </p>
                             </div>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[420px]">
-                                <StatCard label={t('profile.ranked', 'classé')} value={totalRanked} />
-                                <StatCard label={t('profile.ranked_wr', 'wr classé')} value={`${rankedWinRate}%`} tone="text-[#60a5fa]" />
-                                <StatCard label={t('profile.normal', 'normal')} value={totalNormal} />
-                                <StatCard label={t('profile.normal_wr', 'wr normal')} value={`${normalWinRate}%`} tone="text-[#d1d5db]" />
+                                <StatCard label={t('profile.ranked')} value={totalRanked} />
+                                <StatCard label={t('profile.ranked_wr')} value={`${rankedWinRate}%`} tone="text-[#60a5fa]" />
+                                <StatCard label={t('profile.normal')} value={totalNormal} />
+                                <StatCard label={t('profile.normal_wr')} value={`${normalWinRate}%`} tone="text-[#d1d5db]" />
                             </div>
                         </div>
 
@@ -271,15 +271,15 @@ export function ProfileView() {
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                                 <div>
                                     <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#8b9ba0]">
-                                        {nextThreshold ? t('profile.next_threshold', { elo: nextThreshold, defaultValue: 'prochain à {{elo}}' }) : t('profile.max_tier', 'palier max atteint')}
+                                        {nextThreshold ? t('profile.next_threshold', { elo: nextThreshold }) : t('profile.max_tier')}
                                     </p>
                                     <p className="mt-2 text-sm font-bold uppercase tracking-[0.22em]" style={{ color: currentRank.color }}>
-                                        {Math.round(progress)}% {t('profile.secured', 'sécurisé')}
+                                        {Math.round(progress)}% {t('profile.secured')}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.26em] text-[#8b9ba0]">
                                     <span>{prevThreshold}</span>
-                                    <span>{nextThreshold ?? t('profile.max', 'max')}</span>
+                                    <span>{nextThreshold ?? t('profile.max')}</span>
                                 </div>
                             </div>
 
@@ -301,12 +301,12 @@ export function ProfileView() {
                     <div className="rounded-sm border border-[#314245] bg-[#0d1214]/92 pt-5 px-5 pb-2 sm:pt-6 sm:px-6 sm:pb-3">
                         <div className="flex flex-col gap-4 border-b border-[#314245]/70 pb-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.ranks', 'rangs')}</p>
-                                <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.tiers_overview', 'tous les paliers en un coup d\'œil')}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.ranks')}</p>
+                                <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.tiers_overview')}</p>
                             </div>
                             <div className="inline-flex items-center gap-2 rounded-sm border border-[#314245] bg-[#111618] px-3 py-2 self-start sm:self-auto">
                                 <img src="/ui/Gold.webp" alt="" className="h-5 w-5 object-contain" />
-                                <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#8b9ba0]">{t('profile.season', 'saison')}</span>
+                                <span className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#8b9ba0]">{t('profile.season')}</span>
                             </div>
                         </div>
 
@@ -339,7 +339,7 @@ export function ProfileView() {
                     </div>
 
                     <SummaryPanel
-                        title={t('profile.ranked', 'classé')}
+                        title={t('profile.ranked')}
                         accent="#60a5fa"
                         playtime={formatPlaytime(user.ranked_playtime || 0)}
                         wins={user.ranked_wins || 0}
@@ -348,7 +348,7 @@ export function ProfileView() {
                     />
 
                     <SummaryPanel
-                        title={t('profile.normal', 'normal')}
+                        title={t('profile.normal')}
                         accent="#F5D76E"
                         playtime={formatPlaytime(user.unranked_playtime || 0)}
                         wins={user.unranked_wins || 0}
@@ -360,18 +360,18 @@ export function ProfileView() {
                 <section className="rounded-sm border border-[#314245] bg-[linear-gradient(180deg,rgba(17,22,24,0.98),rgba(10,14,16,0.96))] shadow-2xl">
                     <div className="flex flex-col gap-3 border-b border-[#314245]/70 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                         <div>
-                            <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.recent_matches', 'parties récentes')}</p>
-                            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.latest_results', 'derniers résultats')}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.recent_matches')}</p>
+                            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">{t('profile.latest_results')}</p>
                         </div>
                         <span className="rounded-sm border border-[#314245] bg-[#263335] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.3em] text-[#8b9ba0] self-start sm:self-auto">
-                            {t('profile.last_10', '10 dernières')}
+                            {t('profile.last_10')}
                         </span>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 p-4 sm:p-5 xl:grid-cols-2">
                         {!user.recent_matches || user.recent_matches.length === 0 ? (
                             <div className="col-span-full flex min-h-[220px] items-center justify-center text-[#8b9ba0] opacity-50">
-                                <p className="font-cinzel text-lg font-black uppercase tracking-[0.24em]">{t('profile.no_records', 'aucune partie trouvée')}</p>
+                                <p className="font-cinzel text-lg font-black uppercase tracking-[0.24em]">{t('profile.no_records')}</p>
                             </div>
                         ) : (
                             user.recent_matches.map((match) => {
@@ -419,18 +419,18 @@ export function ProfileView() {
                                                             className="font-cinzel text-2xl font-black uppercase tracking-[0.15em]"
                                                             style={{ color: isWin ? '#93c5fd' : '#fca5a5' }}
                                                         >
-                                                            {isWin ? t('profile.victory', 'victory') : t('profile.defeat', 'defeat')}
+                                                            {isWin ? t('profile.victory') : t('profile.defeat')}
                                                         </span>
                                                         <span className={`font-cinzel text-xs font-bold tracking-[0.2em] ${match.type === 'ranked' ? 'text-[#60a5fa]' : 'text-[#8b9ba0]'
                                                             }`}>
-                                                            {match.type === 'ranked' ? t('profile.ranked', 'ranked').toUpperCase() : t('profile.normal', 'normal').toUpperCase()}
+                                                            {match.type === 'ranked' ? t('profile.ranked').toUpperCase() : t('profile.normal').toUpperCase()}
                                                         </span>
                                                     </div>
 
                                                     <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em] text-[#8b9ba0]">
                                                         <span>{formatPlaytime(match.duration_seconds)}</span>
                                                         <span className="text-white/15">•</span>
-                                                        <span>{formatShortDate(match.created_at)}</span>
+                                                        <span>{formatShortDate(match.created_at, i18n.resolvedLanguage ?? i18n.language)}</span>
                                                     </div>
                                                 </div>
                                             </div>

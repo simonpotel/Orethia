@@ -41,7 +41,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
             await onLogin(email, password);
         } else {
             if (password !== confirmPassword) {
-                setConfirmError(t('auth.passwords_no_match', 'Les mots de passe ne correspondent pas'));
+                setConfirmError(t('auth.passwords_no_match'));
                 return;
             }
             setConfirmError(null);
@@ -80,10 +80,10 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
 
                     <div className="mb-10">
                         <p className="text-[10px] font-bold text-[#F5D76E] tracking-[0.3em] uppercase mb-3">
-                            {mode === 'login' ? t('auth.sign_in_subtitle', 'Connectez-vous pour continuer') : t('auth.sign_up_subtitle', 'Rejoindre le jeu')}
+                            {mode === 'login' ? t('auth.sign_in_subtitle') : t('auth.sign_up_subtitle')}
                         </p>
                         <h1 className="text-3xl font-bold text-white tracking-tight">
-                            {mode === 'login' ? t('auth.welcome_back', 'Bienvenue') : t('auth.create_account', 'Créer un compte')}
+                            {mode === 'login' ? t('auth.welcome_back') : t('auth.create_account')}
                         </h1>
                     </div>
 
@@ -98,7 +98,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             onClick={() => switchMode('login')}
                             className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'login' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                         >
-                            {t('auth.sign_in', 'Connexion')}
+                            {t('auth.sign_in')}
                         </Button>
                         <Button
                             variant="simple"
@@ -106,19 +106,19 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                             onClick={() => switchMode('register')}
                             className={`flex-1 relative z-10 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-none bg-transparent cursor-pointer ${mode === 'register' ? 'text-[#1a1500]' : 'text-[#8b9ba0] hover:text-[#f4eef5]'}`}
                         >
-                            {t('auth.sign_up', 'Inscription')}
+                            {t('auth.sign_up')}
                         </Button>
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-2">
-                            <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Email</label>
+                            <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.email')}</label>
                             <Input
                                 type="email"
                                 value={email}
                                 onChange={(e) => { setEmail(e.target.value); onClearError(); }}
                                 disabled={isLoading}
-                                placeholder="mail@example.com"
+                                placeholder={t('auth.email_placeholder')}
                                 required
                                 className="w-full h-12 bg-[#0d0d0f] border-[#263335] text-white"
                             />
@@ -126,13 +126,13 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
 
                         {mode === 'register' && (
                             <div className="space-y-2">
-                                <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Pseudo</label>
+                                <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.username')}</label>
                                 <Input
                                     type="text"
                                     value={pseudo}
                                     onChange={(e) => { setPseudo(e.target.value); onClearError(); }}
                                     disabled={isLoading}
-                                    placeholder="Your username"
+                                    placeholder={t('auth.username_placeholder')}
                                     required
                                     className="w-full h-12 bg-[#0d0d0f] border-[#263335] text-white"
                                 />
@@ -140,13 +140,13 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                         )}
 
                         <div className="space-y-2">
-                            <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Password</label>
+                            <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.password')}</label>
                             <Input
                                 type="password"
                                 value={password}
                                 onChange={(e) => { setPassword(e.target.value); setConfirmError(null); onClearError(); }}
                                 disabled={isLoading}
-                                placeholder="••••••••"
+                                placeholder="********"
                                 required
                                 className="w-full h-12 bg-[#0d0d0f] border-[#263335] text-white"
                             />
@@ -154,13 +154,13 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
 
                         {mode === 'register' && (
                             <div className="space-y-2">
-                                <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">Confirm Password</label>
+                                <label className="block text-[10px] font-bold text-[#8b9ba0] uppercase tracking-widest ml-1">{t('auth.confirm_password')}</label>
                                 <Input
                                     type="password"
                                     value={confirmPassword}
                                     onChange={(e) => { setConfirmPassword(e.target.value); setConfirmError(null); onClearError(); }}
                                     disabled={isLoading}
-                                    placeholder="••••••••"
+                                    placeholder="********"
                                     required
                                     className={`w-full h-12 bg-[#0d0d0f] text-white ${confirmError ? 'border-[#d94848]' : 'border-[#263335]'}`}
                                 />
@@ -178,8 +178,8 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
                                     disabled={isLoading}
                                 >
                                     {isLoading
-                                        ? t('common.loading', 'Chargement...')
-                                        : mode === 'login' ? t('auth.sign_in', 'Connexion').toUpperCase() : t('auth.sign_up', 'Inscription').toUpperCase()}
+                                        ? t('common.loading')
+                                        : mode === 'login' ? t('auth.sign_in').toUpperCase() : t('auth.sign_up').toUpperCase()}
                                 </Button>
                             </ParticlesWrapper>
                         </div>

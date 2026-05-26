@@ -222,49 +222,13 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
         t->setGroupId(transitGroup->id);
     }
 
-    auto findCampRallyPosition = [this](Camp* camp, int slot, float& outX, float& outZ) {
-        constexpr float kGoldenAngle = 2.39996323f;
-        constexpr float kPi = 3.14159265f;
-        constexpr int kMaxRings = 7;
-
-        outX = camp->getX();
-        outZ = camp->getZ();
-
-        for (int ring = 0; ring < kMaxRings; ++ring) {
-            const float radius = 5.5f + static_cast<float>(ring) * 1.15f;
-            const int samples = 16 + ring * 4;
-            for (int i = 0; i < samples; ++i) {
-                const float angle = static_cast<float>(slot + i) * kGoldenAngle +
-                                    (static_cast<float>(ring) * kPi / static_cast<float>(samples));
-                float candidateX = camp->getX() + std::cos(angle) * radius;
-                float candidateZ = camp->getZ() + std::sin(angle) * radius;
-                snapPositionToLand(candidateX, candidateZ);
-                if (game::troop_utils::isTroopSpawnPositionClear(*this, entities, candidateX, candidateZ, 0.55f)) {
-                    outX = candidateX;
-                    outZ = candidateZ;
-                    return;
-                }
-            }
-        }
-
-        snapPositionToLand(outX, outZ);
-    };
-
-    int destinationSlot = 0;
     for (Troop* troop : troopsToSend) {
         troop->setCampId(-1);
         broadcastTroopState(troop);
 
         troop->setPendingDestinationCamp(toCamp->getCampId());
-        int troopCountAtDestination = destinationSlot++;
-        for (TroopGroup* group : toCamp->getGroups()) {
-            if (!group) continue;
-            troopCountAtDestination += static_cast<int>(group->troops.size());
-        }
-
         float targetX = toCamp->getX();
         float targetZ = toCamp->getZ();
-        findCampRallyPosition(toCamp, troopCountAtDestination, targetX, targetZ);
         troop->setCampMarchRally(targetX, targetZ);
         const int destGroupId = destGroup->id;
         const int transitGroupId = transitGroup->id;

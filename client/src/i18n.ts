@@ -10,6 +10,7 @@ import it from './locales/it.json';
 import pt from './locales/pt.json';
 import ru from './locales/ru.json';
 import zh from './locales/zh.json';
+import { LANGUAGE_STORAGE_KEY } from './i18nLanguages';
 
 i18n
     .use(LanguageDetector)
@@ -30,7 +31,7 @@ i18n
         detection: {
             order: ['localStorage', 'navigator'],
             caches: ['localStorage'],
-            lookupLocalStorage: 'orethia_lang',
+            lookupLocalStorage: LANGUAGE_STORAGE_KEY,
         },
     });
 

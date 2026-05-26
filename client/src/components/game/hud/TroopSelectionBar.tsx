@@ -1,10 +1,12 @@
 import { useGameState } from '@/hooks/useGameState';
+import { useTranslation } from 'react-i18next';
 import { game } from '@/store/gameStore';
 import { TROOP_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 
 export function TroopSelectionBar() {
+    const { t } = useTranslation();
     const selectedTroopIds = useGameState(s => s.selectedTroopIds);
     const troops = useGameState(s => s.troops);
     const troopGroups = useGameState(s => s.troopGroups);
@@ -40,7 +42,7 @@ export function TroopSelectionBar() {
                     <span className="text-[18px] font-black text-[#22c55e] leading-none tabular-nums">
                         {selectedTroops.length}
                     </span>
-                    <span className="text-[7px] font-bold uppercase tracking-widest text-[#8b9ba0]">SEL</span>
+                    <span className="text-[7px] font-bold uppercase tracking-widest text-[#8b9ba0]">{t('hud.selected_short', 'SEL')}</span>
                 </div>
 
                 <div className="w-px h-8 bg-[#1e1e24]" />
@@ -92,15 +94,15 @@ export function TroopSelectionBar() {
                         variant="simple"
                         onClick={() => game.stopSelectedTroops()}
                         className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#e11d48]/60 text-[8px] font-black uppercase tracking-widest text-[#8b9ba0] hover:text-[#e11d48] transition-colors rounded-sm"
-                        title="Stop [S]"
+                        title={t('hud.stop_shortcut', 'Stop [S]')}
                     >
-                        STOP
+                        {t('hud.stop', 'STOP')}
                     </Button>
                     <Button
                         variant="simple"
                         onClick={() => game.clearTroopSelection()}
                         className="px-2 py-1 bg-[#0d0d0f] border border-[#1e1e24] hover:border-[#8b9ba0]/60 text-[8px] font-black uppercase tracking-widest text-[#8b9ba0] hover:text-[#f4eef5] transition-colors rounded-sm"
-                        title="Désélectionner [Échap]"
+                        title={t('hud.deselect_shortcut', 'Deselect [Esc]')}
                     >
                         ✕
                     </Button>

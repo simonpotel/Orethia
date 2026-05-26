@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { NumInput } from '@/components/ui/NumInput';
@@ -21,6 +22,7 @@ const MIN_SATELLITE_ISLANDS = 0;
 const DEFAULT_SATELLITE_ISLANDS = 3;
 
 export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
+    const { t } = useTranslation();
     const [joinCode, setJoinCode] = useState('');
     const [seed, setSeed] = useState<number>(-1);
     const [radius, setRadius] = useState<number>(MAP_SIZE_PRESETS[0].radius);
@@ -75,12 +77,12 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#cba85d] to-transparent" />
 
                         <div className="mb-8">
-                            <h2 className="font-cinzel text-3xl text-[#cba85d] font-bold tracking-[0.3em] mb-2 uppercase">Your Room is Ready</h2>
-                            <p className="text-[#8c8577] font-lato text-sm">Share the code below with your friends or invite them via the social panel.</p>
+                            <h2 className="font-cinzel text-3xl text-[#cba85d] font-bold tracking-[0.3em] mb-2 uppercase">{t('custom_lobby.room_ready')}</h2>
+                            <p className="text-[#8c8577] font-lato text-sm">{t('custom_lobby.room_ready_desc')}</p>
                         </div>
 
                         <div className="bg-black/40 border border-[#3a352a] p-8 rounded-sm mb-10 w-full max-w-md">
-                            <label className="block text-[#8c8577] text-[10px] font-cinzel mb-4 tracking-[0.2em] uppercase">Room Entry Code</label>
+                            <label className="block text-[#8c8577] text-[10px] font-cinzel mb-4 tracking-[0.2em] uppercase">{t('custom_lobby.room_entry_code')}</label>
                             <div className="flex flex-col items-center gap-3">
                                 <div className="text-6xl font-cinzel text-white tracking-[0.2em] font-bold select-all cursor-pointer hover:text-[#cba85d] transition-colors">
                                     {lobbyCode || '......'}
@@ -91,11 +93,11 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         onClick={() => {
                                             const link = `${window.location.origin}/join/${lobbyCode}`;
                                             navigator.clipboard.writeText(link);
-                                            alert('Joining link copied to clipboard!');
+                                            alert(t('custom_lobby.invite_copied'));
                                         }}
                                         className="text-[10px] font-cinzel text-[#cba85d] hover:text-white transition-colors tracking-widest uppercase border-b border-[#cba85d]/30 pb-0.5"
                                     >
-                                        Copy Direct Invite Link
+                                        {t('custom_lobby.copy_invite_link')}
                                     </Button>
                                 )}
                             </div>
@@ -104,7 +106,9 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                         <div className="w-full max-w-2xl mb-10">
                             <div className="flex items-center gap-4 mb-4">
                                 <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#3a352a]" />
-                                <h3 className="font-cinzel text-xs text-[#8c8577] tracking-[0.2em] uppercase">Current Participants ({players.length})</h3>
+                                <h3 className="font-cinzel text-xs text-[#8c8577] tracking-[0.2em] uppercase">
+                                    {t('custom_lobby.participants', { count: players.length })}
+                                </h3>
                                 <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#3a352a]" />
                             </div>
 
@@ -117,7 +121,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         <div className="text-left">
                                             <div className="text-[#e0dcd0] font-bold text-sm leading-tight">{p.pseudo}</div>
                                             <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">
-                                                {p.isAI ? 'AI' : (p.id === 1 ? 'HOST' : `PLAYER #${p.id}`)}
+                                                {p.isAI ? t('custom_lobby.ai') : (p.id === 1 ? t('custom_lobby.host') : t('custom_lobby.player_number', { id: p.id }))}
                                             </div>
                                         </div>
                                     </div>
@@ -128,7 +132,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                             ?
                                         </div>
                                         <div className="text-left">
-                                            <div className="text-[#3a352a] font-bold text-sm leading-tight italic">Waiting...</div>
+                                            <div className="text-[#3a352a] font-bold text-sm leading-tight italic">{t('custom_lobby.waiting')}</div>
                                         </div>
                                     </div>
                                 ))}
@@ -140,11 +144,11 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                 <>
                                     <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
                                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                                        <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">YOU ARE THE HOST</span>
+                                        <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">{t('custom_lobby.you_are_host')}</span>
                                     </div>
 
                                     <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
-                                        As the host, you can launch the mission for all participants when everyone is ready.
+                                        {t('custom_lobby.host_hint')}
                                     </p>
 
                                     <Button
@@ -153,17 +157,17 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         className="mt-4 px-12 py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
                                         disabled={players.length < 2}
                                     >
-                                        START GAME
+                                        {t('custom_lobby.start_game')}
                                     </Button>
                                 </>
                             ) : (
                                 <>
                                     <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
                                         <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse" />
-                                        <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">WAITING FOR HOST...</span>
+                                        <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">{t('custom_lobby.waiting_for_host')}</span>
                                     </div>
                                     <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
-                                        The mission will begin once the creator activates the portal.
+                                        {t('custom_lobby.waiting_for_host_hint')}
                                     </p>
                                 </>
                             )}
@@ -173,7 +177,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                 variant="simple"
                                 className="mt-2 border-rose-900/50 text-rose-400 hover:bg-rose-900/20 px-8"
                             >
-                                LEAVE EXPEDITION
+                                {t('custom_lobby.leave_expedition')}
                             </Button>
                         </div>
                     </div>
@@ -181,34 +185,37 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                     <div className="bg-[#1a1814]/40 border border-[#3a352a]/50 p-6 lg:p-8 backdrop-blur-sm relative overflow-hidden">
                         <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#cba85d]/30 to-transparent" />
 
-                        <h2 className="font-cinzel text-xl text-[#cba85d] font-bold tracking-[0.2em] mb-6">CUSTOM LOBBY</h2>
+                        <h2 className="font-cinzel text-xl text-[#cba85d] font-bold tracking-[0.2em] mb-6">{t('custom_lobby.title')}</h2>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             {/* CREATE SECTION */}
                             <div className="space-y-6">
-                                <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">HOST A GAME</h3>
+                                <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">{t('custom_lobby.host_game')}</h3>
 
                                 <div className="space-y-4">
                                     <div>
-                                        <label className={labelClass}>Seed (-1 for random)</label>
+                                        <label className={labelClass}>{t('custom_lobby.seed')}</label>
                                         <NumInput value={seed} onChange={v => setSeed(Math.trunc(v) || -1)} className={inputClass} />
                                     </div>
-                                    <div>
-                                        <label className={labelClass}>Map Size</label>
-                                        <MapSizePresetSelect value={radius} onChange={setRadius} />
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                            <label className={labelClass}>Max Players</label>
+                                            <label className={labelClass}>Radius</label>
+                                            <NumInput value={radius} min={20} max={200} onChange={v => setRadius(Math.trunc(v) || 50)} className={inputClass} />
+                                        </div>
+                                        <div>
+                                            <label className={labelClass}>{t('custom_lobby.max_players')}</label>
                                             <NumInput value={maxPlayers} min={1} max={10} onChange={v => setMaxPlayers(Math.trunc(v) || 4)} className={inputClass} />
                                         </div>
-                                        <div>
-                                            <label className={labelClass}>AI Players</label>
-                                            <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
-                                        </div>
                                     </div>
                                     <div>
-                                        <label className={labelClass}>AI Difficulty</label>
+                                        <label className={labelClass}>AI Players</label>
+                                        <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
+                                        <p className="mt-1 text-[10px] text-[#8c8577] font-lato">
+                                            Included in the total player count. Keep at least one human slot.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <label className={labelClass}>{t('custom_lobby.ai_difficulty')}</label>
                                         <select
                                             className={inputClass}
                                             value={aiDifficulty}
@@ -217,25 +224,15 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         >
                                             {AI_DIFFICULTY_OPTIONS.map(option => (
                                                 <option key={option.value} value={option.value}>
-                                                    {option.name} - {option.title}
+                                                    {option.name} - {t(`ai.${option.name.toLowerCase()}_title`)}
                                                 </option>
                                             ))}
                                         </select>
                                     </div>
                                     <div>
-                                        <label className={labelClass}>Small Islands</label>
-        <NumInput
-                                            value={satelliteIslandCount}
-                                            min={MIN_SATELLITE_ISLANDS}
-                                            max={CUSTOM_ISLAND_MAX_COUNT}
-                                            onChange={v => setSatelliteIslandCount(clampSatelliteIslandCount(v))}
-                                            className={inputClass}
-                                        />
-                                    </div>
-                                    <div>
-                                        <div className="flex justify-between items-end mb-2">
-                                            <label className={labelClass + " mb-0"}>Biomes</label>
-                                            <span className="text-[#8c8577] text-[10px] font-lato">{BIOMES.length} types</span>
+                                        <div className="flex justify-between items-end mb-1">
+                                            <label className={labelClass + " mb-0"}>Water</label>
+                                            <span className="text-[#cba85d] text-xs font-lato">{waterPercent}%</span>
                                         </div>
                                         <BiomePercentSlider
                                             biomes={BIOMES}
@@ -244,8 +241,8 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         />
                                     </div>
 
-                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]" disabled={isCreatingRoom}>
-                                        {isCreatingRoom ? 'CREATING ROOM...' : 'CREATE PRIVATE ROOM'}
+                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]">
+                                        CREATE PRIVATE ROOM
                                     </Button>
                                     {lobbyJoinError && (
                                         <p className="text-xs font-lato text-rose-400">
@@ -257,28 +254,28 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
 
                             {/* JOIN SECTION */}
                             <div className="space-y-6">
-                                <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">JOIN BY CODE</h3>
+                                <h3 className="font-cinzel text-xs text-white/90 tracking-[0.15em] border-b border-[#3a352a] pb-2">{t('custom_lobby.join_by_code')}</h3>
 
                                 <div className="space-y-4 pt-2">
                                     <p className="text-[#8c8577] text-xs font-lato leading-relaxed">
-                                        If a friend shared a room code with you, enter it below to join their custom session.
+                                        {t('custom_lobby.join_by_code_desc')}
                                     </p>
                                     <Input
                                         className="w-full bg-[#0a0908] border border-[#3a352a] text-[#cba85d] text-lg sm:text-xl font-cinzel text-center tracking-[0.28em] sm:tracking-[0.38em] px-3 py-3 focus:outline-none focus:border-[#cba85d] transition-all uppercase placeholder:text-[#3a352a] placeholder:tracking-normal"
-                                        placeholder="ENTER CODE"
+                                        placeholder={t('custom_lobby.enter_code')}
                                         value={joinCode}
                                         maxLength={6}
                                         onChange={e => setJoinCode(e.target.value.toUpperCase())}
                                     />
                                     <Button onClick={handleJoin} variant="simple" size="md" className="w-full max-w-[240px]">
-                                        CONNECT TO ROOM
+                                        {t('custom_lobby.connect_to_room')}
                                     </Button>
                                 </div>
 
                                 <div className="mt-12 p-4 bg-orange-900/10 border border-orange-900/20 rounded-sm">
-                                    <h4 className="font-cinzel text-[10px] text-orange-400 tracking-widest uppercase mb-1">PRO TIP</h4>
+                                    <h4 className="font-cinzel text-[10px] text-orange-400 tracking-widest uppercase mb-1">{t('custom_lobby.pro_tip')}</h4>
                                     <p className="text-[11px] text-[#8c8577] font-lato italic">
-                                        You can also join directly from the chat by clicking the invitation link sent by your friends.
+                                        {t('custom_lobby.pro_tip_desc')}
                                     </p>
                                 </div>
                             </div>
@@ -298,7 +295,7 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                         }}
                         className="text-[#8c8577] hover:text-[#cba85d] text-[10px] font-cinzel tracking-[0.2em] transition-colors"
                     >
-                        {lobbyId !== null ? '← LEAVE ROOM AND RETURN TO HUB' : '← RETURN TO HUB'}
+                        {lobbyId !== null ? t('custom_lobby.leave_room_return_hub') : t('custom_lobby.return_to_hub')}
                     </Button>
                 </div>
             </section>

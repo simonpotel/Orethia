@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import { Billboard, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
+import { useTranslation } from 'react-i18next';
 import {
     axialToWorld,
     DEFAULT_HEX_SIZE,
@@ -145,9 +146,9 @@ function CampCellsInstanced({
     campId,
     onCampClick,
 }: CampCellsInstancedProps) {
-    const hitCount  = allCells.length;
+    const hitCount = allCells.length;
     const ringCount = perimeterCells.length;
-    const hitRef  = useRef<THREE.InstancedMesh>(null);
+    const hitRef = useRef<THREE.InstancedMesh>(null);
     const ringRef = useRef<THREE.InstancedMesh>(null);
     const fillRef = useRef<THREE.InstancedMesh>(null);
 
@@ -269,24 +270,8 @@ function CampCellsInstanced({
 }
 
 export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }: CampMarkersProps) {
-    const campGeometrySnapshotRef = useRef<{
-        key: string;
-        entries: Array<[number, Pick<CampState, 'x' | 'y' | 'z' | 'otherIds'>]>;
-    } | null>(null);
-    const campGeometryEntries = useMemo(() => {
-        const entries = Array.from(camps.entries()).map(([campId, campData]) => [
-            campId,
-            { x: campData.x, y: campData.y, z: campData.z, otherIds: [...campData.otherIds] },
-        ] as [number, Pick<CampState, 'x' | 'y' | 'z' | 'otherIds'>]);
-        const key = entries
-            .map(([campId, campData]) => `${campId}:${campData.x}:${campData.y}:${campData.z}:${campData.otherIds.join(',')}`)
-            .join('|');
-        if (campGeometrySnapshotRef.current?.key === key) {
-            return campGeometrySnapshotRef.current.entries;
-        }
-        campGeometrySnapshotRef.current = { key, entries };
-        return entries;
-    }, [camps]);
+    const { t } = useTranslation();
+    const campList = useMemo(() => Array.from(camps.entries()), [camps]);
     const mapTiles = useGameState((s) => s.map.tiles);
     const entities = useGameState((s) => s.entities) as Map<number, EntityState>;
     const regions = useGameState((s) => s.regions);
@@ -316,7 +301,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
     const terrainBaseY = -1;
     const campYOffset = 0.06;
 
-    const hitGeometry  = useMemo(() => buildCampHitGeometry(DEFAULT_HEX_SIZE),  []);
+    const hitGeometry = useMemo(() => buildCampHitGeometry(DEFAULT_HEX_SIZE), []);
     const ringGeometry = useMemo(() => buildCampRingGeometry(DEFAULT_HEX_SIZE), []);
     const fillGeometry = useMemo(() => buildCampFillGeometry(DEFAULT_HEX_SIZE), []);
 
@@ -329,7 +314,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
     }, [mapTiles]);
 
     const campGeometries = useMemo<CampGeometry[]>(() => {
-        return campGeometryEntries.map(([campId, campData]) => {
+        return campList.map(([campId, campData]) => {
             const snapped = snapWorldToHexCenter(campData.x, campData.z, DEFAULT_HEX_SIZE);
             const groundY = getCampGroundY(snapped.x, snapped.z, mapTiles as PacketMapTile[] | undefined, terrainBaseY, campYOffset);
             const centerTile = tileByKey.get(`${snapped.axial.q},${snapped.axial.r}`);
@@ -365,7 +350,7 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
 
             return { campId, snapped, groundY, localCellList, perimeterCellList };
         });
-    }, [campGeometryEntries, mapTiles, tileByKey, entities]);
+    }, [campList, mapTiles, tileByKey, entities]);
 
     useEffect(() => {
         return () => {
@@ -390,9 +375,9 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
                 const tileColor = regionInfo?.color ?? ownerColor;
                 const ringOpacity = isSelected ? 0.75 : isOwned ? 0.55 : isNeutral ? 0.35 : 0.50;
                 const ownerName = campData.ownerId === 0
-                    ? 'NEUTRAL'
+                    ? t('hud.neutral').toUpperCase()
                     : (playerNameById.get(campData.ownerId) ?? `PLAYER ${campData.ownerId}`).toUpperCase();
-                const campLabel = `${campData.campType === 1 ? 'PORT' : 'CAMP'} #${campId}`;
+                const campLabel = `${campData.campType === 1 ? t('hud.port') : t('hud.camp')} #${campId}`;
 
                 return (
                     <group key={campId} position={[snapped.x, groundY, snapped.z]}>

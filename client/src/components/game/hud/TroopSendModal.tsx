@@ -5,6 +5,7 @@ import { TROOP_INFO, TROOP_TYPES, CampType } from '@/network/client/messageTypes
 import { troopAsset } from '@/components/game/uiAssets';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
+import { useTranslation } from 'react-i18next';
 
 interface TroopSendModalProps {
     fromCampId: number;
@@ -12,6 +13,7 @@ interface TroopSendModalProps {
 }
 
 export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
+    const { t } = useTranslation();
     const camps = useGameState(s => s.camps);
     const troops = useGameState(s => s.troops);
     const pendingTroopSend = useGameState(s => s.pendingTroopSend);
@@ -41,9 +43,13 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
     
     let toLabel = '';
     if (toCampId === -1) {
-        toLabel = `POSITION ${Math.round(pendingTroopSend?.x ?? 0)}, ${Math.round(pendingTroopSend?.z ?? 0)}`;
+        toLabel = t('hud.position', {
+            x: Math.round(pendingTroopSend?.x ?? 0),
+            z: Math.round(pendingTroopSend?.z ?? 0),
+            defaultValue: 'POSITION {{x}}, {{z}}',
+        });
     } else {
-        toLabel = `${toCamp?.campType === CampType.PORT ? 'PORT' : 'CAMP'} #${toCampId}`;
+        toLabel = `${toCamp?.campType === CampType.PORT ? t('hud.port', 'PORT') : t('hud.camp', 'CAMP')} #${toCampId}`;
     }
 
     const handleChange = (type: number, delta: number) => {
@@ -61,9 +67,9 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
             <div className={`${ui.panel} pointer-events-auto w-72 flex flex-col gap-3 p-4`}>
                 <div className="flex items-center justify-between pb-2 border-b border-[#1a2325]">
                     <div>
-                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#4ade80]">Send Troops</div>
+                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#4ade80]">{t('hud.send_troops', 'Send Troops')}</div>
                         <div className="text-[10px] font-black uppercase text-[#f4eef5]">
-                            Camp #{fromCampId} → {toLabel}
+                            {t('hud.route', { fromCampId, toLabel, defaultValue: 'Camp #{{fromCampId}} -> {{toLabel}}' })}
                         </div>
                     </div>
                     <Button variant="simple" size="sm" onClick={() => game.cancelTroopSend()} className="px-2 min-h-0 h-6">
@@ -72,7 +78,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                 </div>
 
                 {availableTypes.length === 0 ? (
-                    <div className="text-[10px] text-[#8b9ba0] text-center py-2">No troops available to send</div>
+                    <div className="text-[10px] text-[#8b9ba0] text-center py-2">{t('hud.no_troops_available', 'No troops available to send')}</div>
                 ) : (
                     <div className="flex flex-col gap-1.5">
                         {availableTypes.map(type => {
@@ -113,7 +119,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
 
                 <div className="flex gap-2 pt-1">
                     <Button variant="simple" size="sm" className="flex-1" onClick={() => game.cancelTroopSend()}>
-                        Cancel
+                        {t('common.cancel', 'Cancel')}
                     </Button>
                     <Button
                         variant="gold"
@@ -122,7 +128,7 @@ export function TroopSendModal({ fromCampId, toCampId }: TroopSendModalProps) {
                         onClick={() => game.confirmTroopSend(fromCampId, toCampId, selectedCounts, pendingTroopSend?.x, pendingTroopSend?.z)}
                         disabled={totalSelected === 0}
                     >
-                        Send {totalSelected > 0 ? `(${totalSelected})` : ''}
+                        {t('hud.send', 'Send')} {totalSelected > 0 ? `(${totalSelected})` : ''}
                     </Button>
                 </div>
             </div>
