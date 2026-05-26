@@ -28,9 +28,9 @@ namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
 
-Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int islandCount, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents)
+Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int islandCount, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents, bool isRanked)
     : manager(manager), id(id), maxPlayers(maxPlayers),
-      mapRadius(radius), mapIslandCount(islandCount), customLobby(isCustom),
+      mapRadius(radius), mapIslandCount(islandCount), customLobby(isCustom), rankedMatch(isRanked),
       customBiomePercents(biomePercents),
       nextEntityId(1), nextCampId(0), isRunning(true),
       // initialise les systèmes avec des lambdas pour éviter les dépendances circulaires
@@ -943,7 +943,7 @@ void Game::endGameWithReason(int winnerId, int reason) {
             }
         }
         
-        manager->getServer()->reportMatchResult(durationSeconds, "ranked", matchPlayers);
+        manager->getServer()->reportMatchResult(durationSeconds, rankedMatch ? "ranked" : "unranked", matchPlayers);
     }
 }
 

@@ -313,12 +313,16 @@ export function encodeAuthenticate(token: string): ArrayBuffer {
     return buffer;
 }
 
-export function encodeLobbyCreate(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = []): ArrayBuffer {
+export function encodeLobbyCreate(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: number = 1, biomePercentages: number[] = [], matchType: 'ranked' | 'unranked' = 'unranked'): ArrayBuffer {
     const legacyIntCount = 7;
     const fixedIntCount = legacyIntCount + 1;
     const fullBiomePacketIntCount = fixedIntCount + CUSTOM_BIOME_MAX_COUNT;
     const biomeCount = Math.min(Math.max(0, biomePercentages.length), CUSTOM_BIOME_MAX_COUNT);
-    const buffer = new ArrayBuffer((biomeCount > 0 ? fullBiomePacketIntCount : legacyIntCount) * Int32Array.BYTES_PER_ELEMENT);
+    const matchTypeValue = matchType === 'ranked' ? 1 : 0;
+    // Sans biomes, l'ancienne case biomeCount transporte le matchType.
+    // Avec biomes, on garde biomeCount intact et on append le matchType apres le bloc fixe.
+    const bufferIntCount = biomeCount > 0 ? fullBiomePacketIntCount + 1 : fixedIntCount;
+    const buffer = new ArrayBuffer(bufferIntCount * Int32Array.BYTES_PER_ELEMENT);
     const view = new DataView(buffer);
 
     view.setInt32(0, seed, true);
@@ -329,7 +333,10 @@ export function encodeLobbyCreate(seed: number, radius: number, islandCount: num
     view.setInt32(20, aiCount, true);
     view.setInt32(24, aiDifficulty, true);
 
-    if (biomeCount === 0) return buffer;
+    if (biomeCount === 0) {
+        view.setInt32(28, matchTypeValue, true);
+        return buffer;
+    }
 
     view.setInt32(28, biomeCount, true);
 
@@ -337,6 +344,8 @@ export function encodeLobbyCreate(seed: number, radius: number, islandCount: num
         const percentage = Math.max(0, Math.min(100, Math.trunc(biomePercentages[i] ?? 0)));
         view.setInt32(32 + i * Int32Array.BYTES_PER_ELEMENT, percentage, true);
     }
+
+    view.setInt32(fullBiomePacketIntCount * Int32Array.BYTES_PER_ELEMENT, matchTypeValue, true);
 
     return buffer;
 }

@@ -150,7 +150,7 @@ describe('messageParser', () => {
         const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 1, 2, [10, 20, 30, 40]);
         const view = new DataView(buffer);
 
-        expect(buffer.byteLength).toBe(96);
+        expect(buffer.byteLength).toBe(100);
         expect(view.getInt32(0, true)).toBe(1);
         expect(view.getInt32(16, true)).toBe(1);
         expect(view.getInt32(28, true)).toBe(4);
@@ -158,12 +158,23 @@ describe('messageParser', () => {
         expect(view.getInt32(36, true)).toBe(20);
         expect(view.getInt32(40, true)).toBe(30);
         expect(view.getInt32(44, true)).toBe(40);
+        expect(view.getInt32(96, true)).toBe(0);
     });
 
-    it('keeps the legacy lobby create size without biome percentages', () => {
+    it('encodes unranked lobby create without biome percentages', () => {
         const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 1, 2);
+        const view = new DataView(buffer);
 
-        expect(buffer.byteLength).toBe(28);
+        expect(buffer.byteLength).toBe(32);
+        expect(view.getInt32(28, true)).toBe(0);
+    });
+
+    it('encodes ranked lobby create without biome percentages', () => {
+        const buffer = encodeLobbyCreate(1, 50, 30, 4, true, 0, 1, [], 'ranked');
+        const view = new DataView(buffer);
+
+        expect(buffer.byteLength).toBe(32);
+        expect(view.getInt32(28, true)).toBe(1);
     });
 
     it('dispatches parseMessageData to the right parser', () => {

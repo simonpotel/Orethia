@@ -58,7 +58,7 @@ class Game {
     friend bool ai::buildThinkContext(Game& game, int playerId, ai::ThinkContext& ctx);
     
 public:
-    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int islandCount = CUSTOM_ISLAND_COUNT_DISABLED, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR), const std::vector<int>& biomePercents = {});
+    Game(LobbyManager* manager, int id, int maxPlayers = 8, int seed = -1, int radius = 100, int islandCount = CUSTOM_ISLAND_COUNT_DISABLED, bool isCustom = false, int aiCount = 0, int aiDifficulty = static_cast<int>(AIDifficulty::HERSIR), const std::vector<int>& biomePercents = {}, bool isRanked = false);
     ~Game();
 
     // connexion/déconnexion des joueurs
@@ -91,6 +91,7 @@ public:
 
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }
+    bool isRanked() const { return rankedMatch; }
     
     // helper pour l'IA des troupes: gather nearby troops, split allies/enemies.
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
@@ -198,6 +199,7 @@ private:
     // les lobbies custom (créés depuis l'onglet Lobby) ne sont pas listés dans le browser
     // et n'auto-démarrent pas : l'hôte doit lancer manuellement la partie
     bool customLobby = false;
+    bool rankedMatch = false;
     int configuredAICount = 0;
     int configuredAIDifficulty = static_cast<int>(AIDifficulty::HERSIR);
     std::vector<int> customBiomePercents;
