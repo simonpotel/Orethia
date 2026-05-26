@@ -33,6 +33,7 @@
 #include "game/modules/VR.hpp"
 #include "game/modules/Weather.hpp"
 #include "game/modules/Time.hpp"
+#include "game/skills/Skill.hpp"
 
 class LobbyManager;
 class World;
@@ -145,6 +146,11 @@ public:
     void snapPositionToLand(float& x, float& z) const;
     bool findNearestWaterPosition(float x, float z, float& outX, float& outZ) const;
 
+    void broadcastTroopStatUpdate(int troopId, int statType, float value);
+
+    void sendSkillListToClient(int clientSocket) const;
+    const std::vector<std::unique_ptr<Skill>>& getSkills() const { return skills_; }
+
 private:
     LobbyManager* manager;
     int id;
@@ -218,7 +224,11 @@ private:
     std::set<int> eliminatedPlayers; // joueurs ayant perdu tous leurs camps ET toutes leurs troupes
     std::chrono::steady_clock::time_point gameStartTime;
     std::unique_ptr<ai::AI> aiManager;
-    
+    std::vector<std::unique_ptr<Skill>> skills_;
+
+    void registerSkills();
+
+
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);

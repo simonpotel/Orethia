@@ -1,5 +1,5 @@
 import { CUSTOM_BIOME_MAX_COUNT, MessageType } from '@/network/client/messageTypes';
-import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo, PacketSkillCooldownUpdate } from '@/network/client/messageTypes';
+import type { Message, PacketLobbyJoined, EntityState, BatchPacket, PacketChatList, PacketChatNew, ChatMessageData, PacketCampEntities, PacketEntityMove, PacketWeatherChange, PacketTimeUpdate, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapConfig, PacketMapTile, PacketGameConfig, PacketLobbyStatus, PacketRegion, PacketRegionControl, PacketTroopModels, LobbyPlayerInfo, PacketSkillCooldownUpdate, PacketSkillEntry, PacketSkillList } from '@/network/client/messageTypes';
 
 // on utilise frame socket websocket pour envoyer et recevoir les messages
 // il faut encoder le message en un buffer binaire et le décoder en un objet
@@ -555,6 +555,8 @@ export function parseMessageData(type: MessageType, data: ArrayBuffer | undefine
                 return parseS2CLobbyStatus(data);
             case MessageType.S2C_SKILL_COOLDOWN_UPDATE:
                 return parseSkillCooldownUpdate(data);
+            case MessageType.S2C_SKILL_LIST:
+                return parseSkillList(data);
             default:
                 const array = new Uint8Array(data);
                 return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join(' ');
@@ -653,5 +655,25 @@ export function parseSkillCooldownUpdate(buffer: ArrayBuffer): PacketSkillCooldo
         remaining: view.getFloat32(4, true),
         total: view.getFloat32(8, true)
     };
+}
+
+export function parseSkillList(buffer: ArrayBuffer): PacketSkillList {
+    const view = new DataView(buffer);
+    const count = Math.min(view.getInt32(0, true), 32);
+    const ENTRY_SIZE = 4 + 4 + 4 + 32 + 8 + 16 + 128;
+    const skills: PacketSkillEntry[] = [];
+    for (let i = 0; i < count; i++) {
+        const off = 4 + i * ENTRY_SIZE;
+        skills.push({
+            id:          view.getInt32(off, true),
+            troopType:   view.getInt32(off + 4, true),
+            cooldown:    view.getFloat32(off + 8, true),
+            name:        decodeString(view, off + 12, 32),
+            icon:        decodeString(view, off + 44, 8),
+            color:       decodeString(view, off + 52, 16),
+            description: decodeString(view, off + 68, 128),
+        });
+    }
+    return { count, skills };
 }
 

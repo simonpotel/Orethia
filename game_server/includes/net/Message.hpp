@@ -68,7 +68,8 @@ enum class MessageType : int {
     S2C_GAME_PREPARE = 0x36,
     C2S_GAME_LOADED = 0x37,
     C2S_USE_SKILL = 0x38,
-    S2C_SKILL_COOLDOWN_UPDATE = 0x39
+    S2C_SKILL_COOLDOWN_UPDATE = 0x39,
+    S2C_SKILL_LIST = 0x3A
 };
 
 enum class AIDifficulty : int {
@@ -431,6 +432,21 @@ struct PacketSkillCooldownUpdate {
     int troopType;
     float remaining;
     float total;
+};
+
+struct PacketSkillEntry {
+    int id;
+    int troopType;
+    float cooldown;
+    char name[32];
+    char icon[8];
+    char color[16];
+    char description[128];
+};
+
+struct PacketSkillList {
+    int count;
+    PacketSkillEntry skills[32];
 };
 
 #pragma pack(pop)
