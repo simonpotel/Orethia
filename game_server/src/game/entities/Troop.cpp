@@ -1,5 +1,6 @@
 #include "game/entities/Troop.hpp"
 #include "game/core/Game.hpp"
+#include "game/camps/Camp.hpp"
 #include "game/collision/HitboxData.hpp"
 #include "game/utils/TroopGameUtils.hpp"
 #include <cmath>
@@ -168,6 +169,28 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     // tick des buffs
     tickBuff(dt);
+
+    if (pendingDestinationCampId != -1 && marchRallyActive_) {
+        Camp* destinationCamp = game.getCampById(pendingDestinationCampId);
+        if (destinationCamp && destinationCamp->getKind() == Camp::Kind::Port) {
+            constexpr float kPortArrivalSq = 18.0f * 18.0f;
+            const float dx = destinationCamp->getX() - state.x;
+            const float dz = destinationCamp->getZ() - state.z;
+            if (dx * dx + dz * dz <= kPortArrivalSq) {
+                if (state.velX != 0.0f || state.velZ != 0.0f) {
+                    stopMovement();
+                }
+                const int destCamp = pendingDestinationCampId;
+                pendingDestinationCampId = -1;
+                marchRallyActive_ = false;
+                clearNavigationPath();
+                if (arriveCallback) {
+                    arriveCallback(this, destCamp);
+                }
+                return;
+            }
+        }
+    }
 
     if (ownerId == 0) {
         if (state.velX != 0.0f || state.velZ != 0.0f || !navigationPath_.empty() || pendingDestinationCampId != -1) {

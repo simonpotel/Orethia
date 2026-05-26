@@ -35,7 +35,7 @@ private:
     std::vector<int>& clientSockets;
     std::set<int> pendingMoves;
     int tickCounter = 0;
-    static constexpr int BROADCAST_INTERVAL = 15;
+    static constexpr int BROADCAST_INTERVAL = 6;
 };
 
 #endif

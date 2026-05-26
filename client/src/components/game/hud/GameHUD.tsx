@@ -15,6 +15,7 @@ export function GameHUD() {
     const pendingShipAttack = useGameState(s => s.pendingShipAttack);
     const pendingTroopSend = useGameState(s => s.pendingTroopSend);
     const captureStatusMessage = useGameState(s => s.captureStatusMessage);
+    const captureStatusProgress = useGameState(s => s.captureStatusProgress);
 
     return (
         <>
@@ -40,6 +41,12 @@ export function GameHUD() {
                         </div>
                         <div className="text-[11px] font-black uppercase text-[#f4eef5]">
                             {captureStatusMessage}
+                        </div>
+                        <div className="mt-2 h-2 w-64 max-w-[70vw] overflow-hidden rounded-sm border border-[#3a352a] bg-[#0d1417]">
+                            <div
+                                className="h-full bg-[#F5D76E] transition-[width] duration-100"
+                                style={{ width: `${Math.round(captureStatusProgress * 100)}%` }}
+                            />
                         </div>
                     </div>
                 </div>

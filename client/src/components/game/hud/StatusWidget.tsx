@@ -75,8 +75,7 @@ export function StatusWidget() {
 
         const troopsByPlayer = new Map<number, Map<number, number>>();
         troops.forEach((troop) => {
-            const camp = camps.get(troop.campId);
-            const ownerId = camp?.ownerId ?? 0;
+            const ownerId = troop.ownerId;
             if (ownerId <= 0) return;
             ids.add(ownerId);
             let byType = troopsByPlayer.get(ownerId);

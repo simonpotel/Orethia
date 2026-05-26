@@ -1,6 +1,7 @@
 #include "ai/Utils.hpp"
 
 #include "game/core/Game.hpp"
+#include "game/camps/Camp.hpp"
 #include "game/entities/Troop.hpp"
 
 #include <algorithm>
@@ -113,6 +114,28 @@ int chooseAffordableTroop(const Game& game, const Player& player, int preferredT
     }
 
     return -1;
+}
+
+Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId) {
+    Camp* best = nullptr;
+    int bestTroops = std::numeric_limits<int>::max();
+
+    auto consider = [&](Camp* camp) {
+        if (!camp || camp->getOwnerId() != playerId) return;
+        if (camp->getKind() != Camp::Kind::Basic) return;
+        const int troops = countFriendlyTroopsAtCamp(camp, playerId);
+        if (!best || troops < bestTroops) {
+            best = camp;
+            bestTroops = troops;
+        }
+    };
+
+    consider(ctx.threatenedCamp);
+    for (Camp* camp : ctx.ownedCamps) {
+        consider(camp);
+    }
+
+    return best;
 }
 
 float scoreTarget(const Game& game, const Camp* sourceCamp, const Camp* targetCamp, int playerId, int difficulty) {

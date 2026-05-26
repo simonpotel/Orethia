@@ -198,6 +198,20 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         return it == cells.end() ? nullptr : &it->second;
     };
 
+    auto isTerrainClear = [&](float x, float z) {
+        const NavCell* center = terrainAt(x, z);
+        if (!center || center->water) return false;
+
+        const float margin = std::max(radius, 0.72f);
+        for (int i = 0; i < 6; ++i) {
+            const float angle = static_cast<float>(i) * 1.04719755f;
+            const NavCell* sample = terrainAt(x + std::cos(angle) * margin, z + std::sin(angle) * margin);
+            if (!sample || sample->water) return false;
+        }
+
+        return true;
+    };
+
     std::vector<size_t> startOverlapObstacles;
     startOverlapObstacles.reserve(4);
     for (size_t i = 0; i < obstacles.size(); ++i) {
@@ -235,6 +249,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         const NavCell* from = terrainAt(stepFromX, stepFromZ);
         const NavCell* to = terrainAt(stepToX, stepToZ);
         if (!from || !to || from->water || to->water) return true;
+        if (!isTerrainClear(stepToX, stepToZ)) return true;
 
         return false;
     };
@@ -275,8 +290,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
                 const float candidateX = fromX + std::cos(angle) * sampleRadius;
                 const float candidateZ = fromZ + std::sin(angle) * sampleRadius;
 
-                const NavCell* cell = terrainAt(candidateX, candidateZ);
-                if (!cell || cell->water) continue;
+                if (!isTerrainClear(candidateX, candidateZ)) continue;
                 if (!isObstacleClear(candidateX, candidateZ)) continue;
 
                 const std::vector<size_t>* ignored = startOverlapObstacles.empty() ? nullptr : &startOverlapObstacles;
@@ -328,6 +342,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         if (it == cells.end()) return false;
         const NavCell& cell = it->second;
         if (cell.water) return false;
+        if (!isTerrainClear(cell.x, cell.z)) return false;
         if (allowEndpoint) return true;
         return isObstacleClear(cell.x, cell.z);
     };
@@ -548,6 +563,7 @@ PacketTroopUpdate makeTroopUpdatePacket(const Troop* troop) {
     up.troopState.buildTime = troop->getBuildTime();
     up.troopState.walkSpeed = troop->getWalkSpeed();
     up.troopState.range = troop->getRange();
+    up.troopState.ownerId = troop->getOwnerId();
     return up;
 }
 
