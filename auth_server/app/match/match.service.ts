@@ -12,6 +12,11 @@ type MatchPlayerRecord = {
     eloAfter:  number | null;
 };
 
+type MatchReportPlayer = {
+    userId: number;
+    result: 'win' | 'loss';
+};
+
 @Injectable()
 export class MatchService {
     private readonly logger = new Logger(MatchService.name);
@@ -102,6 +107,18 @@ export class MatchService {
         return newElo - user.elo;
     }
 
+    // moyenne des autres joueurs du match, calculee sur les ELO pre-match.
+    private computeAverageOtherPlayerElo(usersById: Map<number, any>, currentUserId: number, fallbackElo: number): number {
+        const otherUsers = Array.from(usersById.entries())
+            .filter(([userId]) => userId !== currentUserId)
+            .map(([, user]) => user);
+
+        if (otherUsers.length === 0) return fallbackElo;
+
+        const totalElo = otherUsers.reduce((sum, user) => sum + (user.elo || 0), 0);
+        return totalElo / otherUsers.length;
+    }
+
     // applique le résultat d'un joueur sur ses stats
     private async applyPlayerResult(
         userId:          number,
@@ -124,31 +141,21 @@ export class MatchService {
 
         // chaque player du dto a la forme { userId, result: 'win' | 'loss' }
         const records: MatchPlayerRecord[] = [];
+        const matchPlayers: MatchReportPlayer[] = players || [];
+        const usersById = new Map<number, any>();
 
-        // Calculate average Elo of opponents for each player
-        // For simplicity in this implementation, if it's a 1v1, use the other player's Elo.
-        // If it's team-based, we'd need the average Elo of the opposing team.
-        // Assuming the 'players' array contains everyone in the match.
-        
-        for (const player of players) {
+        for (const player of matchPlayers) {
             const user = await this.usersService.findById(player.userId);
+            if (user) usersById.set(player.userId, user);
+        }
+        
+        for (const player of matchPlayers) {
+            const user = usersById.get(player.userId);
             if (!user) continue;
 
             const won = player.result === 'win';
             const eloBefore = user.elo || 0;
-
-            // Find average opponent Elo
-            const opponents = players.filter((p: any) => p.result !== player.result);
-            let opponentAvgElo = eloBefore; // Fallback to own elo if no opponents found (shouldn't happen)
-            
-            if (opponents.length > 0) {
-                let totalOpponentElo = 0;
-                for (const opp of opponents) {
-                    const oppUser = await this.usersService.findById(opp.userId);
-                    totalOpponentElo += oppUser?.elo || 0;
-                }
-                opponentAvgElo = totalOpponentElo / opponents.length;
-            }
+            const opponentAvgElo = this.computeAverageOtherPlayerElo(usersById, player.userId, eloBefore);
 
             const eloDelta = type === 'ranked' ? this.computeEloDelta(user, opponentAvgElo, won) : 0;
             const eloAfter = type === 'ranked' ? Math.max(0, eloBefore + eloDelta) : eloBefore;
