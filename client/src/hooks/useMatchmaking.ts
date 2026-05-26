@@ -5,6 +5,8 @@ import { authStore } from '@/store/authStore';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
 
+type MatchType = 'ranked' | 'unranked';
+
 function describeReason(reason: string): string {
     switch (reason) {
         case 'player_disconnected':
@@ -47,7 +49,7 @@ export type MatchmakingState = {
     lastError: MatchmakingError | null;
 };
 
-export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingState {
+export function useMatchmaking(mode: MatchType | null): MatchmakingState {
     const { t } = useTranslation();
     const [status, setStatus] = useState<string>(t('matchmaking.status.connecting'));
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -111,16 +113,16 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
 
             ws.on('queue_status', (payload: QueueStatus) => setQueueStatus(payload));
 
-            ws.on('match_found_host', (payload: { matchId: string; type: string; playerCount: number }) => {
+            ws.on('match_found_host', (payload: { matchId: string; type: MatchType; playerCount: number }) => {
                 matchIdRef.current = payload.matchId;
                 isHostRef.current = true;
                 matchPlayerCountRef.current = payload.playerCount;
                 setMatchFound(true);
                 setStatus(t('matchmaking.status.match_found_preparing'));
-                game.createLobby(Date.now() % 10000, 100, 2, payload.playerCount, true);
+                game.createLobby(Date.now() % 10000, 100, 2, payload.playerCount, true, 0, 1, [], payload.type);
             });
 
-            ws.on('match_found_guest', (payload: { matchId: string; type: string; playerCount: number }) => {
+            ws.on('match_found_guest', (payload: { matchId: string; type: MatchType; playerCount: number }) => {
                 matchIdRef.current = payload.matchId;
                 isHostRef.current = false;
                 matchPlayerCountRef.current = payload.playerCount;
@@ -205,7 +207,7 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
 
             // Host : émettre match_lobby_created dès que le lobby a un code, mais NE PAS
             // déconnecter le socket matchmaking tant que tous les joueurs n'ont pas rejoint.
-            if (matchFound && matchIdRef.current && ws?.connected && isHostRef.current && !lobbyCreatedRef.current) {
+            if (matchIdRef.current && ws?.connected && isHostRef.current && !lobbyCreatedRef.current) {
                 if (state.multiplayer.lobbyCode && state.multiplayer.isCustomLobby) {
                     lobbyCreatedRef.current = true;
                     ws.emit('match_lobby_created', {

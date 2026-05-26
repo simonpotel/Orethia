@@ -370,6 +370,7 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
     constexpr int baseLobbyCreateSize = 7 * static_cast<int>(sizeof(int));
     constexpr int biomeCountOffset = baseLobbyCreateSize;
     constexpr int biomePercentsOffset = baseLobbyCreateSize + static_cast<int>(sizeof(int));
+    constexpr int fullBiomePacketSize = (8 + CUSTOM_BIOME_MAX_COUNT) * static_cast<int>(sizeof(int));
 
     if (data == nullptr || size < baseLobbyCreateSize) {
         std::cerr << "[LOBBY] ERROR: Create packet data is null or size too small on socket " << clientSocket << std::endl;
@@ -398,13 +399,25 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
             biomePercents.push_back(packet->biomePercents[i]);
         }
     }
+
+    int matchType = 0;
+    // Match type est optionnel pour garder les anciens clients compatibles :
+    // sans biomes il remplace biomeCount, avec biomes il est ajoute apres le bloc complet.
+    if (size >= fullBiomePacketSize + static_cast<int>(sizeof(int))) {
+        std::memcpy(&matchType, static_cast<char*>(data) + fullBiomePacketSize, sizeof(matchType));
+    } else if (biomePercents.empty() && size >= biomeCountOffset + static_cast<int>(sizeof(int))) {
+        matchType = packet->biomeCount;
+    }
+
+    const bool isRanked = matchType == 1;
     const int islandCount = (!biomePercents.empty())
         ? std::max(0, std::min(packet->islandCount, CUSTOM_ISLAND_MAX_COUNT))
         : CUSTOM_ISLAND_COUNT_DISABLED;
     
     std::cout << "[LOBBY] Client socket " << clientSocket << " requesting lobby creation: maxPlayers=" << maxPlayers 
               << ", aiCount=" << aiCount << ", isCustom=" << isCustom << ", seed=" << packet->seed 
-              << ", radius=" << packet->radius << ", islandCount=" << islandCount << std::endl;
+              << ", radius=" << packet->radius << ", islandCount=" << islandCount
+              << ", isRanked=" << isRanked << std::endl;
 
     // crée le lobby dynamique
     int lobbyId = -1;
@@ -417,7 +430,8 @@ void Server::onLobbyCreate(int clientSocket, void* data, int size) {
             isCustom,
             aiCount,
             aiDifficulty,
-            biomePercents
+            biomePercents,
+            isRanked
         );
     } catch (const std::exception& e) {
         std::cerr << "[LOBBY] Failed to create lobby on socket " << clientSocket << ": " << e.what() << std::endl;

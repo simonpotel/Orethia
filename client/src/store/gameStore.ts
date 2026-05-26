@@ -486,6 +486,11 @@ export class Game {
                             break;
                         case MessageType.S2C_GAME_END:
                             this.resetCapturePacketProbe();
+                            queueMicrotask(() => {
+                                import('@/store/authStore').then(({ authStore }) => {
+                                    authStore.refreshUser().catch(() => { /* ignore */ });
+                                });
+                            });
                             s.status = AppStatus.GAME_END;
                             s.gameStarted = false;
                             s.showStartMessage = false;
@@ -624,14 +629,14 @@ export class Game {
 
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
-    public createLobby(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = []) {
+    public createLobby(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = [], matchType: 'ranked' | 'unranked' = 'unranked') {
         if (this.isAlreadyEngaged()) {
             console.warn(`[gameStore] createLobby ignored: already engaged (status=${this.state.status})`);
             return;
         }
         this.startJoinWithTimeout();
         this.updateState(s => { s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
-        const buffer = encodeLobbyCreate(seed, radius, islandCount, maxPlayers, isCustom, aiCount, aiDifficulty, biomePercentages);
+        const buffer = encodeLobbyCreate(seed, radius, islandCount, maxPlayers, isCustom, aiCount, aiDifficulty, biomePercentages, matchType);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
     }
 

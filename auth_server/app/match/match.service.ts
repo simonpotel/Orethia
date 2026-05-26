@@ -12,6 +12,16 @@ type MatchPlayerRecord = {
     eloAfter:  number | null;
 };
 
+type MatchReportPlayer = {
+    userId: number;
+    result: 'win' | 'loss';
+};
+
+const COIN_REWARDS: Record<'ranked' | 'unranked', { participation: number; winBonus: number }> = {
+    unranked: { participation: 8, winBonus: 7 },
+    ranked: { participation: 12, winBonus: 10 },
+};
+
 @Injectable()
 export class MatchService {
     private readonly logger = new Logger(MatchService.name);
@@ -27,6 +37,7 @@ export class MatchService {
         userId:          number,
         won:             boolean,
         eloDelta:        number,
+        coinReward:      number,
         durationSeconds: number
     ): Promise<void> {
         const winCol = won ? 'ranked_wins' : 'ranked_losses';
@@ -34,10 +45,11 @@ export class MatchService {
             `UPDATE users
              SET elo = elo + $1,
                  ranked_playtime = ranked_playtime + $2,
+                 coins = coins + $3,
                  last_ranked_match_at = NOW(),
                  ${winCol} = ${winCol} + 1
-             WHERE id = $3`,
-            [eloDelta, durationSeconds, userId]
+             WHERE id = $4`,
+            [eloDelta, durationSeconds, coinReward, userId]
         );
     }
 
@@ -45,15 +57,17 @@ export class MatchService {
     private async incrementUnrankedStats(
         userId:          number,
         won:             boolean,
+        coinReward:      number,
         durationSeconds: number
     ): Promise<void> {
         const winCol = won ? 'unranked_wins' : 'unranked_losses';
         await this.db.query(
             `UPDATE users
              SET unranked_playtime = unranked_playtime + $1,
+                 coins = coins + $2,
                  ${winCol} = ${winCol} + 1
-             WHERE id = $2`,
-            [durationSeconds, userId]
+             WHERE id = $3`,
+            [durationSeconds, coinReward, userId]
         );
     }
 
@@ -102,18 +116,36 @@ export class MatchService {
         return newElo - user.elo;
     }
 
+    // moyenne des autres joueurs du match, calculee sur les ELO pre-match.
+    private computeAverageOtherPlayerElo(usersById: Map<number, any>, currentUserId: number, fallbackElo: number): number {
+        const otherUsers = Array.from(usersById.entries())
+            .filter(([userId]) => userId !== currentUserId)
+            .map(([, user]) => user);
+
+        if (otherUsers.length === 0) return fallbackElo;
+
+        const totalElo = otherUsers.reduce((sum, user) => sum + (user.elo || 0), 0);
+        return totalElo / otherUsers.length;
+    }
+
+    private computeCoinReward(type: 'ranked' | 'unranked', won: boolean): number {
+        const reward = COIN_REWARDS[type];
+        return reward.participation + (won ? reward.winBonus : 0);
+    }
+
     // applique le résultat d'un joueur sur ses stats
     private async applyPlayerResult(
         userId:          number,
         type:            'ranked' | 'unranked',
         won:             boolean,
         eloDelta:        number,
+        coinReward:      number,
         durationSeconds: number
     ): Promise<void> {
         if (type === 'ranked') {
-            await this.incrementRankedStats(userId, won, eloDelta, durationSeconds);
+            await this.incrementRankedStats(userId, won, eloDelta, coinReward, durationSeconds);
         } else {
-            await this.incrementUnrankedStats(userId, won, durationSeconds);
+            await this.incrementUnrankedStats(userId, won, coinReward, durationSeconds);
         }
     }
 
@@ -124,36 +156,27 @@ export class MatchService {
 
         // chaque player du dto a la forme { userId, result: 'win' | 'loss' }
         const records: MatchPlayerRecord[] = [];
+        const matchPlayers: MatchReportPlayer[] = players || [];
+        const usersById = new Map<number, any>();
 
-        // Calculate average Elo of opponents for each player
-        // For simplicity in this implementation, if it's a 1v1, use the other player's Elo.
-        // If it's team-based, we'd need the average Elo of the opposing team.
-        // Assuming the 'players' array contains everyone in the match.
-        
-        for (const player of players) {
+        for (const player of matchPlayers) {
             const user = await this.usersService.findById(player.userId);
+            if (user) usersById.set(player.userId, user);
+        }
+        
+        for (const player of matchPlayers) {
+            const user = usersById.get(player.userId);
             if (!user) continue;
 
             const won = player.result === 'win';
             const eloBefore = user.elo || 0;
-
-            // Find average opponent Elo
-            const opponents = players.filter((p: any) => p.result !== player.result);
-            let opponentAvgElo = eloBefore; // Fallback to own elo if no opponents found (shouldn't happen)
-            
-            if (opponents.length > 0) {
-                let totalOpponentElo = 0;
-                for (const opp of opponents) {
-                    const oppUser = await this.usersService.findById(opp.userId);
-                    totalOpponentElo += oppUser?.elo || 0;
-                }
-                opponentAvgElo = totalOpponentElo / opponents.length;
-            }
+            const opponentAvgElo = this.computeAverageOtherPlayerElo(usersById, player.userId, eloBefore);
 
             const eloDelta = type === 'ranked' ? this.computeEloDelta(user, opponentAvgElo, won) : 0;
             const eloAfter = type === 'ranked' ? Math.max(0, eloBefore + eloDelta) : eloBefore;
+            const coinReward = this.computeCoinReward(type, won);
 
-            await this.applyPlayerResult(player.userId, type, won, eloDelta, duration);
+            await this.applyPlayerResult(player.userId, type, won, eloDelta, coinReward, duration);
 
             records.push({
                 userId: player.userId,
