@@ -520,6 +520,7 @@ export class Game {
                             s.selectedTroopIds = new Set();
                             s.troopGroups = {};
                             s.eliminatedPlayers = new Set();
+                            s.skills = [];
                             break;
                         case MessageType.S2C_LOBBY_COUNTDOWN:
                             s.lobbyCountdown = payload.secondsLeft === -1 ? null : payload.secondsLeft;
@@ -583,6 +584,9 @@ export class Game {
                                 remaining: payload.remaining,
                                 total: payload.total
                             });
+                            break;
+                        case MessageType.S2C_SKILL_LIST:
+                            s.skills = payload.skills ?? [];
                             break;
                     }
                 }

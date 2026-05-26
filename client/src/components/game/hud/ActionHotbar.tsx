@@ -387,44 +387,16 @@ export function ActionHotbar() {
     );
 }
 
-
-interface Skill {
-    id: string;
-    troopType: number;
-    name: string;
-    icon: string;
-    color: string;
-    description: string;
-}
-
-const SKILLS: Skill[] = [
-    {
-        id: 'heal',
-        troopType: 2,
-        name: 'Divine Prayer',
-        icon: '✨',
-        color: 'from-emerald-400 to-teal-600',
-        description: 'Heals all nearby allies for 3x damage.'
-    },
-    {
-        id: 'buff',
-        troopType: 1,
-        name: 'Battle Cry',
-        icon: '⚔️',
-        color: 'from-amber-400 to-orange-600',
-        description: 'Buffs attack and speed of nearby units.'
-    }
-];
-
 export function SkillHotbar() {
     const skillCooldowns = useGameState(s => s.skillCooldowns);
+    const skills = useGameState(s => s.skills);
     const gameStarted = useGameState(s => s.gameStarted);
 
-    if (!gameStarted) return null;
+    if (!gameStarted || skills.length === 0) return null;
 
     return (
-        <div className="flex gap-3 pointer-events-auto bg-black/40 backdrop-blur-md p-3 rounded-2xl border border-white/10 shadow-2xl">
-            {SKILLS.map((skill) => {
+        <div className="flex gap-2 pointer-events-auto bg-[#0d1417]/80 backdrop-blur-md px-3 py-2 rounded-xl border border-[#1a2325] shadow-2xl">
+            {skills.map((skill) => {
                 const cdState = skillCooldowns.get(skill.troopType);
                 const remaining = cdState?.remaining || 0;
                 const total = cdState?.total || 1;
@@ -436,29 +408,28 @@ export function SkillHotbar() {
                         <button
                             onClick={() => !isOnCooldown && game.useSkill(skill.troopType)}
                             disabled={isOnCooldown}
-                            className={`
-                                relative w-14 h-14 rounded-xl flex items-center justify-center text-2xl
-                                transition-all duration-300 transform
-                                ${isOnCooldown
-                                    ? 'bg-gray-800/50 cursor-not-allowed border-gray-700'
-                                    : `bg-gradient-to-br ${skill.color} hover:scale-110 active:scale-95 shadow-[0_0_15px_rgba(0,0,0,0.5)] border-white/20`
-                                }
-                                border-2
-                            `}
+                            className={`relative w-14 h-14 rounded-lg flex flex-col items-center justify-center gap-0.5 border-2 transition-all duration-200 ${
+                                isOnCooldown
+                                    ? 'bg-[#0d1417] border-[#1a2325] cursor-not-allowed opacity-50'
+                                    : 'bg-[#0d1417] hover:scale-105 active:scale-95 hover:bg-[#1a2325]'
+                            }`}
+                            style={!isOnCooldown ? { borderColor: skill.color } : undefined}
                         >
-                            <span className={isOnCooldown ? 'opacity-30 grayscale' : 'drop-shadow-lg'}>
+                            <span
+                                className="text-[9px] font-black uppercase tracking-wider"
+                                style={{ color: isOnCooldown ? '#4b5563' : skill.color }}
+                            >
                                 {skill.icon}
                             </span>
 
-                            {/* Cooldown Overlay */}
                             {isOnCooldown && (
                                 <div className="absolute inset-0 rounded-lg overflow-hidden">
                                     <div
-                                        className="absolute bottom-0 left-0 w-full bg-black/60 transition-all duration-100 ease-linear"
+                                        className="absolute bottom-0 left-0 w-full bg-black/70 transition-all duration-100 ease-linear"
                                         style={{ height: `${progress}%` }}
                                     />
                                     <div className="absolute inset-0 flex items-center justify-center">
-                                        <span className="text-[10px] font-black text-white drop-shadow-md">
+                                        <span className="text-[10px] font-black text-[#8b9ba0]">
                                             {remaining.toFixed(1)}s
                                         </span>
                                     </div>
@@ -466,13 +437,16 @@ export function SkillHotbar() {
                             )}
                         </button>
 
-                        {/* Tooltip */}
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-48 p-2 bg-black/90 border border-white/10 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
-                            <div className="text-[10px] font-black uppercase tracking-widest text-amber-400 mb-1">{skill.name}</div>
-                            <div className="text-[9px] text-gray-300 leading-tight">{skill.description}</div>
-                            {isOnCooldown && (
-                                <div className="mt-1 text-[8px] font-bold text-red-400 uppercase">Recharging...</div>
-                            )}
+                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-44 p-2 bg-[#0d1417]/95 border border-[#1a2325] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
+                            <div className="text-[9px] font-black uppercase tracking-widest mb-0.5" style={{ color: skill.color }}>
+                                {skill.name}
+                            </div>
+                            <div className="text-[8px] text-[#8b9ba0] leading-tight">
+                                {skill.description}
+                            </div>
+                            <div className="mt-1 text-[8px] font-bold text-[#8b9ba0] uppercase">
+                                {isOnCooldown ? `Recharging ${remaining.toFixed(1)}s` : `CD: ${skill.cooldown}s`}
+                            </div>
                         </div>
                     </div>
                 );

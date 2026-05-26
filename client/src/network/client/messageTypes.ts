@@ -60,7 +60,8 @@ export const MessageType = {
     S2C_GAME_PREPARE: 0x36,
     C2S_GAME_LOADED: 0x37,
     C2S_USE_SKILL: 0x38,
-    S2C_SKILL_COOLDOWN_UPDATE: 0x39
+    S2C_SKILL_COOLDOWN_UPDATE: 0x39,
+    S2C_SKILL_LIST: 0x3A
 } as const;
 
 export const AIDifficulty = {
@@ -419,4 +420,19 @@ export interface PacketSkillCooldownUpdate {
     troopType: number;
     remaining: number;
     total: number;
+}
+
+export interface PacketSkillEntry {
+    id: number;
+    troopType: number;
+    cooldown: number;
+    name: string;
+    icon: string;
+    color: string;
+    description: string;
+}
+
+export interface PacketSkillList {
+    count: number;
+    skills: PacketSkillEntry[];
 }
