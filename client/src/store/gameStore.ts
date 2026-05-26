@@ -10,7 +10,6 @@ import { PreferencesService } from '@/services/preferencesService';
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
 // incrémental : le composant Terrain ne met à jour que les nouvelles matrices
 const TILES_PER_FRAME = 400;
-
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
     // public client: Client; // old
@@ -29,33 +28,11 @@ export class Game {
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
 
     private capturePacketProbe = {
-        activeCampIds: new Set<number>(),
-        packetTypes: new Map<number, number>(),
-        packetCount: 0,
-        startedAtMs: 0
+        activeCampIds: new Set<number>()
     };
 
     private resetCapturePacketProbe() {
         this.capturePacketProbe.activeCampIds.clear();
-        this.capturePacketProbe.packetTypes.clear();
-        this.capturePacketProbe.packetCount = 0;
-        this.capturePacketProbe.startedAtMs = 0;
-    }
-
-    private countCaptureProbePacket(type: number) {
-        this.capturePacketProbe.packetCount++;
-        this.capturePacketProbe.packetTypes.set(type, (this.capturePacketProbe.packetTypes.get(type) ?? 0) + 1);
-    }
-
-    private formatCaptureProbeBreakdown() {
-        return Array.from(this.capturePacketProbe.packetTypes.entries())
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 4)
-            .map(([type, count]) => {
-                const name = Object.entries(MessageType).find(([, value]) => value === type)?.[0] ?? `0x${type.toString(16)}`;
-                return `${name}=${count}`;
-            })
-            .join(', ');
     }
 
     private shouldApplyCampEntitiesUpdate(payload: import('@/network/client/messageTypes').PacketCampEntities) {
@@ -228,16 +205,11 @@ export class Game {
                 const isCapturing = payload.captureProgress > 0;
 
                 if (!wasCapturing && isCapturing) {
-                    if (this.capturePacketProbe.activeCampIds.size === 0) {
-                        this.capturePacketProbe.packetCount = 0;
-                        this.capturePacketProbe.startedAtMs = Date.now();
-                    }
                     this.capturePacketProbe.activeCampIds.add(payload.campId);
                     captureStatusChanged = true;
                 }
 
                 if (this.capturePacketProbe.activeCampIds.size > 0) {
-                    this.countCaptureProbePacket(update.type);
                     nextCaptureStatusProgress = Math.max(nextCaptureStatusProgress ?? 0, payload.captureProgress);
                 }
 
@@ -245,14 +217,9 @@ export class Game {
                     this.capturePacketProbe.activeCampIds.delete(payload.campId);
                     captureStatusChanged = true;
                     if (this.capturePacketProbe.activeCampIds.size === 0) {
-                        this.capturePacketProbe.packetCount = 0;
-                        this.capturePacketProbe.packetTypes.clear();
-                        this.capturePacketProbe.startedAtMs = 0;
                         nextCaptureStatusProgress = 0;
                     }
                 }
-            } else if (this.capturePacketProbe.activeCampIds.size > 0) {
-                this.countCaptureProbePacket(update.type);
             }
         }
 

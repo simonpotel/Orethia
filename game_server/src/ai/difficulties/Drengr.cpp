@@ -53,8 +53,11 @@ void Drengr::think(Game& game, int playerId) const {
 
     // try to recruit if needed
     if (shouldRecruit && recruitType >= 0) {
+        Camp* recruitCamp = chooseRecruitCamp(ctx, playerId);
+        if (!recruitCamp) return;
+
         PacketCampInteract recruitPacket{};
-        recruitPacket.campId = (ctx.threatenedCamp ? ctx.threatenedCamp : ctx.weakestOwned)->getCampId();
+        recruitPacket.campId = recruitCamp->getCampId();
         recruitPacket.actionType = 1;
         recruitPacket.troopType = recruitType;
         game.handleCampInteractForPlayer(playerId, &recruitPacket);

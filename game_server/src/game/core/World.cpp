@@ -186,6 +186,37 @@ void World::loadDefault(Game& game) {
     }
 
     const std::unordered_set<uint64_t> mainland = computeMainland(surfaceByCell);
+    auto mainlandKey = [](int q, int r) {
+        return ((uint64_t)q << 32) | (uint32_t)r;
+    };
+    auto isMainlandLandCell = [&](int q, int r) {
+        const uint64_t key = mainlandKey(q, r);
+        return isLandCell(q, r, surfaceByCell) && (mainland.empty() || mainland.count(key) > 0);
+    };
+    auto hasPortLandApproach = [&](int q, int r, uint8_t waterDir) {
+        const AxialCell& out = kAxialDirs[waterDir];
+        const int inlandQ = q - out.q;
+        const int inlandR = r - out.r;
+        const int deepInlandQ = q - out.q * 2;
+        const int deepInlandR = r - out.r * 2;
+
+        if (!isMainlandLandCell(q, r)) return false;
+        if (!isMainlandLandCell(inlandQ, inlandR)) return false;
+
+        int approachCells = 0;
+        const std::array<AxialCell, 5> approach = {
+            AxialCell{ inlandQ, inlandR },
+            AxialCell{ deepInlandQ, deepInlandR },
+            AxialCell{ inlandQ + kAxialDirs[(waterDir + 1) % 6].q, inlandR + kAxialDirs[(waterDir + 1) % 6].r },
+            AxialCell{ inlandQ + kAxialDirs[(waterDir + 5) % 6].q, inlandR + kAxialDirs[(waterDir + 5) % 6].r },
+            AxialCell{ q + kAxialDirs[(waterDir + 3) % 6].q, r + kAxialDirs[(waterDir + 3) % 6].r }
+        };
+        for (const auto& cell : approach) {
+            if (isMainlandLandCell(cell.q, cell.r)) approachCells++;
+        }
+
+        return approachCells >= 3;
+    };
     std::vector<AxialCell> pool;
     for (int rSearch = kCampZoneRadiusHex; rSearch >= 2; rSearch--) {
         for (const auto& t : tiles) {
@@ -228,8 +259,10 @@ void World::loadDefault(Game& game) {
     for (const auto& t : tiles) {
         const int q = (int)t.q;
         const int r = (int)t.r;
+        const uint64_t key = mainlandKey(q, r);
+        if (!mainland.empty() && !mainland.count(key)) continue;
         if (game.getMapRadius() - hexDist(q, r) < 2) continue;
-        if (!isLandCell(q, r, surfaceByCell)) continue;
+        if (!isMainlandLandCell(q, r)) continue;
         if (tooCloseToAny({ q, r }, selected, kCampZoneRadiusHex + 4)) continue;
 
         AxialCell water{};
@@ -238,9 +271,7 @@ void World::loadDefault(Game& game) {
         if (!findPortWaterLane(q, r, tiles, water, waterDir, waterRun)) continue;
         if (portFootprintTouchesCamp({ q, r }, water, waterDir, selected)) continue;
 
-        const int inlandQ = q - kAxialDirs[waterDir].q;
-        const int inlandR = r - kAxialDirs[waterDir].r;
-        if (!isLandCell(inlandQ, inlandR, surfaceByCell)) continue;
+        if (!hasPortLandApproach(q, r, waterDir)) continue;
 
         portPool.push_back({ { q, r }, water, waterDir, waterRun });
     }

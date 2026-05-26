@@ -77,6 +77,7 @@ void Network::sendInitialState(int clientSocket, const std::map<int, std::unique
             tp.troopState.buildTime = troop->getBuildTime();
             tp.troopState.walkSpeed = troop->getWalkSpeed();
             tp.troopState.range = troop->getRange();
+            tp.troopState.ownerId = troop->getOwnerId();
             troopPackets.push_back(tp);
         } else {
             PacketEntityCreate ep;

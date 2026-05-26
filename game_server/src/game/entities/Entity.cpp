@@ -113,6 +113,7 @@ void Entity::onTick(float dt) {
     state.x += state.velX * dt;
     state.y += state.velY * dt;
     state.z += state.velZ * dt;
+    if (onMove) onMove(this);
 
     if (hasArrived()) {
         stopMovement();

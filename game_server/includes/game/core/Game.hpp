@@ -238,7 +238,7 @@ private:
     // bonus or par camp d'une region intégralement contrôlée (ajouté au revenu de base)
     int regionGoldBonusPerCamp = 25;
     // nb de troupes gratuites distribuées au joueur lors de la prise totale d'une region (par camp)
-    int regionUnitBonusPerCamp = 1;
+    int regionUnitBonusPerCamp = 0;
     float incomeInterval = 10.0f;
 
     // recalcule le contrôle de chaque region après tout changement de propriétaire de camp.

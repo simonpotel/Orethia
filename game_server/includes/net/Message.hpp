@@ -299,6 +299,7 @@ struct TroopState {
     float buildTime;
     float walkSpeed;
     float range;
+    int ownerId;
 };
 
 struct PacketTroopCreate {

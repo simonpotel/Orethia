@@ -30,6 +30,7 @@ PacketTroopUpdate makeTroopUpdate(Troop* troop) {
     up.troopState.buildTime = troop->getBuildTime();
     up.troopState.walkSpeed = troop->getWalkSpeed();
     up.troopState.range = troop->getRange();
+    up.troopState.ownerId = troop->getOwnerId();
     return up;
 }
 
@@ -396,6 +397,7 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
         up.troopState.buildTime = troop->getBuildTime();
         up.troopState.walkSpeed = troop->getWalkSpeed();
         up.troopState.range = troop->getRange();
+        up.troopState.ownerId = troop->getOwnerId();
         network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
     }
 

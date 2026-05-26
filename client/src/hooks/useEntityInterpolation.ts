@@ -8,6 +8,8 @@ const SNAP_THRESHOLD_SQ = 0.01;
 const AUTH_SOFT_CORRECTION_SQ = 0.05 * 0.05;
 const AUTH_HARD_SNAP_SQ = 8.0 * 8.0;
 const AUTH_CORRECTION_SECONDS = 0.16;
+const MAX_IGNORED_LATENCY_LEAD_SQ = 2.0 * 2.0;
+const MAX_IGNORED_LATERAL_ERROR_SQ = 0.35 * 0.35;
 
 interface InterpolationOptions {
     entity: EntityState;
@@ -77,8 +79,27 @@ export function useEntityInterpolation({ entity, groupRef, onArrival, onAnimChan
                 const errY = ay - pos.current.y;
                 const errZ = az - pos.current.z;
                 const errSq = errX * errX + errY * errY + errZ * errZ;
+                let ignoreLatencyLead = false;
+                const velSq = entity.velX * entity.velX + entity.velY * entity.velY + entity.velZ * entity.velZ;
+                if (velSq > 0.000001) {
+                    const invSpeed = 1 / Math.sqrt(velSq);
+                    const dirX = entity.velX * invSpeed;
+                    const dirY = entity.velY * invSpeed;
+                    const dirZ = entity.velZ * invSpeed;
+                    const alongError = errX * dirX + errY * dirY + errZ * dirZ;
+                    const lateralSq = Math.max(0, errSq - alongError * alongError);
+                    const visualIsOnlyAheadOfServer = alongError < 0 &&
+                        errSq <= MAX_IGNORED_LATENCY_LEAD_SQ &&
+                        lateralSq <= MAX_IGNORED_LATERAL_ERROR_SQ;
 
-                if (errSq > AUTH_HARD_SNAP_SQ) {
+                    if (visualIsOnlyAheadOfServer) {
+                        ignoreLatencyLead = true;
+                    }
+                }
+
+                if (ignoreLatencyLead) {
+                    correction.current.set(0, 0, 0);
+                } else if (errSq > AUTH_HARD_SNAP_SQ) {
                     pos.current.set(ax, ay, az);
                     correction.current.set(0, 0, 0);
                     arrived.current = false;

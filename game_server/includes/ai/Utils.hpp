@@ -49,6 +49,8 @@ struct ThinkContext {
 
 // remplit un ThinkContext à partir de l'état du jeu ; retourne false si le joueur
 // n'a plus de camps (inutile de réfléchir)
+Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId);
+
 bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx);
 
 } // namespace ai

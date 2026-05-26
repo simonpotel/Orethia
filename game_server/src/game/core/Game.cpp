@@ -981,6 +981,10 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
 
     // vérifie si le joueur a assez d'or pour spawn la troupe
     if (packet->actionType == 1) { // 1 = spawn troop
+        if (camp->getKind() != Camp::Kind::Basic) {
+            return false;
+        }
+
         Player* p = players.getPlayer(playerId);
         if (!p) return false;
 
@@ -1036,6 +1040,7 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
             troopPacket.troopState.buildTime = troop->getBuildTime();
             troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
             troopPacket.troopState.range = troop->getRange();
+            troopPacket.troopState.ownerId = troop->getOwnerId();
             network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
         } else {
             PacketEntityCreate createPacket;
@@ -1054,7 +1059,7 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
     }
     
     for (int socket : clients) {
-        network.sendCampEntities(socket, camps);
+        network.sendCampEntity(socket, *camp);
     }
 
     return true;
