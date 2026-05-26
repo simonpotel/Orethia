@@ -486,6 +486,11 @@ export class Game {
                             break;
                         case MessageType.S2C_GAME_END:
                             this.resetCapturePacketProbe();
+                            queueMicrotask(() => {
+                                import('@/store/authStore').then(({ authStore }) => {
+                                    authStore.refreshUser().catch(() => { /* ignore */ });
+                                });
+                            });
                             s.status = AppStatus.GAME_END;
                             s.gameStarted = false;
                             s.showStartMessage = false;

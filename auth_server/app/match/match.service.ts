@@ -17,6 +17,11 @@ type MatchReportPlayer = {
     result: 'win' | 'loss';
 };
 
+const COIN_REWARDS: Record<'ranked' | 'unranked', { participation: number; winBonus: number }> = {
+    unranked: { participation: 8, winBonus: 7 },
+    ranked: { participation: 12, winBonus: 10 },
+};
+
 @Injectable()
 export class MatchService {
     private readonly logger = new Logger(MatchService.name);
@@ -32,6 +37,7 @@ export class MatchService {
         userId:          number,
         won:             boolean,
         eloDelta:        number,
+        coinReward:      number,
         durationSeconds: number
     ): Promise<void> {
         const winCol = won ? 'ranked_wins' : 'ranked_losses';
@@ -39,10 +45,11 @@ export class MatchService {
             `UPDATE users
              SET elo = elo + $1,
                  ranked_playtime = ranked_playtime + $2,
+                 coins = coins + $3,
                  last_ranked_match_at = NOW(),
                  ${winCol} = ${winCol} + 1
-             WHERE id = $3`,
-            [eloDelta, durationSeconds, userId]
+             WHERE id = $4`,
+            [eloDelta, durationSeconds, coinReward, userId]
         );
     }
 
@@ -50,15 +57,17 @@ export class MatchService {
     private async incrementUnrankedStats(
         userId:          number,
         won:             boolean,
+        coinReward:      number,
         durationSeconds: number
     ): Promise<void> {
         const winCol = won ? 'unranked_wins' : 'unranked_losses';
         await this.db.query(
             `UPDATE users
              SET unranked_playtime = unranked_playtime + $1,
+                 coins = coins + $2,
                  ${winCol} = ${winCol} + 1
-             WHERE id = $2`,
-            [durationSeconds, userId]
+             WHERE id = $3`,
+            [durationSeconds, coinReward, userId]
         );
     }
 
@@ -119,18 +128,24 @@ export class MatchService {
         return totalElo / otherUsers.length;
     }
 
+    private computeCoinReward(type: 'ranked' | 'unranked', won: boolean): number {
+        const reward = COIN_REWARDS[type];
+        return reward.participation + (won ? reward.winBonus : 0);
+    }
+
     // applique le résultat d'un joueur sur ses stats
     private async applyPlayerResult(
         userId:          number,
         type:            'ranked' | 'unranked',
         won:             boolean,
         eloDelta:        number,
+        coinReward:      number,
         durationSeconds: number
     ): Promise<void> {
         if (type === 'ranked') {
-            await this.incrementRankedStats(userId, won, eloDelta, durationSeconds);
+            await this.incrementRankedStats(userId, won, eloDelta, coinReward, durationSeconds);
         } else {
-            await this.incrementUnrankedStats(userId, won, durationSeconds);
+            await this.incrementUnrankedStats(userId, won, coinReward, durationSeconds);
         }
     }
 
@@ -159,8 +174,9 @@ export class MatchService {
 
             const eloDelta = type === 'ranked' ? this.computeEloDelta(user, opponentAvgElo, won) : 0;
             const eloAfter = type === 'ranked' ? Math.max(0, eloBefore + eloDelta) : eloBefore;
+            const coinReward = this.computeCoinReward(type, won);
 
-            await this.applyPlayerResult(player.userId, type, won, eloDelta, duration);
+            await this.applyPlayerResult(player.userId, type, won, eloDelta, coinReward, duration);
 
             records.push({
                 userId: player.userId,
