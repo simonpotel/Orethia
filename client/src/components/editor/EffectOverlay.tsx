@@ -17,21 +17,20 @@ export function EffectOverlay() {
         <group>
             {Array.from(effects.values()).map(effect => {
                 const commonProps = {
-                    key: effect.id,
                     effect,
                     entities
                 };
 
                 switch (effect.effectId) {
-                    case EffectType.HEAL: return <HealEffect {...commonProps} />;
-                    case EffectType.MAGIC: return <MagicEffect {...commonProps} />;
-                    case EffectType.POISON: return <PoisonEffect {...commonProps} />;
-                    case EffectType.SHIELD: return <ShieldEffect {...commonProps} />;
-                    case EffectType.CROSSBOW_BOLT: return <CrossbowBoltEffect {...commonProps} />;
-                    case EffectType.MELEE_HIT: return <MeleeHitEffect {...commonProps} />;
-                    case EffectType.ARROW: return <ArrowEffect {...commonProps} />;
-                    case EffectType.EXPLOSION: return <ExplosionEffect {...commonProps} />;
-                    case EffectType.MAGIC_HIT: return <MagicEffect {...commonProps} />;
+                    case EffectType.HEAL: return <HealEffect key={effect.id} {...commonProps} />;
+                    case EffectType.MAGIC: return <MagicEffect key={effect.id} {...commonProps} />;
+                    case EffectType.POISON: return <PoisonEffect key={effect.id} {...commonProps} />;
+                    case EffectType.SHIELD: return <ShieldEffect key={effect.id} {...commonProps} />;
+                    case EffectType.CROSSBOW_BOLT: return <CrossbowBoltEffect key={effect.id} {...commonProps} />;
+                    case EffectType.MELEE_HIT: return <MeleeHitEffect key={effect.id} {...commonProps} />;
+                    case EffectType.ARROW: return <ArrowEffect key={effect.id} {...commonProps} />;
+                    case EffectType.EXPLOSION: return <ExplosionEffect key={effect.id} {...commonProps} />;
+                    case EffectType.MAGIC_HIT: return <MagicEffect key={effect.id} {...commonProps} />;
                     default: return null;
                 }
             })}

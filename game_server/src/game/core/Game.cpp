@@ -1483,6 +1483,12 @@ void Game::onUseSkill(int clientSocket, PacketUseSkill* packet) {
     const int skillId = packet->skillId;
     if (playerSkillCooldowns[playerId][skillId] > 0.0f) return;
 
+    std::set<int> selectedTroopIds;
+    const int troopCount = std::max(0, std::min(packet->troopCount, 50));
+    for (int i = 0; i < troopCount; ++i) {
+        selectedTroopIds.insert(packet->troopIds[i]);
+    }
+
     Skill* skill = nullptr;
     for (const auto& candidate : skills_) {
         if (candidate->getDef().id == skillId) {
@@ -1492,7 +1498,7 @@ void Game::onUseSkill(int clientSocket, PacketUseSkill* packet) {
     }
     if (!skill) return;
 
-    if (skill->execute(*this, playerId)) {
+    if (skill->execute(*this, playerId, selectedTroopIds)) {
         const float cooldown = skill->getDef().cooldown;
         playerSkillCooldowns[playerId][skillId] = cooldown;
         PacketSkillCooldownUpdate res;

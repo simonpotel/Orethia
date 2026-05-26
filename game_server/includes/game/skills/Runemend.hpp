@@ -8,10 +8,10 @@ class Runemend : public Skill {
 public:
     const SkillDef& getDef() const override { return def_; }
 
-    bool execute(Game& game, int playerId) override {
+    bool execute(Game& game, int playerId, const std::set<int>& selectedTroopIds) override {
         bool used = false;
         skill_utils::EffectBudget effects;
-        skill_utils::forEachOwnedTroop(game, playerId, def_.troopType, [&](Troop& source) {
+        skill_utils::forEachSelectedOwnedTroop(game, playerId, def_.troopType, selectedTroopIds, [&](Troop& source) {
             std::vector<Troop*> allies;
             std::vector<Troop*> enemies;
             const int healAmount = static_cast<int>(source.getDamage() * 3.0f);

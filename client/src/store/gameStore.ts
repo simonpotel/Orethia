@@ -1020,7 +1020,7 @@ export class Game {
     }
 
     public useSkill(skillId: number) {
-        const buffer = encodeUseSkill(skillId);
+        const buffer = encodeUseSkill(skillId, Array.from(this.state.selectedTroopIds));
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_USE_SKILL, data: buffer }, [buffer]);
     }
 

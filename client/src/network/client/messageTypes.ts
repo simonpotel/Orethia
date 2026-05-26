@@ -281,6 +281,12 @@ export interface PacketCampInteract {
     troopType: number;
 }
 
+export interface PacketUseSkill {
+    skillId: number;
+    troopCount: number;
+    troopIds: number[];
+}
+
 export interface PacketCampSendTroops {
     fromCampId: number;
     toCampId: number;

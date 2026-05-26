@@ -1,6 +1,7 @@
 #include "game/entities/troops/Healer.hpp"
 #include "game/core/Game.hpp"
 #include <cmath>
+#include <iostream>
 
 Healer::Healer(int id, float x, float y, float z)
     : Troop(id, x, y, z, "Characters/Healer.glb", TroopType::HEALER,

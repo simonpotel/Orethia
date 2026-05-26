@@ -8,10 +8,10 @@ class Warhorn : public Skill {
 public:
     const SkillDef& getDef() const override { return def_; }
 
-    bool execute(Game& game, int playerId) override {
+    bool execute(Game& game, int playerId, const std::set<int>& selectedTroopIds) override {
         bool used = false;
         skill_utils::EffectBudget effects;
-        skill_utils::forEachOwnedTroop(game, playerId, def_.troopType, [&](Troop& source) {
+        skill_utils::forEachSelectedOwnedTroop(game, playerId, def_.troopType, selectedTroopIds, [&](Troop& source) {
             const bool buffed = skill_utils::forEachNearbyAlly(game, source, source.hitRadius() * 2.5f, [](Troop& ally) {
                 ally.applyBuff(1.5f, 1.5f, 8.0f, 1.25f);
             });

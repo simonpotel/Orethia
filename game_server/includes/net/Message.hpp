@@ -427,6 +427,8 @@ struct PacketTroopMoveTo {
 
 struct PacketUseSkill {
     int skillId;
+    int troopCount;
+    int troopIds[50];
 };
 
 struct PacketSkillCooldownUpdate {

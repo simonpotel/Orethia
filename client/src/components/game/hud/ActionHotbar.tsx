@@ -390,6 +390,8 @@ export function SkillHotbar() {
     const { t } = useTranslation();
     const skillCooldowns = useGameState(s => s.skillCooldowns);
     const skills = useGameState(s => s.skills);
+    const selectedTroopIds = useGameState(s => s.selectedTroopIds);
+    const troops = useGameState(s => s.troops);
     const gameStarted = useGameState(s => s.gameStarted);
 
     if (!gameStarted || skills.length === 0) return null;
@@ -401,6 +403,7 @@ export function SkillHotbar() {
                 const remaining = cdState?.remaining || 0;
                 const total = cdState?.total || 1;
                 const isOnCooldown = remaining > 0;
+                const hasSelectedCaster = Array.from(selectedTroopIds).some((troopId) => troops.get(troopId)?.troopType === skill.troopType);
                 const progress = (remaining / total) * 100;
                 const name = t(`hud.skills.${skill.id}.name`, skill.name);
                 const description = t(`hud.skills.${skill.id}.description`, skill.description);
@@ -410,8 +413,8 @@ export function SkillHotbar() {
                         <Button
                             variant="simple"
                             size="sm"
-                            onClick={() => !isOnCooldown && game.useSkill(skill.id)}
-                            disabled={isOnCooldown}
+                            onClick={() => !isOnCooldown && hasSelectedCaster && game.useSkill(skill.id)}
+                            disabled={isOnCooldown || !hasSelectedCaster}
                             className="relative h-14 w-14 min-h-0 px-0 py-0"
                         >
                             <span className="text-[9px] font-black uppercase tracking-wider">

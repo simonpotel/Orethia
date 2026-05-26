@@ -1,6 +1,7 @@
 #ifndef SKILL_HPP
 #define SKILL_HPP
 
+#include <set>
 #include <string>
 
 class Game;
@@ -20,7 +21,7 @@ class Skill {
 public:
     virtual ~Skill() = default;
     virtual const SkillDef& getDef() const = 0;
-    virtual bool execute(Game& game, int playerId) = 0;
+    virtual bool execute(Game& game, int playerId, const std::set<int>& selectedTroopIds) = 0;
 };
 
 #endif

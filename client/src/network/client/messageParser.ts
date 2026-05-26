@@ -643,9 +643,15 @@ export function encodeTroopMoveTo(troopIds: number[], targetX: number, targetZ: 
     return buffer;
 }
 
-export function encodeUseSkill(skillId: number): ArrayBuffer {
-    const buffer = new ArrayBuffer(4);
-    new DataView(buffer).setInt32(0, skillId, true);
+export function encodeUseSkill(skillId: number, troopIds: number[] = []): ArrayBuffer {
+    const buffer = new ArrayBuffer(208);
+    const view = new DataView(buffer);
+    const count = Math.min(troopIds.length, 50);
+    view.setInt32(0, skillId, true);
+    view.setInt32(4, count, true);
+    for (let i = 0; i < count; i++) {
+        view.setInt32(8 + i * 4, troopIds[i], true);
+    }
     return buffer;
 }
 

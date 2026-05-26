@@ -4,6 +4,8 @@
 #include "game/core/Game.hpp"
 #include "net/Message.hpp"
 
+#include <set>
+
 namespace skill_utils {
 
 constexpr int MAX_VISUAL_EFFECTS_PER_CAST = 32;
@@ -23,10 +25,13 @@ private:
 };
 
 template <typename Fn>
-bool forEachOwnedTroop(Game& game, int playerId, int troopType, Fn fn) {
+bool forEachSelectedOwnedTroop(Game& game, int playerId, int troopType, const std::set<int>& selectedTroopIds, Fn fn) {
     bool applied = false;
-    for (const auto& pair : game.getEntities()) {
-        Troop* troop = dynamic_cast<Troop*>(pair.second.get());
+    if (selectedTroopIds.empty()) return false;
+    for (int troopId : selectedTroopIds) {
+        const auto it = game.getEntities().find(troopId);
+        if (it == game.getEntities().end()) continue;
+        Troop* troop = dynamic_cast<Troop*>(it->second.get());
         if (!troop || !troop->isAlive()) continue;
         if (troop->getOwnerId() != playerId) continue;
         if (static_cast<int>(troop->getTroopType()) != troopType) continue;

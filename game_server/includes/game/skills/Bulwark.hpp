@@ -8,10 +8,10 @@ class Bulwark : public Skill {
 public:
     const SkillDef& getDef() const override { return def_; }
 
-    bool execute(Game& game, int playerId) override {
+    bool execute(Game& game, int playerId, const std::set<int>& selectedTroopIds) override {
         bool used = false;
         skill_utils::EffectBudget effects;
-        skill_utils::forEachOwnedTroop(game, playerId, def_.troopType, [&](Troop& troop) {
+        skill_utils::forEachSelectedOwnedTroop(game, playerId, def_.troopType, selectedTroopIds, [&](Troop& troop) {
             const int healAmount = static_cast<int>(troop.getMaxHp() * 0.30f);
             if (!skill_utils::healTroop(game, troop, healAmount)) return;
             effects.spawn(game, EffectType::SHIELD, troop, 2.0f);
