@@ -14,6 +14,13 @@
 #include "game/utils/ModelUtils.hpp"
 #include "game/utils/TroopGameUtils.hpp"
 #include "game/utils/WaterUtils.hpp"
+#include "game/skills/Bloodlust.hpp"
+#include "game/skills/Bonebreaker.hpp"
+#include "game/skills/Bulwark.hpp"
+#include "game/skills/Hailstorm.hpp"
+#include "game/skills/Runemend.hpp"
+#include "game/skills/Siegefall.hpp"
+#include "game/skills/Warhorn.hpp"
 #include "net/Server.hpp"
 #include <algorithm>
 #include <cstring>
@@ -52,6 +59,8 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
       time([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
       }) {
+    registerSkills();
+
     configuredAICount = std::max(0, std::min(aiCount, std::max(0, maxPlayers - 1)));
     configuredAIDifficulty = std::max(0, std::min(aiDifficulty, 2));
     if (configuredAICount > 0) {
@@ -155,6 +164,15 @@ void Game::onTick(float deltaTime) {
             previousTroopStates[pair.first] = troop->getState();
         } else if (SailShip* ship = dynamic_cast<SailShip*>(pair.second.get())) {
             previousBoatStates[pair.first] = ship->getState();
+        }
+    }
+
+    for (auto& pPair : playerSkillCooldowns) {
+        for (auto& sPair : pPair.second) {
+            if (sPair.second > 0) {
+                sPair.second -= deltaTime;
+                if (sPair.second < 0) sPair.second = 0;
+            }
         }
     }
 
@@ -884,6 +902,7 @@ void Game::onGameStarted() {
     // informe tous les clients de qui possède quel camp
     for (int socket : clients) {
         network.sendCampEntities(socket, camps);
+        sendSkillListToClient(socket);
     }
 }
 
@@ -981,10 +1000,6 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
 
     // vérifie si le joueur a assez d'or pour spawn la troupe
     if (packet->actionType == 1) { // 1 = spawn troop
-        if (camp->getKind() != Camp::Kind::Basic) {
-            return false;
-        }
-
         Player* p = players.getPlayer(playerId);
         if (!p) return false;
 
@@ -1040,7 +1055,6 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
             troopPacket.troopState.buildTime = troop->getBuildTime();
             troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
             troopPacket.troopState.range = troop->getRange();
-            troopPacket.troopState.ownerId = troop->getOwnerId();
             network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
         } else {
             PacketEntityCreate createPacket;
@@ -1059,7 +1073,7 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
     }
     
     for (int socket : clients) {
-        network.sendCampEntity(socket, *camp);
+        network.sendCampEntities(socket, camps);
     }
 
     return true;
@@ -1277,6 +1291,42 @@ void Game::spawnWorldEffect(int effectId, int entityId, float x, float y, float 
     network.broadcast(MessageType::S2C_EFFECT_CREATE, &p, sizeof(p));
 }
 
+void Game::broadcastTroopStatUpdate(int troopId, int statType, float value) {
+    PacketTroopStatUpdate packet;
+    packet.id = troopId;
+    packet.statType = statType;
+    packet.value = value;
+    network.broadcast(MessageType::S2C_TROOP_STAT_UPDATE, &packet, sizeof(packet));
+}
+
+void Game::registerSkills() {
+    skills_.clear();
+    skills_.push_back(std::make_unique<Bloodlust>());
+    skills_.push_back(std::make_unique<Warhorn>());
+    skills_.push_back(std::make_unique<Runemend>());
+    skills_.push_back(std::make_unique<Hailstorm>());
+    skills_.push_back(std::make_unique<Bulwark>());
+    skills_.push_back(std::make_unique<Bonebreaker>());
+    skills_.push_back(std::make_unique<Siegefall>());
+}
+
+void Game::sendSkillListToClient(int clientSocket) const {
+    PacketSkillList packet{};
+    packet.count = static_cast<int>(std::min<size_t>(skills_.size(), 32));
+    for (int i = 0; i < packet.count; ++i) {
+        const SkillDef& def = skills_[i]->getDef();
+        PacketSkillEntry& entry = packet.skills[i];
+        entry.id = def.id;
+        entry.troopType = def.troopType;
+        entry.cooldown = def.cooldown;
+        std::strncpy(entry.name, def.name.c_str(), sizeof(entry.name) - 1);
+        std::strncpy(entry.icon, def.icon.c_str(), sizeof(entry.icon) - 1);
+        std::strncpy(entry.color, def.color.c_str(), sizeof(entry.color) - 1);
+        std::strncpy(entry.description, def.description.c_str(), sizeof(entry.description) - 1);
+    }
+    Message::send(clientSocket, MessageType::S2C_SKILL_LIST, &packet, sizeof(packet));
+}
+
 
 Entity* Game::createStaticEntity(float x, float y, float z, 
                                   float rotX, float rotY, float rotZ, 
@@ -1424,4 +1474,37 @@ void Game::broadcastPlayerList() {
         &packet,
         static_cast<int>(sizeof(packet.count) + (count * sizeof(PacketLobbyPlayers::PlayerEntry)))
     );
+}
+
+void Game::onUseSkill(int clientSocket, PacketUseSkill* packet) {
+    std::lock_guard<std::mutex> lock(mutex);
+    if (!players.hasPlayer(clientSocket)) return;
+    const int playerId = players.getPlayerId(clientSocket);
+    const int skillId = packet->skillId;
+    if (playerSkillCooldowns[playerId][skillId] > 0.0f) return;
+
+    std::set<int> selectedTroopIds;
+    const int troopCount = std::max(0, std::min(packet->troopCount, 50));
+    for (int i = 0; i < troopCount; ++i) {
+        selectedTroopIds.insert(packet->troopIds[i]);
+    }
+
+    Skill* skill = nullptr;
+    for (const auto& candidate : skills_) {
+        if (candidate->getDef().id == skillId) {
+            skill = candidate.get();
+            break;
+        }
+    }
+    if (!skill) return;
+
+    if (skill->execute(*this, playerId, selectedTroopIds)) {
+        const float cooldown = skill->getDef().cooldown;
+        playerSkillCooldowns[playerId][skillId] = cooldown;
+        PacketSkillCooldownUpdate res;
+        res.skillId = skillId;
+        res.remaining = cooldown;
+        res.total = cooldown;
+        Message::send(clientSocket, MessageType::S2C_SKILL_COOLDOWN_UPDATE, &res, sizeof(res));
+    }
 }

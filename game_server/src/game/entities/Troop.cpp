@@ -344,6 +344,9 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     bool acted = performCombatActions(game, dt, cb, anims);
     
     if (acted) {
+        // Freeze the troop immediately so they don't slide during attack/healing animation
+        freezeAt(state.x, state.y, state.z);
+
         if (!anims.empty()) {
             setAnimId(anims.back());
             if (cb.onAnimChanged) cb.onAnimChanged(this);

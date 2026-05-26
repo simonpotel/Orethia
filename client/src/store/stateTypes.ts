@@ -1,4 +1,4 @@
-import type { EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapTile, LobbyPlayerInfo } from '@/network/client/messageTypes';
+import type { EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, PacketEffectCreate, PacketMapTile, LobbyPlayerInfo, PacketSkillEntry } from '@/network/client/messageTypes';
 
 
 // énumération des états de l'application
@@ -121,6 +121,8 @@ export interface GameState {
         incomeInterval: number;
     };
     nextIncomeIn: number; // secondes restantes avant le prochain revenu (0 = inconnu)
+    skillCooldowns: Map<number, { remaining: number; total: number; }>;
+    skills: PacketSkillEntry[];
     options: ClientOptions;
 }
 
@@ -205,6 +207,8 @@ export const initialGameState: GameState = {
         incomeInterval: 0,
     },
     nextIncomeIn: 0,
+    skillCooldowns: new Map(),
+    skills: [],
     options: {
         musicVolume: 50,
         sfxVolume: 50,

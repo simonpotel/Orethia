@@ -33,6 +33,7 @@
 #include "game/modules/VR.hpp"
 #include "game/modules/Weather.hpp"
 #include "game/modules/Time.hpp"
+#include "game/skills/Skill.hpp"
 
 class LobbyManager;
 class World;
@@ -88,6 +89,7 @@ public:
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
     void onShipOrder(int clientSocket, PacketShipOrder* packet);
     void onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet);
+    void onUseSkill(int clientSocket, PacketUseSkill* packet);
 
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }
@@ -145,6 +147,11 @@ public:
     void snapPositionToLand(float& x, float& z) const;
     bool findNearestWaterPosition(float x, float z, float& outX, float& outZ) const;
 
+    void broadcastTroopStatUpdate(int troopId, int statType, float value);
+
+    void sendSkillListToClient(int clientSocket) const;
+    const std::vector<std::unique_ptr<Skill>>& getSkills() const { return skills_; }
+
 private:
     LobbyManager* manager;
     int id;
@@ -174,6 +181,9 @@ private:
     // groupes de troupes (squads) attachés aux camps ou en transit
     std::vector<std::unique_ptr<TroopGroup>> troopGroups;
     int nextTroopGroupId = 1;
+    
+    // player skill cooldowns: PlayerId -> (SkillId -> CooldownRemaining)
+    std::map<int, std::map<int, float>> playerSkillCooldowns;
     
     // systèmes qui gèrent différents aspects du jeu
     Network network;   // envoie les messages réseau
@@ -216,7 +226,11 @@ private:
     std::set<int> eliminatedPlayers; // joueurs ayant perdu tous leurs camps ET toutes leurs troupes
     std::chrono::steady_clock::time_point gameStartTime;
     std::unique_ptr<ai::AI> aiManager;
-    
+    std::vector<std::unique_ptr<Skill>> skills_;
+
+    void registerSkills();
+
+
     // boucle principale du jeu (60 FPS)
     void runAuthoritativeLoop();
     void onTick(float deltaTime);
@@ -240,7 +254,7 @@ private:
     // bonus or par camp d'une region intégralement contrôlée (ajouté au revenu de base)
     int regionGoldBonusPerCamp = 25;
     // nb de troupes gratuites distribuées au joueur lors de la prise totale d'une region (par camp)
-    int regionUnitBonusPerCamp = 0;
+    int regionUnitBonusPerCamp = 1;
     float incomeInterval = 10.0f;
 
     // recalcule le contrôle de chaque region après tout changement de propriétaire de camp.

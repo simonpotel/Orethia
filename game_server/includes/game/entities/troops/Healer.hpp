@@ -3,7 +3,6 @@
 
 #include "game/entities/Troop.hpp"
 
-// unité de soin : le joueur doit activer le spell de soin (avec cooldown)
 class Healer : public Troop {
 public:
     Healer(int id, float x, float y, float z);
@@ -26,7 +25,7 @@ public:
 
     static constexpr int PRICE = 90;
     static constexpr int HP = 50;
-    static constexpr int DAMAGE = 3;
+    static constexpr int DAMAGE = 12;
     static constexpr float HIT_SPEED = 0.3f;
     static constexpr float BUILD_TIME = 6.0f;
     static constexpr float WALK_SPEED = 12.5f / 3.0f;

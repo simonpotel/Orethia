@@ -80,6 +80,7 @@ protected:
 
     float captureProgress = 0.0f;
     int capturingPlayerId = 0; // joueur en train de capturer
+    float recruitmentCooldownRemaining = 0.0f;
 };
 
 #endif

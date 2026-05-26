@@ -357,7 +357,39 @@
     "deselect_shortcut": "Deseleziona [Esc]",
     "match_starts_in": "la partita inizia tra",
     "operation_live": "operazione in corso",
-    "engage": "attacca"
+    "engage": "attacca",
+    "skill_recharging": "RICARICA {{time}}s",
+    "skill_cooldown": "RIC: {{time}}s",
+    "skills": {
+      "0": {
+        "name": "Furia sanguinaria",
+        "description": "Raddoppia i danni dei vichinghi e aumenta la loro velocità d'attacco per 5 s."
+      },
+      "1": {
+        "name": "Corno di guerra",
+        "description": "Potenzia gli alleati vicini con danni, velocità d'attacco e velocità di movimento per 8 s."
+      },
+      "2": {
+        "name": "Cura runica",
+        "description": "Cura gli alleati vicini attorno a ogni guaritore."
+      },
+      "3": {
+        "name": "Tempesta di frecce",
+        "description": "Raddoppia i danni degli arcieri per 5 s."
+      },
+      "4": {
+        "name": "Baluardo",
+        "description": "Ripristina il 30% dei PV massimi di tutti i tank."
+      },
+      "5": {
+        "name": "Spezzaossa",
+        "description": "Le unità anti-corazza infliggono più danni e attaccano più rapidamente per 6 s."
+      },
+      "6": {
+        "name": "Caduta d'assedio",
+        "description": "I mortai colpiscono più forte e sparano due volte più velocemente per 5 s."
+      }
+    }
   },
   "game_end": {
     "victory": "VITTORIA",

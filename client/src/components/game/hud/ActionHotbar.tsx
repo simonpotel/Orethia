@@ -386,3 +386,72 @@ export function ActionHotbar() {
         </div>
     );
 }
+export function SkillHotbar() {
+    const { t } = useTranslation();
+    const skillCooldowns = useGameState(s => s.skillCooldowns);
+    const skills = useGameState(s => s.skills);
+    const selectedTroopIds = useGameState(s => s.selectedTroopIds);
+    const troops = useGameState(s => s.troops);
+    const gameStarted = useGameState(s => s.gameStarted);
+
+    if (!gameStarted || skills.length === 0) return null;
+
+    return (
+        <div className="flex flex-col gap-2 pointer-events-auto bg-[#0d1417]/80 backdrop-blur-md px-2 py-3 rounded-xl border border-[#1a2325] shadow-2xl">
+            {skills.map((skill) => {
+                const cdState = skillCooldowns.get(skill.id);
+                const remaining = cdState?.remaining || 0;
+                const total = cdState?.total || 1;
+                const isOnCooldown = remaining > 0;
+                const hasSelectedCaster = Array.from(selectedTroopIds).some((troopId) => troops.get(troopId)?.troopType === skill.troopType);
+                const progress = (remaining / total) * 100;
+                const name = t(`hud.skills.${skill.id}.name`, skill.name);
+                const description = t(`hud.skills.${skill.id}.description`, skill.description);
+
+                return (
+                    <div key={skill.id} className="relative group">
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            onClick={() => !isOnCooldown && hasSelectedCaster && game.useSkill(skill.id)}
+                            disabled={isOnCooldown || !hasSelectedCaster}
+                            className="relative h-14 w-14 min-h-0 px-0 py-0"
+                        >
+                            <span className="text-[9px] font-black uppercase tracking-wider">
+                                {skill.icon}
+                            </span>
+
+                            {isOnCooldown && (
+                                <div className="absolute inset-0 rounded-lg overflow-hidden">
+                                    <div
+                                        className="absolute bottom-0 left-0 w-full bg-black/70 transition-all duration-100 ease-linear"
+                                        style={{ height: `${progress}%` }}
+                                    />
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <span className="text-[10px] font-black text-[#8b9ba0]">
+                                            {remaining.toFixed(1)}s
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </Button>
+
+                        <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 w-44 p-2 bg-[#0d1417]/95 border border-[#1a2325] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
+                            <div className="text-[9px] font-black uppercase tracking-widest mb-0.5 text-[#F5D76E]">
+                                {name}
+                            </div>
+                            <div className="text-[8px] text-[#8b9ba0] leading-tight">
+                                {description}
+                            </div>
+                            <div className="mt-1 text-[8px] font-bold text-[#8b9ba0] uppercase">
+                                {isOnCooldown
+                                    ? t('hud.skill_recharging', { time: remaining.toFixed(1) })
+                                    : t('hud.skill_cooldown', { time: skill.cooldown })}
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}

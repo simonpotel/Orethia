@@ -357,7 +357,39 @@
     "deselect_shortcut": "Abwählen [Esc]",
     "match_starts_in": "Match beginnt in",
     "operation_live": "Operation läuft",
-    "engage": "angreifen"
+    "engage": "angreifen",
+    "skill_recharging": "AUFLADEN {{time}}s",
+    "skill_cooldown": "ABK: {{time}}s",
+    "skills": {
+      "0": {
+        "name": "Blutrausch",
+        "description": "Verdoppelt den Schaden der Wikinger und erhöht ihr Angriffstempo für 5 s."
+      },
+      "1": {
+        "name": "Kriegshorn",
+        "description": "Stärkt nahe Verbündete mit Schaden, Angriffstempo und Bewegungstempo für 8 s."
+      },
+      "2": {
+        "name": "Runenheilung",
+        "description": "Heilt nahe Verbündete um jeden Heiler."
+      },
+      "3": {
+        "name": "Hagelsturm",
+        "description": "Verdoppelt den Schaden der Bogenschützen für 5 s."
+      },
+      "4": {
+        "name": "Bollwerk",
+        "description": "Stellt 30 % der maximalen LP aller Tanks wieder her."
+      },
+      "5": {
+        "name": "Knochenbrecher",
+        "description": "Anti-Rüstungseinheiten verursachen mehr Schaden und greifen 6 s lang schneller an."
+      },
+      "6": {
+        "name": "Belagerungsfall",
+        "description": "Mörser treffen härter und feuern 5 s lang doppelt so schnell."
+      }
+    }
   },
   "game_end": {
     "victory": "SIEG",
