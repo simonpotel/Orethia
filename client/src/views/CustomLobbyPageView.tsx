@@ -197,22 +197,29 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         <label className={labelClass}>{t('custom_lobby.seed')}</label>
                                         <NumInput value={seed} onChange={v => setSeed(Math.trunc(v) || -1)} className={inputClass} />
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className={labelClass}>Radius</label>
-                                            <NumInput value={radius} min={20} max={200} onChange={v => setRadius(Math.trunc(v) || 50)} className={inputClass} />
-                                        </div>
+                                    <div>
+                                        <label className={labelClass}>Map Size</label>
+                                        <MapSizePresetSelect value={radius} onChange={setRadius} />
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div>
                                             <label className={labelClass}>{t('custom_lobby.max_players')}</label>
                                             <NumInput value={maxPlayers} min={1} max={10} onChange={v => setMaxPlayers(Math.trunc(v) || 4)} className={inputClass} />
                                         </div>
+                                        <div>
+                                            <label className={labelClass}>AI Players</label>
+                                            <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
+                                        </div>
                                     </div>
                                     <div>
-                                        <label className={labelClass}>AI Players</label>
-                                        <NumInput value={aiCount} min={0} max={maxAiSlots} onChange={v => setAiCount(Math.max(0, Math.min(maxAiSlots, Math.trunc(v) || 0)))} className={inputClass} />
-                                        <p className="mt-1 text-[10px] text-[#8c8577] font-lato">
-                                            Included in the total player count. Keep at least one human slot.
-                                        </p>
+                                        <label className={labelClass}>Small Islands</label>
+                                        <NumInput
+                                            value={satelliteIslandCount}
+                                            min={MIN_SATELLITE_ISLANDS}
+                                            max={CUSTOM_ISLAND_MAX_COUNT}
+                                            onChange={v => setSatelliteIslandCount(clampSatelliteIslandCount(v))}
+                                            className={inputClass}
+                                        />
                                     </div>
                                     <div>
                                         <label className={labelClass}>{t('custom_lobby.ai_difficulty')}</label>
@@ -231,8 +238,8 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                     </div>
                                     <div>
                                         <div className="flex justify-between items-end mb-1">
-                                            <label className={labelClass + " mb-0"}>Water</label>
-                                            <span className="text-[#cba85d] text-xs font-lato">{waterPercent}%</span>
+                                            <label className={labelClass + " mb-0"}>Biomes</label>
+                                            <span className="text-[#cba85d] text-xs font-lato">{BIOMES.length} types</span>
                                         </div>
                                         <BiomePercentSlider
                                             biomes={BIOMES}
@@ -241,8 +248,8 @@ export function CustomLobbyPageView({ onOpenPlay }: CustomLobbyPageViewProps) {
                                         />
                                     </div>
 
-                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]">
-                                        CREATE PRIVATE ROOM
+                                    <Button onClick={handleCreate} variant="simple" size="md" className="mt-2 w-full max-w-[280px]" disabled={isCreatingRoom}>
+                                        {isCreatingRoom ? 'CREATING ROOM...' : 'CREATE PRIVATE ROOM'}
                                     </Button>
                                     {lobbyJoinError && (
                                         <p className="text-xs font-lato text-rose-400">

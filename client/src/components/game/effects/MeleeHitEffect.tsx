@@ -6,7 +6,6 @@ import type { EntityState } from '@/network/client/messageTypes';
 
 export function MeleeHitEffect({ effect }: { effect: EffectState, entities: Map<number, EntityState> }) {
     const meshRef = useRef<THREE.Group>(null);
-    const start = new THREE.Vector3(effect.x, effect.y, effect.z);
 
     useFrame(() => {
         if (!meshRef.current) return;
@@ -18,7 +17,11 @@ export function MeleeHitEffect({ effect }: { effect: EffectState, entities: Map<
         meshRef.current.scale.set(s, s, s);
         
         if (meshRef.current.children[0]) {
-            (meshRef.current.children[0] as THREE.Mesh).material.opacity = 1 - progress;
+            const mesh = meshRef.current.children[0] as THREE.Mesh;
+            const material = mesh.material;
+            if (material && !Array.isArray(material) && 'opacity' in material) {
+                (material as any).opacity = 1 - progress;
+            }
         }
     });
 

@@ -4,7 +4,19 @@ import { io, Socket } from 'socket.io-client';
 import { authStore } from '@/store/authStore';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
-import { CUSTOM_ISLAND_COUNT_DISABLED } from '@/network/client/messageTypes';
+
+function describeReason(reason: string): string {
+    switch (reason) {
+        case 'player_disconnected':
+            return 'Un joueur s\'est déconnecté';
+        case 'join_failed':
+            return 'Un joueur n\'a pas pu rejoindre';
+        case 'timeout':
+            return 'Temps d\'attente dépassé';
+        default:
+            return reason;
+    }
+}
 
 export type QueueStatus = {
     queueSize: number;
@@ -31,6 +43,8 @@ export type MatchmakingState = {
     elapsedSeconds: number;
     queueStatus: QueueStatus | null;
     matchFound: boolean;
+    phase: MatchmakingPhase;
+    lastError: MatchmakingError | null;
 };
 
 export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingState {
@@ -226,5 +240,5 @@ export function useMatchmaking(mode: 'ranked' | 'unranked' | null): MatchmakingS
         return unsubscribe;
     }, [mode, matchFound]);
 
-    return { status, elapsedSeconds, queueStatus, matchFound };
+    return { status, elapsedSeconds, queueStatus, matchFound, phase, lastError };
 }

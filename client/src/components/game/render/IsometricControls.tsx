@@ -59,15 +59,14 @@ export function IsometricControls({
     const mapTiles = useGameState(s => s.map.tiles);
     const mapSeed = useGameState(s => s.map.seed);
     const mapRadius = useGameState(s => s.map.radius);
-    const mapWaterPercent = useGameState(s => s.map.waterPercent);
     const totalTiles = useGameState(s => s.mapLoad.totalTiles);
     const mapBounds = useMemo(() => getMapBoundsFromTiles(mapTiles, 8, false), [mapTiles]);
     const mapReady = mapTiles.length > 0 && (totalTiles <= 0 || mapTiles.length >= totalTiles);
     const clampBounds = mapReady ? mapBounds : FALLBACK_MAP_BOUNDS;
     const mapKey = useMemo(() => {
         if (!mapReady) return null;
-        return [mapSeed, mapRadius, mapWaterPercent, totalTiles].join(':');
-    }, [mapReady, mapSeed, mapRadius, mapWaterPercent, totalTiles]);
+        return [mapSeed, mapRadius, totalTiles].join(':');
+    }, [mapReady, mapSeed, mapRadius, totalTiles]);
     const centeredMapKeyRef = useRef<string | null>(null);
     const keys = useRef<Record<string, boolean>>({});
 
