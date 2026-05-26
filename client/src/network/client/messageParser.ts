@@ -596,7 +596,9 @@ export function parseS2CLobbyPlayers(buffer: ArrayBuffer): LobbyPlayerInfo[] {
     const count = view.getInt32(0, true);
     const players: LobbyPlayerInfo[] = [];
     const decoder = new TextDecoder();
-    const entrySize = 37;
+    // sizeof(PacketLobbyPlayers::PlayerEntry) côté serveur = 40 (37 octets de données
+    // paddés à un multiple de 4 à cause de l'alignement sur `int id`), pas 37.
+    const entrySize = 40;
     const availableEntries = Math.max(0, Math.floor((buffer.byteLength - 4) / entrySize));
     const safeCount = Math.max(0, Math.min(count, availableEntries));
 
