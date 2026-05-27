@@ -359,8 +359,14 @@ void Game::onTick(float deltaTime) {
         }
     }
 
+    std::set<int> recruitmentDirtyCampIds;
     for (auto& camp : camps) {
+        const bool hadRecruitmentCooldown = camp->getRecruitmentCooldownRemaining() > 0.0f;
         camp->onTick(deltaTime, aliveTroops);
+        const bool hasRecruitmentCooldown = camp->getRecruitmentCooldownRemaining() > 0.0f;
+        if (hadRecruitmentCooldown || hasRecruitmentCooldown) {
+            recruitmentDirtyCampIds.insert(camp->getCampId());
+        }
     }
 
     aliveTroops.clear();
@@ -493,11 +499,13 @@ void Game::onTick(float deltaTime) {
         aiManager->tick(*this, deltaTime);
     }
 
-    if (forceCampBroadcast || (campChanged && campCaptureBroadcastAccum >= kCaptureBroadcastInterval)) {
-        // recalcule le contrôle territorial avant le broadcast pour que client et
-        // serveur restent cohérents en un seul tick.
-        std::set<int> regionDirtyCampIds = updateRegionControl();
-        dirtyCampIds.insert(regionDirtyCampIds.begin(), regionDirtyCampIds.end());
+    dirtyCampIds.insert(recruitmentDirtyCampIds.begin(), recruitmentDirtyCampIds.end());
+
+    if (forceCampBroadcast || (!dirtyCampIds.empty() && campCaptureBroadcastAccum >= kCaptureBroadcastInterval)) {
+        if (forceCampBroadcast || campChanged) {
+            std::set<int> regionDirtyCampIds = updateRegionControl();
+            dirtyCampIds.insert(regionDirtyCampIds.begin(), regionDirtyCampIds.end());
+        }
         for (int socket : clients) {
             for (int campId : dirtyCampIds) {
                 Camp* camp = getCampById(campId);

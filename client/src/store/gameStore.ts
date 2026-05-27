@@ -55,7 +55,9 @@ export class Game {
             current.y !== payload.y ||
             current.z !== payload.z ||
             current.ownerId !== payload.ownerId ||
-            current.campType !== (payload.campType ?? 0)
+            current.campType !== (payload.campType ?? 0) ||
+            Math.abs((current.recruitmentCooldownRemaining ?? 0) - (payload.recruitmentCooldownRemaining ?? 0)) > 0.05 ||
+            Math.abs((current.recruitmentCooldownTotal ?? 0) - (payload.recruitmentCooldownTotal ?? 0)) > 0.05
         ) {
             return true;
         }
@@ -489,7 +491,9 @@ export class Game {
                                 ownerId: payload.ownerId,
                                 captureProgress: payload.captureProgress,
                                 capturingPlayerId: payload.capturingPlayerId,
-                                campType: payload.campType ?? 0
+                                campType: payload.campType ?? 0,
+                                recruitmentCooldownRemaining: payload.recruitmentCooldownRemaining ?? 0,
+                                recruitmentCooldownTotal: payload.recruitmentCooldownTotal ?? 0
                             });
                             break;
                         case MessageType.S2C_TROOP_CREATE:

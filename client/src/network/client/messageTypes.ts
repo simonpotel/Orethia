@@ -208,6 +208,8 @@ export interface PacketCampEntities {
     captureProgress: number;
     capturingPlayerId: number;
     campType: number;
+    recruitmentCooldownRemaining: number;
+    recruitmentCooldownTotal: number;
 }
 
 export const CampType = {

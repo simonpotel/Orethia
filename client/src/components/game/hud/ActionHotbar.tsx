@@ -44,6 +44,12 @@ export function ActionHotbar() {
     const selectedCampIsOwner = selectedCamp?.ownerId === selfPlayerId;
     const selectedCampIsPort = selectedCamp?.campType === CampType.PORT;
     const selectedCampIsNeutral = selectedCamp?.ownerId === 0;
+    const recruitmentRemaining = selectedCamp?.recruitmentCooldownRemaining ?? 0;
+    const recruitmentTotal = selectedCamp?.recruitmentCooldownTotal ?? 0;
+    const isRecruiting = selectedCampIsOwner && !selectedCampIsPort && recruitmentRemaining > 0;
+    const recruitmentProgress = recruitmentTotal > 0
+        ? Math.max(0, Math.min(100, ((recruitmentTotal - recruitmentRemaining) / recruitmentTotal) * 100))
+        : 100;
     const selectedEntityIsTransportShip = selectedEntity?.modelPath === BOAT_INFO[BoatType.TRANSPORT]?.model;
     const selectedPortTroopCount = selectedCampId !== null && selectedCampIsPort
         ? Array.from(selectedTroopIds).filter((troopId) => {
@@ -74,6 +80,14 @@ export function ActionHotbar() {
         selectedTroop ? { label: 'rng', value: `${selectedTroop.range.toFixed(1)}`, tone: 'text-[#60a5fa]', icon: uiAsset('Bow') } : null,
         selectedTroop ? { label: 'spd', value: `${selectedTroop.walkSpeed.toFixed(1)}`, tone: 'text-[#F5D76E]', icon: uiAsset('Support') } : null,
         selectedCamp ? { label: 'troops', value: `${selectedCamp.troopIds.length}`, tone: 'text-[#4ade80]', icon: uiAsset('House') } : null,
+        selectedCamp && selectedCampIsOwner && !selectedCampIsPort
+            ? {
+                label: t('hud.queue_short'),
+                value: isRecruiting ? `${Math.ceil(recruitmentRemaining)}s` : t('hud.training_ready'),
+                tone: isRecruiting ? 'text-[#F5D76E]' : 'text-[#4ade80]',
+                icon: uiAsset('Gold'),
+            }
+            : null,
         selectedCampIsPort ? { label: 'crew', value: `${shipCrewCount}`, tone: shipCrewCount > 0 ? 'text-[#4ade80]' : 'text-[#ef4444]', icon: uiAsset('Support') } : null,
         selectedCamp ? { label: 'def', value: `${selectedCamp.otherIds.length}`, tone: 'text-[#60a5fa]', icon: uiAsset('Shield') } : null,
     ].filter(Boolean) as Array<{ label: string; value: string; tone: string; icon: string }>;
@@ -224,6 +238,28 @@ export function ActionHotbar() {
                                     {regionEntry?.controllingPlayerId === selfPlayerId && selfPlayerId !== null ? t('hud.active') : t('hud.inactive')}
                                 </div>
                             </div>
+
+                            {selectedCampIsOwner && !selectedCampIsPort && (
+                                <div className={`${ui.card} p-2 md:col-span-3`}>
+                                    <div className="flex items-center justify-between gap-2 text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">
+                                        <span className="flex items-center gap-1.5">
+                                            <img src={uiAsset('Support')} alt="Training" className="h-4 w-4 shrink-0 object-contain opacity-95" />
+                                            <span>{t('hud.training_queue')}</span>
+                                        </span>
+                                        <span className={isRecruiting ? 'text-[#F5D76E]' : 'text-[#4ade80]'}>
+                                            {isRecruiting
+                                                ? t('hud.training_remaining', { time: Math.ceil(recruitmentRemaining) })
+                                                : t('hud.training_ready')}
+                                        </span>
+                                    </div>
+                                    <div className={`${ui.progressBase} mt-1`}>
+                                        <div
+                                            className={`${ui.progressFill} ${isRecruiting ? 'bg-[#F5D76E]' : 'bg-[#4ade80]'}`}
+                                            style={{ width: `${isRecruiting ? recruitmentProgress : 100}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}
@@ -237,7 +273,11 @@ export function ActionHotbar() {
                                     key={troop.type}
                                     variant="simple"
                                     size="sm"
-                                    onClick={() => selectedCampId !== null && game.sendCampInteract(selectedCampId, 1, troop.type)}
+                                    disabled={isRecruiting}
+                                    onClick={() => {
+                                        if (selectedCampId === null || isRecruiting) return;
+                                        game.sendCampInteract(selectedCampId, 1, troop.type);
+                                    }}
                                     className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
                                 >
                                     <img src={troopAsset(troop.type)} alt={troop.label} className="h-4 w-4 shrink-0 object-contain opacity-95" />

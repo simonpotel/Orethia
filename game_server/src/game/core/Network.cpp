@@ -143,6 +143,8 @@ void Network::sendCampEntity(int clientSocket, const Camp& camp) {
     packet.captureProgress = camp.getCaptureProgress();
     packet.capturingPlayerId = camp.getCapturingPlayerId();
     packet.campType = static_cast<int>(camp.getKind());
+    packet.recruitmentCooldownRemaining = camp.getRecruitmentCooldownRemaining();
+    packet.recruitmentCooldownTotal = camp.getRecruitmentCooldownDuration();
 
     for (Entity* entity : camp.getStaticEntities()) {
         if (!entity) continue;

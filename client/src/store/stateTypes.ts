@@ -47,6 +47,8 @@ export interface CampState {
     captureProgress: number;
     capturingPlayerId: number;
     campType: number;
+    recruitmentCooldownRemaining: number;
+    recruitmentCooldownTotal: number;
 }
 
 export interface PendingShipLaunch {
