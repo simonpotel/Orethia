@@ -4,8 +4,7 @@ import { io, Socket } from 'socket.io-client';
 import { authStore } from '@/store/authStore';
 import { game } from '@/store/gameStore';
 import { AppStatus } from '@/store/stateTypes';
-
-type MatchType = 'ranked' | 'unranked';
+import type { MatchType } from '@/store/stateTypes';
 
 function describeReason(reason: string): string {
     switch (reason) {
@@ -82,6 +81,7 @@ export function useMatchmaking(mode: MatchType | null): MatchmakingState {
         matchPlayerCountRef.current = 2;
         lobbyCreatedRef.current = false;
         matchJoinedReportedRef.current = false;
+        game.setMatchType(mode);
 
         let cancelled = false;
         let ws: Socket | null = null;
@@ -126,6 +126,7 @@ export function useMatchmaking(mode: MatchType | null): MatchmakingState {
                 matchIdRef.current = payload.matchId;
                 isHostRef.current = false;
                 matchPlayerCountRef.current = payload.playerCount;
+                game.setMatchType(payload.type);
                 setMatchFound(true);
                 setStatus(t('matchmaking.status.match_found_joining'));
             });
@@ -172,6 +173,7 @@ export function useMatchmaking(mode: MatchType | null): MatchmakingState {
                 lobbyCreatedRef.current = false;
                 startRequestedRef.current = false;
                 matchJoinedReportedRef.current = false;
+                game.setMatchType(payload.requeued ? mode : null);
                 if (joinWatchdogRef.current) { clearTimeout(joinWatchdogRef.current); joinWatchdogRef.current = null; }
                 setPhase(payload.requeued ? 'queued' : 'failed');
             });

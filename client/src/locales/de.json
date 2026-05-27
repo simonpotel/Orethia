@@ -337,6 +337,8 @@
     "streaming_terrain": "Gelände laden",
     "preloading_units": "Einheiten vorladen",
     "loading_match": "Match laden",
+    "ranked_match": "Ranglistenmatch",
+    "casual_match": "Normales Match",
     "tiles_loaded": "Kacheln {{received}}/{{total}}",
     "chat": "CHAT",
     "channel_global": "Kanal: Global",

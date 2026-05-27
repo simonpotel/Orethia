@@ -337,6 +337,8 @@
     "streaming_terrain": "загрузка рельефа",
     "preloading_units": "предзагрузка юнитов",
     "loading_match": "загрузка матча",
+    "ranked_match": "рейтинговый матч",
+    "casual_match": "обычный матч",
     "tiles_loaded": "тайлы {{received}}/{{total}}",
     "chat": "ЧАТ",
     "channel_global": "Канал: Глобальный",

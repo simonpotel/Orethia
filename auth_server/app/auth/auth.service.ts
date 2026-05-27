@@ -175,6 +175,7 @@ export class AuthService {
                 valid:      true,
                 user_id:    user.id,
                 pseudo:     user.pseudo,
+                avatar:     user.avatar ?? DEFAULT_AVATAR,
                 session_id: 0,
                 type:       'access',
                 expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
@@ -195,6 +196,7 @@ export class AuthService {
             valid:      true,
             user_id:    token.user_id,
             pseudo:     user.pseudo,
+            avatar:     user.avatar ?? DEFAULT_AVATAR,
             session_id: token.session_id,
             type:       token.type,
             expires_at: token.expires_at,
@@ -331,6 +333,6 @@ export class AuthService {
 
     // résultat "invalid" canonique pour la validation de token
     private invalidValidateResult(): ValidateResult {
-        return { valid: false, user_id: 0, pseudo: '', session_id: 0, type: '', expires_at: new Date(0) };
+        return { valid: false, user_id: 0, pseudo: '', avatar: null, session_id: 0, type: '', expires_at: new Date(0) };
     }
 }

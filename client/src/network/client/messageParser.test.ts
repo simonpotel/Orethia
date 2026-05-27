@@ -10,6 +10,7 @@ import {
     parseMessageData,
     parseRegion,
     parseRegionControl,
+    parseS2CLobbyPlayers,
 } from '@/network/client/messageParser';
 import { MessageType } from '@/network/client/messageTypes';
 
@@ -122,6 +123,43 @@ describe('messageParser', () => {
             goldPerCamp: 25,
             incomeInterval: 10.5,
         });
+    });
+
+    it('parses lobby players with avatars', () => {
+        const entrySize = 165;
+        const buffer = new ArrayBuffer(4 + entrySize * 2);
+        const view = new DataView(buffer);
+        view.setInt32(0, 2, true);
+
+        view.setInt32(4, 1, true);
+        writeString(view, 8, 32, 'alpha');
+        writeString(view, 40, 128, '/avatars/Viking-blue.webp');
+        view.setUint8(168, 0);
+
+        const secondOffset = 4 + entrySize;
+        view.setInt32(secondOffset, 2, true);
+        writeString(view, secondOffset + 4, 32, 'bot');
+        writeString(view, secondOffset + 36, 128, '/avatars/jarl.png');
+        view.setUint8(secondOffset + 164, 1);
+
+        expect(parseS2CLobbyPlayers(buffer)).toEqual([
+            { id: 1, pseudo: 'alpha', avatar: '/avatars/Viking-blue.webp', isAI: false },
+            { id: 2, pseudo: 'bot', avatar: '/avatars/jarl.png', isAI: true },
+        ]);
+    });
+
+    it('parses legacy lobby players without avatars', () => {
+        const entrySize = 37;
+        const buffer = new ArrayBuffer(4 + entrySize);
+        const view = new DataView(buffer);
+        view.setInt32(0, 1, true);
+        view.setInt32(4, 3, true);
+        writeString(view, 8, 32, 'legacy');
+        view.setUint8(40, 0);
+
+        expect(parseS2CLobbyPlayers(buffer)).toEqual([
+            { id: 3, pseudo: 'legacy', avatar: undefined, isAI: false },
+        ]);
     });
 
     it('encodes a camp interaction packet', () => {

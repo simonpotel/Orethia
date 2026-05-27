@@ -37,6 +37,11 @@ std::string Auth::getPseudo(int clientSocket) {
     return (it != clientPseudos.end()) ? it->second : "Unknown";
 }
 
+std::string Auth::getAvatar(int clientSocket) {
+    auto it = clientAvatars.find(clientSocket);
+    return (it != clientAvatars.end()) ? it->second : "/avatars/Viking-blue.webp";
+}
+
 // supprime les données d'un client à sa déconnexion
 // n'invalide la liaison userId->socket que si elle correspond toujours à ce socket :
 // si un autre client a déjà repris le même userId sur un nouveau FD, on préserve son binding
@@ -51,6 +56,7 @@ void Auth::removeClient(int clientSocket) {
     }
     authenticatedClients.erase(clientSocket);
     clientPseudos.erase(clientSocket);
+    clientAvatars.erase(clientSocket);
 }
 
 // enregistre la liaison userId<->socket et évince l'ancienne socket du même userId si elle existe
@@ -131,6 +137,7 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
         std::string devPseudo = "DevPlayer_" + std::to_string(devUserId);
 
         clientPseudos[clientSocket] = devPseudo;
+        clientAvatars[clientSocket] = "/avatars/Viking-blue.webp";
         bindUserSocket(server, authenticatedClients, userToSocket, clientSocket, devUserId);
         std::cout << "[AUTH] DEV mode: bound socket " << clientSocket << " <-> userId " << devUserId << std::endl;
 
@@ -200,6 +207,14 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
                 size_t end = readBuffer.find("\"", start);
                 if (end != std::string::npos) {
                     clientPseudos[clientSocket] = readBuffer.substr(start, end - start);
+                }
+            }
+            size_t apos = readBuffer.find("\"avatar\":\"");
+            if (apos != std::string::npos) {
+                size_t start = apos + 10;
+                size_t end = readBuffer.find("\"", start);
+                if (end != std::string::npos) {
+                    clientAvatars[clientSocket] = readBuffer.substr(start, end - start);
                 }
             }
         }

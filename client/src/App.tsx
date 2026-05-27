@@ -14,13 +14,12 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CustomCursor } from '@/components/ui/CustomCursor';
 import { LandingView } from '@/views/LandingView';
+import { LobbyView } from '@/views/LobbyView';
 import type { AIDifficulty } from '@/network/client/messageTypes';
 
-const LobbyView = lazy(() => import('@/views/LobbyView').then(m => ({ default: m.LobbyView })));
 const EditorView = lazy(() => import('@/views/EditorView').then(m => ({ default: m.EditorView })));
 const GameEndView = lazy(() => import('@/views/GameEndView').then(m => ({ default: m.GameEndView })));
 const PlayerLobbyView = lazy(() => import('@/views/PlayerLobbyView').then(m => ({ default: m.PlayerLobbyView })));
-
 
 function LandingPage() {
     const navigate = useNavigate();

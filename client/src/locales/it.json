@@ -337,6 +337,8 @@
     "streaming_terrain": "caricamento terreno",
     "preloading_units": "precaricamento unità",
     "loading_match": "caricamento partita",
+    "ranked_match": "partita classificata",
+    "casual_match": "partita normale",
     "tiles_loaded": "tile {{received}}/{{total}}",
     "chat": "CHAT",
     "channel_global": "Canale: Globale",

@@ -87,6 +87,7 @@ struct PacketLobbyPlayers {
     struct PlayerEntry {
         int id;
         char pseudo[32];
+        char avatar[128];
         uint8_t isAI;
     } players[10];
 };

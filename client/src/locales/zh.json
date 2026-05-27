@@ -337,6 +337,8 @@
     "streaming_terrain": "加载地形中",
     "preloading_units": "预加载单位",
     "loading_match": "加载对局",
+    "ranked_match": "排位赛",
+    "casual_match": "普通比赛",
     "tiles_loaded": "地块 {{received}}/{{total}}",
     "chat": "聊天",
     "channel_global": "频道：全球",

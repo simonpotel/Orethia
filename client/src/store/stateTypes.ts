@@ -10,11 +10,13 @@ import type { EntityState, ChatMessageData, PacketVRPlayerUpdate, TroopState, Pa
 // EDITOR: mode éditeur
 export const AppStatus = { DISCONNECTED: 0x0, CONNECTED: 0x1, WAITING_JOINT: 0x2, IN_LOBBY: 0x3, EDITOR: 0x4, GAME_END: 0x5, PLAYING: 0x6 } as const;
 export type AppStatus = typeof AppStatus[keyof typeof AppStatus];
+export type MatchType = 'ranked' | 'unranked';
 
 // interface pour l'état du multiplayer
 export interface MultiplayerState {
     lobbyId: number | null;
     lobbyCode: string | null;
+    matchType: MatchType | null;
     players: LobbyPlayerInfo[];
     selfPlayerId: number | null;
     maxPlayers: number;
@@ -148,6 +150,7 @@ export const initialGameState: GameState = {
     multiplayer: {
         lobbyId: null,
         lobbyCode: null,
+        matchType: null,
         players: [],
         selfPlayerId: null,
         maxPlayers: 0,
