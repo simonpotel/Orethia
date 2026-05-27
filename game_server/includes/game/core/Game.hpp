@@ -228,8 +228,11 @@ private:
     std::chrono::steady_clock::time_point gameStartTime;
     std::unique_ptr<ai::AI> aiManager;
     std::vector<std::unique_ptr<Skill>> skills_;
+    std::map<int, float> pendingTroopDeaths;
 
     void registerSkills();
+    void beginTroopDeath(Troop* troop);
+    void deleteTroopNow(int troopId);
 
 
     // boucle principale du jeu (60 FPS)

@@ -11,6 +11,7 @@ public:
     int getAnimIdle() const override { return ANIM_IDLE; }
     int getAnimWalk() const override { return ANIM_WALK; }
     int getAnimRun() const override { return ANIM_RUN; }
+    int getAnimDeath() const override { return ANIM_DEATH; }
 
     static constexpr int ANIM_IDLE = 4;
     static constexpr int ANIM_RUN = 5;

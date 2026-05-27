@@ -34,6 +34,9 @@ namespace model_utils = game::model;
 namespace water_utils = game::water;
 namespace troop_utils = game::troop_utils;
 
+namespace {
+constexpr float kTroopDeathDespawnSeconds = 5.0f;
+}
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int islandCount, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents, bool isRanked)
     : manager(manager), id(id), maxPlayers(maxPlayers),
@@ -157,6 +160,18 @@ void Game::runAuthoritativeLoop() {
 }
 
 void Game::onTick(float deltaTime) {
+    std::vector<int> deathsToDelete;
+    for (auto& pair : pendingTroopDeaths) {
+        pair.second -= deltaTime;
+        if (pair.second <= 0.0f) {
+            deathsToDelete.push_back(pair.first);
+        }
+    }
+    for (int troopId : deathsToDelete) {
+        pendingTroopDeaths.erase(troopId);
+        deleteTroopNow(troopId);
+    }
+
     std::map<int, EntityState> previousTroopStates;
     std::map<int, EntityState> previousBoatStates;
     for (auto& pair : entities) {
@@ -270,21 +285,7 @@ void Game::onTick(float deltaTime) {
         network.broadcast(MessageType::S2C_TROOP_STAT_UPDATE, &p, sizeof(p));
     };
     cb.onKilled = [this](Troop* troop) {
-        const int id = troop->getId();
-        removeTroopFromGroup(troop);
-        entities.erase(id);
-
-        PacketTroopDelete td;
-        td.id = id;
-        network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
-
-        PacketEntityDelete ed;
-        ed.id = id;
-        network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
-
-        for (int socket : clients) {
-            network.sendCampEntities(socket, camps);
-        }
+        beginTroopDeath(troop);
     };
     cb.onAnimChanged = [this](Troop* troop) {
         PacketEntityUpdate up;
@@ -1148,6 +1149,46 @@ void Game::removeTroopFromGroup(Troop* troop) {
     destroyTroopGroupIfEmpty(g);
 }
 
+void Game::deleteTroopNow(int troopId) {
+    auto it = entities.find(troopId);
+    if (it == entities.end()) return;
+
+    entities.erase(it);
+
+    PacketTroopDelete td;
+    td.id = troopId;
+    network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
+
+    PacketEntityDelete ed;
+    ed.id = troopId;
+    network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+}
+
+void Game::beginTroopDeath(Troop* troop) {
+    if (!troop) return;
+
+    const int id = troop->getId();
+    if (pendingTroopDeaths.count(id) > 0) return;
+
+    removeTroopFromGroup(troop);
+    troop->setCampId(-1);
+    troop->setCollision(false);
+    const EntityState state = troop->getState();
+    troop->freezeAt(state.x, state.y, state.z);
+
+    const int deathAnim = troop->getAnimDeath();
+    if (deathAnim < 0) {
+        deleteTroopNow(id);
+    } else {
+        pendingTroopDeaths[id] = kTroopDeathDespawnSeconds;
+        troop->setAnimId(deathAnim);
+    }
+
+    for (int socket : clients) {
+        network.sendCampEntities(socket, camps);
+    }
+}
+
 bool Game::disembarkTransportShip(SailShip* ship) {
     if (!ship || ship->getBoatType() != 2 || !ship->hasTransportArrived()) return false;
 
@@ -1281,21 +1322,7 @@ void Game::applyCampDamage(Troop* target, int damage) {
 
     if (target->getHp() > 0) return;
 
-    const int id = target->getId();
-    removeTroopFromGroup(target);
-    entities.erase(id);
-
-    PacketTroopDelete td;
-    td.id = id;
-    network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
-
-    PacketEntityDelete ed;
-    ed.id = id;
-    network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
-
-    for (int socket : clients) {
-        network.sendCampEntities(socket, camps);
-    }
+    beginTroopDeath(target);
 }
 
 void Game::spawnWorldEffect(int effectId, int entityId, float x, float y, float z, float duration) {

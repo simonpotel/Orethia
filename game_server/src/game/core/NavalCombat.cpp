@@ -260,12 +260,8 @@ void Game::tickNavalCombat(float deltaTime) {
         auto it = entities.find(tid);
         if (it == entities.end()) continue;
         Troop* t = dynamic_cast<Troop*>(it->second.get());
-        if (t) removeTroopFromGroup(t);
-        entities.erase(it);
-        PacketTroopDelete td; td.id = tid;
-        network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
-        PacketEntityDelete ed; ed.id = tid;
-        network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
+        if (!t) continue;
+        beginTroopDeath(t);
         navalCampDirty = true;
     }
 

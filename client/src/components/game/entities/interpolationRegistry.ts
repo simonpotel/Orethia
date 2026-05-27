@@ -91,6 +91,9 @@ function applyPendingAnim(e: InterpEntry): void {
     if (!action || action === e.currentAction) return;
     e.currentAction?.fadeOut(0.2);
     e.currentAction = action;
+    const isDeathAnim = animName.toLowerCase().includes('die') || animName.toLowerCase().includes('death');
+    action.setLoop(isDeathAnim ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+    action.clampWhenFinished = isDeathAnim;
     action.reset().fadeIn(0.2).play();
 }
 
