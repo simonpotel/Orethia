@@ -66,6 +66,7 @@ public:
     bool addPlayer(int clientSocket);
     void removePlayer(int clientSocket);
     bool hasPlayer(int clientSocket) const;
+    bool tryHasPlayer(int clientSocket) const;
     int getPlayerId(int clientSocket) const;
 
     

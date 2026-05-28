@@ -790,6 +790,12 @@ bool Game::hasPlayer(int clientSocket) const {
     return players.hasPlayer(clientSocket);
 }
 
+bool Game::tryHasPlayer(int clientSocket) const {
+    std::unique_lock<std::mutex> lock(mutex, std::try_to_lock);
+    if (!lock.owns_lock()) return false;
+    return players.hasPlayer(clientSocket);
+}
+
 int Game::getPlayerId(int clientSocket) const {
     std::lock_guard<std::mutex> lock(mutex);
     return players.getPlayerId(clientSocket);
