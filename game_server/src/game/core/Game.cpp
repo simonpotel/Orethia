@@ -36,7 +36,6 @@ namespace troop_utils = game::troop_utils;
 
 namespace {
 constexpr float kTroopDeathDespawnSeconds = 5.0f;
-constexpr float kTroopWaterSegmentStep = 0.75f;
 }
 
 Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, int islandCount, bool isCustom, int aiCount, int aiDifficulty, const std::vector<int>& biomePercents, bool isRanked)
@@ -206,65 +205,12 @@ void Game::onTick(float deltaTime) {
         }
     }
 
-    auto troopSegmentTouchesWater = [&](const EntityState& from, const EntityState& to) {
-        const float dx = to.x - from.x;
-        const float dz = to.z - from.z;
-        const float dist = std::sqrt(dx * dx + dz * dz);
-        const int steps = std::max(1, static_cast<int>(std::ceil(dist / kTroopWaterSegmentStep)));
-
-        for (int i = 1; i <= steps; ++i) {
-            const float t = static_cast<float>(i) / static_cast<float>(steps);
-            const float x = from.x + dx * t;
-            const float z = from.z + dz * t;
-            if (isPositionWater(x, z)) return true;
-        }
-
-        return false;
-    };
-
-    auto cancelUnsafeTroopMove = [&](Troop* troop, const EntityState& fallback) {
-        float x = fallback.x;
-        float z = fallback.z;
-        if (isPositionWater(x, z)) {
-            snapPositionToLand(x, z);
-        }
-
-        if (isPositionWater(x, z)) {
-            const EntityState st = troop->getState();
-            x = st.x;
-            z = st.z;
-            snapPositionToLand(x, z);
-        }
-
-        if (!isPositionWater(x, z)) {
-            troop->freezeAt(x, fallback.y, z);
-        } else {
-            troop->freezeAt(fallback.x, fallback.y, fallback.z);
-        }
-        troop->clearNavigationPath();
-    };
 
     auto keepTroopOnLand = [&](Troop* troop) {
         if (!troop || !troop->isAlive()) return;
 
         const EntityState st = troop->getState();
-        const bool hasVelocity = st.velX != 0.0f || st.velZ != 0.0f;
-        const bool destinationIsWater = hasVelocity && isPositionWater(st.destX, st.destZ);
         const auto prevIt = previousTroopStates.find(troop->getId());
-
-        if (destinationIsWater) {
-            const EntityState fallback = prevIt != previousTroopStates.end() ? prevIt->second : st;
-            cancelUnsafeTroopMove(troop, fallback);
-            return;
-        }
-
-        if (prevIt != previousTroopStates.end()) {
-            const EntityState& prev = prevIt->second;
-            if (!isPositionWater(prev.x, prev.z) && troopSegmentTouchesWater(prev, st)) {
-                cancelUnsafeTroopMove(troop, prev);
-                return;
-            }
-        }
 
         if (!isPositionWater(st.x, st.z)) return;
 
