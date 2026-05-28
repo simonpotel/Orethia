@@ -18,6 +18,7 @@ import { socialStore, type SocialState } from '@/store/socialStore';
 import type { SafeUser } from '@/services/authService';
 import { Particles } from '@/components/ui/UIParticle';
 import { PlayerLobbyMobileMenu } from '@/components/lobby/PlayerLobbyMobileMenu';
+import { MenuTutorialOverlay } from '@/components/lobby/MenuTutorialOverlay';
 import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
 import type { AIDifficulty } from '@/network/client/messageTypes';
 
@@ -458,6 +459,11 @@ export function PlayerLobbyView({
                     </div>
                 </div>
             )}
+            <MenuTutorialOverlay
+                activeMenu={activeMenu}
+                user={user}
+                onEnterAI={onEnterAI}
+            />
         </div>
     );
 }
