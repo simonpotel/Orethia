@@ -16,6 +16,11 @@ export function GameHUD() {
     const pendingTroopSend = useGameState(s => s.pendingTroopSend);
     const captureStatusMessage = useGameState(s => s.captureStatusMessage);
     const captureStatusProgress = useGameState(s => s.captureStatusProgress);
+    const totalTiles = useGameState(s => s.mapLoad.totalTiles);
+    const tilesReceived = useGameState(s => s.map.tiles.length);
+    const troopModelsReady = useGameState(s => s.mapLoad.troopModelsReady);
+    const tilesReady = totalTiles > 0 && tilesReceived >= totalTiles;
+    const isMapLoading = totalTiles > 0 && !(tilesReady && troopModelsReady);
 
     return (
         <>
@@ -31,7 +36,7 @@ export function GameHUD() {
                 </div>
             </div>
 
-            <ChatWindow />
+            {!isMapLoading && <ChatWindow />}
 
             {captureStatusMessage && (
                 <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[2100] pointer-events-none">
