@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <set>
 
 namespace ai {
 
@@ -95,14 +96,14 @@ void Jarl::think(Game& game, int playerId) const {
         int reinforceSourceTroops = 0;
         for (Camp* camp : ctx.ownedCamps) {
             if (!camp || camp == ctx.threatenedCamp) continue;
-            const int campTroops = countFriendlyTroopsAtCamp(camp, playerId);
+            const int campTroops = countFriendlyTroopsAvailableAtCamp(game, camp, playerId);
             if (campTroops > reinforceSourceTroops) {
                 reinforceSourceTroops = campTroops;
                 reinforceSource = camp;
             }
         }
 
-        const int threatenedTroops = countFriendlyTroopsAtCamp(ctx.threatenedCamp, playerId);
+        const int threatenedTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.threatenedCamp, playerId);
         const int enemyNearThreat = countTroopsNearCamp(game, ctx.threatenedCamp, playerId, 18.0f, false);
         const int reserve = 2;
         const int movable = reinforceSource ? std::max(0, reinforceSourceTroops - reserve) : 0;
@@ -114,64 +115,74 @@ void Jarl::think(Game& game, int playerId) const {
             sendPacket.toCampId = ctx.threatenedCamp->getCampId();
             sendPacket.mode = needed < reinforceSourceTroops ? 1 : 0;
             sendPacket.count = std::min(movable, needed + 1);
-            game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
-            return;
+            const int sent = game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
+            if (sent > 0) {
+                announceTroopOrder(game, playerId, reinforceSource, ctx.threatenedCamp, sent);
+            }
         }
     }
 
-    // attack target based on aggressive target scoring system
-    Camp* sourceCamp = ctx.strongestOwned;
-    Camp* targetCamp = nullptr;
+    std::set<int> targetedCamps;
+    int launchedAttacks = 0;
+    const int maxAttacks = std::max(1, std::min(4, static_cast<int>(ctx.ownedCamps.size())));
 
-    {
+    auto chooseTarget = [&](Camp* sourceCamp) -> Camp* {
+        Camp* targetCamp = nullptr;
         float bestScore = -std::numeric_limits<float>::max();
-        Camp* bestSource = nullptr;
-        for (Camp* candidateSource : ctx.ownedCamps) {
-            const int srcTroops = countFriendlyTroopsAtCamp(candidateSource, playerId);
-            const int reserve = 3;
-            if (srcTroops <= reserve + 1) continue;
 
-            for (Camp* candidateTarget : ctx.neutralCamps) {
-                const float score = scoreTarget(game, candidateSource, candidateTarget, playerId, static_cast<int>(AIDifficulty::JARL));
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestSource = candidateSource;
-                    targetCamp = candidateTarget;
-                }
+        auto consider = [&](Camp* candidateTarget) {
+            if (!candidateTarget || candidateTarget == sourceCamp) return;
+            float score = scoreTarget(game, sourceCamp, candidateTarget, playerId, static_cast<int>(AIDifficulty::JARL));
+            if (targetedCamps.count(candidateTarget->getCampId()) == 0) score += 16.0f;
+            if (candidateTarget->getOwnerId() != 0) score += 22.0f;
+            if (score > bestScore) {
+                bestScore = score;
+                targetCamp = candidateTarget;
             }
-            for (Camp* candidateTarget : ctx.enemyCamps) {
-                const float score = scoreTarget(game, candidateSource, candidateTarget, playerId, static_cast<int>(AIDifficulty::JARL));
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestSource = candidateSource;
-                    targetCamp = candidateTarget;
-                }
-            }
+        };
+
+        for (Camp* candidateTarget : ctx.enemyCamps) consider(candidateTarget);
+        for (Camp* candidateTarget : ctx.neutralCamps) consider(candidateTarget);
+        return targetCamp;
+    };
+
+    std::vector<Camp*> sources = ctx.ownedCamps;
+    std::sort(sources.begin(), sources.end(), [&game, playerId](Camp* lhs, Camp* rhs) {
+        return countFriendlyTroopsAvailableAtCamp(game, lhs, playerId) > countFriendlyTroopsAvailableAtCamp(game, rhs, playerId);
+    });
+
+    for (Camp* sourceCamp : sources) {
+        if (launchedAttacks >= maxAttacks) break;
+        if (!sourceCamp) continue;
+
+        const int sourceTroops = countFriendlyTroopsAvailableAtCamp(game, sourceCamp, playerId);
+        const int reserve = sourceTroops >= 8 ? 1 : 0;
+        const int movableTroops = std::max(0, sourceTroops - reserve);
+        if (movableTroops < 2) continue;
+
+        Camp* targetCamp = chooseTarget(sourceCamp);
+        if (!targetCamp) continue;
+
+        const int defenders = countTroopsNearCamp(game, targetCamp, playerId, 18.0f, false);
+        const int requiredTroops = targetCamp->getOwnerId() == 0
+            ? std::max(2, defenders)
+            : std::max(3, defenders + 1);
+        if (movableTroops < std::max(2, requiredTroops - 1)) continue;
+
+        const int sendCount = std::min(movableTroops, std::max(requiredTroops, (sourceTroops * 4) / 5));
+
+        PacketCampSendTroops sendPacket{};
+        sendPacket.fromCampId = sourceCamp->getCampId();
+        sendPacket.toCampId = targetCamp->getCampId();
+        sendPacket.mode = sendCount < sourceTroops ? 1 : 0;
+        sendPacket.count = sendCount;
+        const int sent = game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
+        if (sent > 0) {
+            announceTroopOrder(game, playerId, sourceCamp, targetCamp, sent);
+            targetedCamps.insert(targetCamp->getCampId());
+            launchedAttacks++;
         }
-
-        if (bestSource) sourceCamp = bestSource;
     }
-
-    if (!sourceCamp || !targetCamp) return;
-
-    const int sourceTroops = countFriendlyTroopsAtCamp(sourceCamp, playerId);
-    const int reserve = 3;
-    const int movableTroops = std::max(0, sourceTroops - reserve);
-    if (movableTroops < 2) return;
-
-    const int defenders = countTroopsNearCamp(game, targetCamp, playerId, 18.0f, false);
-    const int requiredTroops = targetCamp->getOwnerId() == 0
-        ? std::max(2, defenders + 1)
-        : std::max(3, defenders + 1);
-
-    const int sendCount = std::min(movableTroops, std::max(requiredTroops, (sourceTroops * 2) / 3));
-
-    PacketCampSendTroops sendPacket{};
-    sendPacket.fromCampId = sourceCamp->getCampId();
-    sendPacket.toCampId = targetCamp->getCampId();
-    sendPacket.mode = sendCount < sourceTroops ? 1 : 0;
-    sendPacket.count = sendCount;
-    game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
 }
 
 } // namespace ai

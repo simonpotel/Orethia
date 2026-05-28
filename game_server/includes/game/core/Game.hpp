@@ -85,6 +85,7 @@ public:
 
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
+    void sendChatMessage(const char* sender, const char* message);
     void onVRPositionReceive(int clientSocket, PacketVRPosition* position);
     void onCampInteract(int clientSocket, PacketCampInteract* packet);
     void onCampSendTroops(int clientSocket, PacketCampSendTroops* packet);
@@ -95,6 +96,7 @@ public:
     bool isStarted() const { return gameStarted; }
     bool isCustom() const { return customLobby; }
     bool isRanked() const { return rankedMatch; }
+    const Player* getPlayerById(int playerId) const { return players.getPlayer(playerId); }
     
     // helper pour l'IA des troupes: gather nearby troops, split allies/enemies.
     void queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const;
@@ -307,7 +309,7 @@ private:
     void endGameWithReason(int winnerId, int reason);
     void initializeAIPlayers();
     bool handleCampInteractForPlayer(int playerId, PacketCampInteract* packet);
-    void handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* packet);
+    int handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* packet);
 };
 
 #endif

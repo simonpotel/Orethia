@@ -6,10 +6,13 @@
 #include <cmath>
 #include <cstdlib>
 #include <algorithm>
+#include <limits>
 
 namespace {
 constexpr float kCampRallyArrivalRadius = 2.5f;
 constexpr float kCampRallyArrivalSq = kCampRallyArrivalRadius * kCampRallyArrivalRadius;
+constexpr float kCampCaptureArrivalRadius = 14.5f;
+constexpr float kCampCaptureArrivalSq = kCampCaptureArrivalRadius * kCampCaptureArrivalRadius;
 
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
@@ -29,6 +32,58 @@ bool startTroopNavigationTo(Troop* troop, Game& game, float targetX, float targe
 
     if (!pathFound || route.empty()) return false;
     troop->setNavigationPath(route);
+    return troop->moveToNextNavigationWaypoint(speed, moveAnimId, finalAnimId);
+}
+
+bool startAlternateCampNavigation(Troop* troop, Game& game, Camp* camp,
+                                  float speed, int moveAnimId, int finalAnimId) {
+    if (!troop || !camp) return false;
+
+    const EntityState st = troop->getState();
+    const float radius = troopNavigationRadius(troop);
+    game::troop_utils::NavigationPath bestRoute;
+    float bestX = camp->getX();
+    float bestZ = camp->getZ();
+    float bestScore = std::numeric_limits<float>::max();
+    bool found = false;
+
+    constexpr float kGoldenAngle = 2.39996323f;
+    for (int ring = 0; ring < 5; ++ring) {
+        const float sampleRadius = 7.5f + static_cast<float>(ring) * 1.45f;
+        const int samples = 14 + ring * 6;
+        for (int i = 0; i < samples; ++i) {
+            const float angle = static_cast<float>(i + ring * 3) * kGoldenAngle;
+            float targetX = camp->getX() + std::cos(angle) * sampleRadius;
+            float targetZ = camp->getZ() + std::sin(angle) * sampleRadius;
+            game.snapPositionToLand(targetX, targetZ);
+
+            const float campDx = targetX - camp->getX();
+            const float campDz = targetZ - camp->getZ();
+            if (campDx * campDx + campDz * campDz > kCampCaptureArrivalSq) continue;
+
+            game::troop_utils::NavigationPath route;
+            if (!game::troop_utils::findTroopNavigationPath(game.getEntities(), game.getGeneratedMapTiles(), st.x, st.z, targetX, targetZ, route, radius)) {
+                continue;
+            }
+            if (route.empty()) continue;
+
+            const float troopDx = targetX - st.x;
+            const float troopDz = targetZ - st.z;
+            const float score = troopDx * troopDx + troopDz * troopDz + 0.2f * (campDx * campDx + campDz * campDz);
+            if (!found || score < bestScore) {
+                found = true;
+                bestScore = score;
+                bestRoute = route;
+                bestX = targetX;
+                bestZ = targetZ;
+            }
+        }
+    }
+
+    if (!found) return false;
+
+    troop->setCampMarchRally(bestX, bestZ);
+    troop->setNavigationPath(bestRoute);
     return troop->moveToNextNavigationWaypoint(speed, moveAnimId, finalAnimId);
 }
 }
@@ -153,7 +208,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         if (destinationCamp) {
             const bool isPort = destinationCamp->getKind() == Camp::Kind::Port;
             constexpr float kPortArrivalSq = 18.0f * 18.0f;
-            constexpr float kCampArrivalSq = 20.0f * 20.0f;
+            constexpr float kCampArrivalSq = kCampCaptureArrivalSq;
             const float arrivalSq = isPort ? kPortArrivalSq : kCampArrivalSq;
             const float dx = destinationCamp->getX() - state.x;
             const float dz = destinationCamp->getZ() - state.z;
@@ -218,11 +273,16 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         }
 
         navStuckTime_ += dt;
-        if (navStuckTime_ < 0.45f) return;
+        if (navStuckTime_ < 0.9f) return;
 
         freezeAt(state.x, state.y, state.z);
         clearNavigationPath();
-        if (startNavigationTo(targetX, targetZ)) {
+        Camp* destinationCamp = pendingDestinationCampId != -1 ? game.getCampById(pendingDestinationCampId) : nullptr;
+        bool startedRoute = startNavigationTo(targetX, targetZ);
+        if (!startedRoute && destinationCamp && destinationCamp->getKind() != Camp::Kind::Port) {
+            startedRoute = startAlternateCampNavigation(this, game, destinationCamp, getWalkSpeed(), getAnimRun(), getAnimIdle());
+        }
+        if (startedRoute) {
             patrolPause_ = 0.0f;
         } else {
             patrolPause_ = 0.5f;
@@ -247,7 +307,11 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
                 if (patrolPause_ > 0.0f) {
                     patrolPause_ -= dt;
                 } else if (!moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle())) {
-                    const bool startedRoute = startNavigationTo(pendingCampRallyX, pendingCampRallyZ);
+                    Camp* destinationCamp = game.getCampById(pendingDestinationCampId);
+                    bool startedRoute = startNavigationTo(pendingCampRallyX, pendingCampRallyZ);
+                    if (!startedRoute && destinationCamp && destinationCamp->getKind() != Camp::Kind::Port) {
+                        startedRoute = startAlternateCampNavigation(this, game, destinationCamp, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                    }
                     if (!startedRoute) {
                         state.velX = 0.0f;
                         state.velZ = 0.0f;

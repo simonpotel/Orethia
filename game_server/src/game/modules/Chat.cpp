@@ -16,3 +16,18 @@ void Chat::onChatReceive(int clientSocket, const char* message) {
     
     broadcast(MessageType::S2C_CHAT_NEW, &packet, sizeof(packet));
 }
+
+void Chat::sendSystemMessage(const char* sender, const char* message) {
+    ChatMessageData chatMsg;
+    memset(&chatMsg, 0, sizeof(chatMsg));
+    snprintf(chatMsg.sender, sizeof(chatMsg.sender), "%s", sender ? sender : "System");
+    strncpy(chatMsg.message, message ? message : "", sizeof(chatMsg.message));
+    chatMsg.message[sizeof(chatMsg.message) - 1] = '\0';
+
+    chatHistory.push_back(chatMsg);
+
+    PacketChatNew packet;
+    packet.message = chatMsg;
+
+    broadcast(MessageType::S2C_CHAT_NEW, &packet, sizeof(packet));
+}

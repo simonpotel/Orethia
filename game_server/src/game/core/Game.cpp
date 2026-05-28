@@ -420,7 +420,7 @@ void Game::onTick(float deltaTime) {
         const bool hadRecruitmentCooldown = camp->getRecruitmentCooldownRemaining() > 0.0f;
         camp->onTick(deltaTime, aliveTroops);
         const bool hasRecruitmentCooldown = camp->getRecruitmentCooldownRemaining() > 0.0f;
-        if (hadRecruitmentCooldown || hasRecruitmentCooldown) {
+        if (hadRecruitmentCooldown != hasRecruitmentCooldown) {
             recruitmentDirtyCampIds.insert(camp->getCampId());
         }
     }
@@ -1057,6 +1057,10 @@ void Game::onVRPositionReceive(int clientSocket, PacketVRPosition* position) {
 void Game::onChatReceive(int clientSocket, const char* message) {
     std::lock_guard<std::mutex> lock(mutex);
     chat.onChatReceive(clientSocket, message);
+}
+
+void Game::sendChatMessage(const char* sender, const char* message) {
+    chat.sendSystemMessage(sender, message);
 }
 
 void Game::onCampInteract(int clientSocket, PacketCampInteract* packet) {

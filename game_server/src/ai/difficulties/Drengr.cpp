@@ -70,14 +70,14 @@ void Drengr::think(Game& game, int playerId) const {
         int reinforceSourceTroops = 0;
         for (Camp* camp : ctx.ownedCamps) {
             if (!camp || camp == ctx.threatenedCamp) continue;
-            const int campTroops = countFriendlyTroopsAtCamp(camp, playerId);
+            const int campTroops = countFriendlyTroopsAvailableAtCamp(game, camp, playerId);
             if (campTroops > reinforceSourceTroops) {
                 reinforceSourceTroops = campTroops;
                 reinforceSource = camp;
             }
         }
 
-        const int threatenedTroops = countFriendlyTroopsAtCamp(ctx.threatenedCamp, playerId);
+        const int threatenedTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.threatenedCamp, playerId);
         const int enemyNearThreat = countTroopsNearCamp(game, ctx.threatenedCamp, playerId, 18.0f, false);
         const int reserve = 1;
         const int movable = reinforceSource ? std::max(0, reinforceSourceTroops - reserve) : 0;
@@ -89,7 +89,10 @@ void Drengr::think(Game& game, int playerId) const {
             sendPacket.toCampId = ctx.threatenedCamp->getCampId();
             sendPacket.mode = needed < reinforceSourceTroops ? 1 : 0;
             sendPacket.count = std::min(movable, needed);
-            game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
+            const int sent = game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
+            if (sent > 0) {
+                announceTroopOrder(game, playerId, reinforceSource, ctx.threatenedCamp, sent);
+            }
             return;
         }
     }
@@ -117,8 +120,8 @@ void Drengr::think(Game& game, int playerId) const {
 
     if (!sourceCamp || !targetCamp) return;
 
-    const int sourceTroops = countFriendlyTroopsAtCamp(sourceCamp, playerId);
-    const int reserve = 1;
+    const int sourceTroops = countFriendlyTroopsAvailableAtCamp(game, sourceCamp, playerId);
+    const int reserve = sourceTroops >= 5 ? 0 : 1;
     const int movableTroops = std::max(0, sourceTroops - reserve);
     if (movableTroops < 2) return;
 
@@ -130,14 +133,17 @@ void Drengr::think(Game& game, int playerId) const {
     if (movableTroops < requiredTroops) return;
 
     // send half of the troops if we can afford the target
-    const int sendCount = std::min(movableTroops, std::max(requiredTroops, sourceTroops / 2));
+    const int sendCount = std::min(movableTroops, std::max(requiredTroops, (sourceTroops * 3) / 5));
 
     PacketCampSendTroops sendPacket{};
     sendPacket.fromCampId = sourceCamp->getCampId();
     sendPacket.toCampId = targetCamp->getCampId();
     sendPacket.mode = sendCount < sourceTroops ? 1 : 0;
     sendPacket.count = sendCount;
-    game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
+    const int sent = game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
+    if (sent > 0) {
+        announceTroopOrder(game, playerId, sourceCamp, targetCamp, sent);
+    }
 }
 
 } // namespace ai

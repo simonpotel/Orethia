@@ -11,12 +11,13 @@
 
 namespace {
 constexpr float kDefaultPortApproachRadius = 18.0f;
-constexpr float kDefaultCampApproachRadius = 20.0f;
+constexpr float kDefaultCampApproachRadius = 9.5f;
+constexpr float kMaxCampApproachRadius = 13.5f;
 constexpr float kCampApproachPadding = 1.0f;
 constexpr float kCampApproachAngleStep = 0.35f;
 constexpr int kCampApproachSlotsPerRing = 8;
-constexpr float kCampApproachRingSpacing = 1.4f;
-constexpr int kCampApproachAttempts = 9;
+constexpr float kCampApproachRingSpacing = 1.0f;
+constexpr int kCampApproachAttempts = 14;
 
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
@@ -28,13 +29,18 @@ float campApproachRadius(const Camp* camp, float troopRadius) {
     if (!camp) return kDefaultPortApproachRadius;
 
     float radius = camp->getKind() == Camp::Kind::Port ? kDefaultPortApproachRadius : kDefaultCampApproachRadius;
-    for (const Entity* entity : camp->getStaticEntities()) {
-        if (!entity) continue;
-        const EntityState st = entity->getState();
-        const float dx = st.x - camp->getX();
-        const float dz = st.z - camp->getZ();
-        const float entityRadius = std::max(st.bbHalfX, st.bbHalfZ);
-        radius = std::max(radius, std::sqrt(dx * dx + dz * dz) + entityRadius + troopRadius + kCampApproachPadding);
+    if (camp->getKind() == Camp::Kind::Port) {
+        for (const Entity* entity : camp->getStaticEntities()) {
+            if (!entity) continue;
+            const EntityState st = entity->getState();
+            const float dx = st.x - camp->getX();
+            const float dz = st.z - camp->getZ();
+            const float entityRadius = std::max(st.bbHalfX, st.bbHalfZ);
+            radius = std::max(radius, std::sqrt(dx * dx + dz * dz) + entityRadius + troopRadius + kCampApproachPadding);
+        }
+    } else {
+        radius += troopRadius * 0.5f;
+        radius = std::min(radius, kMaxCampApproachRadius);
     }
     return radius;
 }
@@ -49,7 +55,10 @@ void findCampApproachPosition(Game& game, const Camp* toCamp, const Camp* fromCa
     const int sideIndex = (attempt + 1) / 2;
     const float sideSign = (attempt % 2 == 0) ? 1.0f : -1.0f;
     const float angle = baseAngle + sideSign * static_cast<float>(sideIndex) * kCampApproachAngleStep;
-    const float radius = baseRadius + static_cast<float>(slot / kCampApproachSlotsPerRing) * kCampApproachRingSpacing;
+    float radius = baseRadius + static_cast<float>(slot / kCampApproachSlotsPerRing) * kCampApproachRingSpacing;
+    if (toCamp->getKind() != Camp::Kind::Port) {
+        radius = std::min(radius, kMaxCampApproachRadius);
+    }
 
     outX = toCamp->getX() + std::cos(angle) * radius;
     outZ = toCamp->getZ() + std::sin(angle) * radius;
@@ -83,18 +92,17 @@ void Game::onCampSendTroops(int clientSocket, PacketCampSendTroops* packet) {
     handleCampSendTroopsForPlayer(playerId, packet);
 }
 
-void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* packet) {
-    if (!packet) return;
+int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* packet) {
+    if (!packet) return 0;
 
     if (packet->mode == 3) {
         auto shipIt = entities.find(packet->count);
-        if (shipIt == entities.end()) return;
+        if (shipIt == entities.end()) return 0;
 
         SailShip* ship = dynamic_cast<SailShip*>(shipIt->second.get());
-        if (!ship || ship->getBoatType() != 2 || ship->getOwnerId() != playerId) return;
+        if (!ship || ship->getBoatType() != 2 || ship->getOwnerId() != playerId) return 0;
 
-        disembarkTransportShip(ship);
-        return;
+        return disembarkTransportShip(ship) ? 1 : 0;
     }
 
     auto findCampById = [this](int campId) -> Camp* {
@@ -106,24 +114,24 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
 
     Camp* fromCamp = findCampById(packet->fromCampId);
     Camp* toCamp = packet->toCampId >= 0 ? findCampById(packet->toCampId) : nullptr;
-    if (!fromCamp) return;
+    if (!fromCamp) return 0;
 
     const int fromOwner = fromCamp->getOwnerId();
-    if (fromOwner != playerId) return;
+    if (fromOwner != playerId) return 0;
 
     if (packet->mode == 2) {
-        if (fromCamp->getKind() != Camp::Kind::Port) return;
+        if (fromCamp->getKind() != Camp::Kind::Port) return 0;
 
         const int boatType = packet->count;
-        if (boatType < 0 || boatType > 2) return;
+        if (boatType < 0 || boatType > 2) return 0;
         if (boatType == 2) {
-            if (!toCamp || fromCamp == toCamp || toCamp->getKind() != Camp::Kind::Port) return;
+            if (!toCamp || fromCamp == toCamp || toCamp->getKind() != Camp::Kind::Port) return 0;
         } else {
             toCamp = nullptr;
         }
 
         const int requestedCount = std::max(0, std::min(packet->troopCount, 50));
-        if (requestedCount == 0) return;
+        if (requestedCount == 0) return 0;
 
         std::vector<Troop*> troopsToSend;
         std::set<int> troopIdsToSend;
@@ -162,11 +170,11 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
             troopsToSend.push_back(troop);
         }
 
-        if (troopsToSend.empty()) return;
+        if (troopsToSend.empty()) return 0;
 
         const int destinationCampId = toCamp ? toCamp->getCampId() : -1;
         SailShip* ship = dynamic_cast<SailShip*>(spawnBoatFromPort(fromCamp->getCampId(), destinationCampId, boatType, false, playerId));
-        if (!ship) return;
+        if (!ship) return 0;
 
         TroopGroup* transitGroup = createTroopGroup(playerId, -1);
         for (Troop* troop : troopsToSend) {
@@ -191,11 +199,11 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
         for (int socket : clients) {
             network.sendCampEntities(socket, camps);
         }
-        return;
+        return static_cast<int>(troopsToSend.size());
     }
 
-    if (!toCamp) return;
-    if (fromCamp == toCamp) return;
+    if (!toCamp) return 0;
+    if (fromCamp == toCamp) return 0;
 
     std::vector<Troop*> troopsToSend;
     std::set<int> troopIdsToSend;
@@ -237,7 +245,7 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
         }
     }
 
-    if (troopsToSend.empty()) return;
+    if (troopsToSend.empty()) return 0;
 
     if (packet->mode != 0) {
         int count = packet->count;
@@ -255,12 +263,35 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
     TroopGroup* transitGroup = createTroopGroup(playerId, -1);
     TroopGroup* destGroup = createTroopGroup(playerId, toCamp->getCampId());
     toCamp->attachGroup(destGroup);
+    TroopGroup* fallbackSourceGroup = nullptr;
+    int dispatchedCount = 0;
 
     for (Troop* t : troopsToSend) {
         removeTroopFromGroup(t);
         transitGroup->troops.push_back(t);
         t->setGroupId(transitGroup->id);
     }
+
+    auto restoreToSourceCamp = [&](Troop* troop) {
+        if (!troop) return;
+
+        auto it = std::find(transitGroup->troops.begin(), transitGroup->troops.end(), troop);
+        if (it != transitGroup->troops.end()) {
+            transitGroup->troops.erase(it);
+        }
+
+        if (!fallbackSourceGroup) {
+            fallbackSourceGroup = createTroopGroup(playerId, fromCamp->getCampId());
+            fromCamp->attachGroup(fallbackSourceGroup);
+        }
+
+        fallbackSourceGroup->troops.push_back(troop);
+        troop->setGroupId(fallbackSourceGroup->id);
+        troop->setCampId(fromCamp->getCampId());
+        troop->setPendingDestinationCamp(-1);
+        troop->setPatrolAnchor(troop->getState().x, troop->getState().z);
+        broadcastTroopState(troop);
+    };
 
     int approachSlot = 0;
     for (Troop* troop : troopsToSend) {
@@ -318,10 +349,10 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
         ++approachSlot;
 
         if (!foundRoute) {
-            troop->setCampMarchRally(targetX, targetZ);
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
             troop->clearNavigationPath();
+            restoreToSourceCamp(troop);
             continue;
         }
 
@@ -331,14 +362,23 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
             troop->clearNavigationPath();
+            restoreToSourceCamp(troop);
+            continue;
         }
+
+        dispatchedCount++;
     }
+
+    destroyTroopGroupIfEmpty(transitGroup);
+    destroyTroopGroupIfEmpty(destGroup);
 
     network.flushPendingMoves(entities);
 
     for (int socket : clients) {
         network.sendCampEntities(socket, camps);
     }
+
+    return dispatchedCount;
 }
 
 void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {

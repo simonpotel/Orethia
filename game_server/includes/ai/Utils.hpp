@@ -16,6 +16,7 @@ constexpr int kTroopTypeCount = 7;
 float distanceSq(const Camp* a, const Camp* b);
 
 int countFriendlyTroopsAtCamp(const Camp* camp, int ownerId);
+int countFriendlyTroopsAvailableAtCamp(const Game& game, const Camp* camp, int ownerId);
 
 int countTroopsNearCamp(const Game& game, const Camp* camp, int ownerId, float radius, bool includeOwner);
 
@@ -26,6 +27,7 @@ std::array<int, kTroopTypeCount> countEnemyTroopTypesNearCamp(const Game& game, 
 int sumTroopTypes(const std::array<int, kTroopTypeCount>& counts);
 
 int chooseAffordableTroop(const Game& game, const Player& player, int preferredType, const std::array<int, kTroopTypeCount>& fallbackOrder);
+void announceTroopOrder(Game& game, int playerId, const Camp* sourceCamp, const Camp* targetCamp, int sendCount);
 
 float scoreTarget(const Game& game, const Camp* sourceCamp, const Camp* targetCamp, int playerId, int difficulty);
 

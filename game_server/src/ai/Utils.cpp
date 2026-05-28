@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <limits>
 
 namespace ai {
@@ -28,6 +29,29 @@ int countFriendlyTroopsAtCamp(const Camp* camp, int ownerId) {
             if (troop->getOwnerId() != ownerId) continue;
             count++;
         }
+    }
+
+    return count;
+}
+
+int countFriendlyTroopsAvailableAtCamp(const Game& game, const Camp* camp, int ownerId) {
+    if (!camp || ownerId <= 0) return 0;
+
+    int count = countFriendlyTroopsAtCamp(camp, ownerId);
+    constexpr float radius = 22.0f;
+    constexpr float radiusSq = radius * radius;
+
+    for (const auto& pair : game.getEntities()) {
+        const Troop* troop = dynamic_cast<const Troop*>(pair.second.get());
+        if (!troop || !troop->isAlive()) continue;
+        if (troop->getOwnerId() != ownerId) continue;
+        if (troop->getCampId() != -1) continue;
+
+        const EntityState state = troop->getState();
+        const float dx = state.x - camp->getX();
+        const float dz = state.z - camp->getZ();
+        if (dx * dx + dz * dz > radiusSq) continue;
+        count++;
     }
 
     return count;
@@ -116,6 +140,61 @@ int chooseAffordableTroop(const Game& game, const Player& player, int preferredT
     return -1;
 }
 
+const char* troopTypeLabel(int troopType, int count) {
+    switch (static_cast<TroopType>(troopType)) {
+        case TroopType::VIKING: return count == 1 ? "viking" : "vikings";
+        case TroopType::SUPPORT: return "support troops";
+        case TroopType::HEALER: return count == 1 ? "healer" : "healers";
+        case TroopType::ARCHER: return count == 1 ? "archer" : "archers";
+        case TroopType::TANK: return count == 1 ? "tank" : "tanks";
+        case TroopType::ANTI_ARMOR: return "anti-armor troops";
+        case TroopType::MORTER: return count == 1 ? "mortar" : "mortars";
+    }
+    return count == 1 ? "troop" : "troops";
+}
+
+void announceTroopOrder(Game& game, int playerId, const Camp* sourceCamp, const Camp* targetCamp, int sendCount) {
+    if (!sourceCamp || !targetCamp || sendCount <= 0) return;
+
+    const Player* player = game.getPlayerById(playerId);
+    if (!player || !player->isAI()) return;
+
+    std::array<int, kTroopTypeCount> typeCounts{};
+    int counted = 0;
+    for (TroopGroup* group : sourceCamp->getGroups()) {
+        if (!group) continue;
+        for (Troop* troop : group->troops) {
+            if (!troop || !troop->isAlive()) continue;
+            if (troop->getOwnerId() != playerId) continue;
+            const int troopType = static_cast<int>(troop->getTroopType());
+            if (troopType >= 0 && troopType < kTroopTypeCount) typeCounts[static_cast<std::size_t>(troopType)]++;
+            counted++;
+            if (counted >= sendCount) break;
+        }
+        if (counted >= sendCount) break;
+    }
+
+    int bestType = -1;
+    int bestCount = 0;
+    for (int i = 0; i < kTroopTypeCount; ++i) {
+        if (typeCounts[static_cast<std::size_t>(i)] > bestCount) {
+            bestCount = typeCounts[static_cast<std::size_t>(i)];
+            bestType = i;
+        }
+    }
+
+    char message[256];
+    if (bestType >= 0 && bestCount >= std::max(1, sendCount / 2)) {
+        snprintf(message, sizeof(message), "I'm sending %d %s from camp #%d to camp #%d.",
+                 sendCount, troopTypeLabel(bestType, sendCount), sourceCamp->getCampId(), targetCamp->getCampId());
+    } else {
+        snprintf(message, sizeof(message), "I'm sending %d troops from camp #%d to camp #%d.",
+                 sendCount, sourceCamp->getCampId(), targetCamp->getCampId());
+    }
+
+    game.sendChatMessage(player->getPseudo().c_str(), message);
+}
+
 Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId) {
     Camp* best = nullptr;
     int bestTroops = std::numeric_limits<int>::max();
@@ -186,16 +265,16 @@ bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx) {
     auto weakestIt = std::min_element(
         ctx.ownedCamps.begin(),
         ctx.ownedCamps.end(),
-        [playerId](Camp* lhs, Camp* rhs) {
-            return countFriendlyTroopsAtCamp(lhs, playerId) < countFriendlyTroopsAtCamp(rhs, playerId);
+        [&game, playerId](Camp* lhs, Camp* rhs) {
+            return countFriendlyTroopsAvailableAtCamp(game, lhs, playerId) < countFriendlyTroopsAvailableAtCamp(game, rhs, playerId);
         }
     );
 
     auto strongestIt = std::max_element(
         ctx.ownedCamps.begin(),
         ctx.ownedCamps.end(),
-        [playerId](Camp* lhs, Camp* rhs) {
-            return countFriendlyTroopsAtCamp(lhs, playerId) < countFriendlyTroopsAtCamp(rhs, playerId);
+        [&game, playerId](Camp* lhs, Camp* rhs) {
+            return countFriendlyTroopsAvailableAtCamp(game, lhs, playerId) < countFriendlyTroopsAvailableAtCamp(game, rhs, playerId);
         }
     );
 
@@ -203,8 +282,8 @@ bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx) {
 
     ctx.weakestOwned = *weakestIt;
     ctx.strongestOwned = *strongestIt;
-    ctx.weakestTroops = countFriendlyTroopsAtCamp(ctx.weakestOwned, playerId);
-    ctx.strongestTroops = countFriendlyTroopsAtCamp(ctx.strongestOwned, playerId);
+    ctx.weakestTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.weakestOwned, playerId);
+    ctx.strongestTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.strongestOwned, playerId);
 
     ctx.threatenedCamp = nullptr;
     ctx.highestThreat = 0;
