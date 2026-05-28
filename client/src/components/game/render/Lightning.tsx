@@ -3,50 +3,50 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 const NIGHT = {
-    sky: '#050912',
-    deep: '#0a1426',
-    moon: '#b8c8e0',
-    star: '#7fa8d4',
-    aurora: '#3fe0a8',
-    rim: '#2a4a6e',
-    ground: '#0a1a2a',
-    waterBase: '#020610',
-    waterLine: '#1a2f4a',
+    sky: '#07111f',
+    deep: '#0b1424',
+    moon: '#c9dcff',
+    star: '#7fdcff',
+    aurora: '#63d6ff',
+    rim: '#5f7dff',
+    ground: '#111928',
+    waterBase: '#07152c',
+    waterLine: '#e8fbff',
 };
 
 const DAWN = {
-    sky: '#2a3850',
-    low: '#b85c3a',
-    sun: '#f0a060',
-    rim: '#d4704a',
-    ground: '#3a4a58',
-    mist: '#5a6878',
-    waterBase: '#1a2838',
-    waterLine: '#d4906a',
+    sky: '#41265f',
+    low: '#ff7a3d',
+    sun: '#ffd27a',
+    rim: '#ff4fa3',
+    ground: '#4b3458',
+    mist: '#9d5b89',
+    waterBase: '#123f66',
+    waterLine: '#fff0d8',
 };
 
 const DAY = {
-    sky: '#8fa8b8',
-    sun: '#fff4d8',
-    rim: '#d8e0e8',
-    ground: '#4a5a4e',
-    shadow: '#3a4858',
-    mist: '#a8b8c4',
-    waterBase: '#2a4860',
-    waterLine: '#d8e4ec',
+    sky: '#66a5c4',
+    sun: '#fff1c8',
+    rim: '#ffbf72',
+    ground: '#5b6b55',
+    shadow: '#331b5f',
+    mist: '#8fc8d4',
+    waterBase: '#155a78',
+    waterLine: '#f2fbff',
 };
 
 const DUSK = {
-    sky: '#2a2a40',
-    fire: '#6a4a68',
-    blood: '#5a3a5a',
-    sun: '#d48a6a',
-    violet: '#2a2038',
-    indigo: '#181428',
-    rim: '#b87050',
-    ground: '#1a1822',
-    waterBase: '#101020',
-    waterLine: '#8a6878',
+    sky: '#24123d',
+    fire: '#ff7a2f',
+    blood: '#7b245f',
+    sun: '#ffb84a',
+    violet: '#331b5f',
+    indigo: '#100a22',
+    rim: '#ff4fa3',
+    ground: '#1f132b',
+    waterBase: '#0b1837',
+    waterLine: '#ffe8f6',
 };
 
 const c = (hex: string) => new THREE.Color(hex);
@@ -117,7 +117,7 @@ function nightColors(): CycleColors {
         rim: c(NIGHT.aurora),
         waterBase: c(NIGHT.waterBase),
         waterLine: c(NIGHT.waterLine),
-        sunI: 0.35, ambI: 0.22, fillI: 0.18, shadowI: 0.12, hemiI: 0.35, rimI: 0.45, fogDensity: 0.002, auroraI: 1.0,
+        sunI: 0.48, ambI: 0.34, fillI: 0.24, shadowI: 0.1, hemiI: 0.5, rimI: 0.36, fogDensity: 0.0017, auroraI: 1.0,
     };
 }
 
@@ -133,7 +133,7 @@ function dayColors(): CycleColors {
         rim: c(DAY.rim),
         waterBase: c(DAY.waterBase),
         waterLine: c(DAY.waterLine),
-        sunI: 1.6, ambI: 0.42, fillI: 0.32, shadowI: 0.22, hemiI: 0.55, rimI: 0.18, fogDensity: 0.001, auroraI: 0.0,
+        sunI: 1.9, ambI: 0.48, fillI: 0.42, shadowI: 0.28, hemiI: 0.62, rimI: 0.28, fogDensity: 0.0012, auroraI: 0.0,
     };
 }
 
@@ -150,13 +150,13 @@ function dawnColors(blend: number): CycleColors {
         rim: lerpColor(NIGHT.aurora, DAWN.rim, e),
         waterBase: lerpColor(NIGHT.waterBase, DAWN.waterBase, e),
         waterLine: lerpColor(NIGHT.waterLine, DAWN.waterLine, e),
-        sunI: lerp(0.35, 1.4, e),
-        ambI: lerp(0.22, 0.4, e),
-        fillI: lerp(0.18, 0.34, e),
-        shadowI: lerp(0.12, 0.22, e),
-        hemiI: lerp(0.35, 0.5, e),
-        rimI: lerp(0.45, 0.55, e),
-        fogDensity: lerp(0.002, 0.0015, e),
+        sunI: lerp(0.48, 1.75, e),
+        ambI: lerp(0.34, 0.48, e),
+        fillI: lerp(0.24, 0.46, e),
+        shadowI: lerp(0.1, 0.3, e),
+        hemiI: lerp(0.5, 0.58, e),
+        rimI: lerp(0.36, 0.78, e),
+        fogDensity: lerp(0.0017, 0.0017, e),
         auroraI: lerp(1.0, 0.0, e),
     };
 }
@@ -176,13 +176,13 @@ function duskColors(blend: number): CycleColors {
             rim: lerpColor(DAY.rim, DUSK.rim, e),
             waterBase: lerpColor(DAY.waterBase, DUSK.waterBase, s),
             waterLine: lerpColor(DAY.waterLine, DUSK.waterLine, s),
-            sunI: lerp(1.6, 1.3, e),
-            ambI: lerp(0.42, 0.32, e),
-            fillI: lerp(0.32, 0.38, e),
-            shadowI: lerp(0.22, 0.28, e),
-            hemiI: lerp(0.55, 0.38, e),
-            rimI: lerp(0.18, 0.45, e),
-            fogDensity: lerp(0.001, 0.0025, e),
+            sunI: lerp(1.9, 1.65, e),
+            ambI: lerp(0.48, 0.36, e),
+            fillI: lerp(0.42, 0.56, e),
+            shadowI: lerp(0.28, 0.36, e),
+            hemiI: lerp(0.62, 0.46, e),
+            rimI: lerp(0.28, 0.9, e),
+            fogDensity: lerp(0.0012, 0.0032, e),
             auroraI: 0.0,
         };
     }
@@ -199,13 +199,13 @@ function duskColors(blend: number): CycleColors {
         rim: lerpColor(DUSK.rim, NIGHT.aurora, e),
         waterBase: lerpColor(DUSK.waterBase, NIGHT.waterBase, e),
         waterLine: lerpColor(DUSK.waterLine, NIGHT.waterLine, e),
-        sunI: lerp(1.3, 0.35, e),
-        ambI: lerp(0.32, 0.22, e),
-        fillI: lerp(0.55, 0.18, e),
-        shadowI: lerp(0.3, 0.12, e),
-        hemiI: lerp(0.42, 0.35, e),
-        rimI: lerp(0.9, 0.45, e),
-        fogDensity: lerp(0.003, 0.002, e),
+        sunI: lerp(1.65, 0.48, e),
+        ambI: lerp(0.36, 0.34, e),
+        fillI: lerp(0.56, 0.24, e),
+        shadowI: lerp(0.36, 0.1, e),
+        hemiI: lerp(0.46, 0.5, e),
+        rimI: lerp(1.05, 0.36, e),
+        fogDensity: lerp(0.0034, 0.0017, e),
         auroraI: lerp(0.0, 1.0, e),
     };
 }

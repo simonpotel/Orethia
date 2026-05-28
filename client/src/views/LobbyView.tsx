@@ -21,6 +21,7 @@ import { TroopIndicators } from '@/components/game/render/TroopIndicators';
 import { SelectionRings } from '@/components/game/render/SelectionRings';
 import { TroopOutlines } from '@/components/game/render/TroopOutlines';
 import { SelectionBox } from '@/components/game/render/SelectionBox';
+import { WorldPostFX } from '@/components/game/render/WorldPostFX';
 import { TroopSelectionBar } from '@/components/game/hud/TroopSelectionBar';
 import { Text as DreiText } from '@react-three/drei';
 import { XR, useXR, XROrigin } from '@react-three/xr';
@@ -462,6 +463,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
             <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             <IsometricControls minZoom={4} maxZoom={100} />
             <BoxSelectProjector />
+            <WorldPostFX weatherCurrent={weatherCurrent} />
         </>
     );
 }

@@ -17,9 +17,9 @@ export function Sun() {
             <mesh ref={meshRef}>
                 <icosahedronGeometry args={[60, 1]} />
                 <meshStandardMaterial
-                    color="#FDB813"
-                    emissive="#FDB813"
-                    emissiveIntensity={2}
+                    color="#ffb84a"
+                    emissive="#ff4fa3"
+                    emissiveIntensity={2.8}
                     toneMapped={false}
                     flatShading
                 />

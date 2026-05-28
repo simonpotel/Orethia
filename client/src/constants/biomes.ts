@@ -12,25 +12,25 @@ export const BIOMES: BiomeInfo[] = [
     {
         id: 0,
         name: 'Plains',
-        color: '#5f9f4a',
+        color: '#72b84a',
         texturePath: `${TERRAIN_TEXTURE_ROOT}/hexagons_medieval.webp`,
     },
     {
         id: 1,
         name: 'Lush',
-        color: '#30690fff',
+        color: '#13964a',
         texturePath: `${TERRAIN_TEXTURE_ROOT}/hexagons_medieval_Summer.webp`,
     },
     {
         id: 2,
         name: 'Autumn',
-        color: '#c98638',
+        color: '#ffb02e',
         texturePath: `${TERRAIN_TEXTURE_ROOT}/hexagons_medieval_Fall.webp`,
     },
     {
         id: 3,
         name: 'Snow',
-        color: '#d9e8ef',
+        color: '#f3fbff',
         texturePath: `${TERRAIN_TEXTURE_ROOT}/hexagons_medieval_Winter.webp`,
     },
 ];

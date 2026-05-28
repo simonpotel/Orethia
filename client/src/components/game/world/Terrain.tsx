@@ -90,7 +90,13 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         for (const name of UNIQUE_MESHES) {
             for (let b = 0; b < BIOMES.length; b++) {
                 const mat = meshByName[name].material.clone() as THREE.MeshStandardMaterial;
+                const biomeColor = new THREE.Color('#ffffff').lerp(new THREE.Color(BIOMES[b].color), 0.36);
                 mat.map = texGroup[b];
+                mat.color = biomeColor;
+                mat.roughness = 0.74;
+                mat.metalness = 0;
+                mat.emissive = new THREE.Color(BIOMES[b].color).multiplyScalar(b === 3 ? 0.012 : 0.006);
+                mat.emissiveIntensity = b === 2 ? 0.06 : 0.035;
                 mat.needsUpdate = true;
                 out[`${name}_${b}`] = mat;
             }

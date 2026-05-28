@@ -38,7 +38,7 @@ const snowFragmentShader = `
     float dist = length(center);
     float alpha = 1.0 - smoothstep(0.3, 0.5, dist);
     
-    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha * 0.8);
+    gl_FragColor = vec4(0.86, 0.96, 1.0, alpha * 0.88);
   }
 `;
 
@@ -57,8 +57,8 @@ export function Snow() {
       positions[i * 3 + 1] = Math.random() * 80;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 400;
 
-      speeds[i] = Math.random() * 2 + 1;
-      sizes[i] = Math.random() * 0.2 + 0.1;
+      speeds[i] = Math.random() * 2.4 + 0.8;
+      sizes[i] = Math.random() * 0.32 + 0.1;
       offsets[i] = Math.random() * 100;
     }
     return { positions, speeds, sizes, offsets };

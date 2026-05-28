@@ -175,8 +175,8 @@ const fragmentShader = `
 const WaterMaterial = shaderMaterial(
   {
     uTime: 0,
-    uBaseColor: new THREE.Color('#184e77'),
-    uLineColor: new THREE.Color('#e8f4f8'),
+    uBaseColor: new THREE.Color('#123f66'),
+    uLineColor: new THREE.Color('#f2fbff'),
     uCoastMask: null as THREE.Texture | null,
     uExtent: 90.0,
     uCenter: new THREE.Vector2(0, 0),
@@ -247,7 +247,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
   useFrame((_, delta) => {
     if (!materialRef.current) return;
     materialRef.current.uTime += delta;
-    materialRef.current.uBaseColor.lerp(new THREE.Color('#184e77'), 0.1);
+    materialRef.current.uBaseColor.lerp(colors.waterBase, 0.1);
     materialRef.current.uLineColor.lerp(colors.waterLine, 0.1);
     if (camera.type === 'OrthographicCamera') {
       materialRef.current.uZoom = (camera as THREE.OrthographicCamera).zoom;
@@ -266,7 +266,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
       <waterMaterial
         ref={materialRef}
         key={WaterMaterial.key}
-        uBaseColor={new THREE.Color('#184e77')}
+        uBaseColor={colors.waterBase}
         uLineColor={colors.waterLine}
         uCoastMask={masks?.coastMask}
         uExtent={masks?.extent}

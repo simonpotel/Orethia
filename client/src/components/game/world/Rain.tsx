@@ -32,7 +32,7 @@ const rainFragmentShader = `
   
   void main() {
     float alpha = smoothstep(0.0, 0.5, vUv.y) * smoothstep(1.0, 0.5, vUv.y);
-    gl_FragColor = vec4(0.8, 0.9, 1.0, alpha * 0.5);
+    gl_FragColor = vec4(0.45, 0.95, 1.0, alpha * 0.68);
   }
 `;
 
@@ -51,8 +51,8 @@ export function Rain() {
       positions[i * 3 + 1] = Math.random() * 100;         // Y start (0 to 100 height)
       positions[i * 3 + 2] = (Math.random() - 0.5) * 400; // Z
 
-      speeds[i] = Math.random() * 20 + 20; // Fast fall
-      lengths[i] = Math.random() * 2 + 1;  // Length of streak
+      speeds[i] = Math.random() * 24 + 26;
+      lengths[i] = Math.random() * 3.4 + 1.6;
     }
     return { positions, speeds, lengths };
   }, []);
