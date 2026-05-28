@@ -61,7 +61,7 @@ export function PlayerLobbyMobileMenu({
 
     return (
         <div 
-            className={`2xl:hidden absolute top-20 lg:top-24 left-0 w-full overflow-hidden transition-all duration-300 ease-out z-[100] ${
+            className={`absolute top-20 lg:top-24 left-0 w-full overflow-hidden transition-all duration-300 ease-out z-[100] ${
                 animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
             }`}
         >

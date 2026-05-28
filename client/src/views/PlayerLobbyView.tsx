@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Avatar } from '@/components/ui/Avatar';
@@ -56,6 +56,13 @@ export function PlayerLobbyView({
     const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [aiMenuOpen, setAiMenuOpen] = useState(false);
+    const [desktopNavVisible, setDesktopNavVisible] = useState(false);
+    const [desktopNavScale, setDesktopNavScale] = useState(1);
+    const navSlotRef = useRef<HTMLElement | null>(null);
+    const navContentRef = useRef<HTMLDivElement | null>(null);
+    const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
+    const coins = user?.coins ?? 0;
+    const currentAvatar = user?.avatar || DEFAULT_PROFILE_AVATAR;
 
     useEffect(() => {
         authStore.getValidAccessToken().then(setAccessToken);
@@ -66,11 +73,63 @@ export function PlayerLobbyView({
         return socialStore.subscribe(setSocialState);
     }, []);
 
-    const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
-    const coins = user?.coins ?? 0;
-    const currentAvatar = user?.avatar || DEFAULT_PROFILE_AVATAR;
+    useEffect(() => {
+        const navSlot = navSlotRef.current;
+        const navContent = navContentRef.current;
+        if (!navSlot || !navContent) return;
+
+        let rafId = 0;
+        const updateNavSize = () => {
+            cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(() => {
+                if (!window.matchMedia('(min-width: 1280px)').matches) {
+                    setDesktopNavVisible(false);
+                    setDesktopNavScale(1);
+                    return;
+                }
+
+                const contentWidth = navContent.scrollWidth;
+                const availableWidth = navSlot.clientWidth - 4;
+                if (contentWidth <= 0 || availableWidth <= 0) {
+                    setDesktopNavVisible(false);
+                    setDesktopNavScale(1);
+                    return;
+                }
+
+                const scale = Math.min(1, availableWidth / contentWidth);
+                const canUseDesktopNav = scale >= 0.62;
+                setDesktopNavVisible(canUseDesktopNav);
+                setDesktopNavScale(canUseDesktopNav ? Math.max(0.62, scale) : 1);
+            });
+        };
+
+        updateNavSize();
+
+        const resizeObserver = new ResizeObserver(updateNavSize);
+        resizeObserver.observe(navSlot);
+        resizeObserver.observe(navContent);
+        if (navSlot.parentElement) {
+            resizeObserver.observe(navSlot.parentElement);
+        }
+
+        document.fonts?.ready.then(updateNavSize);
+        window.addEventListener('resize', updateNavSize);
+
+        return () => {
+            cancelAnimationFrame(rafId);
+            resizeObserver.disconnect();
+            window.removeEventListener('resize', updateNavSize);
+        };
+    }, [t, pendingIncomingCount, coins, user?.pseudo]);
+
+    useEffect(() => {
+        if (desktopNavVisible) {
+            setMobileMenuOpen(false);
+        }
+    }, [desktopNavVisible]);
+
     const navItemClass = (isActive: boolean) =>
-        `group/nav relative h-auto min-h-0 shrink-0 whitespace-nowrap rounded-none border-none bg-transparent px-0 py-0 text-sm font-bold tracking-[0.16em] shadow-none transition-colors hover:border-transparent hover:bg-transparent active:scale-100 ${
+        `lobby-header-nav-item group/nav relative h-auto min-h-0 shrink-0 whitespace-nowrap rounded-none border-none bg-transparent px-0 py-0 font-bold shadow-none transition-colors hover:border-transparent hover:bg-transparent active:scale-100 ${
             isActive
                 ? 'text-[#F5D76E]'
                 : 'text-[#8b9ba0] hover:text-[#f4eef5]'
@@ -83,6 +142,26 @@ export function PlayerLobbyView({
                 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Lato:wght@300;400;700&display=swap');
                 .font-cinzel { font-family: 'Cinzel', serif; }
                 .font-lato { font-family: 'Lato', sans-serif; }
+                .lobby-header {
+                    container-type: inline-size;
+                }
+                .lobby-header-nav {
+                    container-type: inline-size;
+                }
+                .lobby-header-nav-content {
+                    gap: clamp(0.9rem, 1.7cqw, 2.1rem);
+                    transform-origin: center;
+                    transition: transform 160ms ease;
+                }
+                .lobby-header-nav-item {
+                    font-size: clamp(0.85rem, 2.15cqw, 1.375rem);
+                    letter-spacing: clamp(0.08em, 0.18cqw, 0.16em);
+                    gap: clamp(0.5rem, 0.8cqw, 0.85rem);
+                }
+                .lobby-header-nav-icon {
+                    width: clamp(1.2rem, 3cqw, 2.05rem);
+                    height: clamp(1.2rem, 3cqw, 2.05rem);
+                }
             `}} />
 
             <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
@@ -96,7 +175,7 @@ export function PlayerLobbyView({
                 </div>
             </div>
 
-            <header className="h-20 lg:h-24 shrink-0 border-b border-[#314245]/40 bg-gradient-to-b from-[#080c0e] to-transparent flex items-center justify-between gap-4 px-4 lg:px-10 relative z-20">
+            <header className="lobby-header h-20 lg:h-24 shrink-0 border-b border-[#314245]/40 bg-gradient-to-b from-[#080c0e] to-transparent flex items-center justify-between gap-4 px-4 lg:px-10 relative z-20">
                 <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-60">
                     <Particles theme="white" density={12} />
                 </div>
@@ -108,14 +187,23 @@ export function PlayerLobbyView({
                         style={{ filter: 'drop-shadow(0 0 15px rgba(203,168,93,0.15))' }}
                     />
 
-                    <nav className="hidden min-w-0 flex-1 items-center justify-center gap-6 2xl:flex">
+                    <nav
+                        ref={navSlotRef}
+                        aria-hidden={!desktopNavVisible}
+                        className={`lobby-header-nav hidden min-w-0 flex-1 items-center justify-center overflow-visible xl:flex ${desktopNavVisible ? 'visible' : 'invisible pointer-events-none'}`}
+                    >
+                        <div
+                            ref={navContentRef}
+                            className="lobby-header-nav-content flex shrink-0 items-center justify-center"
+                            style={{ transform: `scale(${desktopNavScale})` }}
+                        >
                         <Button
                             variant="simple"
                             size="sm"
                             className={navItemClass(activeMenu === 'play')}
                             onClick={onOpenPlay}
                         >
-                            <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/Sword.webp" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>{t('lobby.play')}</span>
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'play' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
@@ -125,7 +213,7 @@ export function PlayerLobbyView({
                             className={navItemClass(activeMenu === 'social')}
                             onClick={onOpenSocial}
                         >
-                            <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/Beer.webp" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>{t('lobby.social')}</span>
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
@@ -140,7 +228,7 @@ export function PlayerLobbyView({
                             className={navItemClass(activeMenu === 'lobby')}
                             onClick={onOpenLobby}
                         >
-                            <img src="/ui/House.webp" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/House.webp" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>{t('lobby.browser_title')}</span>
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'lobby' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
@@ -150,7 +238,7 @@ export function PlayerLobbyView({
                             className={navItemClass(activeMenu === 'leaderboard')}
                             onClick={onOpenLeaderboard}
                         >
-                            <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/Sword.webp" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>{t('lobby.leaderboard')}</span>
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'leaderboard' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
@@ -160,7 +248,7 @@ export function PlayerLobbyView({
                             className={navItemClass(activeMenu === 'profile')}
                             onClick={onOpenProfile}
                         >
-                            <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/Support.webp" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>{t('lobby.profile')}</span>
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'profile' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
@@ -170,10 +258,11 @@ export function PlayerLobbyView({
                             className={navItemClass(activeMenu === 'shop')}
                             onClick={onOpenShop}
                         >
-                            <img src="/ui/Market.png" alt="" className="w-5 h-5 object-contain" />
+                            <img src="/ui/Market.png" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>BOUTIQUE</span>
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'shop' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
+                        </div>
                     </nav>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 lg:gap-6">
@@ -198,18 +287,9 @@ export function PlayerLobbyView({
                                 className="w-10 h-10 lg:w-14 lg:h-14"
                             />
                         </div>
-                        {onLogout && (
-                            <Button
-                                variant="simple"
-                                onClick={onLogout}
-                                className="hidden sm:block text-[10px] font-bold text-[#8b9ba0] hover:text-[#d94848] uppercase tracking-widest transition-colors bg-transparent border-none cursor-pointer"
-                            >
-                                {t('lobby.logout')}
-                            </Button>
-                        )}
                         <Button
                             variant="simple"
-                            className="2xl:hidden text-[#F5D76E] bg-transparent border-none p-2 ml-1 cursor-pointer transition-transform hover:scale-110"
+                            className={`${desktopNavVisible ? 'xl:hidden' : ''} text-[#F5D76E] bg-transparent border-none p-2 ml-1 cursor-pointer transition-transform hover:scale-110`}
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             aria-label="Toggle mobile menu"
                         >
@@ -323,7 +403,7 @@ export function PlayerLobbyView({
                 )}
                 {activeMenu === 'social' && <SocialPage />}
                 {activeMenu === 'lobby' && <CustomLobbyPageView onOpenPlay={onOpenPlay!} />}
-                {activeMenu === 'profile' && <ProfileView />}
+                {activeMenu === 'profile' && <ProfileView onLogout={onLogout} />}
                 {activeMenu === 'leaderboard' && <LeaderboardView />}
                 {activeMenu === 'shop' && <ShopView />}
             </main>

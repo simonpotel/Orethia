@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
+import { Button } from '@/components/ui/Button';
 import { AvatarOptionCard } from '@/components/profile/AvatarOptionCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
@@ -108,7 +109,11 @@ function SummaryPanel({
     );
 }
 
-export function ProfileView() {
+interface ProfileViewProps {
+    onLogout?: () => void;
+}
+
+export function ProfileView({ onLogout }: ProfileViewProps) {
     const { t, i18n } = useTranslation();
     const { user, refreshUser, updateAvatar } = useAuth();
     const { avatars, error: catalogError } = useAvatarCatalog();
@@ -454,6 +459,18 @@ export function ProfileView() {
                         )}
                     </div>
                 </section>
+
+                {onLogout && (
+                    <section className="flex justify-end border-t border-[#314245]/60 pt-5">
+                        <Button
+                            variant="simple"
+                            onClick={onLogout}
+                            className="bg-transparent border-[#d94848]/40 text-[#d94848] hover:border-[#ff6b6b]/60 hover:bg-[#2a0d0d]/60 hover:text-[#ff8a8a]"
+                        >
+                            {t('lobby.logout')}
+                        </Button>
+                    </section>
+                )}
             </div>
         </div>
     );
