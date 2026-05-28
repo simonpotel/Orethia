@@ -136,26 +136,6 @@ float Troop::hitRadius() const {
 
 void Troop::onTick(float dt) {
     Entity::onTick(dt);
-    const bool isMovingNow = (state.velX != 0.0f || state.velZ != 0.0f);
-
-    if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        constexpr float kCampArriveSq = 3.5f * 3.5f;
-        float dx = pendingCampRallyX - state.x;
-        float dz = pendingCampRallyZ - state.z;
-        if (dx * dx + dz * dz < kCampArriveSq) {
-            if (isMovingNow) {
-                stopMovement();
-            }
-            int destCamp = pendingDestinationCampId;
-            pendingDestinationCampId = -1;
-            marchRallyActive_ = false;
-            clearNavigationPath();
-            if (arriveCallback) {
-                arriveCallback(this, destCamp);
-            }
-            return;
-        }
-    }
 }
 
 void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
@@ -167,14 +147,15 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
         Camp* destinationCamp = game.getCampById(pendingDestinationCampId);
-        if (destinationCamp && destinationCamp->getKind() == Camp::Kind::Port) {
+        if (destinationCamp) {
+            const bool isPort = destinationCamp->getKind() == Camp::Kind::Port;
             constexpr float kPortArrivalSq = 18.0f * 18.0f;
+            constexpr float kCampArrivalSq = 20.0f * 20.0f;
+            const float arrivalSq = isPort ? kPortArrivalSq : kCampArrivalSq;
             const float dx = destinationCamp->getX() - state.x;
             const float dz = destinationCamp->getZ() - state.z;
-            if (dx * dx + dz * dz <= kPortArrivalSq) {
-                if (state.velX != 0.0f || state.velZ != 0.0f) {
-                    stopMovement();
-                }
+            if (dx * dx + dz * dz <= arrivalSq) {
+                stopMovement();
                 const int destCamp = pendingDestinationCampId;
                 pendingDestinationCampId = -1;
                 marchRallyActive_ = false;
@@ -251,7 +232,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     }
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        constexpr float kCampResumeSq = 3.5f * 3.5f;
+        constexpr float kCampResumeSq = 16.0f * 16.0f;
         const float rdx = pendingCampRallyX - state.x;
         const float rdz = pendingCampRallyZ - state.z;
         const float distRallySq = rdx * rdx + rdz * rdz;
@@ -299,7 +280,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     }
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        constexpr float kCampResumeSq = 3.5f * 3.5f;
+        constexpr float kCampResumeSq = 16.0f * 16.0f;
         const float dx = pendingCampRallyX - state.x;
         const float dz = pendingCampRallyZ - state.z;
         if (dx * dx + dz * dz > kCampResumeSq) {
