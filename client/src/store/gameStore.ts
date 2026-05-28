@@ -176,9 +176,6 @@ export class Game {
                         authStore.refreshUser().catch(() => { /* ignore */ });
                     });
                     break;
-                case 'RECONNECT_EXHAUSTED':
-                    console.error("network: reconnect attempts exhausted");
-                    break;
                 case 'DEBUG_PACKET':
                     if (this.onDebugMessage) {
                         this.onDebugMessage(msg.buffer, msg.direction === 'OUT');

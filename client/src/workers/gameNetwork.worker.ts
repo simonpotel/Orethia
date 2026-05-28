@@ -37,7 +37,6 @@ let connectionSeq = 0;
 // paramètres de reconnexion auto - backoff exponentiel pour éviter le spam serveur
 const RECONNECT_BASE_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 30000;
-const RECONNECT_MAX_ATTEMPTS = 5;
 let intentionalClose = false;
 let reconnectTimeout: any = null;
 let reconnectAttempts = 0;
@@ -48,10 +47,6 @@ function scheduleReconnect() {
     if (intentionalClose || !lastConnectParams) return;
     if (authFailed) return; // ne pas retenter avec un token déjà rejeté
     if (reconnectTimeout) return;
-    if (reconnectAttempts >= RECONNECT_MAX_ATTEMPTS) {
-        ctx.postMessage({ type: 'RECONNECT_EXHAUSTED' });
-        return;
-    }
     const delay = Math.min(RECONNECT_BASE_DELAY_MS * Math.pow(2, reconnectAttempts), RECONNECT_MAX_DELAY_MS);
     reconnectAttempts++;
     reconnectTimeout = setTimeout(() => {
