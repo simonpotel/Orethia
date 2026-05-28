@@ -61,7 +61,7 @@ export function PlayerLobbyMobileMenu({
 
     return (
         <div 
-            className={`xl:hidden absolute top-20 lg:top-24 left-0 w-full overflow-hidden transition-all duration-300 ease-out z-[100] ${
+            className={`absolute top-20 lg:top-24 left-0 w-full overflow-hidden transition-all duration-300 ease-out z-[100] ${
                 animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
             }`}
         >
@@ -102,7 +102,7 @@ export function PlayerLobbyMobileMenu({
                                     </span>
                                 </div>
 
-                                {item.badge && item.badge > 0 && (
+                                {item.badge > 0 && (
                                     <span className="relative z-10 inline-flex min-w-[22px] h-[22px] px-1.5 items-center justify-center rounded-full bg-[#d94848] text-white text-xs font-bold shadow-[0_0_10px_rgba(217,72,72,0.5)]">
                                         {item.badge > 99 ? '99+' : item.badge}
                                     </span>
