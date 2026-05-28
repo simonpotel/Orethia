@@ -598,9 +598,18 @@ export function parseS2CLobbyPlayers(buffer: ArrayBuffer): LobbyPlayerInfo[] {
     const decoder = new TextDecoder();
     // sizeof(PacketLobbyPlayers::PlayerEntry) côté serveur = 40 (37 octets de données
     // paddés à un multiple de 4 à cause de l'alignement sur `int id`), pas 37.
-    const entrySize = 40;
+    const legacyAlignedEntrySize = 40;
+    const legacyPackedEntrySize = 37;
+    const avatarAlignedEntrySize = 168;
+    const avatarPackedEntrySize = 165;
+    const entrySize =
+        count > 0 && buffer.byteLength >= 4 + count * avatarAlignedEntrySize ? avatarAlignedEntrySize
+            : count > 0 && buffer.byteLength >= 4 + count * avatarPackedEntrySize ? avatarPackedEntrySize
+                : count > 0 && buffer.byteLength >= 4 + count * legacyAlignedEntrySize ? legacyAlignedEntrySize
+                    : legacyPackedEntrySize;
     const availableEntries = Math.max(0, Math.floor((buffer.byteLength - 4) / entrySize));
     const safeCount = Math.max(0, Math.min(count, availableEntries));
+    const hasAvatar = entrySize === avatarAlignedEntrySize || entrySize === avatarPackedEntrySize;
 
     for (let i = 0; i < safeCount; i++) {
         const offset = 4 + (i * entrySize);
@@ -609,8 +618,15 @@ export function parseS2CLobbyPlayers(buffer: ArrayBuffer): LobbyPlayerInfo[] {
         let plen = 0;
         while (plen < 32 && pseudoArray[plen] !== 0) plen++;
         const pseudo = decoder.decode(pseudoArray.subarray(0, plen));
-        const isAI = view.getUint8(offset + 36) !== 0;
-        players.push({ id, pseudo, isAI });
+        let avatar: string | undefined;
+        if (hasAvatar) {
+            const avatarArray = new Uint8Array(buffer, offset + 36, 128);
+            let alen = 0;
+            while (alen < 128 && avatarArray[alen] !== 0) alen++;
+            avatar = decoder.decode(avatarArray.subarray(0, alen)) || undefined;
+        }
+        const isAI = view.getUint8(offset + (hasAvatar ? 164 : 36)) !== 0;
+        players.push({ id, pseudo, avatar, isAI });
     }
     return players;
 }

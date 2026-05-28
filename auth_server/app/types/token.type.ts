@@ -24,6 +24,7 @@ export interface ValidateResult {
     valid: boolean;
     user_id: number;
     pseudo: string;
+    avatar: string | null;
     session_id: number;
     type: string;
     expires_at: Date;

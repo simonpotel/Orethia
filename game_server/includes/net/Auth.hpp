@@ -13,6 +13,7 @@ private:
     Server* server;
     std::map<int, int> authenticatedClients; // socket -> userId
     std::map<int, std::string> clientPseudos; // socket -> pseudo
+    std::map<int, std::string> clientAvatars; // socket -> avatar path
     std::map<int, int> userToSocket;          // userId -> socket (réverse, dernière connexion gagne)
 
 public:
@@ -27,6 +28,7 @@ public:
     // récupère la socket associée à un userId (0 si aucun)
     int getSocketForUser(int userId);
     std::string getPseudo(int clientSocket);
+    std::string getAvatar(int clientSocket);
     
     // vérifie si un message est autorisé pour ce client (sécurité)
     bool checkSecurity(int clientSocket, MessageType type);

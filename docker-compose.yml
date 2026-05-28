@@ -18,7 +18,7 @@ services:
     build:
       context: ./client
       args:
-        - AUTH_SERVER_HOST=${AUTH_SERVER_HOST}
+        - AUTH_SERVER_HOST=${VITE_AUTH_SERVER_HOST}
     container_name: orethia-client
     profiles: ["prod"]
     ports:

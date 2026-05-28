@@ -3,7 +3,7 @@ import { SoundManager } from '@/components/audio/SoundManager';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo, encodeUseSkill } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
-import type { GameState } from '@/store/stateTypes';
+import type { GameState, MatchType } from '@/store/stateTypes';
 import { useGLTF } from '@react-three/drei';
 import { PreferencesService } from '@/services/preferencesService';
 
@@ -660,7 +660,10 @@ export class Game {
     public joinLobby(lobbyId: number) {
         this.startJoinWithTimeout();
         // join via le browser → toujours un lobby normal (les customs ne sont pas listés)
-        this.updateState(s => { s.multiplayer.isCustomLobby = false; });
+        this.updateState(s => {
+            s.multiplayer.isCustomLobby = false;
+            s.multiplayer.matchType = 'unranked';
+        });
         const buffer = new ArrayBuffer(4);
         new DataView(buffer).setInt32(0, lobbyId, true);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.JOIN_LOBBY, data: buffer }, [buffer]);
@@ -678,15 +681,23 @@ export class Game {
 
     // isCustom=true → lobby privé (onglet Lobby) : non listé dans le browser, pas d'auto-start
     // isCustom=false → lobby normal (browser) : listé publiquement et auto-start à 2 joueurs
-    public createLobby(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = [], matchType: 'ranked' | 'unranked' = 'unranked') {
+    public createLobby(seed: number, radius: number, islandCount: number, maxPlayers: number, isCustom: boolean, aiCount: number = 0, aiDifficulty: AIDifficultyValue = AIDifficulty.HERSIR, biomePercentages: number[] = [], matchType: MatchType = 'unranked') {
         if (this.isAlreadyEngaged()) {
             console.warn(`[gameStore] createLobby ignored: already engaged (status=${this.state.status})`);
             return;
         }
         this.startJoinWithTimeout();
-        this.updateState(s => { s.multiplayer.isCustomLobby = isCustom; s.multiplayer.lobbyCode = null; });
+        this.updateState(s => {
+            s.multiplayer.isCustomLobby = isCustom;
+            s.multiplayer.lobbyCode = null;
+            s.multiplayer.matchType = matchType;
+        });
         const buffer = encodeLobbyCreate(seed, radius, islandCount, maxPlayers, isCustom, aiCount, aiDifficulty, biomePercentages, matchType);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_CREATE, data: buffer }, [buffer]);
+    }
+
+    public setMatchType(matchType: MatchType | null) {
+        this.updateState(s => { s.multiplayer.matchType = matchType; });
     }
 
     public createAIGame(aiDifficulty: AIDifficultyValue) {
@@ -709,6 +720,7 @@ export class Game {
         this.updateState(s => {
             s.multiplayer.isCustomLobby = true;
             s.multiplayer.lobbyCode = lobbyCode;
+            s.multiplayer.matchType = s.multiplayer.matchType ?? 'unranked';
         });
         const buffer = encodeLobbyJoinCode(lobbyCode);
         this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_LOBBY_JOIN_CODE, data: buffer }, [buffer]);
@@ -723,6 +735,7 @@ export class Game {
                 this.updateState(s => {
                     s.status = AppStatus.CONNECTED;
                     s.multiplayer.lobbyJoinError = 'Lobby not found or unavailable';
+                    s.multiplayer.matchType = null;
                 });
             }
         }, 5000);
@@ -1132,6 +1145,7 @@ export class Game {
             s.multiplayer.selfPlayerId = null;
             s.multiplayer.isCustomLobby = false;
             s.multiplayer.lobbyCode = null;
+            s.multiplayer.matchType = null;
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };

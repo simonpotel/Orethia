@@ -27,6 +27,7 @@ describe('http-fast (security headers + validation)', () => {
             valid: false,
             user_id: 0,
             pseudo: '',
+            avatar: null,
             session_id: 0,
             type: '',
             expires_at: new Date(0),

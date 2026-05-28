@@ -127,6 +127,7 @@ export interface LobbyInfo {
 export interface LobbyPlayerInfo {
     id: number;
     pseudo: string;
+    avatar?: string;
     isAI: boolean;
 }
 

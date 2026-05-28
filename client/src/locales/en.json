@@ -337,6 +337,8 @@
     "streaming_terrain": "streaming terrain",
     "preloading_units": "preloading units",
     "loading_match": "loading match",
+    "ranked_match": "ranked match",
+    "casual_match": "casual match",
     "tiles_loaded": "tiles {{received}}/{{total}}",
     "chat": "CHAT",
     "channel_global": "Channel: Global",

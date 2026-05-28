@@ -616,13 +616,19 @@ bool Game::addPlayer(int clientSocket) {
 
         if (Player* player = players.getPlayer(playerId)) {
             std::string pseudo = "Player " + std::to_string(playerId);
+            std::string avatar = "/avatars/Viking-blue.webp";
             if (manager && manager->getServer() && manager->getServer()->getAuth()) {
                 const std::string authPseudo = manager->getServer()->getAuth()->getPseudo(clientSocket);
                 if (!authPseudo.empty() && authPseudo != "Unknown") {
                     pseudo = authPseudo;
                 }
+                const std::string authAvatar = manager->getServer()->getAuth()->getAvatar(clientSocket);
+                if (!authAvatar.empty()) {
+                    avatar = authAvatar;
+                }
             }
             player->setPseudo(pseudo);
+            player->setAvatar(avatar);
         }
 
         initializeAIPlayers();
@@ -1464,6 +1470,9 @@ void Game::broadcastPlayerList() {
         std::string pseudo = pair.second->getPseudo();
         std::strncpy(packet.players[count].pseudo, pseudo.c_str(), 31);
         packet.players[count].pseudo[31] = '\0';
+        std::string avatar = pair.second->getAvatar();
+        std::strncpy(packet.players[count].avatar, avatar.c_str(), 127);
+        packet.players[count].avatar[127] = '\0';
         packet.players[count].isAI = pair.second->isAI() ? 1 : 0;
         count++;
     }

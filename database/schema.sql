@@ -27,9 +27,6 @@ CREATE INDEX IF NOT EXISTS idx_users_pseudo   ON users (pseudo);
 CREATE INDEX IF NOT EXISTS idx_users_ranked   ON users (elo DESC, ranked_wins DESC);
 CREATE INDEX IF NOT EXISTS idx_users_unranked ON users (unranked_wins DESC, elo DESC);
 
--- Idempotent migration for databases created before the shop existed.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS coins INTEGER NOT NULL DEFAULT 0;
-
 CREATE TABLE IF NOT EXISTS user_avatar_unlocks (
     user_id     INTEGER      NOT NULL,
     avatar      VARCHAR(255) NOT NULL,
