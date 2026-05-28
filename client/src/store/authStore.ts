@@ -157,6 +157,11 @@ export const FAKE_DEV_FRIENDS: DevFriend[] = [
     { userId: 9903, pseudo: 'TIDEBREAK', avatar: getProfileAvatarPath('Archer', 'purple'), status: 'accepted', lastEventAt: new Date().toISOString() },
     { userId: 9904, pseudo: 'MISTRAL', avatar: getProfileAvatarPath('Support', 'green'), status: 'accepted', lastEventAt: new Date().toISOString() },
     { userId: 9905, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9906, pseudo: 'VALTOR', avatar: getProfileAvatarPath('Viking', 'green'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9907, pseudo: 'AURELIA', avatar: getProfileAvatarPath('Healer', 'blue'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9908, pseudo: 'TIDEBREAK', avatar: getProfileAvatarPath('Archer', 'purple'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9909, pseudo: 'MISTRAL', avatar: getProfileAvatarPath('Support', 'green'), status: 'accepted', lastEventAt: new Date().toISOString() },
+    { userId: 9910, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), status: 'accepted', lastEventAt: new Date().toISOString() },
 ];
 
 const DEV_GAME_SERVER = {
@@ -186,6 +191,16 @@ export function getDevLeaderboard(mode: 'ranked' | 'unranked', user: SafeUser | 
         { rank: 6, id: 6, pseudo: 'MISTRAL', avatar: getProfileAvatarPath('Support', 'green'), elo: 2645, wins: 41, losses: 16, playtime: 19300 },
         { rank: 7, id: 7, pseudo: 'STONEVEIL', avatar: getProfileAvatarPath('Viking', 'purple'), elo: 2280, wins: 35, losses: 18, playtime: 16680 },
         { rank: 8, id: 8, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 9, id: 9, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 10, id: 10, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 11, id: 11, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 12, id: 12, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 13, id: 13, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 14, id: 14, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 15, id: 15, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 16, id: 16, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 17, id: 17, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
+        { rank: 18, id: 18, pseudo: 'EMBER', avatar: getProfileAvatarPath('Healer', 'orange'), elo: 1875, wins: 27, losses: 15, playtime: 12480 },
     ];
 
     const unrankedEntries: DevLeaderboardEntry[] = [

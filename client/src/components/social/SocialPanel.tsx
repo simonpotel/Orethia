@@ -12,9 +12,11 @@ import { AppStatus } from '@/store/stateTypes';
 export interface SocialPanelProps {
     variant?: 'floating' | 'sidebar';
     className?: string;
+    isMobileCollapsed?: boolean;
+    onMobileToggle?: () => void;
 }
 
-export function SocialPanel({ variant = 'floating', className = '' }: SocialPanelProps) {
+export function SocialPanel({ variant = 'floating', className = '', isMobileCollapsed = false, onMobileToggle }: SocialPanelProps) {
     const { t } = useTranslation();
     const [state, setState] = useState<SocialState>(() => socialStore.getState());
     const [searchInput, setSearchInput] = useState('');
@@ -76,7 +78,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
     }, [activeMessages.length, inactiveLobbies.size]);
 
     const containerStyle = variant === 'sidebar'
-        ? `relative h-full p-4 flex flex-col overflow-hidden bg-[#0d1214]/92 backdrop-blur-xl border border-[#314245] rounded-sm shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${className}`
+        ? `relative h-auto lg:h-full p-4 flex flex-col overflow-hidden bg-[#0d1214]/92 backdrop-blur-xl border border-[#314245] rounded-sm shadow-[0_8px_32px_rgba(0,0,0,0.8)] ${className}`
         : `fixed bottom-4 right-4 z-40 w-[360px] relative p-4 flex flex-col bg-[#0d1214]/92 backdrop-blur-xl border border-[#314245] rounded-sm shadow-2xl ${className}`;
 
     return (
@@ -91,7 +93,7 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                     <div className="absolute top-0 right-0 w-[1.5px] h-full bg-gradient-to-b from-[#F5D76E]/60 to-transparent" />
                 </div>
 
-                <div className="flex items-center justify-between mb-4 border-b border-[#314245] pb-3">
+                <div className="flex items-center justify-between border-b border-[#314245] pb-3">
                     <div className="flex items-center gap-2">
                         <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
                         <h3 className="font-cinzel text-[11px] font-bold uppercase tracking-[0.3em] text-[#F5D76E] [text-shadow:0_0_12px_rgba(245,215,110,0.5)]">{t('social.network_title')}</h3>
@@ -101,6 +103,27 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                         {onlineCount} {t('social.online').toUpperCase()}
                     </span>
                 </div>
+
+                {onMobileToggle && (
+                    <Button
+                        variant="simple"
+                        onClick={onMobileToggle}
+                        className="mt-3 flex h-8 w-full items-center justify-center border-[#314245] bg-[#11191c]/90 p-0 text-[#8b9ba0] hover:text-[#F5D76E] lg:hidden"
+                        aria-label={isMobileCollapsed ? 'Open social panel' : 'Close social panel'}
+                    >
+                        <svg
+                            className={`h-5 w-5 transition-transform duration-300 ${isMobileCollapsed ? '' : 'rotate-180'}`}
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
+                        </svg>
+                    </Button>
+                )}
+
+                <div className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-out lg:mt-4 lg:flex lg:flex-1 lg:min-h-0 lg:flex-col lg:opacity-100 ${isMobileCollapsed ? 'mt-0 grid-rows-[0fr] opacity-0' : 'mt-4 grid-rows-[1fr] opacity-100'}`}>
+                    <div className="min-h-0 overflow-hidden flex flex-col">
 
                 <div className="relative mb-4">
                     <Input
@@ -217,6 +240,8 @@ export function SocialPanel({ variant = 'floating', className = '' }: SocialPane
                         {state.lastError && <span className="text-[#d94848] animate-pulse">{t('social.error_detected')}</span>}
                     </div>
                 )}
+                    </div>
+                </div>
             </aside>
 
             {chatFriend && (

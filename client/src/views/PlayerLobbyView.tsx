@@ -52,7 +52,7 @@ export function PlayerLobbyView({
 }: PlayerLobbyViewProps) {
     const { t } = useTranslation();
     const [, setAccessToken] = useState<string | null>(null);
-    const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    const [isMobileSocialOpen, setIsMobileSocialOpen] = useState(false);
     const [socialState, setSocialState] = useState<SocialState>(() => socialStore.getState());
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [aiMenuOpen, setAiMenuOpen] = useState(false);
@@ -322,27 +322,16 @@ export function PlayerLobbyView({
                 {activeMenu === 'play' && (
                     <>
                 <div
-                    className={`relative flex h-auto lg:h-full shrink-0 transition-[width] duration-500 ease-in-out z-30 ${isSidebarOpen ? 'w-full lg:w-[340px]' : 'w-full lg:w-0'}`}
+                    className="relative z-30 flex h-auto w-full flex-col lg:h-full lg:w-[340px] lg:shrink-0"
                 >
-                    <aside className={`w-full lg:w-[340px] h-full transition-all duration-500 ease-in-out ${!isSidebarOpen ? 'lg:opacity-0 lg:invisible' : ''}`}>
-                        <SocialPanel variant="sidebar" className="h-full min-h-[420px] lg:min-h-0 shadow-2xl" />
+                    <aside className="h-auto w-full lg:h-full lg:w-[340px]">
+                        <SocialPanel
+                            variant="sidebar"
+                            className="h-auto lg:h-full lg:min-h-0 shadow-2xl"
+                            isMobileCollapsed={!isMobileSocialOpen}
+                            onMobileToggle={() => setIsMobileSocialOpen((v) => !v)}
+                        />
                     </aside>
-
-                    <Button
-                        variant="simple"
-                        onClick={() => setIsSidebarOpen((v) => !v)}
-                        className="hidden lg:flex absolute top-1/2 left-full w-6 h-16 bg-[#263335] border border-[#314245] border-l-0 rounded-r-sm items-center justify-center cursor-pointer hover:bg-[#F5D76E]/20 transition-all z-40 transform -translate-y-1/2"
-                        aria-label={isSidebarOpen ? 'Close social sidebar' : 'Open social sidebar'}
-                    >
-                        <svg
-                            className={`w-4 h-4 text-[#8b9ba0] transition-transform duration-500 ${!isSidebarOpen ? 'rotate-180' : ''}`}
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                        >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </Button>
                 </div>
 
                 <section className="w-full min-w-0 flex-1 flex flex-col justify-center items-center gap-5 lg:gap-6 h-auto lg:h-full relative z-20 py-2">
