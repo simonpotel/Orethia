@@ -434,6 +434,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
 
         return () => {
             mixer.stopAllAction();
+            mixer.uncacheRoot(group);
             unregisterEntity(entity.id);
             (window as any).__entityVisuals?.delete(entity.id);
         };

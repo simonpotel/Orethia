@@ -4,7 +4,6 @@ import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTro
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState, MatchType } from '@/store/stateTypes';
-import { useGLTF } from '@react-three/drei';
 import { PreferencesService } from '@/services/preferencesService';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
@@ -19,6 +18,7 @@ export class Game {
     private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
     private joinTimeout: ReturnType<typeof setTimeout> | null = null;
+    private maintenanceInterval: ReturnType<typeof setInterval> | null = null;
     private pendingAIQuickStart = false;
 
     // buffer de tiles en attente de spawn progressif
@@ -187,7 +187,7 @@ export class Game {
         };
 
         // Nettoyage des effets et cooldowns
-        setInterval(() => {
+        this.maintenanceInterval = setInterval(() => {
             const now = Date.now() / 1000;
             let hasExpired = false;
             let hasCooldownUpdate = false;
@@ -409,26 +409,8 @@ export class Game {
                             s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
                             break;
                         case MessageType.S2C_TROOP_MODELS: {
-                            // précharge tous les GLTF de troupes en arrière-plan pour éviter un lag in-game.
-                            const entries = (payload.entries ?? []) as { troopType: number; modelPath: string }[];
-                            const urls = entries.map((e) => `/models/${e.modelPath}`);
-                            Promise.all(
-                                urls.map((url) =>
-                                    new Promise<void>((resolve) => {
-                                        try {
-                                            (useGLTF as unknown as { preload: (u: string) => void }).preload(url);
-                                            // useGLTF.preload est synchrone côté API mais le téléchargement est async ;
-                                            // on résout immédiatement, le suivi fin du DL n'étant pas exposé.
-                                            resolve();
-                                        } catch {
-                                            resolve();
-                                        }
-                                    })
-                                )
-                            ).finally(() => {
-                                this.updateState((st) => {
-                                    st.mapLoad.troopModelsReady = true;
-                                });
+                            this.updateState((st) => {
+                                st.mapLoad.troopModelsReady = true;
                             });
                             break;
                         }
@@ -1097,6 +1079,24 @@ export class Game {
         return () => { this.listeners = this.listeners.filter(l => l !== listener); };
     }
 
+    public destroy() {
+        if (this.maintenanceInterval !== null) {
+            clearInterval(this.maintenanceInterval);
+            this.maintenanceInterval = null;
+        }
+        if (this.joinTimeout) {
+            clearTimeout(this.joinTimeout);
+            this.joinTimeout = null;
+        }
+        if (this.tileFlushRaf !== null) {
+            cancelAnimationFrame(this.tileFlushRaf);
+            this.tileFlushRaf = null;
+        }
+        this.worker.onmessage = null;
+        this.worker.terminate();
+        this.listeners = [];
+    }
+
     private notifyListeners() {
         if (this.notificationsSuspended) return;
         this.listeners.forEach(l => l(this.state));
@@ -1252,3 +1252,9 @@ export class Game {
 }
 
 export const game = new Game();
+
+if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+        game.destroy();
+    });
+}

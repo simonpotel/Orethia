@@ -1,33 +1,50 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EffectState } from '@/store/stateTypes';
 import type { EntityState } from '@/network/client/messageTypes';
 
+const EXPLOSION_PARTICLE_GEOMETRY = new THREE.SphereGeometry(1, 6, 6);
+
 export function ExplosionEffect({ effect }: { effect: EffectState, entities: Map<number, EntityState> }) {
     const groupRef = useRef<THREE.Group>(null);
-    const particles = useRef<{ mesh: THREE.Mesh, vel: THREE.Vector3 }[]>([]);
+    const particles = useRef<{ mesh: THREE.Mesh, vel: THREE.Vector3, radius: number }[]>([]);
     const lastStartTime = useRef(effect.startTime);
+    const materials = useMemo(() => ({
+        yellow: new THREE.MeshStandardMaterial({
+            color: "#ffcc00",
+            emissive: "#ff2200",
+            emissiveIntensity: 5,
+            transparent: true
+        }),
+        orange: new THREE.MeshStandardMaterial({
+            color: "#ff4400",
+            emissive: "#ff2200",
+            emissiveIntensity: 5,
+            transparent: true
+        }),
+    }), []);
+
+    useEffect(() => {
+        return () => {
+            materials.yellow.dispose();
+            materials.orange.dispose();
+        };
+    }, [materials]);
 
     if (particles.current.length === 0 || lastStartTime.current !== effect.startTime) {
         lastStartTime.current = effect.startTime;
         particles.current = [];
         for (let i = 0; i < 15; i++) {
-            const mesh = new THREE.Mesh(
-                new THREE.SphereGeometry(0.2 + Math.random() * 0.3, 6, 6),
-                new THREE.MeshStandardMaterial({ 
-                    color: Math.random() > 0.5 ? "#ffcc00" : "#ff4400",
-                    emissive: "#ff2200",
-                    emissiveIntensity: 5,
-                    transparent: true
-                })
-            );
+            const radius = 0.2 + Math.random() * 0.3;
+            const mesh = new THREE.Mesh(EXPLOSION_PARTICLE_GEOMETRY, Math.random() > 0.5 ? materials.yellow : materials.orange);
+            mesh.scale.setScalar(radius);
             const vel = new THREE.Vector3(
                 (Math.random() - 0.5) * 8,
                 Math.random() * 10,
                 (Math.random() - 0.5) * 8
             );
-            particles.current.push({ mesh, vel });
+            particles.current.push({ mesh, vel, radius });
         }
     }
 
@@ -38,9 +55,9 @@ export function ExplosionEffect({ effect }: { effect: EffectState, entities: Map
         
         particles.current.forEach(p => {
             p.mesh.position.addScaledVector(p.vel, delta);
-            p.vel.y -= 20 * delta; // Gravité
+            p.vel.y -= 20 * delta;
             (p.mesh.material as THREE.MeshStandardMaterial).opacity = 1 - progress;
-            p.mesh.scale.setScalar(1 - progress * 0.5);
+            p.mesh.scale.setScalar(p.radius * (1 - progress * 0.5));
         });
     });
 

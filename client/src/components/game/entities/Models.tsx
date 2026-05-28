@@ -1,4 +1,4 @@
-import { useMemo, memo, useEffect, useCallback, useRef, useState } from 'react';
+import { Suspense, useMemo, memo, useEffect, useCallback, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EntityState } from '@/network/client/messageTypes';
@@ -6,7 +6,6 @@ import { ModelGroup } from '@/components/game/entities/ModelGroup';
 import type { ModelsProps } from '@/components/game/entities/modelTypes';
 import { renderDebugStore } from '@/store/renderDebugStore';
 import { useHiddenModels } from '@/hooks/useRenderDebug';
-import { useGLTF } from '@react-three/drei';
 
 const TINY_DECOR_MIN_ZOOM = 13;
 const SMALL_DECOR_MIN_ZOOM = 8;
@@ -116,7 +115,6 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
     }, []);
 
     const groupEntries = useMemo(() => Object.entries(groups), [groups]);
-    const preloadedRef = useRef<Set<string>>(new Set());
 
     useEffect(() => {
         const modelDetails = groupEntries.map(([modelPath, list]) => ({
@@ -126,13 +124,6 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
         }));
         renderDebugStore.updateModelDetails(modelDetails);
         renderDebugStore.updateStats({ entityCount: entities.size });
-
-        groupEntries.forEach(([path]) => {
-            const cleanModelPath = path.replace('_camp.gltf', '.gltf');
-            if (preloadedRef.current.has(cleanModelPath)) return;
-            preloadedRef.current.add(cleanModelPath);
-            useGLTF.preload(`/models/${cleanModelPath}`);
-        });
     }, [groupEntries, entities.size]);
 
     return (
@@ -143,13 +134,14 @@ function ModelsComponent({ entities, onSelect }: ModelsProps) {
                 if (!shouldRenderAtZoom(path, lodZoom)) return null;
 
                 return (
-                    <ModelGroup
-                        key={path}
-                        modelPath={path}
-                        entities={list}
-                        onSelect={onSelect}
-                        onMeshCount={handleMeshCount}
-                    />
+                    <Suspense key={path} fallback={null}>
+                        <ModelGroup
+                            modelPath={path}
+                            entities={list}
+                            onSelect={onSelect}
+                            onMeshCount={handleMeshCount}
+                        />
+                    </Suspense>
                 );
             })}
         </>
