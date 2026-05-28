@@ -366,6 +366,11 @@
     "engage": "атаковать",
     "skill_recharging": "ПЕРЕЗАРЯДКА {{time}}с",
     "skill_cooldown": "КД: {{time}}с",
+    "basic_controls_hint": "Shift + ЛКМ: выбрать войска | ПКМ: двигаться",
+    "selection_move_hint": "ПКМ по земле, чтобы двигаться",
+    "select_troops_to_capture": "ВЫБЕРИТЕ ВОЙСКА",
+    "capture_with_selected_count": "ЗАХВАТИТЬ {{count}} ВОЙСКАМИ",
+    "attack_with_selected_count": "АТАКОВАТЬ {{count}} ВОЙСКАМИ",
     "skills": {
       "0": {
         "name": "Кровожадность",

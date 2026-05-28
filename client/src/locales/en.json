@@ -366,6 +366,11 @@
     "engage": "engage",
     "skill_recharging": "RECHARGING {{time}}s",
     "skill_cooldown": "CD: {{time}}s",
+    "basic_controls_hint": "Shift + left click: select troops | Right click: move",
+    "selection_move_hint": "Right click terrain to move",
+    "select_troops_to_capture": "SELECT TROOPS TO CAPTURE",
+    "capture_with_selected_count": "CAPTURE WITH {{count}} TROOPS",
+    "attack_with_selected_count": "ATTACK WITH {{count}} TROOPS",
     "skills": {
       "0": {
         "name": "Bloodlust",

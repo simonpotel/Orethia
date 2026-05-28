@@ -366,6 +366,11 @@
     "engage": "出击",
     "skill_recharging": "充能中 {{time}}秒",
     "skill_cooldown": "冷却：{{time}}秒",
+    "basic_controls_hint": "Shift + 左键：选择部队 | 右键：移动",
+    "selection_move_hint": "右键点击地面移动",
+    "select_troops_to_capture": "选择部队",
+    "capture_with_selected_count": "派 {{count}} 支部队占领",
+    "attack_with_selected_count": "派 {{count}} 支部队攻击",
     "skills": {
       "0": {
         "name": "嗜血",

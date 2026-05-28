@@ -88,6 +88,12 @@ export function TroopSelectionBar() {
 
                 <div className="w-px h-8 bg-[#1e1e24]" />
 
+                <div className="hidden min-w-[8rem] text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0] sm:block">
+                    {t('hud.selection_move_hint')}
+                </div>
+
+                <div className="w-px hidden h-8 bg-[#1e1e24] sm:block" />
+
                 {/* Commandes rapides */}
                 <div className="flex gap-1.5">
                     <Button

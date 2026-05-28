@@ -366,6 +366,11 @@
     "engage": "engagez",
     "skill_recharging": "RECHARGE {{time}}s",
     "skill_cooldown": "CD : {{time}}s",
+    "basic_controls_hint": "Maj + clic gauche: selection | Clic droit: deplacer",
+    "selection_move_hint": "Clic droit sur le terrain pour deplacer",
+    "select_troops_to_capture": "SELECTIONNER DES TROUPES",
+    "capture_with_selected_count": "CAPTURER AVEC {{count}} TROUPES",
+    "attack_with_selected_count": "ATTAQUER AVEC {{count}} TROUPES",
     "skills": {
       "0": {
         "name": "Fureur sanguine",

@@ -366,6 +366,11 @@
     "engage": "angreifen",
     "skill_recharging": "AUFLADEN {{time}}s",
     "skill_cooldown": "ABK: {{time}}s",
+    "basic_controls_hint": "Shift + Linksklick: Truppen waehlen | Rechtsklick: bewegen",
+    "selection_move_hint": "Rechtsklick auf Gelaende zum Bewegen",
+    "select_troops_to_capture": "TRUPPEN WAEHLEN",
+    "capture_with_selected_count": "MIT {{count}} TRUPPEN EINNEHMEN",
+    "attack_with_selected_count": "MIT {{count}} TRUPPEN ANGREIFEN",
     "skills": {
       "0": {
         "name": "Blutrausch",

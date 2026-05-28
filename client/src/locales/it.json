@@ -366,6 +366,11 @@
     "engage": "attacca",
     "skill_recharging": "RICARICA {{time}}s",
     "skill_cooldown": "RIC: {{time}}s",
+    "basic_controls_hint": "Maiusc + clic sinistro: seleziona truppe | Clic destro: muovi",
+    "selection_move_hint": "Clic destro sul terreno per muovere",
+    "select_troops_to_capture": "SELEZIONA TRUPPE",
+    "capture_with_selected_count": "CONQUISTA CON {{count}} TRUPPE",
+    "attack_with_selected_count": "ATTACCA CON {{count}} TRUPPE",
     "skills": {
       "0": {
         "name": "Furia sanguinaria",

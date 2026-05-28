@@ -383,28 +383,38 @@ export function ActionHotbar() {
                     <div className="flex flex-col gap-1.5 mt-1">
                         <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.actions')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-                            {selectedTroopIds.size > 0 && (
+                            {(selectedTroopIds.size > 0 || !selectedCampIsOwner) && (
                                 <Button
-                                    variant="simple"
+                                    variant="gold"
                                     size="sm"
+                                    disabled={!selectedCampIsOwner && selectedTroopIds.size === 0}
                                     onClick={() => {
                                         if (selectedCampId !== null) {
                                             game.sendTroopMoveTo(selectedCamp.x, selectedCamp.z, 0);
                                             game.clearTroopSelection();
                                         }
                                     }}
-                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
+                                    className="shrink-0"
+                                    title={!selectedCampIsOwner && selectedTroopIds.size === 0 ? t('hud.select_troops_to_capture') : undefined}
                                 >
                                     <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span>{t('hud.send_selected_troops_here')}</span>
+                                    <span>
+                                        {selectedCampIsOwner
+                                            ? t('hud.send_selected_troops_here')
+                                            : selectedTroopIds.size === 0
+                                                ? t('hud.select_troops_to_capture')
+                                                : selectedCampIsNeutral
+                                                    ? t('hud.capture_with_selected_count', { count: selectedTroopIds.size })
+                                                    : t('hud.attack_with_selected_count', { count: selectedTroopIds.size })}
+                                    </span>
                                 </Button>
                             )}
 
                             <Button
-                                variant="simple"
+                                variant="gold"
                                 size="sm"
                                 onClick={() => selectedCampId !== null && game.startTroopSendReverse(selectedCampId)}
-                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/10 text-[#f59e0b] transition-colors"
+                                className="shrink-0"
                             >
                                 <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                 <span>{t('hud.send_troops_from_camp')}</span>
@@ -415,7 +425,7 @@ export function ActionHotbar() {
                                     variant="simple"
                                     size="sm"
                                     onClick={() => selectedCampId !== null && game.startTroopSendSelection(selectedCampId)}
-                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#60a5fa]/50 hover:bg-[#60a5fa]/10 text-[#60a5fa] transition-colors"
+                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px]"
                                 >
                                     <img src={uiAsset('Support')} alt="Deploy" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                     <span>{t('hud.deploy_troops_to')}</span>
@@ -461,7 +471,7 @@ export function ActionHotbar() {
                             )}
 
                             <Button
-                                variant="simple"
+                                variant="gold"
                                 size="sm"
                                 onClick={() => {
                                     game.updateState(s => {
@@ -469,7 +479,7 @@ export function ActionHotbar() {
                                         s.selectedCampId = null;
                                     });
                                 }}
-                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#f59e0b]/50 hover:bg-[#f59e0b]/10 text-[#f59e0b] transition-colors"
+                                className="shrink-0"
                             >
                                 <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                 <span>{t('hud.send_troops_from_camp')}</span>

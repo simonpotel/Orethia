@@ -366,6 +366,11 @@
     "engage": "atacar",
     "skill_recharging": "RECARGANDO {{time}}s",
     "skill_cooldown": "REC: {{time}}s",
+    "basic_controls_hint": "Mayus + clic izq.: seleccionar tropas | Clic der.: mover",
+    "selection_move_hint": "Clic derecho en terreno para mover",
+    "select_troops_to_capture": "SELECCIONAR TROPAS",
+    "capture_with_selected_count": "CAPTURAR CON {{count}} TROPAS",
+    "attack_with_selected_count": "ATACAR CON {{count}} TROPAS",
     "skills": {
       "0": {
         "name": "Sed de sangre",

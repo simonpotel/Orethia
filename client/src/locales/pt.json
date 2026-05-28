@@ -366,6 +366,11 @@
     "engage": "atacar",
     "skill_recharging": "RECARREGANDO {{time}}s",
     "skill_cooldown": "REC: {{time}}s",
+    "basic_controls_hint": "Shift + clique esquerdo: selecionar tropas | Clique direito: mover",
+    "selection_move_hint": "Clique direito no terreno para mover",
+    "select_troops_to_capture": "SELECIONAR TROPAS",
+    "capture_with_selected_count": "CAPTURAR COM {{count}} TROPAS",
+    "attack_with_selected_count": "ATACAR COM {{count}} TROPAS",
     "skills": {
       "0": {
         "name": "Fúria sangrenta",
