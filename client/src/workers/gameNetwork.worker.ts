@@ -14,7 +14,6 @@ const ctx: Worker = self as any;
 let socket: WebSocket | null = null;
 let pendingUpdates: any[] = [];
 const PING_INTERVAL_MS = 30000; // 30s keep-alive pour cloudflare zero trust
-const MAX_RTT_FILTER_MS = 2000;
 
 let flushScheduled = false;
 const flushChannel = new MessageChannel();
@@ -185,14 +184,6 @@ function sendPing() {
 // transforme le buffer en objet js propre pour le main thread
 function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
     if (type === MessageType.PONG) {
-        if (data && data.byteLength >= 4) {
-            const sentMs = new DataView(data).getUint32(0, true);
-            const nowMs = performance.now() >>> 0;
-            const rtt = (nowMs - sentMs + 0x100000000) & 0xFFFFFFFF;
-            if (rtt < MAX_RTT_FILTER_MS) {
-                ctx.postMessage({ type: 'LATENCY_UPDATE', halfRTT: Math.max(1, rtt >>> 1) });
-            }
-        }
         return;
     }
 

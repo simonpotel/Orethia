@@ -2,11 +2,18 @@ import * as THREE from 'three';
 import type { RefObject } from 'react';
 import type { EntityState } from '@/network/client/messageTypes';
 
-export const LERP_FACTOR = 0.25;
+export const LERP_FACTOR = 0.15;
 export const SNAP_THRESHOLD_SQ = 0.01;
 export const AUTH_SOFT_CORRECTION_SQ = 0.05 * 0.05;
-export const AUTH_HARD_SNAP_SQ = 8.0 * 8.0;
-export const AUTH_CORRECTION_SECONDS = 0.05;
+export const AUTH_HARD_SNAP_SQ = 32.0 * 32.0;
+export const AUTH_CORRECTION_SECONDS = 0.16;
+export const MAX_VISUAL_DT = 1 / 20;
+export const MAX_VISUAL_SERVER_LEAD = 2.5;
+export const MAX_IGNORED_LATENCY_LEAD_SQ = 2.0 * 2.0;
+export const MAX_IGNORED_LATERAL_ERROR_SQ = 0.35 * 0.35;
+export const HIGH_DENSITY_ENTITY_COUNT = 120;
+export const HIGH_DENSITY_ACTIVE_ANIM_INTERVAL = 1 / 30;
+export const HIGH_DENSITY_IDLE_ANIM_INTERVAL = 0.25;
 
 export interface InterpEntry {
     entityRef: EntityState;
@@ -32,6 +39,8 @@ export interface InterpEntry {
     corrY: number;
     corrZ: number;
     currentAction: THREE.AnimationAction | null;
+    currentAnimName: string;
+    animAccum: number;
     pendingAnim: boolean;
     pendingAnimId: number;
 }
@@ -77,9 +86,20 @@ export function createEntry(
         corrY: 0,
         corrZ: 0,
         currentAction: null,
+        currentAnimName: '',
+        animAccum: 0,
         pendingAnim: false,
         pendingAnimId: entity.animId,
     };
+}
+
+function isDeathAnimName(animName: string): boolean {
+    const lower = animName.toLowerCase();
+    return lower.includes('die') || lower.includes('death');
+}
+
+function isIdleAnimName(animName: string): boolean {
+    return animName.toLowerCase().includes('idle');
 }
 
 function applyPendingAnim(e: InterpEntry): void {
@@ -91,8 +111,10 @@ function applyPendingAnim(e: InterpEntry): void {
     if (!action || action === e.currentAction) return;
     e.currentAction?.fadeOut(0.2);
     e.currentAction = action;
-    const isDeathAnim = animName.toLowerCase().includes('die') || animName.toLowerCase().includes('death');
-    action.setLoop(isDeathAnim ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+    e.currentAnimName = animName;
+    e.animAccum = 0;
+    const isDeathAnim = isDeathAnimName(animName);
+    action.setLoop(isDeathAnim ? THREE.LoopOnce : THREE.LoopRepeat, isDeathAnim ? 1 : Infinity);
     action.clampWhenFinished = isDeathAnim;
     action.reset().fadeIn(0.2).play();
 }
@@ -102,10 +124,28 @@ function triggerAnim(e: InterpEntry, animId: number): void {
     e.pendingAnimId = animId;
 }
 
-function tickEntry(e: InterpEntry, dt: number): void {
+function updateMixer(e: InterpEntry, dt: number, isMoving: boolean, highDensity: boolean): void {
+    if (e.names.length === 0) return;
+    if (!highDensity || e.pendingAnim || isDeathAnimName(e.currentAnimName)) {
+        e.mixer.update(dt);
+        return;
+    }
+
+    const interval = isMoving || !isIdleAnimName(e.currentAnimName)
+        ? HIGH_DENSITY_ACTIVE_ANIM_INTERVAL
+        : HIGH_DENSITY_IDLE_ANIM_INTERVAL;
+    e.animAccum += dt;
+    if (e.animAccum < interval) return;
+    const mixerDt = e.animAccum;
+    e.animAccum = 0;
+    e.mixer.update(mixerDt);
+}
+
+function tickEntry(e: InterpEntry, dt: number, highDensity: boolean): void {
     const group = e.groupRef.current;
     if (!group) return;
 
+    const frameDt = Math.min(dt, MAX_VISUAL_DT);
     const entity = e.entityRef;
     const isMoving = entity.velX !== 0 || entity.velY !== 0 || entity.velZ !== 0;
 
@@ -153,8 +193,23 @@ function tickEntry(e: InterpEntry, dt: number): void {
             const errY = ay - e.pos.y;
             const errZ = az - e.pos.z;
             const errSq = errX * errX + errY * errY + errZ * errZ;
+            let ignoreLatencyLead = false;
+            const velSq = entity.velX * entity.velX + entity.velY * entity.velY + entity.velZ * entity.velZ;
+            if (velSq > 0.000001) {
+                const invSpeed = 1 / Math.sqrt(velSq);
+                const dirX = entity.velX * invSpeed;
+                const dirY = entity.velY * invSpeed;
+                const dirZ = entity.velZ * invSpeed;
+                const alongError = errX * dirX + errY * dirY + errZ * dirZ;
+                const lateralSq = Math.max(0, errSq - alongError * alongError);
+                ignoreLatencyLead = alongError < 0 &&
+                    errSq <= MAX_IGNORED_LATENCY_LEAD_SQ &&
+                    lateralSq <= MAX_IGNORED_LATERAL_ERROR_SQ;
+            }
 
-            if (errSq > AUTH_HARD_SNAP_SQ) {
+            if (ignoreLatencyLead) {
+                e.corrX = 0; e.corrY = 0; e.corrZ = 0;
+            } else if (errSq > AUTH_HARD_SNAP_SQ) {
                 e.pos.set(ax, ay, az);
                 e.corrX = 0; e.corrY = 0; e.corrZ = 0;
                 e.arrived = false;
@@ -171,9 +226,9 @@ function tickEntry(e: InterpEntry, dt: number): void {
             const remainingX = entity.destX - e.pos.x;
             const remainingY = entity.destY - e.pos.y;
             const remainingZ = entity.destZ - e.pos.z;
-            const stepX = entity.velX * dt;
-            const stepY = entity.velY * dt;
-            const stepZ = entity.velZ * dt;
+            const stepX = entity.velX * frameDt;
+            const stepY = entity.velY * frameDt;
+            const stepZ = entity.velZ * frameDt;
             const remainingSq = remainingX * remainingX + remainingY * remainingY + remainingZ * remainingZ;
             const stepSq = stepX * stepX + stepY * stepY + stepZ * stepZ;
 
@@ -212,9 +267,30 @@ function tickEntry(e: InterpEntry, dt: number): void {
         }
     }
 
+    if (isMoving) {
+        const velSq = entity.velX * entity.velX + entity.velY * entity.velY + entity.velZ * entity.velZ;
+        if (velSq > 0.000001) {
+            const invSpeed = 1 / Math.sqrt(velSq);
+            const dirX = entity.velX * invSpeed;
+            const dirY = entity.velY * invSpeed;
+            const dirZ = entity.velZ * invSpeed;
+            const leadX = e.pos.x - entity.x;
+            const leadY = e.pos.y - entity.y;
+            const leadZ = e.pos.z - entity.z;
+            const alongLead = leadX * dirX + leadY * dirY + leadZ * dirZ;
+
+            if (alongLead > MAX_VISUAL_SERVER_LEAD) {
+                e.pos.x = entity.x + dirX * MAX_VISUAL_SERVER_LEAD;
+                e.pos.y = entity.y + dirY * MAX_VISUAL_SERVER_LEAD;
+                e.pos.z = entity.z + dirZ * MAX_VISUAL_SERVER_LEAD;
+                e.corrX = 0; e.corrY = 0; e.corrZ = 0;
+            }
+        }
+    }
+
     const corrSq = e.corrX * e.corrX + e.corrY * e.corrY + e.corrZ * e.corrZ;
     if (corrSq > 0.000001) {
-        const t = Math.min(1, dt / AUTH_CORRECTION_SECONDS);
+        const t = Math.min(1, frameDt / AUTH_CORRECTION_SECONDS);
         e.pos.x += e.corrX * t;
         e.pos.y += e.corrY * t;
         e.pos.z += e.corrZ * t;
@@ -238,11 +314,12 @@ function tickEntry(e: InterpEntry, dt: number): void {
 
     if (e.pendingAnim) applyPendingAnim(e);
 
-    e.mixer.update(dt);
+    updateMixer(e, frameDt, isMoving, highDensity);
 }
 
 export function tickAll(dt: number): void {
+    const highDensity = registry.size >= HIGH_DENSITY_ENTITY_COUNT;
     for (const [, entry] of registry) {
-        tickEntry(entry, dt);
+        tickEntry(entry, dt, highDensity);
     }
 }

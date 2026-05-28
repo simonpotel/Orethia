@@ -50,13 +50,16 @@ export class Game {
     private shouldApplyCampEntitiesUpdate(payload: import('@/network/client/messageTypes').PacketCampEntities) {
         const current = this.state.camps.get(payload.campId);
         if (!current) return true;
+        const currentCooldownRemaining = current.recruitmentCooldownRemaining ?? 0;
+        const nextCooldownRemaining = payload.recruitmentCooldownRemaining ?? 0;
         if (
             current.x !== payload.x ||
             current.y !== payload.y ||
             current.z !== payload.z ||
             current.ownerId !== payload.ownerId ||
             current.campType !== (payload.campType ?? 0) ||
-            Math.abs((current.recruitmentCooldownRemaining ?? 0) - (payload.recruitmentCooldownRemaining ?? 0)) > 0.05 ||
+            (currentCooldownRemaining > 0) !== (nextCooldownRemaining > 0) ||
+            Math.abs(currentCooldownRemaining - nextCooldownRemaining) > 0.05 ||
             Math.abs((current.recruitmentCooldownTotal ?? 0) - (payload.recruitmentCooldownTotal ?? 0)) > 0.05
         ) {
             return true;
@@ -107,8 +110,6 @@ export class Game {
         this.notifyListeners();
         return true;
     }
-
-    public estimatedHalfRTT = 0;
 
     constructor() {
         // worker network optimisé
@@ -173,9 +174,6 @@ export class Game {
                     import('@/store/authStore').then(({ authStore }) => {
                         authStore.refreshUser().catch(() => { /* ignore */ });
                     });
-                    break;
-                case 'LATENCY_UPDATE':
-                    this.estimatedHalfRTT = msg.halfRTT;
                     break;
                 case 'RECONNECT_EXHAUSTED':
                     console.error("network: reconnect attempts exhausted");
@@ -291,35 +289,17 @@ export class Game {
             this.scheduleTileFlush();
         }
 
-        const MAX_HALF_RTT_MS = 100;
-        const halfRttSec = Math.min(this.estimatedHalfRTT, MAX_HALF_RTT_MS) / 1000;
         for (const update of updates) {
             if (update.type === MessageType.S2C_ENTITY_MOVE) {
                 const { payload } = update;
                 const e = this.state.entities.get(payload.id);
                 if (e) {
+                    e.x = payload.x; e.y = payload.y; e.z = payload.z;
                     e.rotX = payload.rotX; e.rotY = payload.rotY; e.rotZ = payload.rotZ;
                     e.destX = payload.destX; e.destY = payload.destY; e.destZ = payload.destZ;
                     e.velX = payload.velX; e.velY = payload.velY; e.velZ = payload.velZ;
                     e.animId = payload.moveAnimId;
                     e.finalAnimId = payload.finalAnimId;
-
-                    if (halfRttSec > 0.001 && (payload.velX !== 0 || payload.velZ !== 0)) {
-                        const extX = payload.x + payload.velX * halfRttSec;
-                        const extY = payload.y + payload.velY * halfRttSec;
-                        const extZ = payload.z + payload.velZ * halfRttSec;
-                        const remX = payload.destX - payload.x;
-                        const remZ = payload.destZ - payload.z;
-                        const dX = extX - payload.x;
-                        const dZ = extZ - payload.z;
-                        if (remX * dX + remZ * dZ >= 0 && dX * dX + dZ * dZ <= remX * remX + remZ * remZ) {
-                            e.x = extX; e.y = extY; e.z = extZ;
-                        } else {
-                            e.x = payload.destX; e.y = payload.destY; e.z = payload.destZ;
-                        }
-                    } else {
-                        e.x = payload.x; e.y = payload.y; e.z = payload.z;
-                    }
                 }
             } else if (update.type === MessageType.S2C_ENTITY_UPDATE) {
                 const { payload } = update;

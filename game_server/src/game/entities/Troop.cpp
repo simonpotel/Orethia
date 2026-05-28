@@ -8,6 +8,9 @@
 #include <algorithm>
 
 namespace {
+constexpr float kCampRallyArrivalRadius = 2.5f;
+constexpr float kCampRallyArrivalSq = kCampRallyArrivalRadius * kCampRallyArrivalRadius;
+
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
     const EntityState st = troop->getState();
@@ -154,7 +157,9 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
             const float arrivalSq = isPort ? kPortArrivalSq : kCampArrivalSq;
             const float dx = destinationCamp->getX() - state.x;
             const float dz = destinationCamp->getZ() - state.z;
-            if (dx * dx + dz * dz <= arrivalSq) {
+            const float rdx = pendingCampRallyX - state.x;
+            const float rdz = pendingCampRallyZ - state.z;
+            if (dx * dx + dz * dz <= arrivalSq || rdx * rdx + rdz * rdz <= kCampRallyArrivalSq) {
                 stopMovement();
                 const int destCamp = pendingDestinationCampId;
                 pendingDestinationCampId = -1;
@@ -232,12 +237,11 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     }
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        constexpr float kCampResumeSq = 16.0f * 16.0f;
         const float rdx = pendingCampRallyX - state.x;
         const float rdz = pendingCampRallyZ - state.z;
         const float distRallySq = rdx * rdx + rdz * rdz;
 
-        if (distRallySq > kCampResumeSq) {
+        if (distRallySq > kCampRallyArrivalSq) {
             hasActiveMoveOrder = true;
             if (state.velX == 0.0f && state.velZ == 0.0f) {
                 if (patrolPause_ > 0.0f) {
@@ -280,10 +284,9 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     }
 
     if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        constexpr float kCampResumeSq = 16.0f * 16.0f;
         const float dx = pendingCampRallyX - state.x;
         const float dz = pendingCampRallyZ - state.z;
-        if (dx * dx + dz * dz > kCampResumeSq) {
+        if (dx * dx + dz * dz > kCampRallyArrivalSq) {
             monitorNavigationProgress(pendingCampRallyX, pendingCampRallyZ);
         }
     } else if (pendingDestinationCampId == -1 && campId == -1) {

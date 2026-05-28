@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
@@ -9,6 +9,14 @@ import { troopAsset, uiAsset } from '@/components/game/uiAssets';
 
 function boatLabel(type: number) {
     return BOAT_INFO[type]?.name ?? 'ship';
+}
+
+const RECRUITMENT_READY_EPSILON = 0.05;
+
+function formatRecruitmentTime(seconds: number) {
+    if (seconds <= RECRUITMENT_READY_EPSILON) return '0';
+    if (seconds < 1) return '<1';
+    return Math.ceil(seconds).toString();
 }
 
 export function ActionHotbar() {
@@ -44,12 +52,59 @@ export function ActionHotbar() {
     const selectedCampIsOwner = selectedCamp?.ownerId === selfPlayerId;
     const selectedCampIsPort = selectedCamp?.campType === CampType.PORT;
     const selectedCampIsNeutral = selectedCamp?.ownerId === 0;
-    const recruitmentRemaining = selectedCamp?.recruitmentCooldownRemaining ?? 0;
+    const serverRecruitmentRemaining = selectedCamp?.recruitmentCooldownRemaining ?? 0;
     const recruitmentTotal = selectedCamp?.recruitmentCooldownTotal ?? 0;
-    const isRecruiting = selectedCampIsOwner && !selectedCampIsPort && recruitmentRemaining > 0;
+    const [localRecruitmentRemaining, setLocalRecruitmentRemaining] = useState(0);
+    const recruitmentSyncRef = useRef({ campId: null as number | null, remaining: 0 });
+
+    useEffect(() => {
+        const previous = recruitmentSyncRef.current;
+        const campChanged = previous.campId !== selectedCampId;
+        const restarted = serverRecruitmentRemaining > previous.remaining + 0.25;
+        const cleared = serverRecruitmentRemaining <= RECRUITMENT_READY_EPSILON;
+
+        if (campChanged || restarted || cleared) {
+            recruitmentSyncRef.current = {
+                campId: selectedCampId,
+                remaining: serverRecruitmentRemaining,
+            };
+            setLocalRecruitmentRemaining(serverRecruitmentRemaining);
+            return;
+        }
+
+        if (serverRecruitmentRemaining < previous.remaining) {
+            recruitmentSyncRef.current = {
+                campId: selectedCampId,
+                remaining: serverRecruitmentRemaining,
+            };
+            setLocalRecruitmentRemaining((current) => Math.min(current, serverRecruitmentRemaining));
+        }
+    }, [selectedCampId, serverRecruitmentRemaining]);
+
+    useEffect(() => {
+        let lastTick = performance.now();
+        const timer = window.setInterval(() => {
+            const now = performance.now();
+            const elapsed = (now - lastTick) / 1000;
+            lastTick = now;
+            setLocalRecruitmentRemaining((current) => (
+                current > RECRUITMENT_READY_EPSILON ? Math.max(0, current - elapsed) : current
+            ));
+        }, 100);
+
+        return () => window.clearInterval(timer);
+    }, []);
+
+    const recruitmentRemaining = recruitmentSyncRef.current.campId !== selectedCampId
+        ? serverRecruitmentRemaining
+        : serverRecruitmentRemaining <= RECRUITMENT_READY_EPSILON || localRecruitmentRemaining <= RECRUITMENT_READY_EPSILON
+            ? 0
+            : Math.min(serverRecruitmentRemaining, localRecruitmentRemaining);
+    const isRecruiting = selectedCampIsOwner && !selectedCampIsPort && recruitmentRemaining > RECRUITMENT_READY_EPSILON;
     const recruitmentProgress = recruitmentTotal > 0
-        ? Math.max(0, Math.min(100, ((recruitmentTotal - recruitmentRemaining) / recruitmentTotal) * 100))
+        ? Math.max(0, Math.min(isRecruiting ? 99 : 100, ((recruitmentTotal - recruitmentRemaining) / recruitmentTotal) * 100))
         : 100;
+    const recruitmentTimeLabel = formatRecruitmentTime(recruitmentRemaining);
     const selectedEntityIsTransportShip = selectedEntity?.modelPath === BOAT_INFO[BoatType.TRANSPORT]?.model;
     const selectedPortTroopCount = selectedCampId !== null && selectedCampIsPort
         ? Array.from(selectedTroopIds).filter((troopId) => {
@@ -83,7 +138,7 @@ export function ActionHotbar() {
         selectedCamp && selectedCampIsOwner && !selectedCampIsPort
             ? {
                 label: t('hud.queue_short'),
-                value: isRecruiting ? `${Math.ceil(recruitmentRemaining)}s` : t('hud.training_ready'),
+                value: isRecruiting ? `${recruitmentTimeLabel}s` : t('hud.training_ready'),
                 tone: isRecruiting ? 'text-[#F5D76E]' : 'text-[#4ade80]',
                 icon: uiAsset('Gold'),
             }
@@ -248,7 +303,7 @@ export function ActionHotbar() {
                                         </span>
                                         <span className={isRecruiting ? 'text-[#F5D76E]' : 'text-[#4ade80]'}>
                                             {isRecruiting
-                                                ? t('hud.training_remaining', { time: Math.ceil(recruitmentRemaining) })
+                                                ? t('hud.training_remaining', { time: recruitmentTimeLabel })
                                                 : t('hud.training_ready')}
                                         </span>
                                     </div>

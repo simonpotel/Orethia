@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useMemo, memo, useEffect, useCallback } from 'react';
+import { useLayoutEffect, useRef, useMemo, memo, useEffect, useCallback, useState } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -27,7 +27,7 @@ const screenCenter = new THREE.Vector2(0, 0);
 // recycles skinned clones. cloneSkeleton is expensive so we keep
 // unused clones in a pool keyed by source scene.
 class SkeletonPool {
-    private static readonly MAX = 32;
+    private static readonly MAX = 8;
     private static readonly pools = new WeakMap<THREE.Group, THREE.Group[]>();
 
     static acquire(scene: THREE.Group): THREE.Group {
@@ -47,7 +47,7 @@ class SkeletonPool {
     }
 
     static release(scene: THREE.Group, clone: THREE.Group): void {
-        if (clone.parent !== null) return;
+        clone.removeFromParent();
         let pool = SkeletonPool.pools.get(scene);
         if (!pool) {
             pool = [];
@@ -394,12 +394,19 @@ interface AnimatedInstanceProps {
 // props change, not when a sibling moves.
 const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animations, onSelect }: AnimatedInstanceProps) {
     const groupRef = useRef<THREE.Group>(null);
+    const [clonedScene, setClonedScene] = useState<THREE.Group | null>(null);
 
-    const clonedScene = useMemo(() => SkeletonPool.acquire(scene), [scene]);
+    useEffect(() => {
+        const clone = SkeletonPool.acquire(scene);
+        setClonedScene(clone);
+        return () => {
+            SkeletonPool.release(scene, clone);
+        };
+    }, [scene]);
 
     useEffect(() => {
         const group = groupRef.current;
-        if (!group) return;
+        if (!group || !clonedScene) return;
 
         const mixer = new THREE.AnimationMixer(group);
         const actions: Record<string, THREE.AnimationAction> = {};
@@ -416,6 +423,7 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
             const action = actions[animName];
             if (action) {
                 entry.currentAction = action;
+                entry.currentAnimName = animName;
                 action.reset().play();
             }
         }
@@ -429,17 +437,15 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
             unregisterEntity(entity.id);
             (window as any).__entityVisuals?.delete(entity.id);
         };
-    }, [entity.id]);
-
-    useEffect(() => {
-        return () => SkeletonPool.release(scene, clonedScene);
-    }, [scene, clonedScene]);
+    }, [entity.id, clonedScene]);
 
     const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
         if (!onSelect) return;
         e.stopPropagation();
         onSelect(entity.id, e.nativeEvent.shiftKey || e.nativeEvent.ctrlKey);
     }, [onSelect, entity.id]);
+
+    if (!clonedScene) return null;
 
     return (
         <group ref={groupRef} name={`entity-${entity.id}`} onClick={onSelect ? handleClick : undefined}>

@@ -10,11 +10,50 @@
 #include <vector>
 
 namespace {
+constexpr float kDefaultPortApproachRadius = 18.0f;
+constexpr float kDefaultCampApproachRadius = 20.0f;
+constexpr float kCampApproachPadding = 1.0f;
+constexpr float kCampApproachAngleStep = 0.35f;
+constexpr int kCampApproachSlotsPerRing = 8;
+constexpr float kCampApproachRingSpacing = 1.4f;
+constexpr int kCampApproachAttempts = 9;
 
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
     const EntityState st = troop->getState();
     return std::max(0.55f, st.bbHalfX);
+}
+
+float campApproachRadius(const Camp* camp, float troopRadius) {
+    if (!camp) return kDefaultPortApproachRadius;
+
+    float radius = camp->getKind() == Camp::Kind::Port ? kDefaultPortApproachRadius : kDefaultCampApproachRadius;
+    for (const Entity* entity : camp->getStaticEntities()) {
+        if (!entity) continue;
+        const EntityState st = entity->getState();
+        const float dx = st.x - camp->getX();
+        const float dz = st.z - camp->getZ();
+        const float entityRadius = std::max(st.bbHalfX, st.bbHalfZ);
+        radius = std::max(radius, std::sqrt(dx * dx + dz * dz) + entityRadius + troopRadius + kCampApproachPadding);
+    }
+    return radius;
+}
+
+void findCampApproachPosition(Game& game, const Camp* toCamp, const Camp* fromCamp, const Troop* troop, int slot, int attempt, float& outX, float& outZ) {
+    const float troopRadius = troopNavigationRadius(troop);
+    const float baseRadius = campApproachRadius(toCamp, troopRadius);
+    const EntityState troopState = troop->getState();
+    const float fromX = fromCamp ? fromCamp->getX() : troopState.x;
+    const float fromZ = fromCamp ? fromCamp->getZ() : troopState.z;
+    const float baseAngle = std::atan2(fromZ - toCamp->getZ(), fromX - toCamp->getX());
+    const int sideIndex = (attempt + 1) / 2;
+    const float sideSign = (attempt % 2 == 0) ? 1.0f : -1.0f;
+    const float angle = baseAngle + sideSign * static_cast<float>(sideIndex) * kCampApproachAngleStep;
+    const float radius = baseRadius + static_cast<float>(slot / kCampApproachSlotsPerRing) * kCampApproachRingSpacing;
+
+    outX = toCamp->getX() + std::cos(angle) * radius;
+    outZ = toCamp->getZ() + std::sin(angle) * radius;
+    game.snapPositionToLand(outX, outZ);
 }
 
 PacketTroopUpdate makeTroopUpdate(Troop* troop) {
@@ -223,14 +262,12 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
         t->setGroupId(transitGroup->id);
     }
 
+    int approachSlot = 0;
     for (Troop* troop : troopsToSend) {
         troop->setCampId(-1);
         broadcastTroopState(troop);
 
         troop->setPendingDestinationCamp(toCamp->getCampId());
-        float targetX = toCamp->getX();
-        float targetZ = toCamp->getZ();
-        troop->setCampMarchRally(targetX, targetZ);
         const int destGroupId = destGroup->id;
         const int transitGroupId = transitGroup->id;
         troop->setArriveCallback([this, destGroupId, transitGroupId](Troop* t, int arrivedCampId) {
@@ -265,13 +302,30 @@ void Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pac
         });
 
         game::troop_utils::NavigationPath route;
-        if (!game::troop_utils::findTroopNavigationPath(entities, generatedMapTiles, troop->getState().x, troop->getState().z, targetX, targetZ, route, troopNavigationRadius(troop))) {
+        float targetX = toCamp->getX();
+        float targetZ = toCamp->getZ();
+        bool foundRoute = false;
+        for (int attempt = 0; attempt < kCampApproachAttempts; ++attempt) {
+            findCampApproachPosition(*this, toCamp, fromCamp, troop, approachSlot, attempt, targetX, targetZ);
+            if (game::troop_utils::findTroopNavigationPath(
+                    entities, generatedMapTiles,
+                    troop->getState().x, troop->getState().z,
+                    targetX, targetZ, route, troopNavigationRadius(troop))) {
+                foundRoute = true;
+                break;
+            }
+        }
+        ++approachSlot;
+
+        if (!foundRoute) {
+            troop->setCampMarchRally(targetX, targetZ);
             const EntityState st = troop->getState();
             troop->freezeAt(st.x, st.y, st.z);
             troop->clearNavigationPath();
             continue;
         }
 
+        troop->setCampMarchRally(targetX, targetZ);
         troop->setNavigationPath(route);
         if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
             const EntityState st = troop->getState();

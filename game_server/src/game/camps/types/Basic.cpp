@@ -14,6 +14,7 @@ constexpr float kAutoAttackDamage = 10.0f;
 constexpr float kAutoAttackSpeed = 0.4f; // tirs par seconde
 constexpr float kBoltEffectDuration = 0.35f;
 constexpr float kRecruitmentCooldownSeconds = 15.0f;
+constexpr float kRecruitmentReadyThresholdSeconds = 0.05f;
 
 const char* kKayBase = "KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/Assets/gltf/";
 
@@ -94,6 +95,9 @@ void Basic::initialize() {
 void Basic::onTick(float deltaTime, const std::vector<Troop*>& troops) {
     if (recruitmentCooldownRemaining > 0.0f) {
         recruitmentCooldownRemaining -= deltaTime;
+        if (recruitmentCooldownRemaining <= kRecruitmentReadyThresholdSeconds) {
+            recruitmentCooldownRemaining = 0.0f;
+        }
     }
     attackCooldown -= deltaTime;
     if (attackCooldown > 0.0f) return;
