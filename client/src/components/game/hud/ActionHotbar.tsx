@@ -332,6 +332,7 @@ export function ActionHotbar() {
                                     onClick={() => {
                                         if (selectedCampId === null || isRecruiting) return;
                                         game.sendCampInteract(selectedCampId, 1, troop.type);
+                                        window.dispatchEvent(new CustomEvent('orethia-tutorial-troop-recruiting'));
                                     }}
                                     className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
                                 >

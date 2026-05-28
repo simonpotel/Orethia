@@ -3,6 +3,7 @@ import { game } from '@/store/gameStore';
 import { ChatWindow } from './ChatWindow';
 import { StatusWidget } from './StatusWidget';
 import { ActionHotbar, SkillHotbar } from './ActionHotbar';
+import { TutorialOverlay } from './TutorialOverlay';
 import { TroopSendModal } from './TroopSendModal';
 import { BOAT_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
@@ -42,6 +43,7 @@ export function GameHUD() {
             </div>
 
             <ChatWindow />
+            <TutorialOverlay />
 
             {captureStatusMessage && (
                 <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[2100] pointer-events-none">

@@ -226,6 +226,7 @@ function GroundClickPlane() {
             }
             if (game.state.selectedTroopIds.size > 0) {
                 game.sendTroopMoveTo(e.point.x, e.point.z, 0);
+                window.dispatchEvent(new CustomEvent('orethia-tutorial-move-order'));
             }
         }
     }, []);
@@ -288,6 +289,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
             } else {
                 game.selectTroops([entityId]);
             }
+            window.dispatchEvent(new CustomEvent('orethia-tutorial-troop-selected'));
             return;
         }
 
@@ -340,6 +342,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
             return;
         }
         game.selectCamp(campId);
+        window.dispatchEvent(new CustomEvent('orethia-tutorial-camp-selected'));
     }, []);
 
     return (
