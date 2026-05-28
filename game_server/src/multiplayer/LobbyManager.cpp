@@ -118,7 +118,12 @@ std::shared_ptr<Game> LobbyManager::getGameByCode(const std::string& code) {
     std::shared_lock<std::shared_mutex> lock(mutex);
     auto it = lobbyCodes.find(code);
     if (it != lobbyCodes.end()) {
-        return getGame(it->second);
+        const int gameId = it->second;
+        for (const auto& game : games) {
+            if (game->getId() == gameId) {
+                return game;
+            }
+        }
     }
     return nullptr;
 }

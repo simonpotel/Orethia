@@ -347,13 +347,21 @@ void Server::onCampSendTroops(int clientSocket, void* data, int size) {
 }
 
 static bool isUserAlreadyInGame(LobbyManager& lm, Auth& auth, int clientSocket) {
-    if (lm.getGameForPlayer(clientSocket)) return true;
+    auto games = lm.getGamesCopy();
+    for (const auto& game : games) {
+        if (game && game->tryHasPlayer(clientSocket)) return true;
+    }
+
     int userId = auth.getUserId(clientSocket);
     if (userId <= 0) return false;
+
     int existingSocket = auth.getSocketForUser(userId);
     if (existingSocket > 0 && existingSocket != clientSocket) {
-        if (lm.getGameForPlayer(existingSocket)) return true;
+        for (const auto& game : games) {
+            if (game && game->tryHasPlayer(existingSocket)) return true;
+        }
     }
+
     return false;
 }
 
