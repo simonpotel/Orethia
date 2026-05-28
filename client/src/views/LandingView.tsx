@@ -21,30 +21,28 @@ interface ImageTextSectionProps {
 
 function ImageTextSection({ imageSrc, eyebrow, title, body, lazy = true, width, height }: ImageTextSectionProps) {
     return (
-        <section className="relative w-full h-screen overflow-hidden flex items-center justify-center">
-            <div className="absolute inset-0 z-0">
-                <img 
-                    src={imageSrc} 
-                    alt={`${title} background`} 
-                    className="w-full h-full object-cover" 
-                    loading={lazy ? "lazy" : "eager"}
-                    width={width}
-                    height={height}
-                />
-                <div className="absolute inset-0 bg-[#080c0e]/40" />
-                <div className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(to bottom, #080c0e 0%, rgba(8,12,14,0.85) 8%, rgba(8,12,14,0.5) 20%, rgba(8,12,14,0.2) 32%, rgba(8,12,14,0) 45%, rgba(8,12,14,0) 55%, rgba(8,12,14,0.2) 68%, rgba(8,12,14,0.5) 80%, rgba(8,12,14,0.85) 92%, #080c0e 100%)' }} />
-            </div>
-
-            <div className="relative z-20 max-w-4xl px-6 sm:px-10 text-center py-24 sm:py-32">
-                <div className="text-[#F5D76E] text-[10px] sm:text-xs font-bold tracking-[0.5em] uppercase mb-5 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
-                    {eyebrow}
+        <section className="relative w-full overflow-hidden">
+            <img
+                src={imageSrc}
+                alt={`${title} background`}
+                className="w-full h-auto block"
+                loading={lazy ? 'lazy' : 'eager'}
+                width={width}
+                height={height}
+            />
+            <div className="absolute inset-0 bg-[#080c0e]/50" />
+            <div className="absolute inset-0 flex items-center justify-center">
+                <div className="max-w-4xl px-6 sm:px-10 text-center">
+                    <div className="text-[#F5D76E] text-[10px] sm:text-xs font-bold tracking-[0.5em] uppercase mb-5 [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
+                        {eyebrow}
+                    </div>
+                    <h2 className="text-3xl md:text-4xl font-bold tracking-[0.2em] uppercase text-[#f4eef5] leading-[1.15] mb-6 [text-shadow:0_4px_20px_rgba(0,0,0,0.9)]">
+                        {title}
+                    </h2>
+                    <p className="text-sm sm:text-base text-[#f4eef5]/90 max-w-2xl mx-auto leading-relaxed [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">
+                        {body}
+                    </p>
                 </div>
-                <h2 className="text-3xl md:text-4xl font-bold tracking-[0.2em] uppercase text-[#f4eef5] leading-[1.15] mb-6 [text-shadow:0_4px_20px_rgba(0,0,0,0.9)]">
-                    {title}
-                </h2>
-                <p className="text-sm sm:text-base text-[#f4eef5]/90 max-w-2xl mx-auto leading-relaxed [text-shadow:0_2px_10px_rgba(0,0,0,0.8)]">
-                    {body}
-                </p>
             </div>
         </section>
     );
@@ -73,6 +71,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
 
             <MarketHeader onEnterGame={onEnterGame} />
             <main id="main-content">
+                {/* Hero */}
                 <section className="relative min-h-screen flex flex-col items-center justify-center pt-20">
                     <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                         <img
@@ -84,7 +83,7 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                             height={1632}
                         />
                         <div className="absolute inset-0 bg-[#080c0e]/20" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#080c0e] via-[#080c0e]/20 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#080c0e] via-transparent to-transparent" />
                     </div>
 
                     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl px-4">
@@ -130,6 +129,13 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 />
 
                 <ImageTextSection
+                    imageSrc="/photos/Fight.webp"
+                    eyebrow={t('landing.fight_eyebrow', 'Blood and Steel')}
+                    title={t('landing.fight_title', 'Fight for Orethia')}
+                    body={t('landing.fight_body', 'Every conquest is written in blood. Lead your armies to glory or fall beneath the sword of your enemies.')}
+                />
+
+                <ImageTextSection
                     imageSrc="/photos/Stone.webp"
                     eyebrow={t('landing.section2_eyebrow', 'Forgez Votre Légende')}
                     title={t('landing.section2_title', 'Un Univers Unique')}
@@ -138,18 +144,33 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                     height={816}
                 />
 
+                <ImageTextSection
+                    imageSrc="/photos/Snow.webp"
+                    eyebrow={t('landing.snow_eyebrow', 'The Frozen North')}
+                    title={t('landing.snow_title', 'Where Winter Never Dies')}
+                    body={t('landing.snow_body', 'In the frozen reaches of Orethia, only the strongest endure. Master the cold or be consumed by it.')}
+                />
+
+                <ImageTextSection
+                    imageSrc="/photos/Boats.webp"
+                    eyebrow={t('landing.boats_eyebrow', 'Rule the Seas')}
+                    title={t('landing.boats_title', 'Command the Waters')}
+                    body={t('landing.boats_body', 'Fleets carry your banners across the seas of Orethia. Control the waters, control the world.')}
+                />
+
+
+                {/* News */}
                 <section id="news" className="relative text-[#f4eef5] py-24 overflow-hidden">
                     <div className="absolute inset-0 z-0">
-                        <img 
-                            src="/photos/Lake2.webp" 
-                            alt="Moonlit landscape of Orethia" 
-                            className="w-full h-full object-cover opacity-60" 
+                        <img
+                            src="/photos/Lake2.webp"
+                            alt="Moonlit landscape of Orethia"
+                            className="w-full h-full object-cover opacity-60"
                             loading="lazy"
                             width={2912}
                             height={1632}
                         />
                         <div className="absolute inset-0 bg-[#080c0e]/35" />
-                        <div className="absolute inset-0 bg-gradient-to-b from-[#080c0e] via-transparent to-[#080c0e]" />
                     </div>
 
                     <div className="relative z-10 max-w-6xl mx-auto px-6">
