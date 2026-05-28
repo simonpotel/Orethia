@@ -12,6 +12,7 @@ public:
 
     void initialize() override;
     void onTick(float deltaTime, const std::vector<Troop*>& troops) override;
+    float getRecruitmentCooldownDuration() const override;
 
     void onInteract(int actionType, int troopType = 0) override;
 

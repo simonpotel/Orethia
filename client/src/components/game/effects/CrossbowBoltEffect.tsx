@@ -10,9 +10,10 @@ const FLASH_GEOMETRY = new THREE.SphereGeometry(1, 12, 8);
 const RING_GEOMETRY = new THREE.TorusGeometry(1, 0.06, 6, 18);
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const FORWARD_AXIS = new THREE.Vector3(0, 0, 1);
+const placeDelta = new THREE.Vector3();
 
 function placeAlong(mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, thickness: number) {
-    const delta = to.clone().sub(from);
+    const delta = placeDelta.copy(to).sub(from);
     const length = delta.length();
     if (length < 0.01) {
         mesh.visible = false;
@@ -35,6 +36,7 @@ export function CrossbowBoltEffect({ effect, entities }: { effect: EffectState, 
     const scratchEnd = useMemo(() => new THREE.Vector3(), []);
     const scratchPos = useMemo(() => new THREE.Vector3(), []);
     const scratchDir = useMemo(() => new THREE.Vector3(), []);
+    const scratchTrailStart = useMemo(() => new THREE.Vector3(), []);
 
     const materials = useMemo(() => ({
         bolt: new THREE.MeshStandardMaterial({ color: '#4a2b12', emissive: '#f3b35a', emissiveIntensity: 0.8 }),
@@ -77,8 +79,8 @@ export function CrossbowBoltEffect({ effect, entities }: { effect: EffectState, 
         }
 
         if (trailRef.current) {
-            const trailStart = start.clone().lerp(pos, 0.28);
-            placeAlong(trailRef.current, trailStart, pos, 0.045);
+            scratchTrailStart.copy(start).lerp(pos, 0.28);
+            placeAlong(trailRef.current, scratchTrailStart, pos, 0.045);
             materials.trail.opacity = Math.max(0, (1 - progress) * 0.55);
         }
 

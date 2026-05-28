@@ -36,8 +36,10 @@ import { game } from '@/store/gameStore';
 import { EffectOverlay } from '@/components/editor/EffectOverlay';
 import { CollisionDebug } from '@/components/debug/CollisionDebug';
 import { InterpolationVisualizer } from '@/components/debug/InterpolationVisualizer';
+import { EntityInterpolationManager } from '@/components/game/entities/EntityInterpolationManager';
 import { useRTSControls } from '@/hooks/useRTSControls';
 import { getMapBoundsFromTiles } from '@/game/mapBounds';
+import { useInterpolationVisualizerEnabled } from '@/hooks/useInterpolationDebug';
 import * as THREE from 'three';
 const LOCOMOTION_CONFIG = {
     SPEED: 4.0,
@@ -341,6 +343,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
 
     return (
         <SceneLoader>
+            <EntityInterpolationManager />
             {terrainEnabled && <Terrain />}
             {waterEnabled && <Water timeOfDay={timeOfDay} />}
             <Wind />
@@ -427,6 +430,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
 
     const isDev = import.meta.env.DEV;
     const debugExpanded = useGameState(s => s.debugExpanded);
+    const showInterpolationVisualizer = useInterpolationVisualizerEnabled();
 
     return (
         <>
@@ -435,7 +439,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                     <StatsMonitor />
                     <GpuStatsCapture />
                     <CollisionDebug entities={entities} />
-                    {Array.from(entities.keys()).map(id => (
+                    {showInterpolationVisualizer && Array.from(entities.keys()).map(id => (
                         <InterpolationVisualizer key={id} entityId={id} />
                     ))}
                 </>

@@ -4,7 +4,6 @@ import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTro
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState, MatchType } from '@/store/stateTypes';
-import { useGLTF } from '@react-three/drei';
 import { PreferencesService } from '@/services/preferencesService';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
@@ -19,6 +18,7 @@ export class Game {
     private listeners: ((state: GameState) => void)[] = [];
     private notificationsSuspended = false;
     private joinTimeout: ReturnType<typeof setTimeout> | null = null;
+    private maintenanceInterval: ReturnType<typeof setInterval> | null = null;
     private pendingAIQuickStart = false;
 
     // buffer de tiles en attente de spawn progressif
@@ -29,7 +29,8 @@ export class Game {
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
 
     private capturePacketProbe = {
-        activeCampIds: new Set<number>(),
+        // campId -> id du joueur en train de capturer (pour afficher son pseudo)
+        activeCampIds: new Map<number, number>(),
         packetTypes: new Map<number, number>(),
         packetCount: 0,
         startedAtMs: 0
@@ -50,12 +51,17 @@ export class Game {
     private shouldApplyCampEntitiesUpdate(payload: import('@/network/client/messageTypes').PacketCampEntities) {
         const current = this.state.camps.get(payload.campId);
         if (!current) return true;
+        const currentCooldownRemaining = current.recruitmentCooldownRemaining ?? 0;
+        const nextCooldownRemaining = payload.recruitmentCooldownRemaining ?? 0;
         if (
             current.x !== payload.x ||
             current.y !== payload.y ||
             current.z !== payload.z ||
             current.ownerId !== payload.ownerId ||
-            current.campType !== (payload.campType ?? 0)
+            current.campType !== (payload.campType ?? 0) ||
+            (currentCooldownRemaining > 0) !== (nextCooldownRemaining > 0) ||
+            Math.abs(currentCooldownRemaining - nextCooldownRemaining) > 0.05 ||
+            Math.abs((current.recruitmentCooldownTotal ?? 0) - (payload.recruitmentCooldownTotal ?? 0)) > 0.05
         ) {
             return true;
         }
@@ -182,7 +188,7 @@ export class Game {
         };
 
         // Nettoyage des effets et cooldowns
-        setInterval(() => {
+        this.maintenanceInterval = setInterval(() => {
             const now = Date.now() / 1000;
             let hasExpired = false;
             let hasCooldownUpdate = false;
@@ -238,7 +244,11 @@ export class Game {
                         this.capturePacketProbe.packetCount = 0;
                         this.capturePacketProbe.startedAtMs = Date.now();
                     }
-                    this.capturePacketProbe.activeCampIds.add(payload.campId);
+                    this.capturePacketProbe.activeCampIds.set(payload.campId, payload.capturingPlayerId);
+                    captureStatusChanged = true;
+                } else if (isCapturing && this.capturePacketProbe.activeCampIds.get(payload.campId) !== payload.capturingPlayerId) {
+                    // captureur a changé (rare): met à jour pour rafraichir le message
+                    this.capturePacketProbe.activeCampIds.set(payload.campId, payload.capturingPlayerId);
                     captureStatusChanged = true;
                 }
 
@@ -263,8 +273,26 @@ export class Game {
         }
 
         if (captureStatusChanged && this.capturePacketProbe.activeCampIds.size > 0) {
-            const ids = Array.from(this.capturePacketProbe.activeCampIds).sort((a, b) => a - b);
-            nextCaptureStatusMessage = `Capture en cours: camp${ids.length > 1 ? 's' : ''} #${ids.join(', #')}`;
+            const entries = Array.from(this.capturePacketProbe.activeCampIds.entries()).sort((a, b) => a[0] - b[0]);
+            const lobbyPlayers = this.state.multiplayer.players;
+            const resolvePseudo = (pid: number): string => {
+                if (pid <= 0) return 'Inconnu';
+                const info = lobbyPlayers.find(p => p.id === pid);
+                return info?.pseudo ?? `Joueur #${pid}`;
+            };
+            // groupe par captureur pour un message compact: "X capture camps #1, #3"
+            const byPlayer = new Map<number, number[]>();
+            for (const [campId, playerId] of entries) {
+                const list = byPlayer.get(playerId) ?? [];
+                list.push(campId);
+                byPlayer.set(playerId, list);
+            }
+            const parts: string[] = [];
+            for (const [playerId, campIds] of byPlayer) {
+                const plural = campIds.length > 1 ? 's' : '';
+                parts.push(`${resolvePseudo(playerId)} capture camp${plural} #${campIds.join(', #')}`);
+            }
+            nextCaptureStatusMessage = `Capture en cours: ${parts.join(' / ')}`;
         } else if (captureStatusChanged && this.capturePacketProbe.activeCampIds.size === 0) {
             nextCaptureStatusMessage = null;
         }
@@ -284,7 +312,6 @@ export class Game {
             this.scheduleTileFlush();
         }
 
-        // 1. fast path: application directe des mouvements (0 latence, pas de react)
         for (const update of updates) {
             if (update.type === MessageType.S2C_ENTITY_MOVE) {
                 const { payload } = update;
@@ -297,16 +324,23 @@ export class Game {
                     e.animId = payload.moveAnimId;
                     e.finalAnimId = payload.finalAnimId;
                 }
+            } else if (update.type === MessageType.S2C_ENTITY_UPDATE) {
+                const { payload } = update;
+                const e = this.state.entities.get(payload.id);
+                if (e) {
+                    Object.assign(e, payload);
+                    if (!e.collision) { e.bbHalfX = 0; e.bbHalfY = 0; e.bbHalfZ = 0; }
+                }
             }
         }
 
         // 2. slow path: filtrage des updates nécessitant une notif react (créations, suppressions, lobby...)
-        // on exclut S2C_ENTITY_MOVE (traité en fast path) et S2C_MAP_TILE (traité en buffer progressif)
-        const reactUpdates = updates.filter(u => (
-            u.type !== MessageType.S2C_ENTITY_MOVE &&
-            u.type !== MessageType.S2C_MAP_TILE &&
-            (u.type !== MessageType.S2C_CAMP_ENTITIES || this.shouldApplyCampEntitiesUpdate(u.payload))
-        ));
+        const reactUpdates = updates.filter(u => {
+            if (u.type === MessageType.S2C_ENTITY_MOVE || u.type === MessageType.S2C_MAP_TILE) return false;
+            if (u.type === MessageType.S2C_ENTITY_UPDATE && this.state.entities.has(u.payload.id)) return false;
+            if (u.type === MessageType.S2C_CAMP_ENTITIES && !this.shouldApplyCampEntitiesUpdate(u.payload)) return false;
+            return true;
+        });
 
         if (
             nextCaptureStatusMessage === undefined &&
@@ -398,26 +432,8 @@ export class Game {
                             s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
                             break;
                         case MessageType.S2C_TROOP_MODELS: {
-                            // précharge tous les GLTF de troupes en arrière-plan pour éviter un lag in-game.
-                            const entries = (payload.entries ?? []) as { troopType: number; modelPath: string }[];
-                            const urls = entries.map((e) => `/models/${e.modelPath}`);
-                            Promise.all(
-                                urls.map((url) =>
-                                    new Promise<void>((resolve) => {
-                                        try {
-                                            (useGLTF as unknown as { preload: (u: string) => void }).preload(url);
-                                            // useGLTF.preload est synchrone côté API mais le téléchargement est async ;
-                                            // on résout immédiatement, le suivi fin du DL n'étant pas exposé.
-                                            resolve();
-                                        } catch {
-                                            resolve();
-                                        }
-                                    })
-                                )
-                            ).finally(() => {
-                                this.updateState((st) => {
-                                    st.mapLoad.troopModelsReady = true;
-                                });
+                            this.updateState((st) => {
+                                st.mapLoad.troopModelsReady = true;
                             });
                             break;
                         }
@@ -460,7 +476,9 @@ export class Game {
                                 ownerId: payload.ownerId,
                                 captureProgress: payload.captureProgress,
                                 capturingPlayerId: payload.capturingPlayerId,
-                                campType: payload.campType ?? 0
+                                campType: payload.campType ?? 0,
+                                recruitmentCooldownRemaining: payload.recruitmentCooldownRemaining ?? 0,
+                                recruitmentCooldownTotal: payload.recruitmentCooldownTotal ?? 0
                             });
                             break;
                         case MessageType.S2C_TROOP_CREATE:
@@ -1084,6 +1102,24 @@ export class Game {
         return () => { this.listeners = this.listeners.filter(l => l !== listener); };
     }
 
+    public destroy() {
+        if (this.maintenanceInterval !== null) {
+            clearInterval(this.maintenanceInterval);
+            this.maintenanceInterval = null;
+        }
+        if (this.joinTimeout) {
+            clearTimeout(this.joinTimeout);
+            this.joinTimeout = null;
+        }
+        if (this.tileFlushRaf !== null) {
+            cancelAnimationFrame(this.tileFlushRaf);
+            this.tileFlushRaf = null;
+        }
+        this.worker.onmessage = null;
+        this.worker.terminate();
+        this.listeners = [];
+    }
+
     private notifyListeners() {
         if (this.notificationsSuspended) return;
         this.listeners.forEach(l => l(this.state));
@@ -1239,3 +1275,9 @@ export class Game {
 }
 
 export const game = new Game();
+
+if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+        game.destroy();
+    });
+}

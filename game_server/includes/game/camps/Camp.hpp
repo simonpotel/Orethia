@@ -48,6 +48,8 @@ public:
     void setCaptureProgress(float value) { captureProgress = value; }
     int getCapturingPlayerId() const { return capturingPlayerId; }
     void setCapturingPlayerId(int id) { capturingPlayerId = id; }
+    float getRecruitmentCooldownRemaining() const { return std::max(0.0f, recruitmentCooldownRemaining); }
+    virtual float getRecruitmentCooldownDuration() const { return 0.0f; }
 
 
     

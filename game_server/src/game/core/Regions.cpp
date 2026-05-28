@@ -1,5 +1,6 @@
 #include "game/core/Regions.hpp"
 #include "game/core/Game.hpp"
+#include "game/entities/Troop.hpp"
 #include "game/utils/TroopGameUtils.hpp"
 
 namespace game::regions {
@@ -61,9 +62,7 @@ void Game::grantRegionUnitBonus(const Region& region, int playerId) {
         for (int i = 0; i < regionUnitBonusPerCamp; ++i) {
             float spawnX = camp->getX();
             float spawnZ = camp->getZ();
-            // léger jitter déterministe pour éviter le strict overlap
-            spawnX += static_cast<float>((i % 3) - 1) * 0.6f;
-            spawnZ += static_cast<float>(((i + 1) % 3) - 1) * 0.6f;
+            Troop::findBestSpawnPosition(*this, camp->getX(), camp->getZ(), i, spawnX, spawnZ);
             snapPositionToLand(spawnX, spawnZ);
 
             Entity* spawned = spawnTroop(spawnX, camp->getY(), spawnZ, static_cast<int>(TroopType::VIKING));

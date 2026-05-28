@@ -5,6 +5,8 @@ import { useGameState } from '@/hooks/useGameState';
 import { axialToWorld } from '@/game/grid';
 import type { PacketMapTile } from '@/network/client/messageTypes';
 
+const savedClearColor = new THREE.Color();
+
 const dilationVertex = `
   varying vec2 vUv;
   void main() {
@@ -191,6 +193,10 @@ export function useWavesMask(): WavesMaskData | null {
         instancedMesh.instanceMatrix.needsUpdate = true;
         if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
 
+        const previousRenderTarget = gl.getRenderTarget();
+        gl.getClearColor(savedClearColor);
+        const previousClearAlpha = gl.getClearAlpha();
+
         gl.setRenderTarget(rtA);
         gl.setClearColor(0x0000ff, 1);
         gl.clear();
@@ -219,7 +225,8 @@ export function useWavesMask(): WavesMaskData | null {
             gl.render(postScene, postCamera);
         }
 
-        gl.setRenderTarget(null);
+        gl.setRenderTarget(previousRenderTarget);
+        gl.setClearColor(savedClearColor, previousClearAlpha);
     }, [map.tiles, gl]);
 
     if (!refs.current) return null;

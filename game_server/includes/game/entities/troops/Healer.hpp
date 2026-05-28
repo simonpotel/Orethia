@@ -10,6 +10,7 @@ public:
     int getAnimIdle() const override { return ANIM_IDLE_001; }
     int getAnimWalk() const override { return ANIM_WALK_ONPLACE; }
     int getAnimRun() const override { return ANIM_RUN_ONPLACE; }
+    int getAnimDeath() const override { return ANIM_DIE; }
 
     static constexpr int ANIM_ARMATURE_001_IDLE_001 = 0;
     static constexpr int ANIM_ARMATURE_001_RUN_001 = 1;

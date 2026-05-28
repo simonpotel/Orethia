@@ -191,7 +191,7 @@ void Server::handleClient(int clientSocket) {
 
             // PING → PONG immédiat, pas de handler dédié
             if (header.type == MessageType::PING) {
-                sendMessage(clientSocket, MessageType::PONG, nullptr, 0);
+                sendMessage(clientSocket, MessageType::PONG, data, header.size);
                 if (data) delete[] (char*)data;
                 continue;
             }

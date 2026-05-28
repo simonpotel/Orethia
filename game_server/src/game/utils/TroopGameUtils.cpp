@@ -29,8 +29,9 @@ void resolveTroopStaticCollisions(Troop* troop, const EntityStorage& entities) {
     float x = st.x;
     float z = st.z;
     bool collided = false;
-    const float troopHalfX = std::max(st.bbHalfX, 0.45f);
-    const float troopHalfZ = std::max(st.bbHalfZ, 0.45f);
+    const float troopRadius = std::max(st.bbHalfX, 0.45f);
+    const float troopHalfX = troopRadius;
+    const float troopHalfZ = troopRadius;
 
     for (int pass = 0; pass < 3; ++pass) {
         bool passCollided = false;
@@ -347,13 +348,16 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         return isObstacleClear(cell.x, cell.z);
     };
 
+    const int directHexDistance = hexDist(startQ - goalQ, startR - goalR);
+
     if (!isCellWalkable(goalQ, goalR, false)) {
         int bestQ = goalQ;
         int bestR = goalR;
         int bestDist = std::numeric_limits<int>::max();
         bool foundGoal = false;
-        for (int rq = -8; rq <= 8; ++rq) {
-            for (int rr = std::max(-8, -rq - 8); rr <= std::min(8, -rq + 8); ++rr) {
+        const int searchR = std::max(16, directHexDistance / 2);
+        for (int rq = -searchR; rq <= searchR; ++rq) {
+            for (int rr = std::max(-searchR, -rq - searchR); rr <= std::min(searchR, -rq + searchR); ++rr) {
                 const int q = goalQ + rq;
                 const int r = goalR + rr;
                 if (!isCellWalkable(q, r, false)) continue;
@@ -390,12 +394,11 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     open.push({startQ, startR, startHeuristic, 0.0f});
     gScore[startKey] = 0.0f;
 
-    const int directHexDistance = hexDist(startQ - goalQ, startR - goalR);
     bool foundPath = false;
     uint64_t bestKey = startKey;
     int bestHeuristic = directHexDistance;
     int iterations = 0;
-    const int maxPathIterations = std::min(4096, std::max(360, directHexDistance * 48));
+    const int maxPathIterations = std::max(4096, static_cast<int>(cells.size()) + directHexDistance * 64);
     while (!open.empty() && iterations++ < maxPathIterations) {
         const OpenNode current = open.top();
         open.pop();
@@ -494,8 +497,8 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     float cursorX = fromX;
     float cursorZ = fromZ;
     size_t waypointCursor = 0;
-    constexpr size_t kMaxWaypointLookAhead = 5;
-    constexpr size_t kMaxNavigationChunkWaypoints = 6;
+    constexpr size_t kMaxWaypointLookAhead = 16;
+    constexpr size_t kMaxNavigationChunkWaypoints = 256;
     while (waypointCursor < rawPath.size() && outPath.size() < kMaxNavigationChunkWaypoints) {
         size_t best = waypointCursor;
         bool foundReachableWaypoint = false;

@@ -223,6 +223,8 @@ struct PacketCampEntities {
     float captureProgress;      // 0.0 à 1.0
     int capturingPlayerId;      // joueur en train de capturer (0 = personne)
     int campType;               // 0 = camp, 1 = port
+    float recruitmentCooldownRemaining;
+    float recruitmentCooldownTotal;
 };
 
 struct PacketGameStart {

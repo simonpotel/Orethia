@@ -28,6 +28,8 @@ const MESH_TO_PATH: Record<string, string> = {
 const ALL_PATHS = Object.values(MESH_TO_PATH);
 const UNIQUE_MESHES = Object.keys(MESH_TO_PATH);
 const MAX_INSTANCES = 50000;
+const INSTANCE_CAPACITY_CHUNK = 256;
+const INSTANCE_CAPACITY_HEADROOM = 1.15;
 
 const _instMat  = new THREE.Matrix4();
 const _finalMat = new THREE.Matrix4();
@@ -37,6 +39,12 @@ const _rot      = new THREE.Quaternion();
 const _axis     = new THREE.Vector3(0, 1, 0);
 
 type MeshData = { geometry: THREE.BufferGeometry; material: THREE.Material; matrixWorld: THREE.Matrix4 };
+type RenderKey = { meshName: string; key: string; capacity: number };
+
+function instanceCapacity(count: number): number {
+    const wanted = Math.ceil(count * INSTANCE_CAPACITY_HEADROOM);
+    return Math.min(MAX_INSTANCES, Math.max(1, Math.ceil(wanted / INSTANCE_CAPACITY_CHUNK) * INSTANCE_CAPACITY_CHUNK));
+}
 
 function extractFirstMesh(scene: THREE.Object3D): MeshData {
     let found: MeshData | null = null;
@@ -64,6 +72,7 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
     const meshRefs = useRef<Record<string, THREE.InstancedMesh | null>>({});
     const prevTileCountRef = useRef(0);
     const prevPropsRef = useRef({ size, y, scale });
+    const prevCapacitySigRef = useRef('');
 
     const loaded = useGLTF(ALL_PATHS as unknown as string[]) as unknown as Array<{ scene: THREE.Object3D }>;
 
@@ -89,14 +98,25 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         return out;
     }, [meshByName, texGroup]);
 
-    const renderKeys = useMemo(() => {
-        const keys: Array<{ meshName: string; key: string }> = [];
-        for (const name of UNIQUE_MESHES) {
-            if (name === 'hex_water') continue;
-            for (let b = 0; b < BIOMES.length; b++) keys.push({ meshName: name, key: `${name}_${b}` });
+    const renderKeys = useMemo<RenderKey[]>(() => {
+        const counts = new Map<string, number>();
+        for (const tile of tiles) {
+            if (tile.mesh === 'hex_water') continue;
+            if (!MESH_TO_PATH[tile.mesh]) continue;
+            const biome = Math.max(0, Math.min(BIOMES.length - 1, tile.biome ?? 0));
+            const key = `${tile.mesh}_${biome}`;
+            counts.set(key, (counts.get(key) ?? 0) + 1);
         }
-        return keys;
-    }, []);
+        return Array.from(counts.entries()).map(([key, count]) => ({
+            meshName: key.substring(0, key.lastIndexOf('_')),
+            key,
+            capacity: instanceCapacity(count),
+        }));
+    }, [tiles]);
+
+    const capacitySignature = useMemo(() => (
+        renderKeys.map(({ key, capacity }) => `${key}:${capacity}`).sort().join('|')
+    ), [renderKeys]);
 
     useLayoutEffect(() => {
         const len = tiles?.length ?? 0;
@@ -108,6 +128,11 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         }
 
         const prev = prevPropsRef.current;
+        if (prevCapacitySigRef.current !== capacitySignature) {
+            prevCapacitySigRef.current = capacitySignature;
+            prevTileCountRef.current = 0;
+        }
+
         if (prev.size !== size || prev.y !== y || prev.scale !== scale || len < prevTileCountRef.current) {
             prevTileCountRef.current = 0;
             for (const k in meshRefs.current) { const inst = meshRefs.current[k]; if (inst) { inst.count = 0; inst.visible = false; } }
@@ -124,6 +149,7 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         for (let i = 0; i < len; i++) {
             const t = tiles[i];
             if (t.mesh === 'hex_water') continue;
+            if (!MESH_TO_PATH[t.mesh]) continue;
             const biome = Math.max(0, Math.min(BIOMES.length - 1, t.biome ?? 0));
             const key = t.mesh + '_' + biome;
             let arr = buckets.get(key);
@@ -165,15 +191,15 @@ export function Terrain({ size = 1.12, y = -1, scale = 1 }: { size?: number; y?:
         }
 
         prevTileCountRef.current = len;
-    }, [tiles, meshByName, size, y, scale]);
+    }, [tiles, meshByName, size, y, scale, capacitySignature]);
 
     return (
         <group>
-            {renderKeys.map(({ meshName, key }) => (
+            {renderKeys.map(({ meshName, key, capacity }) => (
                 <instancedMesh
-                    key={key}
+                    key={`${key}_${capacity}`}
                     ref={(el) => { meshRefs.current[key] = el; }}
-                    args={[meshByName[meshName].geometry, materialsByKey[key] as any, MAX_INSTANCES]}
+                    args={[meshByName[meshName].geometry, materialsByKey[key] as any, capacity]}
                     count={0}
                     visible={false}
                     frustumCulled={false}

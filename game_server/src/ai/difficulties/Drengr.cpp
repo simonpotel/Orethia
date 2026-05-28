@@ -51,17 +51,17 @@ void Drengr::think(Game& game, int playerId) const {
         static_cast<int>(TroopType::MORTER)
     });
 
-    // try to recruit if needed
+    // try to recruit if needed (n'empêche pas de continuer à attaquer ce tick:
+    // sinon l'IA stalle quand tous les camps sont en cooldown)
     if (shouldRecruit && recruitType >= 0) {
         Camp* recruitCamp = chooseRecruitCamp(ctx, playerId);
-        if (!recruitCamp) return;
-
-        PacketCampInteract recruitPacket{};
-        recruitPacket.campId = recruitCamp->getCampId();
-        recruitPacket.actionType = 1;
-        recruitPacket.troopType = recruitType;
-        game.handleCampInteractForPlayer(playerId, &recruitPacket);
-        return;
+        if (recruitCamp) {
+            PacketCampInteract recruitPacket{};
+            recruitPacket.campId = recruitCamp->getCampId();
+            recruitPacket.actionType = 1;
+            recruitPacket.troopType = recruitType;
+            game.handleCampInteractForPlayer(playerId, &recruitPacket);
+        }
     }
 
     // reinforce a camp under attack

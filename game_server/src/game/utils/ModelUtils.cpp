@@ -30,7 +30,9 @@ bool getApproxStaticCollisionBounds(const std::string& modelPath, float scale, f
         return true;
     }
 
-    if (modelContains(modelPath, "/decoration/nature/tree") || modelContains(modelPath, "Tree")) {
+    if ((modelContains(modelPath, "/decoration/nature/tree") || modelContains(modelPath, "Tree")) &&
+        !modelContains(modelPath, "Firewood") &&
+        !modelContains(modelPath, "Log")) {
         halfX = 0.28f * scale;
         halfY = 1.00f * scale;
         halfZ = 0.28f * scale;

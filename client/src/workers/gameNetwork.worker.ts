@@ -13,8 +13,22 @@ const ctx: Worker = self as any;
 // état local du worker
 let socket: WebSocket | null = null;
 let pendingUpdates: any[] = [];
-const FLUSH_INTERVAL_MS = 16; // ~60 fois par seconde on envoie tout au main thread
 const PING_INTERVAL_MS = 30000; // 30s keep-alive pour cloudflare zero trust
+
+let flushScheduled = false;
+const flushChannel = new MessageChannel();
+flushChannel.port2.onmessage = () => {
+    flushScheduled = false;
+    if (pendingUpdates.length > 0) {
+        ctx.postMessage({ type: 'BATCH', payload: pendingUpdates });
+        pendingUpdates = [];
+    }
+};
+function scheduleFlush() {
+    if (flushScheduled) return;
+    flushScheduled = true;
+    flushChannel.port1.postMessage(null);
+}
 let debugMode = false;
 let pingInterval: any = null;
 let authToken: string | null = null;
@@ -47,18 +61,6 @@ function scheduleReconnect() {
     }, delay);
 }
 
-// boucle d'envoi vers le main thread
-// on n'envoie pas à chaque message (trop d'overhead postMessage), on batch par frame
-function flushToMain() {
-    if (pendingUpdates.length > 0) {
-        // on transfère le tableau d'updates
-        ctx.postMessage({ type: 'BATCH', payload: pendingUpdates });
-        pendingUpdates = [];
-    }
-    // on utilise setTimeout pour ne pas bloquer le thread worker s'il a beaucoup de parsing à faire
-    setTimeout(flushToMain, FLUSH_INTERVAL_MS);
-}
-flushToMain();
 
 // gestion des messages entrants du main thread
 ctx.onmessage = (e) => {
@@ -120,12 +122,8 @@ function connect(host: string, port: number, secure: boolean) {
                 socket?.send(buffer);
             }
 
-            // heartbeat
-            pingInterval = setInterval(() => {
-                if (socket?.readyState === WebSocket.OPEN) {
-                    socket.send(encodeMessage(MessageType.PING));
-                }
-            }, PING_INTERVAL_MS);
+            sendPing();
+            pingInterval = setInterval(sendPing, PING_INTERVAL_MS);
         };
         ws.onclose = (event) => {
             if (socket !== ws || seq !== connectionSeq) return;
@@ -175,8 +173,20 @@ function connect(host: string, port: number, secure: boolean) {
     }
 }
 
+function sendPing() {
+    if (socket?.readyState === WebSocket.OPEN) {
+        const buf = new ArrayBuffer(4);
+        new DataView(buf).setUint32(0, performance.now() >>> 0, true);
+        socket.send(encodeMessage(MessageType.PING, buf));
+    }
+}
+
 // transforme le buffer en objet js propre pour le main thread
 function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
+    if (type === MessageType.PONG) {
+        return;
+    }
+
     const payload = parseMessageData(type, data);
 
     // pas de payload et pas un ping -> on ignore
@@ -192,6 +202,7 @@ function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
         default:
             if (payload) {
                 pendingUpdates.push({ type, payload });
+                scheduleFlush();
             }
             break;
     }

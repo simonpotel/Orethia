@@ -67,6 +67,7 @@ public:
     virtual int getAnimIdle() const { return 0; }
     virtual int getAnimWalk() const { return 1; }
     virtual int getAnimRun() const { return 2; }
+    virtual int getAnimDeath() const { return -1; }
 
     void onTick(float dt) override;
 
@@ -116,6 +117,7 @@ protected:
     float waitTime = 0.0f;
     bool patrolMoving_ = false;
     float patrolPause_ = 0.f;
+    float seekPathCooldown_ = 0.0f;
 
     static constexpr float WAIT_DURATION = 3.0f;
     static constexpr float DEFAULT_SCALE = 1.0f;
