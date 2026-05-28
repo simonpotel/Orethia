@@ -29,7 +29,8 @@ export class Game {
     public onDebugMessage: ((buffer: ArrayBuffer, isSent: boolean) => void) | null = null;
 
     private capturePacketProbe = {
-        activeCampIds: new Set<number>(),
+        // campId -> id du joueur en train de capturer (pour afficher son pseudo)
+        activeCampIds: new Map<number, number>(),
         packetTypes: new Map<number, number>(),
         packetCount: 0,
         startedAtMs: 0
@@ -243,7 +244,11 @@ export class Game {
                         this.capturePacketProbe.packetCount = 0;
                         this.capturePacketProbe.startedAtMs = Date.now();
                     }
-                    this.capturePacketProbe.activeCampIds.add(payload.campId);
+                    this.capturePacketProbe.activeCampIds.set(payload.campId, payload.capturingPlayerId);
+                    captureStatusChanged = true;
+                } else if (isCapturing && this.capturePacketProbe.activeCampIds.get(payload.campId) !== payload.capturingPlayerId) {
+                    // captureur a changé (rare): met à jour pour rafraichir le message
+                    this.capturePacketProbe.activeCampIds.set(payload.campId, payload.capturingPlayerId);
                     captureStatusChanged = true;
                 }
 
@@ -268,8 +273,26 @@ export class Game {
         }
 
         if (captureStatusChanged && this.capturePacketProbe.activeCampIds.size > 0) {
-            const ids = Array.from(this.capturePacketProbe.activeCampIds).sort((a, b) => a - b);
-            nextCaptureStatusMessage = `Capture en cours: camp${ids.length > 1 ? 's' : ''} #${ids.join(', #')}`;
+            const entries = Array.from(this.capturePacketProbe.activeCampIds.entries()).sort((a, b) => a[0] - b[0]);
+            const lobbyPlayers = this.state.multiplayer.players;
+            const resolvePseudo = (pid: number): string => {
+                if (pid <= 0) return 'Inconnu';
+                const info = lobbyPlayers.find(p => p.id === pid);
+                return info?.pseudo ?? `Joueur #${pid}`;
+            };
+            // groupe par captureur pour un message compact: "X capture camps #1, #3"
+            const byPlayer = new Map<number, number[]>();
+            for (const [campId, playerId] of entries) {
+                const list = byPlayer.get(playerId) ?? [];
+                list.push(campId);
+                byPlayer.set(playerId, list);
+            }
+            const parts: string[] = [];
+            for (const [playerId, campIds] of byPlayer) {
+                const plural = campIds.length > 1 ? 's' : '';
+                parts.push(`${resolvePseudo(playerId)} capture camp${plural} #${campIds.join(', #')}`);
+            }
+            nextCaptureStatusMessage = `Capture en cours: ${parts.join(' / ')}`;
         } else if (captureStatusChanged && this.capturePacketProbe.activeCampIds.size === 0) {
             nextCaptureStatusMessage = null;
         }

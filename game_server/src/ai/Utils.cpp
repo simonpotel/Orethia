@@ -123,6 +123,8 @@ Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId) {
     auto consider = [&](Camp* camp) {
         if (!camp || camp->getOwnerId() != playerId) return;
         if (camp->getKind() != Camp::Kind::Basic) return;
+        // skip les camps en cooldown: l'IA brûlerait son or pour rien
+        if (camp->getRecruitmentCooldownRemaining() > 0.0f) return;
         const int troops = countFriendlyTroopsAtCamp(camp, playerId);
         if (!best || troops < bestTroops) {
             best = camp;

@@ -1097,7 +1097,13 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
         if (p->getGold() < price) {
             return false;
         }
-        
+
+        // refuse l'achat si le camp est encore en cooldown de recrutement
+        // (sinon Basic::onInteract sort silencieusement et l'or est perdu)
+        if (camp->getRecruitmentCooldownRemaining() > 0.0f) {
+            return false;
+        }
+
         p->setGold(p->getGold() - price);
         
         PacketPlayerGoldUpdate gp;
@@ -1138,6 +1144,7 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
             troopPacket.troopState.buildTime = troop->getBuildTime();
             troopPacket.troopState.walkSpeed = troop->getWalkSpeed();
             troopPacket.troopState.range = troop->getRange();
+            troopPacket.troopState.ownerId = troop->getOwnerId();
             network.broadcast(MessageType::S2C_TROOP_CREATE, &troopPacket, sizeof(troopPacket));
         } else {
             PacketEntityCreate createPacket;
