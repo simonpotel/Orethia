@@ -69,11 +69,11 @@ export function PlayerLobbyView({
     const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
     const coins = user?.coins ?? 0;
     const currentAvatar = user?.avatar || DEFAULT_PROFILE_AVATAR;
-    const navButtonClass = (isActive: boolean) =>
-        `h-10 min-h-0 px-3 text-lg font-bold tracking-[0.2em] shadow-none ${
+    const navItemClass = (isActive: boolean) =>
+        `group/nav relative h-auto min-h-0 shrink-0 whitespace-nowrap rounded-none border-none bg-transparent px-0 py-0 text-sm font-bold tracking-[0.16em] shadow-none transition-colors hover:border-transparent hover:bg-transparent active:scale-100 ${
             isActive
-                ? 'border-[#F5D76E] bg-[#211c12] text-[#F5D76E]'
-                : 'border-[#3a352a] bg-[#14120f]/70 text-[#8b9ba0] hover:text-[#f4eef5]'
+                ? 'text-[#F5D76E]'
+                : 'text-[#8b9ba0] hover:text-[#f4eef5]'
         }`;
 
     return (
@@ -96,81 +96,87 @@ export function PlayerLobbyView({
                 </div>
             </div>
 
-            <header className="h-20 lg:h-24 shrink-0 border-b border-[#314245]/40 bg-gradient-to-b from-[#080c0e] to-transparent flex items-center justify-between px-4 lg:px-10 relative z-20">
+            <header className="h-20 lg:h-24 shrink-0 border-b border-[#314245]/40 bg-gradient-to-b from-[#080c0e] to-transparent flex items-center justify-between gap-4 px-4 lg:px-10 relative z-20">
                 <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-60">
                     <Particles theme="white" density={12} />
                 </div>
-                <div className="flex items-center gap-4 lg:gap-10">
+                <div className="flex min-w-0 flex-1 items-center gap-4 lg:gap-8">
                     <img
                         src="/Logo_title_orethia.svg"
                         alt="Orethia"
-                        className="h-8 lg:h-10 hover:brightness-110 transition-all cursor-pointer"
+                        className="h-8 lg:h-10 shrink-0 hover:brightness-110 transition-all cursor-pointer"
                         style={{ filter: 'drop-shadow(0 0 15px rgba(203,168,93,0.15))' }}
                     />
 
-                    <nav className="hidden xl:flex gap-10 ml-8">
+                    <nav className="hidden min-w-0 flex-1 items-center justify-center gap-6 2xl:flex">
                         <Button
                             variant="simple"
                             size="sm"
-                            className={navButtonClass(activeMenu === 'play')}
+                            className={navItemClass(activeMenu === 'play')}
                             onClick={onOpenPlay}
                         >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.play')}
+                            <span>{t('lobby.play')}</span>
+                            <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'play' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                         <Button
                             variant="simple"
                             size="sm"
-                            className={navButtonClass(activeMenu === 'social')}
+                            className={navItemClass(activeMenu === 'social')}
                             onClick={onOpenSocial}
                         >
                             <img src="/ui/Beer.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.social')}
+                            <span>{t('lobby.social')}</span>
                             {pendingIncomingCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
                                     {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
                                 </span>
                             )}
+                            <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'social' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                         <Button
                             variant="simple"
                             size="sm"
-                            className={navButtonClass(activeMenu === 'lobby')}
+                            className={navItemClass(activeMenu === 'lobby')}
                             onClick={onOpenLobby}
                         >
                             <img src="/ui/House.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.browser_title')}
+                            <span>{t('lobby.browser_title')}</span>
+                            <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'lobby' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                         <Button
                             variant="simple"
                             size="sm"
-                            className={navButtonClass(activeMenu === 'leaderboard')}
+                            className={navItemClass(activeMenu === 'leaderboard')}
                             onClick={onOpenLeaderboard}
                         >
                             <img src="/ui/Sword.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.leaderboard')}
+                            <span>{t('lobby.leaderboard')}</span>
+                            <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'leaderboard' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                         <Button
                             variant="simple"
                             size="sm"
-                            className={navButtonClass(activeMenu === 'profile')}
+                            className={navItemClass(activeMenu === 'profile')}
                             onClick={onOpenProfile}
                         >
                             <img src="/ui/Support.webp" alt="" className="w-5 h-5 object-contain" />
-                            {t('lobby.profile')}
+                            <span>{t('lobby.profile')}</span>
+                            <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'profile' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                         <Button
                             variant="simple"
                             size="sm"
-                            className={navButtonClass(activeMenu === 'shop')}
+                            className={navItemClass(activeMenu === 'shop')}
                             onClick={onOpenShop}
                         >
                             <img src="/ui/Market.png" alt="" className="w-5 h-5 object-contain" />
-                            BOUTIQUE
+                            <span>BOUTIQUE</span>
+                            <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'shop' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                     </nav>
                 </div>
-                <div className="flex items-center gap-4 lg:gap-8">
+                <div className="flex shrink-0 items-center gap-3 lg:gap-6">
                     <LanguageSelector />
                     <CoinBalanceButton coins={coins} />
                     <div className="flex items-center gap-3 lg:gap-4">
@@ -203,7 +209,7 @@ export function PlayerLobbyView({
                         )}
                         <Button
                             variant="simple"
-                            className="xl:hidden text-[#F5D76E] bg-transparent border-none p-2 ml-2 cursor-pointer transition-transform hover:scale-110"
+                            className="2xl:hidden text-[#F5D76E] bg-transparent border-none p-2 ml-1 cursor-pointer transition-transform hover:scale-110"
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             aria-label="Toggle mobile menu"
                         >
