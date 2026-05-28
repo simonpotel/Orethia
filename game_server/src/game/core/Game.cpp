@@ -145,8 +145,8 @@ void Game::runAuthoritativeLoop() {
             }
             
             // met à jour la météo et le temps
-            weather.tick(gameStarted);
             time.tick(deltaTime, gameStarted);
+            weather.tick(gameStarted, time.getTimeOfDay());
             
             // attend 16ms pour maintenir 60 FPS
             std::this_thread::sleep_for(std::chrono::milliseconds(16));

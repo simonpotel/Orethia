@@ -11,8 +11,9 @@ public:
     
     Weather(BroadcastFunc broadcast) : broadcast(broadcast) {}
     
-    void tick(bool gameStarted);
+    void tick(bool gameStarted, float timeOfDay);
     int getCurrentWeather() const { return currentWeather; }
+    static bool isNightTime(float timeOfDay);
     
 private:
     int currentWeather = 0;
