@@ -319,7 +319,7 @@ export function PlayerLobbyView({
                 onLogout={onLogout}
             />
 
-            <main className="flex-1 flex flex-col lg:flex-row relative z-10 px-4 lg:px-10 pb-4 lg:pb-10 pt-4 lg:pt-6 gap-6 lg:gap-8 overflow-y-auto lg:overflow-hidden">
+            <main className={`flex-1 flex flex-col lg:flex-row relative z-10 px-4 lg:px-10 gap-6 lg:gap-8 overflow-y-auto ${activeMenu === 'lobby' ? 'pt-1 lg:pt-2 pb-4 lg:pb-4 2xl:overflow-hidden' : 'pt-4 lg:pt-6 pb-4 lg:pb-10 lg:overflow-hidden'}`}>
                 {activeMenu === 'play' && (
                     <>
                 <div
@@ -392,7 +392,7 @@ export function PlayerLobbyView({
                     </>
                 )}
                 {activeMenu === 'social' && <SocialPage />}
-                {activeMenu === 'lobby' && <CustomLobbyPageView onOpenPlay={onOpenPlay!} />}
+                {activeMenu === 'lobby' && <CustomLobbyPageView />}
                 {activeMenu === 'profile' && <ProfileView onLogout={onLogout} />}
                 {activeMenu === 'leaderboard' && <LeaderboardView />}
                 {activeMenu === 'shop' && <ShopView />}

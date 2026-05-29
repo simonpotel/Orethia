@@ -74,7 +74,7 @@ export function BiomePercentSlider({ biomes, percentages, onChange }: BiomePerce
     };
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-3">
             <div className="relative h-8">
                 <div
                     className="absolute left-0 right-0 top-1/2 -translate-y-1/2 rounded-full border border-[#3a352a] shadow-[inset_0_1px_4px_rgba(0,0,0,0.45)]"
@@ -94,7 +94,7 @@ export function BiomePercentSlider({ biomes, percentages, onChange }: BiomePerce
                 ))}
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {biomes.map((biome, index) => (
                     <div key={biome.id} className="flex items-center justify-between gap-3 border border-[#3a352a]/60 bg-[#0a0908]/60 px-3 py-2 rounded-sm">
                         <div className="flex min-w-0 items-center gap-2">
