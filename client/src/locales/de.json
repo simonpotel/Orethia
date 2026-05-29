@@ -123,6 +123,7 @@
     "social": "SOZIAL",
     "leaderboard": "BESTENLISTE",
     "profile": "PROFIL",
+    "shop": "SHOP",
     "enter_queue": "WARTESCHLANGE",
     "learn_more": "MEHR ERFAHREN",
     "menu_tutorial": {
@@ -192,7 +193,12 @@
     "record": "Statistik",
     "time_played": "Spielzeit",
     "victories": "Siege",
-    "defeats": "Niederlagen"
+    "defeats": "Niederlagen",
+    "avatar": "Avatar",
+    "avatar_collection": "Sammlung",
+    "avatar_catalog_unavailable": "Katalog nicht verfügbar",
+    "saving": "speichert",
+    "selected": "ausgewählt"
   },
   "ranks": {
     "bronze": "Bronze",
@@ -200,6 +206,9 @@
     "gold": "Gold",
     "platinum": "Platin",
     "diamond": "Diamant",
+    "champion": "Champion",
+    "grand_champion": "Großchampion",
+    "orethian_legend": "Orethianische Legende",
     "master": "Meister",
     "grandmaster": "Großmeister",
     "challenger": "Herausforderer"
@@ -272,6 +281,11 @@
     "ai_players_hint": "In der Gesamtzahl enthalten. Mindestens einen menschlichen Platz freihalten.",
     "ai_difficulty": "KI-Schwierigkeit",
     "water": "Wasser",
+    "map_size": "Kartengröße",
+    "small_islands": "Kleine Inseln",
+    "biomes": "Biome",
+    "type_count": "{{count}} Typen",
+    "creating_room": "RAUM WIRD ERSTELLT...",
     "create_private_room": "PRIVATEN RAUM ERSTELLEN",
     "join_by_code": "MIT CODE BEITRETEN",
     "join_by_code_desc": "Wenn ein Freund dir einen Raumcode geteilt hat, gib ihn hier ein, um beizutreten.",
@@ -281,6 +295,52 @@
     "pro_tip_desc": "Du kannst auch direkt aus dem Chat beitreten, indem du auf den Einladungslink klickst.",
     "leave_room_return_hub": "← RAUM VERLASSEN UND ZUM HUB",
     "return_to_hub": "← ZUM HUB"
+  },
+  "map_sizes": {
+    "small": "Klein",
+    "medium": "Mittel",
+    "large": "Groß"
+  },
+  "biomes": {
+    "plains": "Ebenen",
+    "lush": "Üppig",
+    "autumn": "Herbst",
+    "snow": "Schnee"
+  },
+  "shop": {
+    "title": "Shop",
+    "daily_avatars": "Avatare des Tages",
+    "unlocked_count": "{{owned}}/{{total}} freigeschaltet",
+    "loading": "Lädt",
+    "fallback": "Shop-Ersatz",
+    "owned": "besessen",
+    "buy": "Kaufen",
+    "equip": "Ausrüsten",
+    "equipped": "Ausgerüstet",
+    "reveal_avatar": "Avatar aufdecken",
+    "errors": {
+      "not_enough_coins": "Nicht genug Münzen",
+      "avatar_locked": "Avatar gesperrt",
+      "avatar_not_in_shop": "Avatar nicht im Shop"
+    }
+  },
+  "avatars": {
+    "viking": "Wikinger",
+    "anti_armor": "Panzerabwehr",
+    "archer": "Bogenschütze",
+    "destroyer": "Zerstörer",
+    "frigates": "Fregatten",
+    "healer": "Heiler",
+    "morter": "Mörser",
+    "support": "Unterstützung",
+    "tank": "Panzer",
+    "transport": "Transport"
+  },
+  "avatar_colors": {
+    "blue": "Blau",
+    "green": "Grün",
+    "orange": "Orange",
+    "purple": "Violett"
   },
   "matchmaking": {
     "competitive_queue": "RANG-WARTESCHLANGE",
@@ -310,7 +370,7 @@
     "ranked": "Gewertet",
     "rank": "Rang",
     "champion": "Champion",
-    "elo": "ELO",
+    "elo": "Wertung",
     "games": "Spiele",
     "wins": "Siege",
     "losses": "Niederlagen",

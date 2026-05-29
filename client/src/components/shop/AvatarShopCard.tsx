@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ProfileAvatarOption } from '@/constants/avatars';
 import { Button } from '@/components/ui/Button';
 
@@ -6,6 +7,13 @@ const REVEAL_ANIMATION_MS = 1250;
 const CARD_CLASS = 'flex aspect-[0.72] flex-col rounded-sm border p-3';
 const AVATAR_IMAGE_FRAME_CLASS = 'relative min-h-0 flex-1 overflow-hidden rounded-sm border border-[#1a2325] bg-[#0d1417]';
 const AVATAR_IMAGE_CLASS = 'h-full w-full object-cover object-center';
+
+function translationId(value: string): string {
+    return value
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/[\s-]+/g, '_')
+        .toLowerCase();
+}
 
 interface AvatarShopCardProps {
     avatar: ProfileAvatarOption;
@@ -30,7 +38,10 @@ export function AvatarShopCard({
     onEquip,
     onReveal,
 }: AvatarShopCardProps) {
-    const actionLabel = isSelected ? 'Equipped' : isOwned ? 'Equip' : 'Buy';
+    const { t } = useTranslation();
+    const translatedName = t(`avatars.${translationId(avatar.name)}`, avatar.name);
+    const translatedColor = t(`avatar_colors.${avatar.color}`, avatar.color);
+    const actionLabel = isSelected ? t('shop.equipped') : isOwned ? t('shop.equip') : t('shop.buy');
     const [isOpening, setIsOpening] = useState(false);
     const revealTimeoutRef = useRef<number | null>(null);
 
@@ -63,7 +74,7 @@ export function AvatarShopCard({
             <button
                 type="button"
                 onClick={handleReveal}
-                aria-label="Reveal avatar"
+                aria-label={t('shop.reveal_avatar')}
                 disabled={isOpening}
                 className={`group relative overflow-hidden bg-[#080c0e] text-left shadow-[0_18px_40px_rgba(0,0,0,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:border-[#F5D76E]/70 hover:shadow-[0_22px_46px_rgba(245,215,110,0.08)] disabled:cursor-wait appearance-none ${CARD_CLASS} ${isOpening ? 'border-[#F5D76E]/80 shadow-[0_24px_60px_rgba(245,215,110,0.16)]' : 'border-[#314245]'}`}
             >
@@ -120,18 +131,18 @@ export function AvatarShopCard({
     return (
         <div className={`${CARD_CLASS} bg-[#10171a] transition-colors animate-in fade-in duration-150 ${isSelected ? 'border-[#F5D76E]' : 'border-[#314245] hover:border-[#8b9ba0]'}`}>
             <div className={AVATAR_IMAGE_FRAME_CLASS}>
-                <img src={avatar.path} alt={`${avatar.name} ${avatar.color}`} className={AVATAR_IMAGE_CLASS} />
+                <img src={avatar.path} alt={`${translatedName} ${translatedColor}`} className={AVATAR_IMAGE_CLASS} />
                 {isOwned && (
                     <span className="absolute left-2 top-2 rounded-sm border border-black/40 bg-[#080c0e]/85 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#F5D76E]">
-                        owned
+                        {t('shop.owned')}
                     </span>
                 )}
             </div>
 
             <div className="mt-3 flex min-h-[40px] items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="truncate font-cinzel text-sm font-black uppercase tracking-[0.1em] text-white">{avatar.name}</p>
-                    <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9ba0]">{avatar.color}</p>
+                    <p className="truncate font-cinzel text-sm font-black uppercase tracking-[0.1em] text-white">{translatedName}</p>
+                    <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9ba0]">{translatedColor}</p>
                 </div>
                 {!isOwned && (
                     <div className="flex shrink-0 items-center gap-1 text-[#F5D76E]">

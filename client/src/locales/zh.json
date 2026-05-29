@@ -123,6 +123,7 @@
     "social": "社交",
     "leaderboard": "排行榜",
     "profile": "个人资料",
+    "shop": "商店",
     "enter_queue": "加入队列",
     "learn_more": "了解更多",
     "menu_tutorial": {
@@ -192,7 +193,12 @@
     "record": "战绩记录",
     "time_played": "游戏时长",
     "victories": "胜场",
-    "defeats": "败场"
+    "defeats": "败场",
+    "avatar": "头像",
+    "avatar_collection": "收藏",
+    "avatar_catalog_unavailable": "目录不可用",
+    "saving": "保存中",
+    "selected": "已选择"
   },
   "ranks": {
     "bronze": "青铜",
@@ -200,6 +206,9 @@
     "gold": "黄金",
     "platinum": "白金",
     "diamond": "钻石",
+    "champion": "冠军",
+    "grand_champion": "大冠军",
+    "orethian_legend": "奥雷希亚传奇",
     "master": "大师",
     "grandmaster": "宗师",
     "challenger": "王者"
@@ -272,6 +281,11 @@
     "ai_players_hint": "包含在总玩家数内，请至少保留一个人类位置。",
     "ai_difficulty": "AI难度",
     "water": "水域",
+    "map_size": "地图大小",
+    "small_islands": "小岛",
+    "biomes": "生物群系",
+    "type_count": "{{count}} 种",
+    "creating_room": "正在创建房间...",
     "create_private_room": "创建私人房间",
     "join_by_code": "通过代码加入",
     "join_by_code_desc": "如果朋友分享了房间代码，请在下方输入以加入他们的自定义会话。",
@@ -281,6 +295,52 @@
     "pro_tip_desc": "您也可以直接在聊天中点击朋友发送的邀请链接加入。",
     "leave_room_return_hub": "← 离开房间并返回大厅",
     "return_to_hub": "← 返回大厅"
+  },
+  "map_sizes": {
+    "small": "小",
+    "medium": "中",
+    "large": "大"
+  },
+  "biomes": {
+    "plains": "平原",
+    "lush": "繁茂",
+    "autumn": "秋季",
+    "snow": "雪地"
+  },
+  "shop": {
+    "title": "商店",
+    "daily_avatars": "今日头像",
+    "unlocked_count": "已解锁 {{owned}}/{{total}}",
+    "loading": "加载中",
+    "fallback": "商店备用内容",
+    "owned": "已拥有",
+    "buy": "购买",
+    "equip": "装备",
+    "equipped": "已装备",
+    "reveal_avatar": "揭示头像",
+    "errors": {
+      "not_enough_coins": "金币不足",
+      "avatar_locked": "头像已锁定",
+      "avatar_not_in_shop": "头像不在商店中"
+    }
+  },
+  "avatars": {
+    "viking": "维京人",
+    "anti_armor": "反装甲",
+    "archer": "弓箭手",
+    "destroyer": "驱逐者",
+    "frigates": "护卫舰",
+    "healer": "治疗者",
+    "morter": "迫击炮",
+    "support": "支援",
+    "tank": "坦克",
+    "transport": "运输"
+  },
+  "avatar_colors": {
+    "blue": "蓝色",
+    "green": "绿色",
+    "orange": "橙色",
+    "purple": "紫色"
   },
   "matchmaking": {
     "competitive_queue": "排位队列",
@@ -310,7 +370,7 @@
     "ranked": "排位",
     "rank": "排名",
     "champion": "冠军",
-    "elo": "ELO",
+    "elo": "评分",
     "games": "场次",
     "wins": "胜场",
     "losses": "败场",

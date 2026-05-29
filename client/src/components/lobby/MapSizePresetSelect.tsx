@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 export interface MapSizePreset {
     id: 'small' | 'medium' | 'large';
     label: string;
@@ -16,6 +18,7 @@ interface MapSizePresetSelectProps {
 }
 
 export function MapSizePresetSelect({ value, onChange }: MapSizePresetSelectProps) {
+    const { t } = useTranslation();
     const selectedPreset = MAP_SIZE_PRESETS.find((preset) => preset.radius === value) ?? MAP_SIZE_PRESETS[0];
 
     return (
@@ -35,7 +38,7 @@ export function MapSizePresetSelect({ value, onChange }: MapSizePresetSelectProp
                         }`}
                     >
                         <span className="block truncate font-cinzel text-[10px] font-bold uppercase tracking-widest">
-                            {preset.label}
+                            {t(`map_sizes.${preset.id}`, preset.label)}
                         </span>
                         <span className="mt-1 block font-lato text-[10px]">
                             R{preset.radius}

@@ -260,7 +260,7 @@ export function PlayerLobbyView({
                             onClick={onOpenShop}
                         >
                             <img src="/ui/Market.png" alt="" className="lobby-header-nav-icon object-contain" />
-                            <span>BOUTIQUE</span>
+                            <span>{t('lobby.shop')}</span>
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'shop' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
                         </Button>
                         </div>

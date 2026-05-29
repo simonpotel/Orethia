@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/hooks/useAuth';
 import { useAvatarCatalog } from '@/hooks/useAvatarCatalog';
 import { useAvatarShop } from '@/hooks/useAvatarShop';
@@ -33,11 +34,11 @@ function writeRevealedAvatars(storageKey: string, avatars: Set<string>) {
     }
 }
 
-function shopErrorLabel(error: string | null): string | null {
+function shopErrorLabel(error: string | null, t: (key: string, fallback: string) => string): string | null {
     if (!error) return null;
-    if (error === 'not_enough_coins') return 'Not enough coins';
-    if (error === 'avatar_locked') return 'Avatar locked';
-    if (error === 'avatar_not_in_shop') return 'Avatar not in shop';
+    if (error === 'not_enough_coins') return t('shop.errors.not_enough_coins', 'Not enough coins');
+    if (error === 'avatar_locked') return t('shop.errors.avatar_locked', 'Avatar locked');
+    if (error === 'avatar_not_in_shop') return t('shop.errors.avatar_not_in_shop', 'Avatar not in shop');
     return error;
 }
 
@@ -67,6 +68,7 @@ function CountdownText({ value }: { value: string }) {
 }
 
 export function ShopView() {
+    const { t } = useTranslation();
     const { user, purchaseAvatar, updateAvatar } = useAuth();
     const { avatars: catalogAvatars, error: catalogError } = useAvatarCatalog();
     const { shop, isLoading: isShopLoading, error: shopError } = useAvatarShop();
@@ -97,6 +99,7 @@ export function ShopView() {
     const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
     const ownedCount = ownedAvatars.length;
     const catalogCount = catalogAvatars.length;
+    const visibleError = shopErrorLabel(error, t);
 
     const handleBuy = async (avatar: string) => {
         setBusyAvatar(avatar);
@@ -139,32 +142,32 @@ export function ShopView() {
                 <section className="rounded-sm border border-[#314245] bg-[linear-gradient(145deg,rgba(17,22,24,0.98),rgba(10,14,16,0.94))] p-5 shadow-2xl sm:p-6 lg:p-8">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                         <div className="flex-1">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#F5D76E]">Boutique</p>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.42em] text-[#F5D76E]">{t('shop.title')}</p>
                             <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                                 <h1 className="font-cinzel text-4xl font-black uppercase tracking-[0.12em] text-white sm:text-5xl">
-                                    Avatars du jour
+                                    {t('shop.daily_avatars')}
                                 </h1>
                                 <CountdownText value={formatCountdown(shop.next_rotation_at, now)} />
                             </div>
                             <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-[#8b9ba0]">
-                                {ownedCount}/{catalogCount} unlocked
+                                {t('shop.unlocked_count', { owned: ownedCount, total: catalogCount })}
                             </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
                             {isShopLoading && (
                                 <span className="rounded-sm border border-[#314245] bg-[#0d1417] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9ba0]">
-                                    Loading
+                                    {t('shop.loading')}
                                 </span>
                             )}
                             {(shopError || catalogError) && (
                                 <span className="rounded-sm border border-[#7f1d1d]/60 bg-[#2a0d0d] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca5a5]">
-                                    Shop fallback
+                                    {t('shop.fallback')}
                                 </span>
                             )}
-                            {shopErrorLabel(error) && (
+                            {visibleError && (
                                 <span className="rounded-sm border border-[#7f1d1d]/60 bg-[#2a0d0d] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca5a5]">
-                                    {shopErrorLabel(error)}
+                                    {visibleError}
                                 </span>
                             )}
                         </div>

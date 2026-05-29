@@ -123,6 +123,7 @@
     "social": "SOCIAL",
     "leaderboard": "LEADERBOARD",
     "profile": "PROFILE",
+    "shop": "SHOP",
     "enter_queue": "ENTER QUEUE",
     "learn_more": "LEARN MORE",
     "menu_tutorial": {
@@ -192,7 +193,12 @@
     "record": "Record",
     "time_played": "Time played",
     "victories": "Victories",
-    "defeats": "Defeats"
+    "defeats": "Defeats",
+    "avatar": "Avatar",
+    "avatar_collection": "collection",
+    "avatar_catalog_unavailable": "catalog unavailable",
+    "saving": "saving",
+    "selected": "selected"
   },
   "ranks": {
     "bronze": "Bronze",
@@ -200,6 +206,9 @@
     "gold": "Gold",
     "platinum": "Platinum",
     "diamond": "Diamond",
+    "champion": "Champion",
+    "grand_champion": "Grand Champion",
+    "orethian_legend": "Orethian Legend",
     "master": "Master",
     "grandmaster": "Grandmaster",
     "challenger": "Challenger"
@@ -272,6 +281,11 @@
     "ai_players_hint": "Included in the total player count. Keep at least one human slot.",
     "ai_difficulty": "AI Difficulty",
     "water": "Water",
+    "map_size": "Map Size",
+    "small_islands": "Small Islands",
+    "biomes": "Biomes",
+    "type_count": "{{count}} types",
+    "creating_room": "CREATING ROOM...",
     "create_private_room": "CREATE PRIVATE ROOM",
     "join_by_code": "JOIN BY CODE",
     "join_by_code_desc": "If a friend shared a room code with you, enter it below to join their custom session.",
@@ -281,6 +295,52 @@
     "pro_tip_desc": "You can also join directly from the chat by clicking the invitation link sent by your friends.",
     "leave_room_return_hub": "← LEAVE ROOM AND RETURN TO HUB",
     "return_to_hub": "← RETURN TO HUB"
+  },
+  "map_sizes": {
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large"
+  },
+  "biomes": {
+    "plains": "Plains",
+    "lush": "Lush",
+    "autumn": "Autumn",
+    "snow": "Snow"
+  },
+  "shop": {
+    "title": "Shop",
+    "daily_avatars": "Daily Avatars",
+    "unlocked_count": "{{owned}}/{{total}} unlocked",
+    "loading": "Loading",
+    "fallback": "Shop fallback",
+    "owned": "owned",
+    "buy": "Buy",
+    "equip": "Equip",
+    "equipped": "Equipped",
+    "reveal_avatar": "Reveal avatar",
+    "errors": {
+      "not_enough_coins": "Not enough coins",
+      "avatar_locked": "Avatar locked",
+      "avatar_not_in_shop": "Avatar not in shop"
+    }
+  },
+  "avatars": {
+    "viking": "Viking",
+    "anti_armor": "Anti-Armor",
+    "archer": "Archer",
+    "destroyer": "Destroyer",
+    "frigates": "Frigates",
+    "healer": "Healer",
+    "morter": "Mortar",
+    "support": "Support",
+    "tank": "Tank",
+    "transport": "Transport"
+  },
+  "avatar_colors": {
+    "blue": "Blue",
+    "green": "Green",
+    "orange": "Orange",
+    "purple": "Purple"
   },
   "matchmaking": {
     "competitive_queue": "COMPETITIVE QUEUE",
@@ -310,7 +370,7 @@
     "ranked": "Ranked",
     "rank": "Rank",
     "champion": "Champion",
-    "elo": "ELO",
+    "elo": "Rating",
     "games": "Games",
     "wins": "Wins",
     "losses": "Losses",
