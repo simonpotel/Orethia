@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BiomeInfo } from '@/constants/biomes';
 
 interface BiomePercentSliderProps {
@@ -49,6 +50,7 @@ function buildTrackGradient(biomes: BiomeInfo[], percentages: number[]): string 
 }
 
 export function BiomePercentSlider({ biomes, percentages, onChange }: BiomePercentSliderProps) {
+    const { t } = useTranslation();
     const stops = useMemo(() => percentagesToStops(percentages), [percentages]);
     const gradient = useMemo(() => buildTrackGradient(biomes, percentages), [biomes, percentages]);
 
@@ -97,7 +99,9 @@ export function BiomePercentSlider({ biomes, percentages, onChange }: BiomePerce
                     <div key={biome.id} className="flex items-center justify-between gap-3 border border-[#3a352a]/60 bg-[#0a0908]/60 px-3 py-2 rounded-sm">
                         <div className="flex min-w-0 items-center gap-2">
                             <span className="h-3 w-3 shrink-0 rounded-sm border border-black/40" style={{ backgroundColor: biome.color }} />
-                            <span className="truncate font-cinzel text-[10px] uppercase tracking-widest text-[#d7d0c0]">{biome.name}</span>
+                            <span className="truncate font-cinzel text-[10px] uppercase tracking-widest text-[#d7d0c0]">
+                                {t(biome.nameKey, biome.name)}
+                            </span>
                         </div>
                         <span className="shrink-0 font-lato text-xs text-[#cba85d]">{percentages[index] ?? 0}%</span>
                     </div>

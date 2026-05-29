@@ -123,6 +123,7 @@
     "social": "SOCIAL",
     "leaderboard": "LEADERBOARD",
     "profile": "PROFIL",
+    "shop": "BOUTIQUE",
     "enter_queue": "REJOINDRE LA FILE",
     "learn_more": "EN SAVOIR PLUS",
     "menu_tutorial": {
@@ -192,7 +193,12 @@
     "record": "Bilan",
     "time_played": "Temps de jeu",
     "victories": "Victoires",
-    "defeats": "Défaites"
+    "defeats": "Défaites",
+    "avatar": "Avatar",
+    "avatar_collection": "collection",
+    "avatar_catalog_unavailable": "catalogue indisponible",
+    "saving": "enregistrement",
+    "selected": "sélectionné"
   },
   "ranks": {
     "bronze": "Bronze",
@@ -200,6 +206,9 @@
     "gold": "Or",
     "platinum": "Platine",
     "diamond": "Diamant",
+    "champion": "Champion",
+    "grand_champion": "Grand champion",
+    "orethian_legend": "Légende orethienne",
     "master": "Maître",
     "grandmaster": "Grand Maître",
     "challenger": "Challenger"
@@ -272,6 +281,11 @@
     "ai_players_hint": "Inclus dans le nombre total de joueurs. Gardez au moins une place humaine.",
     "ai_difficulty": "Difficulté de l'IA",
     "water": "Eau",
+    "map_size": "Taille de la carte",
+    "small_islands": "Petites îles",
+    "biomes": "Biomes",
+    "type_count": "{{count}} types",
+    "creating_room": "CRÉATION DU SALON...",
     "create_private_room": "CRÉER UN SALON PRIVÉ",
     "join_by_code": "REJOINDRE PAR CODE",
     "join_by_code_desc": "Si un ami vous a partagé un code de salon, entrez-le ci-dessous pour rejoindre sa session personnalisée.",
@@ -281,6 +295,52 @@
     "pro_tip_desc": "Vous pouvez aussi rejoindre directement depuis le chat en cliquant le lien d'invitation envoyé par vos amis.",
     "leave_room_return_hub": "← QUITTER LE SALON ET RETOURNER AU HUB",
     "return_to_hub": "← RETOUR AU HUB"
+  },
+  "map_sizes": {
+    "small": "Petite",
+    "medium": "Moyenne",
+    "large": "Grande"
+  },
+  "biomes": {
+    "plains": "Plaines",
+    "lush": "Luxuriant",
+    "autumn": "Automne",
+    "snow": "Neige"
+  },
+  "shop": {
+    "title": "Boutique",
+    "daily_avatars": "Avatars du jour",
+    "unlocked_count": "{{owned}}/{{total}} débloqués",
+    "loading": "Chargement",
+    "fallback": "Boutique de secours",
+    "owned": "possédé",
+    "buy": "Acheter",
+    "equip": "Équiper",
+    "equipped": "Équipé",
+    "reveal_avatar": "Révéler l'avatar",
+    "errors": {
+      "not_enough_coins": "Pièces insuffisantes",
+      "avatar_locked": "Avatar verrouillé",
+      "avatar_not_in_shop": "Avatar absent de la boutique"
+    }
+  },
+  "avatars": {
+    "viking": "Viking",
+    "anti_armor": "Anti-armure",
+    "archer": "Archer",
+    "destroyer": "Destroyer",
+    "frigates": "Frégates",
+    "healer": "Soigneur",
+    "morter": "Mortier",
+    "support": "Soutien",
+    "tank": "Tank",
+    "transport": "Transport"
+  },
+  "avatar_colors": {
+    "blue": "Bleu",
+    "green": "Vert",
+    "orange": "Orange",
+    "purple": "Violet"
   },
   "matchmaking": {
     "competitive_queue": "FILE COMPÉTITIVE",
@@ -310,7 +370,7 @@
     "ranked": "Classé",
     "rank": "Rang",
     "champion": "Champion",
-    "elo": "ELO",
+    "elo": "Cote",
     "games": "Parties",
     "wins": "Victoires",
     "losses": "Défaites",

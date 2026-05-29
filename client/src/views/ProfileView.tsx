@@ -7,7 +7,7 @@ import { AvatarOptionCard } from '@/components/profile/AvatarOptionCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
-import { getNextRankThreshold, getRankAsset, getRankFromElo, getRankTierBadges, RANKS } from '@/services/rankSystem';
+import { getNextRankThreshold, getRankAsset, getRankFromElo, getRankTierBadges, getRankTranslationKey, RANKS } from '@/services/rankSystem';
 
 function formatPlaytime(seconds: number): string {
     if (!seconds) return '0h';
@@ -145,6 +145,7 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
     const currentAvatar = user.avatar || DEFAULT_PROFILE_AVATAR;
     const ownedAvatars = user.owned_avatar_paths?.length ? user.owned_avatar_paths : [DEFAULT_PROFILE_AVATAR];
     const selectableAvatars = avatars.filter((avatar) => ownedAvatars.includes(avatar.path));
+    const translatedCurrentRank = t(getRankTranslationKey(currentRank.tier), currentRank.tier);
 
     const handleAvatarSelect = async (avatar: string) => {
         if (avatar === currentAvatar || savingAvatar) return;
@@ -206,14 +207,14 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
                 <section className="rounded-sm border border-[#314245] bg-[#0d1214]/95 p-5 sm:p-6">
                     <div className="flex flex-col gap-2 border-b border-[#314245]/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.avatar', 'avatar')}</p>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-[#F5D76E]">{t('profile.avatar')}</p>
                             <p className="mt-2 text-xs uppercase tracking-[0.2em] text-[#8b9ba0]">
-                                {ownedAvatars.length}/{avatars.length} {t('profile.avatar_collection', 'collection')}
+                                {ownedAvatars.length}/{avatars.length} {t('profile.avatar_collection')}
                             </p>
                         </div>
                         {(avatarError || catalogError) && (
                             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#fca5a5]">
-                                {avatarError || t('profile.avatar_catalog_unavailable', 'catalog unavailable')}
+                                {avatarError || t('profile.avatar_catalog_unavailable')}
                             </span>
                         )}
                     </div>
@@ -229,8 +230,8 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
                                     disabled={!!savingAvatar}
                                     isSaving={isSaving}
                                     isSelected={isSelected}
-                                    savingLabel={t('profile.saving', 'save')}
-                                    selectedLabel={t('profile.selected', 'ok')}
+                                    savingLabel={t('profile.saving')}
+                                    selectedLabel={t('profile.selected')}
                                     onSelect={handleAvatarSelect}
                                 />
                             );
@@ -243,7 +244,7 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
                         <div className="flex h-full flex-col items-center justify-center text-center">
                             <img
                                 src={getRankAsset(currentRank.tier)}
-                                alt={currentRank.tier}
+                                alt={translatedCurrentRank}
                                 className="h-32 w-32 object-contain drop-shadow-[0_0_25px_rgba(245,215,110,0.2)] sm:h-36 sm:w-36"
                             />
                             <p className="mt-5 text-[10px] font-bold uppercase tracking-[0.36em] text-[#8b9ba0]">{t('profile.current_rank')}</p>
@@ -251,7 +252,7 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
                                 className="mt-3 w-full break-words text-center font-cinzel text-2xl font-black uppercase tracking-[0.1em] sm:text-3xl px-2"
                                 style={{ color: currentRank.color }}
                             >
-                                {formatRankLabel(t('ranks.' + currentRank.tier.toLowerCase(), currentRank.tier), currentRank.division)}
+                                {formatRankLabel(translatedCurrentRank, currentRank.division)}
                             </p>
                         </div>
                     </div>
@@ -318,6 +319,7 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
                         <div className="mt-5 flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
                             {rankBadges.map((badge) => {
                                 const isActive = badge.tier === currentRank.tier;
+                                const translatedBadgeRank = t(getRankTranslationKey(badge.tier), badge.tier);
                                 return (
                                     <div
                                         key={badge.tier}
@@ -325,14 +327,14 @@ export function ProfileView({ onLogout }: ProfileViewProps) {
                                     >
                                         <img
                                             src={badge.asset}
-                                            alt={badge.tier}
+                                            alt={translatedBadgeRank}
                                             className="mx-auto h-16 w-16 object-contain"
                                         />
                                         <p
                                             className="mt-3 text-center font-cinzel text-xs sm:text-sm font-black uppercase leading-tight tracking-[0.04em] break-words"
                                             style={{ color: badge.color }}
                                         >
-                                            {t('ranks.' + badge.tier.toLowerCase(), badge.tier)}
+                                            {translatedBadgeRank}
                                         </p>
                                         <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.16em] text-[#8b9ba0] break-words">
                                             {badge.threshold}+ elo

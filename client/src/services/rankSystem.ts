@@ -75,6 +75,10 @@ export function getRankAsset(tier: RankTier): string {
     return RANK_ASSETS[tier];
 }
 
+export function getRankTranslationKey(tier: RankTier): string {
+    return `ranks.${tier.toLowerCase().replace(/\s+/g, '_')}`;
+}
+
 export function getRankTierBadges(): RankTierBadge[] {
     const seen = new Set<RankTier>();
     return RANKS.filter((rank) => {

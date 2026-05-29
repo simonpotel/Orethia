@@ -123,6 +123,7 @@
     "social": "ОБЩЕНИЕ",
     "leaderboard": "ТАБЛИЦА ЛИДЕРОВ",
     "profile": "ПРОФИЛЬ",
+    "shop": "МАГАЗИН",
     "enter_queue": "ВОЙТИ В ОЧЕРЕДЬ",
     "learn_more": "ПОДРОБНЕЕ",
     "menu_tutorial": {
@@ -192,7 +193,12 @@
     "record": "Статистика",
     "time_played": "Время в игре",
     "victories": "Победы",
-    "defeats": "Поражения"
+    "defeats": "Поражения",
+    "avatar": "Аватар",
+    "avatar_collection": "коллекция",
+    "avatar_catalog_unavailable": "каталог недоступен",
+    "saving": "сохранение",
+    "selected": "выбрано"
   },
   "ranks": {
     "bronze": "Бронза",
@@ -200,6 +206,9 @@
     "gold": "Золото",
     "platinum": "Платина",
     "diamond": "Алмаз",
+    "champion": "Чемпион",
+    "grand_champion": "Великий чемпион",
+    "orethian_legend": "Легенда Оретии",
     "master": "Мастер",
     "grandmaster": "Грандмастер",
     "challenger": "Претендент"
@@ -272,6 +281,11 @@
     "ai_players_hint": "Включены в общее количество. Оставьте хотя бы один слот для человека.",
     "ai_difficulty": "Сложность ИИ",
     "water": "Вода",
+    "map_size": "Размер карты",
+    "small_islands": "Малые острова",
+    "biomes": "Биомы",
+    "type_count": "{{count}} типа",
+    "creating_room": "СОЗДАНИЕ КОМНАТЫ...",
     "create_private_room": "СОЗДАТЬ ПРИВАТНУЮ КОМНАТУ",
     "join_by_code": "ВОЙТИ ПО КОДУ",
     "join_by_code_desc": "Если друг поделился кодом комнаты, введите его ниже, чтобы войти в сессию.",
@@ -281,6 +295,52 @@
     "pro_tip_desc": "Также можно войти из чата, нажав на ссылку-приглашение от друзей.",
     "leave_room_return_hub": "← ПОКИНУТЬ КОМНАТУ И ВЕРНУТЬСЯ В ХАБ",
     "return_to_hub": "← ВЕРНУТЬСЯ В ХАБ"
+  },
+  "map_sizes": {
+    "small": "Малый",
+    "medium": "Средний",
+    "large": "Большой"
+  },
+  "biomes": {
+    "plains": "Равнины",
+    "lush": "Пышный",
+    "autumn": "Осень",
+    "snow": "Снег"
+  },
+  "shop": {
+    "title": "Магазин",
+    "daily_avatars": "Аватары дня",
+    "unlocked_count": "{{owned}}/{{total}} разблокировано",
+    "loading": "Загрузка",
+    "fallback": "Резервный магазин",
+    "owned": "в наличии",
+    "buy": "Купить",
+    "equip": "Экипировать",
+    "equipped": "Экипировано",
+    "reveal_avatar": "Открыть аватар",
+    "errors": {
+      "not_enough_coins": "Недостаточно монет",
+      "avatar_locked": "Аватар заблокирован",
+      "avatar_not_in_shop": "Аватара нет в магазине"
+    }
+  },
+  "avatars": {
+    "viking": "Викинг",
+    "anti_armor": "Против брони",
+    "archer": "Лучник",
+    "destroyer": "Разрушитель",
+    "frigates": "Фрегаты",
+    "healer": "Целитель",
+    "morter": "Мортира",
+    "support": "Поддержка",
+    "tank": "Танк",
+    "transport": "Транспорт"
+  },
+  "avatar_colors": {
+    "blue": "Синий",
+    "green": "Зелёный",
+    "orange": "Оранжевый",
+    "purple": "Фиолетовый"
   },
   "matchmaking": {
     "competitive_queue": "РЕЙТИНГОВАЯ ОЧЕРЕДЬ",
@@ -310,7 +370,7 @@
     "ranked": "Рейтинговый",
     "rank": "Ранг",
     "champion": "Чемпион",
-    "elo": "ELO",
+    "elo": "Рейтинг",
     "games": "Игры",
     "wins": "Победы",
     "losses": "Поражения",

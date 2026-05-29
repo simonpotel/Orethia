@@ -1,6 +1,6 @@
 import { Avatar } from '@/components/ui/Avatar';
 import { DEFAULT_PROFILE_AVATAR } from '@/constants/avatars';
-import { getRankAsset, getRankFromElo } from '@/services/rankSystem';
+import { getRankAsset, getRankFromElo, getRankTranslationKey } from '@/services/rankSystem';
 import { type LeaderboardEntry } from '@/services/leaderboardService';
 import { useTranslation } from 'react-i18next';
 
@@ -26,6 +26,7 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
     const isTop1 = idx === 0;
     const isTop2 = idx === 1;
     const isTop3 = idx === 2;
+    const translatedRank = rankInfo ? t(getRankTranslationKey(rankInfo.tier), rankInfo.tier) : '';
 
     let rowStyle = "border-white/5 bg-[#0d1214]/50 hover:bg-[#1a2326]/80";
     let rankColor = "text-[#8b9ba0]";
@@ -86,7 +87,7 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
                     {rankInfo && (
                         <img
                             src={getRankAsset(rankInfo.tier)}
-                            alt={rankInfo.tier}
+                            alt={translatedRank}
                             className="h-10 w-10 object-contain opacity-90"
                         />
                     )}
@@ -96,7 +97,7 @@ export function LeaderboardRow({ entry, idx, mode }: LeaderboardRowProps) {
                         </span>
                         {rankInfo && (
                             <span className="text-[8px] font-black tracking-[0.3em] uppercase mt-1 text-center" style={{ color: rankInfo.color }}>
-                                {rankInfo.tier} {rankInfo.division > 0 ? rankInfo.division : ''}
+                                {translatedRank} {rankInfo.division > 0 ? rankInfo.division : ''}
                             </span>
                         )}
                     </div>
