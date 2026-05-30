@@ -777,40 +777,54 @@ void Game::removePlayer(int clientSocket) {
             if (playerId != -1) {
                 vr.removeVRPlayer(playerId);
 
-                const char* envMode = std::getenv("ENV");
-                const bool preserveOnDisconnect = envMode && std::strcmp(envMode, "dev") == 0;
+                neutralCampPriceMultiplierByPlayer.erase(playerId);
+                playerSkillCooldowns.erase(playerId);
+                playerToUserId.erase(playerId);
+                eliminatedPlayers.erase(playerId);
 
-                if (gameStarted && !preserveOnDisconnect) {
+                if (gameStarted) {
                     for (auto& camp : camps) {
                         if (camp->getOwnerId() == playerId) {
                             camp->setOwnerId(0);
+                            camp->setTroopPriceMultiplier(1);
+                            camp->setCaptureProgress(0.0f);
+                            camp->setCapturingPlayerId(0);
+                        } else if (camp->getCapturingPlayerId() == playerId) {
+                            camp->setCaptureProgress(0.0f);
+                            camp->setCapturingPlayerId(0);
                         }
                     }
                     // les regions du joueur déconnecté ne sont plus contrôlées
                     updateRegionControl();
 
                     std::vector<int> troopIdsToRemove;
+                    std::vector<int> shipIdsToRemove;
                     for (auto& pair : entities) {
                         Troop* t = dynamic_cast<Troop*>(pair.second.get());
                         if (t && t->getOwnerId() == playerId) {
                             troopIdsToRemove.push_back(pair.first);
+                            continue;
+                        }
+
+                        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
+                        if (ship && ship->getOwnerId() == playerId) {
+                            shipIdsToRemove.push_back(pair.first);
                         }
                     }
                     for (int tid : troopIdsToRemove) {
-                        auto it2 = entities.find(tid);
-                        if (it2 != entities.end()) {
-                            Troop* t = dynamic_cast<Troop*>(it2->second.get());
-                            if (t) removeTroopFromGroup(t);
-                            entities.erase(it2);
-                        }
-                        PacketTroopDelete td;
-                        td.id = tid;
-                        network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
+                        deleteTroopNow(tid);
+                    }
+                    for (int shipId : shipIdsToRemove) {
+                        auto shipIt = entities.find(shipId);
+                        if (shipIt == entities.end()) continue;
+
+                        entities.erase(shipIt);
                         PacketEntityDelete ed;
-                        ed.id = tid;
+                        ed.id = shipId;
                         network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
                     }
 
+                    network.flushPendingMoves(entities);
                     for (int socket : clients) {
                         network.sendCampEntities(socket, camps);
                     }
@@ -1195,6 +1209,12 @@ void Game::deleteTroopNow(int troopId) {
     auto it = entities.find(troopId);
     if (it == entities.end()) return;
 
+    Troop* troop = dynamic_cast<Troop*>(it->second.get());
+    if (troop) {
+        removeTroopFromGroup(troop);
+        troop->setCampId(-1);
+    }
+    pendingTroopDeaths.erase(troopId);
     entities.erase(it);
 
     PacketTroopDelete td;
