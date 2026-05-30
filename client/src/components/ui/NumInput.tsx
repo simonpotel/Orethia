@@ -33,7 +33,7 @@ export function NumInput({ value, onChange, step = 'any', min, max, className = 
             onChange={e => setLocal(e.target.value)}
             onBlur={submit}
             onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            className={`w-full text-center ${className}`}
+            className={`w-full text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${className}`}
         />
     );
 }
