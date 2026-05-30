@@ -138,6 +138,24 @@ TEST(NetworkTest, LobbyPlayersIncludesAIEntries) {
     EXPECT_EQ(aiCount, 2);
 }
 
+TEST(NetworkTest, DynamicLobbyWithOnlyAIIsDeletedWhenLastHumanLeaves) {
+    LobbyManager manager(nullptr);
+    manager.init();
+
+    const int lobbyId = manager.createDynamicGame(1234, 60, 20, 4, true, 2);
+    auto game = manager.getGame(lobbyId);
+    ASSERT_NE(game, nullptr);
+    ASSERT_TRUE(game->addPlayer(9001));
+
+    EXPECT_EQ(game->getHumanPlayerCount(), 1);
+    EXPECT_EQ(game->getTotalPlayerCount(), 3);
+
+    game->removePlayer(9001);
+    manager.deleteDynamicGameIfEmpty(lobbyId);
+
+    EXPECT_EQ(manager.getGame(lobbyId), nullptr);
+}
+
 // test 005: vérifie la structure des paquets binaires (taille et alignement)
 TEST(NetworkTest, PacketStructSizes) {
     // vérifie que les structs ont les bonnes tailles grâce au #pragma pack(1)
