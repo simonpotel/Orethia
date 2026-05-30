@@ -19,6 +19,7 @@ namespace water_utils = game::water;
 
 namespace {
 constexpr float kBoatWaterY = 4.9f;
+constexpr float kTransportBoatWaterY = 4.0f;
 constexpr float kBoatScale  = 9.0f;
 constexpr int kNavalShotEffect = 0x5;
 constexpr float kNavalShotEffectDuration = 0.45f;
@@ -386,9 +387,10 @@ Entity* Game::spawnBoatFromPort(int portCampId, int destinationPortCampId, int b
     }
 
     const float rotY = sourcePort->getDockRotationY();
+    const float waterY = boatType == 2 ? kTransportBoatWaterY : kBoatWaterY;
     SailShip* ship = createMovingEntity<SailShip>(
         startX,
-        kBoatWaterY,
+        waterY,
         startZ,
         0.0f,
         rotY,

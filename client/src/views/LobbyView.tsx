@@ -282,6 +282,11 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
             return;
         }
 
+        if (entity.modelPath === 'transports_boat.glb') {
+            game.selectEntity(entityId);
+            return;
+        }
+
         if (game.state.troops.has(entityId)) {
             if (shiftKey) {
                 game.toggleTroopSelection(entityId);
