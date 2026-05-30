@@ -49,6 +49,7 @@ export interface CampState {
     campType: number;
     recruitmentCooldownRemaining: number;
     recruitmentCooldownTotal: number;
+    troopPriceMultiplier: number;
 }
 
 export interface PendingShipLaunch {

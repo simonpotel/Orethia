@@ -19,6 +19,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
     const isOwner = campData.ownerId === selfPlayerId;
     const isNeutral = campData.ownerId === 0;
     const troopPrices = useGameState(s => s.gameConfig?.troopPrices || []);
+    const troopPriceMultiplier = campData.troopPriceMultiplier ?? 1;
     const isPort = campData.campType === CampType.PORT;
     const regions = useGameState(s => s.regions);
     const troops = useGameState(s => s.troops);
@@ -119,7 +120,7 @@ export function CampPanel({ campId, campData, allCamps, selfPlayerId, onClose }:
                             <div className="flex flex-col gap-1.5">
                                 {TROOP_TYPES.map((type, idx) => {
                                     const info = TROOP_INFO[type];
-                                    const price = troopPrices[idx] ?? 0;
+                                    const price = (troopPrices[idx] ?? 0) * troopPriceMultiplier;
                                     return (
                                         <Button
                                             key={type}

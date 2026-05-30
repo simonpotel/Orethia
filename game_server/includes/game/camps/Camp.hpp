@@ -38,6 +38,8 @@ public:
     // propriétaire du camp (joueur)
     void setOwnerId(int id) { ownerId = id; }
     int getOwnerId() const { return ownerId; }
+    int getTroopPriceMultiplier() const { return troopPriceMultiplier; }
+    void setTroopPriceMultiplier(int value) { troopPriceMultiplier = std::max(1, value); }
     
     float getX() const { return x; }
     float getY() const { return y; }
@@ -79,6 +81,7 @@ protected:
     std::vector<Entity*> staticEntities;
     std::vector<TroopGroup*> groups;
     int ownerId = 0; // 0 = no owner
+    int troopPriceMultiplier = 1;
 
     float captureProgress = 0.0f;
     int capturingPlayerId = 0; // joueur en train de capturer
