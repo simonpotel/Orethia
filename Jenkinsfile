@@ -71,13 +71,6 @@ pipeline {
             }
         }
 
-        stage('Reset Database Volume') {
-            steps {
-                echo 'Removing postgres_data volume to force schema re-init...'
-                sh 'docker volume rm orethia_postgres_data || true'
-            }
-        }
-
         stage('Build Services') {
             stages {
                 stage('Build Database') {
