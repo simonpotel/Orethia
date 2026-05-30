@@ -89,88 +89,98 @@ export function CustomLobbyPageView() {
             {/* Middle: Creation and Join or Active Lobby */}
             <section className="min-h-0 flex-1 flex flex-col items-center justify-center overflow-visible">
                 {lobbyId !== null ? (
-                    <div className="bg-[#1a1814]/60 border border-[#cba85d]/30 p-5 sm:p-6 lg:p-8 2xl:p-12 backdrop-blur-md relative overflow-visible flex flex-col items-center text-center">
+                    <div className="mx-auto flex w-full max-w-[1080px] flex-col bg-[#1a1814]/60 border border-[#cba85d]/30 p-4 sm:p-5 lg:p-6 xl:p-8 backdrop-blur-md relative overflow-visible text-center">
                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#cba85d] to-transparent" />
 
-                        <div className="mb-5 lg:mb-6 2xl:mb-8">
-                            <h2 className="font-cinzel text-2xl sm:text-3xl text-[#cba85d] font-bold tracking-[0.16em] sm:tracking-[0.24em] 2xl:tracking-[0.3em] mb-2 uppercase">{t('custom_lobby.room_ready')}</h2>
-                            <p className="text-[#8c8577] font-lato text-sm">{t('custom_lobby.room_ready_desc')}</p>
+                        <div className="mb-4 sm:mb-5 lg:mb-6">
+                            <h2 className="font-cinzel text-2xl sm:text-3xl text-[#cba85d] font-bold tracking-[0.16em] sm:tracking-[0.24em] uppercase">
+                                {t('custom_lobby.room_ready')}
+                            </h2>
+                            <p className="mt-2 text-[#8c8577] font-lato text-sm">
+                                {t('custom_lobby.room_ready_desc')}
+                            </p>
                         </div>
 
-                        <div className="bg-black/40 border border-[#3a352a] p-5 sm:p-6 lg:p-7 2xl:p-8 rounded-sm mb-6 lg:mb-8 2xl:mb-10 w-full max-w-md">
-                            <label className="block text-[#8c8577] text-[10px] font-cinzel mb-3 lg:mb-4 tracking-[0.2em] uppercase">{t('custom_lobby.room_entry_code')}</label>
-                            <div className="flex flex-col items-center gap-3">
-                                <div className="text-4xl sm:text-5xl 2xl:text-6xl font-cinzel text-white tracking-[0.18em] sm:tracking-[0.2em] font-bold select-all cursor-pointer hover:text-[#cba85d] transition-colors">
-                                    {lobbyCode || '......'}
+                        <div className="grid w-full gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] lg:gap-6">
+                            <div className="bg-black/40 border border-[#3a352a] p-4 sm:p-5 lg:p-6 rounded-sm flex flex-col items-center justify-center">
+                                <label className="block text-[#8c8577] text-[10px] font-cinzel mb-3 tracking-[0.2em] uppercase">
+                                    {t('custom_lobby.room_entry_code')}
+                                </label>
+                                <div className="flex flex-col items-center gap-3">
+                                    <div className="text-4xl sm:text-5xl lg:text-[3.6rem] font-cinzel text-white tracking-[0.18em] sm:tracking-[0.2em] font-bold select-all cursor-pointer hover:text-[#cba85d] transition-colors">
+                                        {lobbyCode || '......'}
+                                    </div>
+                                    {lobbyCode && (
+                                        <Button
+                                            variant="simple"
+                                            onClick={() => {
+                                                const link = `${window.location.origin}/join/${lobbyCode}`;
+                                                navigator.clipboard.writeText(link);
+                                                alert(t('custom_lobby.invite_copied'));
+                                            }}
+                                            className="text-[10px] font-cinzel text-[#cba85d] hover:text-white transition-colors tracking-widest uppercase border-b border-[#cba85d]/30 pb-0.5"
+                                        >
+                                            {t('custom_lobby.copy_invite_link')}
+                                        </Button>
+                                    )}
                                 </div>
-                                {lobbyCode && (
-                                    <Button
-                                        variant="simple"
-                                        onClick={() => {
-                                            const link = `${window.location.origin}/join/${lobbyCode}`;
-                                            navigator.clipboard.writeText(link);
-                                            alert(t('custom_lobby.invite_copied'));
-                                        }}
-                                        className="text-[10px] font-cinzel text-[#cba85d] hover:text-white transition-colors tracking-widest uppercase border-b border-[#cba85d]/30 pb-0.5"
-                                    >
-                                        {t('custom_lobby.copy_invite_link')}
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="w-full max-w-2xl mb-6 lg:mb-8 2xl:mb-10">
-                            <div className="flex items-center gap-4 mb-4">
-                                <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#3a352a]" />
-                                <h3 className="font-cinzel text-xs text-[#8c8577] tracking-[0.2em] uppercase">
-                                    {t('custom_lobby.participants', { count: players.length })}
-                                </h3>
-                                <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#3a352a]" />
                             </div>
 
-                            <div className="flex flex-wrap justify-center gap-4">
-                                {players.map(p => (
-                                    <div key={p.id} className="bg-[#2a2620]/40 border border-[#3a352a] px-4 py-3 rounded-sm flex items-center gap-3 min-w-[160px] animate-in fade-in slide-in-from-bottom-2 duration-500">
-                                        <div className="w-8 h-8 rounded-sm bg-[#cba85d]/10 border border-[#cba85d]/30 flex items-center justify-center text-[#cba85d] font-cinzel text-xs font-bold">
-                                            {p.pseudo.slice(0, 2).toUpperCase()}
-                                        </div>
-                                        <div className="text-left">
-                                            <div className="text-[#e0dcd0] font-bold text-sm leading-tight">{p.pseudo}</div>
-                                            <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">
-                                                {p.isAI ? t('custom_lobby.ai') : (p.id === 1 ? t('custom_lobby.host') : t('custom_lobby.player_number', { id: p.id }))}
+                            <div className="bg-black/20 border border-[#3a352a]/70 p-4 sm:p-5 lg:p-6 rounded-sm flex flex-col min-h-0">
+                                <div className="flex items-center gap-4 mb-4">
+                                    <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#3a352a]" />
+                                    <h3 className="font-cinzel text-xs text-[#8c8577] tracking-[0.2em] uppercase">
+                                        {t('custom_lobby.participants', { count: players.length })}
+                                    </h3>
+                                    <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#3a352a]" />
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                    {players.map(p => (
+                                        <div key={p.id} className="bg-[#2a2620]/40 border border-[#3a352a] px-3 py-3 rounded-sm flex items-center gap-3 min-h-[72px] animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                            <div className="w-8 h-8 rounded-sm bg-[#cba85d]/10 border border-[#cba85d]/30 flex items-center justify-center text-[#cba85d] font-cinzel text-xs font-bold shrink-0">
+                                                {p.pseudo.slice(0, 2).toUpperCase()}
+                                            </div>
+                                            <div className="min-w-0 text-left">
+                                                <div className="truncate text-[#e0dcd0] font-bold text-sm leading-tight">{p.pseudo}</div>
+                                                <div className="text-[#8c8577] text-[9px] font-cinzel tracking-wider">
+                                                    {p.isAI ? t('custom_lobby.ai') : (p.id === 1 ? t('custom_lobby.host') : t('custom_lobby.player_number', { id: p.id }))}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                ))}
-                                {Array.from({ length: Math.max(0, lobbyMaxPlayers - players.length) }).map((_, i) => (
-                                    <div key={`empty-${i}`} className="border border-[#3a352a]/30 border-dashed px-4 py-3 rounded-sm flex items-center gap-3 min-w-[160px] opacity-40">
-                                        <div className="w-8 h-8 rounded-sm border border-[#3a352a] flex items-center justify-center text-[#3a352a] font-cinzel text-xs">
-                                            ?
+                                    ))}
+                                    {Array.from({ length: Math.max(0, lobbyMaxPlayers - players.length) }).map((_, i) => (
+                                        <div key={`empty-${i}`} className="border border-[#3a352a]/30 border-dashed px-3 py-3 rounded-sm flex items-center gap-3 min-h-[72px] opacity-40">
+                                            <div className="w-8 h-8 rounded-sm border border-[#3a352a] flex items-center justify-center text-[#3a352a] font-cinzel text-xs shrink-0">
+                                                ?
+                                            </div>
+                                            <div className="min-w-0 text-left">
+                                                <div className="truncate text-[#3a352a] font-bold text-sm leading-tight italic">
+                                                    {t('custom_lobby.waiting')}
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="text-left">
-                                            <div className="text-[#3a352a] font-bold text-sm leading-tight italic">{t('custom_lobby.waiting')}</div>
-                                        </div>
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
                             </div>
                         </div>
 
-                        <div className="flex flex-col items-center gap-3 lg:gap-4">
+                        <div className="mt-4 sm:mt-5 lg:mt-6 flex flex-col items-center gap-3 lg:gap-4">
                             {isHost ? (
                                 <>
-                                    <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
+                                    <div className="flex items-center gap-4 px-5 py-3 border border-[#3a352a] bg-white/5 rounded-full">
                                         <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
                                         <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">{t('custom_lobby.you_are_host')}</span>
                                     </div>
 
-                                    <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-2 lg:mt-3 2xl:mt-4">
+                                    <p className="text-[#8c8577] text-xs font-lato italic max-w-sm">
                                         {t('custom_lobby.host_hint')}
                                     </p>
 
                                     <Button
                                         onClick={() => game.startLobby()}
                                         variant="gold"
-                                        className="mt-2 lg:mt-3 2xl:mt-4 px-10 sm:px-12 py-3 lg:py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
+                                        className="px-10 sm:px-12 py-3 lg:py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
                                         disabled={players.length < 2}
                                     >
                                         {t('custom_lobby.start_game')}
@@ -178,11 +188,11 @@ export function CustomLobbyPageView() {
                                 </>
                             ) : (
                                 <>
-                                    <div className="flex items-center gap-4 px-6 py-3 border border-[#3a352a] bg-white/5 rounded-full">
+                                    <div className="flex items-center gap-4 px-5 py-3 border border-[#3a352a] bg-white/5 rounded-full">
                                         <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse" />
                                         <span className="text-[#e0dcd0] font-cinzel text-xs tracking-widest">{t('custom_lobby.waiting_for_host')}</span>
                                     </div>
-                                    <p className="text-[#8c8577] text-xs font-lato italic max-w-sm mt-4">
+                                    <p className="text-[#8c8577] text-xs font-lato italic max-w-sm">
                                         {t('custom_lobby.waiting_for_host_hint')}
                                     </p>
                                 </>
@@ -191,7 +201,7 @@ export function CustomLobbyPageView() {
                             <Button
                                 onClick={() => game.leaveLobby()}
                                 variant="simple"
-                                className="mt-2 border-rose-900/50 text-rose-400 hover:bg-rose-900/20 px-8"
+                                className="border-rose-900/50 text-rose-400 hover:bg-rose-900/20 px-8"
                             >
                                 {t('custom_lobby.leave_expedition')}
                             </Button>
