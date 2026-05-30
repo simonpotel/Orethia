@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
@@ -67,6 +67,7 @@ export function TutorialOverlay() {
     const selectedCampId = useGameState((s) => s.selectedCampId);
     const selectedTroopIds = useGameState((s) => s.selectedTroopIds);
     const camps = useGameState((s) => s.camps);
+    const selfPlayerId = useGameState((s) => s.multiplayer.selfPlayerId);
     const [currentStep, setCurrentStep] = useState(0);
     const [activeTaskStep, setActiveTaskStep] = useState<number | null>(null);
     const [seen, setSeen] = useState(true);
@@ -74,6 +75,7 @@ export function TutorialOverlay() {
     const [didMoveTroops, setDidMoveTroops] = useState(false);
     const [didSelectTroop, setDidSelectTroop] = useState(false);
     const [didSelectCamp, setDidSelectCamp] = useState(false);
+    const focusedCampStepRef = useRef<string | null>(null);
 
     const mapReady = totalTiles > 0 && tilesReceived >= totalTiles && troopModelsReady;
     const hasPlayed = !IS_DEV && !!user && (
@@ -86,6 +88,14 @@ export function TutorialOverlay() {
     );
     const shouldShow = mapReady && !!user && !hasPlayed && !seen;
     const selectedCamp = selectedCampId !== null ? camps.get(selectedCampId) : null;
+    const ownCampEntry = useMemo(() => {
+        if (selfPlayerId === null) return null;
+        for (const entry of camps.entries()) {
+            const [, camp] = entry;
+            if (camp.ownerId === selfPlayerId) return entry;
+        }
+        return null;
+    }, [camps, selfPlayerId]);
     const isRecruiting = didRecruitTroop || (selectedCamp?.recruitmentCooldownRemaining ?? 0) > 0;
 
     const steps = useMemo<TutorialStep[]>(() => [
@@ -160,6 +170,24 @@ export function TutorialOverlay() {
         };
     }, [hasPendingTask, isTaskFocused, shouldShow, step.focusTarget]);
 
+    useEffect(() => {
+        if (!shouldShow || !isTaskFocused || !hasPendingTask || safeCurrentStep !== 1 || !ownCampEntry) return;
+
+        const [campId, camp] = ownCampEntry;
+        const focusKey = `${campId}:${camp.x.toFixed(1)}:${camp.z.toFixed(1)}`;
+        if (focusedCampStepRef.current === focusKey) return;
+        focusedCampStepRef.current = focusKey;
+
+        window.dispatchEvent(new CustomEvent('rts-camera-focus', {
+            detail: {
+                x: camp.x,
+                z: camp.z,
+                zoom: 20,
+                durationMs: 950,
+            },
+        }));
+    }, [hasPendingTask, isTaskFocused, ownCampEntry, safeCurrentStep, shouldShow]);
+
     if (!shouldShow) return null;
 
     function closeTutorial() {
@@ -176,7 +204,6 @@ export function TutorialOverlay() {
         return (
             <>
                 <style dangerouslySetInnerHTML={{ __html: GAME_TUTORIAL_FOCUS_STYLE }} />
-                <div className="fixed inset-0 z-30 pointer-events-none bg-[#6f7478]/70" />
                 <div className="fixed left-1/2 top-4 z-[2600] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 pointer-events-auto">
                     <div className={`${ui.panel} border-[#F5D76E]/35 bg-[#0d1417]/94 px-4 py-3 shadow-[0_14px_34px_rgba(0,0,0,0.5)]`}>
                         <div className="flex items-center justify-between gap-3">
