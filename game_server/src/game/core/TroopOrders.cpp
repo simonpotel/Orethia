@@ -100,7 +100,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
         if (shipIt == entities.end()) return 0;
 
         SailShip* ship = dynamic_cast<SailShip*>(shipIt->second.get());
-        if (!ship || ship->getBoatType() != 2 || ship->getOwnerId() != playerId) return 0;
+        if (!ship || ship->getOwnerId() != playerId) return 0;
 
         return disembarkTransportShip(ship) ? 1 : 0;
     }

@@ -105,7 +105,7 @@ export function ActionHotbar() {
         ? Math.max(0, Math.min(isRecruiting ? 99 : 100, ((recruitmentTotal - recruitmentRemaining) / recruitmentTotal) * 100))
         : 100;
     const recruitmentTimeLabel = formatRecruitmentTime(recruitmentRemaining);
-    const selectedEntityIsTransportShip = selectedEntity?.modelPath === BOAT_INFO[BoatType.TRANSPORT]?.model;
+    const selectedEntityIsShip = !!selectedEntity && Object.values(BOAT_INFO).some((boat) => boat.model === selectedEntity.modelPath);
     const selectedPortTroopCount = selectedCampId !== null && selectedCampIsPort
         ? Array.from(selectedTroopIds).filter((troopId) => {
             const troop = troops.get(troopId);
@@ -435,9 +435,9 @@ export function ActionHotbar() {
                         </div>
                     </div>
                 )}
-                {!selectedCamp && selectedEntity && selectedEntityIsTransportShip && (
+                {!selectedCamp && selectedEntity && selectedEntityIsShip && (
                     <div className="flex flex-col gap-1.5 mt-1">
-                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.transport')}</div>
+                        <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.ship')}</div>
                         <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                             <Button
                                 variant="simple"

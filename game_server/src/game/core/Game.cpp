@@ -1252,21 +1252,60 @@ void Game::beginTroopDeath(Troop* troop) {
 }
 
 bool Game::disembarkTransportShip(SailShip* ship) {
-    if (!ship || ship->getBoatType() != 2 || !ship->hasTransportArrived()) return false;
+    if (!ship || ship->getPassengers().empty() || ship->hasActiveRoute()) return false;
 
-    Camp* dest = getCampById(ship->getDestinationCampId());
-    if (!dest || dest->getKind() != Camp::Kind::Port) return false;
+    constexpr float kDisembarkPortRadius = 30.0f;
+    constexpr float kDisembarkPortRadiusSq = kDisembarkPortRadius * kDisembarkPortRadius;
+
+    const EntityState shipState = ship->getState();
+    Camp* dest = nullptr;
+    float bestDistSq = kDisembarkPortRadiusSq;
+
+    auto considerPort = [&](Camp* candidate) {
+        Port* port = dynamic_cast<Port*>(candidate);
+        if (!port) return;
+
+        const float berthDx = shipState.x - port->getBerthX();
+        const float berthDz = shipState.z - port->getBerthZ();
+        const float berthDistSq = berthDx * berthDx + berthDz * berthDz;
+
+        const float campDx = shipState.x - port->getX();
+        const float campDz = shipState.z - port->getZ();
+        const float campDistSq = campDx * campDx + campDz * campDz;
+
+        const float distSq = std::min(berthDistSq, campDistSq);
+        if (distSq <= bestDistSq) {
+            dest = port;
+            bestDistSq = distSq;
+        }
+    };
+
+    if (ship->getDestinationCampId() >= 0) {
+        considerPort(getCampById(ship->getDestinationCampId()));
+    }
+    if (!dest && ship->getTargetCampId() >= 0) {
+        considerPort(getCampById(ship->getTargetCampId()));
+    }
+    if (!dest) {
+        for (const auto& camp : camps) {
+            considerPort(camp.get());
+        }
+    }
+
+    if (!dest) return false;
 
     TroopGroup* transitGroup = findTroopGroupById(ship->getTransitGroupId());
     TroopGroup* destGroup = nullptr;
-    int ownerId = 0;
+    int ownerId = ship->getOwnerId();
+    bool hasAlivePassenger = false;
     for (Troop* passenger : ship->getPassengers()) {
         if (passenger && passenger->isAlive()) {
-            ownerId = passenger->getOwnerId();
+            hasAlivePassenger = true;
+            if (ownerId <= 0) ownerId = passenger->getOwnerId();
             break;
         }
     }
-    if (ownerId <= 0) return false;
+    if (!hasAlivePassenger || ownerId <= 0) return false;
 
     if (dest->getOwnerId() == ownerId) {
         destGroup = createTroopGroup(ownerId, dest->getCampId());

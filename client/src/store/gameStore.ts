@@ -917,8 +917,9 @@ export class Game {
     public selectShipForAttack(shipId: number) {
         this.updateState(s => {
             s.pendingShipAttack = { shipId };
-            s.editor.selectedEntityId = null;
+            s.editor.selectedEntityId = shipId;
             s.selectedCampId = null;
+            s.selectedGroundPoint = null;
         });
     }
 
