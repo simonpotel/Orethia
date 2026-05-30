@@ -17,9 +17,26 @@ export type DocSubgroup = {
     children: DocLink[];
 };
 
-const PRIORITY_NAMES = ["introduction", "architecture", "overview", "setup", "getting-started"];
+const PRIORITY_NAMES = [
+    "introduction",
+    "overview",
+    "start",
+    "modes",
+    "rules",
+    "controls",
+    "units",
+    "progression-social",
+    "architecture",
+    "setup",
+    "getting-started",
+];
+
+const TITLE_OVERRIDES: Record<string, string> = {
+    "player-guide": "Manuel du joueur",
+};
 
 function slugToTitle(slug: string): string {
+    if (TITLE_OVERRIDES[slug]) return TITLE_OVERRIDES[slug];
     return slug
         .split(/[-/]/)
         .map((s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase())

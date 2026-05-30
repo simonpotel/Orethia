@@ -1,0 +1,55 @@
+---
+title: 'Lancer une partie'
+---
+
+# Lancer une partie
+
+Cette page explique le parcours joueur : arriver dans le hub, choisir un mode, creer ou rejoindre un salon, puis entrer en jeu.
+
+<ImagePreview src="/player-guide/Background.webp" caption="Le hub central permet de choisir rapidement le type de partie." alt="Ecran principal Orethia" />
+
+## Depuis le hub
+
+<IconRow
+  items={[
+    { icon: "/player-guide/Sword.webp", label: "Play", text: "Lancer une partie normale, classee ou contre une IA." },
+    { icon: "/player-guide/Beer.webp", label: "Social", text: "Discuter avec tes amis et envoyer des invitations de lobby." },
+    { icon: "/player-guide/House.webp", label: "Lobby", text: "Creer un salon prive ou rejoindre un salon par code." },
+    { icon: "/player-guide/Market.png", label: "Boutique", text: "Consulter les avatars et elements cosmetiques disponibles." },
+  ]}
+/>
+
+## Rejoindre rapidement
+
+<ManualStep number="1" title="Choisis Play">
+  Utilise ce chemin pour les parties immediates : entrainement contre IA, normal ou classe.
+</ManualStep>
+
+<ManualStep number="2" title="Attends la connexion">
+  Le client rejoint le serveur de jeu puis charge la carte. Pendant le chargement, les donnees de terrain et les modeles arrivent progressivement.
+</ManualStep>
+
+<ManualStep number="3" title="Suis le tutoriel en jeu">
+  Lors de tes premieres parties, un personnage t'accompagne pour selectionner un camp, recruter et deplacer tes troupes.
+</ManualStep>
+
+## Creer un salon prive
+
+Dans l'onglet Lobby, choisis "Heberger une partie". Tu peux regler :
+
+| Parametre | Effet |
+|---|---|
+| Taille de carte | Plus la carte est grande, plus les fronts sont longs et les parties ouvertes. |
+| Seed | Permet de rejouer ou partager une generation precise. |
+| Petites iles | Ajoute des objectifs secondaires et modifie la navigation. |
+| Joueurs max | Nombre total de places, humains et IA inclus. |
+| Joueurs IA | Ajoute des adversaires controles par le serveur. |
+| Biomes | Repartit les ambiances de terrain sur la carte. |
+
+<CharacterNote image="/player-guide/by_the_way.webp">
+  Dans un salon prive avec IA, les IA comptent dans les places de la partie. Si tous les joueurs humains quittent le salon, le lobby est supprime automatiquement.
+</CharacterNote>
+
+## Inviter ou rejoindre par code
+
+Quand ton salon est pret, un code d'entree apparait. Envoie ce code ou le lien d'invitation a tes amis. Pour rejoindre, ouvre l'onglet Lobby, choisis "Rejoindre par code", saisis le code, puis attends que l'hote lance la partie.

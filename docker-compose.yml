@@ -111,6 +111,23 @@ services:
     command: ["npm", "run", "start:dev"]
     restart: unless-stopped
 
+  docs-dev:
+    build:
+      context: ./docs
+      target: deps
+    container_name: orethia-docs-dev
+    profiles: ["dev"]
+    ports:
+      - "3042:3000"
+    networks:
+      - orethia
+    volumes:
+      - ./docs:/app
+      - /app/node_modules
+    working_dir: /app
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+    restart: unless-stopped
+
 networks:
   orethia:
     driver: bridge
