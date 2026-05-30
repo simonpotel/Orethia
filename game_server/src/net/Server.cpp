@@ -118,6 +118,7 @@ void Server::acceptConnections() {
 void Server::handleClient(int clientSocket) {
     // buffer résiduel : accumule les octets partiels entre deux recv()
     std::vector<uint8_t> residual;
+    std::string handshakeRequest;
     char recvBuf[8192];
 
     while (running) {
@@ -129,8 +130,20 @@ void Server::handleClient(int clientSocket) {
         }
 
         // handshake websocket
-        if (!wsHandshake[clientSocket]) {
-            std::string request(recvBuf, received);
+        bool wasHandshaken = wsHandshake[clientSocket];
+        if (!wasHandshaken) {
+            handshakeRequest.append(recvBuf, received);
+            if (handshakeRequest.size() > 16384) {
+                std::cerr << "[WS] ERROR: Handshake request too large on socket " << clientSocket << "!" << std::endl;
+                break;
+            }
+
+            size_t headerEnd = handshakeRequest.find("\r\n\r\n");
+            if (headerEnd == std::string::npos) {
+                continue;
+            }
+
+            std::string request = handshakeRequest.substr(0, headerEnd + 4);
             std::string key = WebSocket::extractWebSocketKey(request);
             if (!key.empty()) {
                 std::string response = WebSocket::createHandshakeResponse(key);
@@ -139,17 +152,29 @@ void Server::handleClient(int clientSocket) {
                     wsHandshake[clientSocket] = true;
                     std::cout << "[NET] WebSocket handshake successful for socket " << clientSocket << std::endl;
                     sendLobbyList(clientSocket);
+                    size_t payloadStart = headerEnd + 4;
+                    if (payloadStart < handshakeRequest.size()) {
+                        residual.insert(
+                            residual.end(),
+                            handshakeRequest.begin() + payloadStart,
+                            handshakeRequest.end()
+                        );
+                    }
+                    handshakeRequest.clear();
                 } else {
                     std::cerr << "[WS] ERROR: Failed to send full handshake response on socket " << clientSocket << "!" << std::endl;
+                    break;
                 }
             } else {
                 std::cerr << "[WS] ERROR: Empty key in handshake request on socket " << clientSocket << "!" << std::endl;
+                break;
             }
-            continue;
         }
 
         // accumule les octets reçus dans le buffer résiduel
-        residual.insert(residual.end(), recvBuf, recvBuf + received);
+        if (wasHandshaken) {
+            residual.insert(residual.end(), recvBuf, recvBuf + received);
+        }
 
         // traite TOUS les frames WebSocket présents dans le buffer résiduel
         size_t offset = 0;
@@ -548,12 +573,13 @@ void Server::onLobbyLeave(int clientSocket, void* data, int size) {
     auto game = lobbyManager.getGameForPlayer(clientSocket);
     if (game) {
         int gameId = game->getId();
-        std::cout << "[NET] socket=" << clientSocket << " leaving game=" << gameId << std::endl;
+        std::cout << "[LOBBY] socket=" << clientSocket << " leaving lobby=" << gameId << std::endl;
         game->removePlayer(clientSocket);
         game.reset();
         lobbyManager.deleteDynamicGameIfEmpty(gameId);
     }
-
+    
+    // On envoie une liste de lobbies vide pour que le client revienne au browser
     sendLobbyList(clientSocket);
 }
 
