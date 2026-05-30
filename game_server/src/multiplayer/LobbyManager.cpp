@@ -145,11 +145,12 @@ void LobbyManager::deleteDynamicGameIfEmpty(int gameId) {
     
     if (it == games.end()) return;
     
-    // Ne supprime que les lobbies dynamiques (ceux qui ont un code) avec 0 joueurs
+    // Ne supprime que les lobbies dynamiques (ceux qui ont un code) sans joueur humain.
+    // Les IA ne gardent pas un lobby privé en vie si tous les humains sont partis.
     auto codeIt = gameToCode.find(gameId);
     if (codeIt == gameToCode.end()) return; // lobby statique, on ne touche pas
     
-    if ((*it)->getPlayerCount() > 0) return; // encore des joueurs dedans
+    if ((*it)->getHumanPlayerCount() > 0) return; // encore des joueurs humains dedans
     
     // Supprime les entrées dans les maps de codes
     const std::string& code = codeIt->second;

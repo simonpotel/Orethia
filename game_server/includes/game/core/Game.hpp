@@ -73,6 +73,8 @@ public:
     // informations statiques sur le lobby et la map
     int getId() const { return id; }
     int getPlayerCount() const { return players.getPlayerCount(); }
+    int getHumanPlayerCount() const { return players.getHumanPlayerCount(); }
+    int getTotalPlayerCount() const { return players.getTotalPlayerCount(); }
     int getMaxPlayers() const { return maxPlayers; }
     bool isGameStarted() const { return gameStarted; }
     int getMapSeed() const { return mapSeed; }         // seed utilisée pour générer le terrain

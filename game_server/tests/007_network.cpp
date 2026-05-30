@@ -138,6 +138,24 @@ TEST(NetworkTest, LobbyPlayersIncludesAIEntries) {
     EXPECT_EQ(aiCount, 2);
 }
 
+TEST(NetworkTest, DynamicLobbyWithOnlyAIIsDeletedWhenLastHumanLeaves) {
+    LobbyManager manager(nullptr);
+    manager.init();
+
+    const int lobbyId = manager.createDynamicGame(1234, 60, 20, 4, true, 2);
+    auto game = manager.getGame(lobbyId);
+    ASSERT_NE(game, nullptr);
+    ASSERT_TRUE(game->addPlayer(9001));
+
+    EXPECT_EQ(game->getHumanPlayerCount(), 1);
+    EXPECT_EQ(game->getTotalPlayerCount(), 3);
+
+    game->removePlayer(9001);
+    manager.deleteDynamicGameIfEmpty(lobbyId);
+
+    EXPECT_EQ(manager.getGame(lobbyId), nullptr);
+}
+
 // test 005: vérifie la structure des paquets binaires (taille et alignement)
 TEST(NetworkTest, PacketStructSizes) {
     // vérifie que les structs ont les bonnes tailles grâce au #pragma pack(1)
@@ -172,6 +190,33 @@ TEST(NetworkTest, ExtractWebSocketKey) {
 }
 
 // test 007: vérifie la génération de la réponse au handshake websocket
+TEST(NetworkTest, ExtractWebSocketKeyCaseInsensitiveAndTrimmed) {
+    std::string request =
+        "GET /ws HTTP/1.1\r\n"
+        "host: localhost:8080\r\n"
+        "upgrade: websocket\r\n"
+        "sec-websocket-key:dGhlIHNhbXBsZSBub25jZQ==  \r\n"
+        "sec-websocket-version: 13\r\n\r\n";
+
+    std::string key = WebSocket::extractWebSocketKey(request);
+    EXPECT_EQ(key, "dGhlIHNhbXBsZSBub25jZQ==");
+}
+
+TEST(NetworkTest, ExtractWebSocketKeyFromCompletedPartialRequest) {
+    std::string request =
+        "GET /ws HTTP/1.1\r\n"
+        "Host: localhost:8080\r\n"
+        "Upgrade: websocket\r\n";
+
+    EXPECT_EQ(WebSocket::extractWebSocketKey(request), "");
+
+    request +=
+        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+        "Sec-WebSocket-Version: 13\r\n\r\n";
+
+    EXPECT_EQ(WebSocket::extractWebSocketKey(request), "dGhlIHNhbXBsZSBub25jZQ==");
+}
+
 TEST(NetworkTest, WebSocketHandshakeResponse) {
     // clé de test RFC 6455
     std::string key = "dGhlIHNhbXBsZSBub25jZQ==";
