@@ -545,9 +545,15 @@ void Server::onLobbyStart(int clientSocket, void* data, int size) {
 }
 
 void Server::onLobbyLeave(int clientSocket, void* data, int size) {
-    removeClient(clientSocket);
-    
-    // On envoie une liste de lobbies vide pour que le client revienne au browser
+    auto game = lobbyManager.getGameForPlayer(clientSocket);
+    if (game) {
+        int gameId = game->getId();
+        std::cout << "[NET] socket=" << clientSocket << " leaving game=" << gameId << std::endl;
+        game->removePlayer(clientSocket);
+        game.reset();
+        lobbyManager.deleteDynamicGameIfEmpty(gameId);
+    }
+
     sendLobbyList(clientSocket);
 }
 
