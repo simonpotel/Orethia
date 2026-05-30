@@ -22,6 +22,7 @@ export class Game {
     private maintenanceInterval: ReturnType<typeof setInterval> | null = null;
     private pendingAIQuickStart = false;
     private gameLoadedAckSent = false;
+    private tileFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
     // buffer de tiles en attente de spawn progressif
     private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
@@ -147,6 +148,10 @@ export class Game {
                     // vider le buffer de spawn progressif avant de reset le state
                     this.pendingTiles = [];
                     this.gameLoadedAckSent = false;
+                    if (this.tileFlushTimer !== null) {
+                        clearTimeout(this.tileFlushTimer);
+                        this.tileFlushTimer = null;
+                    }
                     this.resetCapturePacketProbe();
                     if (this.tileFlushRaf !== null) {
                         cancelAnimationFrame(this.tileFlushRaf);
@@ -663,12 +668,14 @@ export class Game {
 
     // spawn progressif : expose TILES_PER_FRAME tiles par frame dans le state React
     private scheduleTileFlush() {
-        if (this.tileFlushRaf !== null) return; // déjà planifié
-        this.tileFlushRaf = requestAnimationFrame(() => {
+        if (this.tileFlushRaf !== null || this.tileFlushTimer !== null) return;
+        const flush = () => {
             this.tileFlushRaf = null;
+            this.tileFlushTimer = null;
             if (this.pendingTiles.length === 0) return;
 
-            const batch = this.pendingTiles.splice(0, TILES_PER_FRAME);
+            const batchSize = document.hidden ? TILES_PER_FRAME * 4 : TILES_PER_FRAME;
+            const batch = this.pendingTiles.splice(0, batchSize);
             this.updateState(s => {
                 // on crée un nouveau tableau pour déclencher le useMemo dans Terrain
                 s.map.tiles = [...s.map.tiles, ...batch];
@@ -678,7 +685,13 @@ export class Game {
             if (this.pendingTiles.length > 0) {
                 this.scheduleTileFlush();
             }
-        });
+        };
+
+        if (document.hidden) {
+            this.tileFlushTimer = setTimeout(flush, 0);
+        } else {
+            this.tileFlushRaf = requestAnimationFrame(flush);
+        }
     }
 
     // envoi de données (via le worker)
@@ -1140,6 +1153,10 @@ export class Game {
             cancelAnimationFrame(this.tileFlushRaf);
             this.tileFlushRaf = null;
         }
+        if (this.tileFlushTimer !== null) {
+            clearTimeout(this.tileFlushTimer);
+            this.tileFlushTimer = null;
+        }
         this.worker.onmessage = null;
         this.worker.terminate();
         this.listeners = [];
@@ -1182,6 +1199,10 @@ export class Game {
         if (this.tileFlushRaf !== null) {
             cancelAnimationFrame(this.tileFlushRaf);
             this.tileFlushRaf = null;
+        }
+        if (this.tileFlushTimer !== null) {
+            clearTimeout(this.tileFlushTimer);
+            this.tileFlushTimer = null;
         }
         this.updateState(s => {
             s.status = AppStatus.CONNECTED;
