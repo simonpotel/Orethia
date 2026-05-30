@@ -259,7 +259,8 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         @ConnectedSocket() client: SocialSocket,
         @MessageBody() payload: LobbyInviteDto
     ): Promise<SocialAck<any>> {
-        const fromUserId = client.data.userId;
+        try {
+            const fromUserId = client.data.userId;
         
         // On vérifie si ils sont amis
         const isFriend = await this.socialService.areFriends(fromUserId, payload.to_user_id);
@@ -268,7 +269,8 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
 
         // Persist as a message for history
-        const inviteBody = `[LOBBY_INVITE]:${payload.lobby_id}:${payload.lobby_code || ''}${payload.message ? `:${payload.message}` : ''}`;
+            const safeMessage = payload.message?.replace(/:/g, ' ').trim();
+            const inviteBody = `[LOBBY_INVITE]:${payload.lobby_id}:${payload.lobby_code || ''}${safeMessage ? `:${safeMessage}` : ''}`;
         const msgEvent = await this.socialService.sendPrivateMessage(fromUserId, payload.to_user_id, inviteBody);
 
         const event = {
@@ -287,7 +289,10 @@ export class SocialGateway implements OnGatewayConnection, OnGatewayDisconnect {
         this.server.to(this.userRoom(payload.to_user_id)).emit('private_message', msgEvent);
         this.server.to(this.userRoom(fromUserId)).emit('private_message', msgEvent);
 
-        return { ok: true, event };
+            return { ok: true, event };
+        } catch (error) {
+            return { ok: false, error: this.getErrorMessage(error) };
+        }
     }
 
     private userRoom(userId: number): string {

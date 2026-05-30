@@ -13,6 +13,7 @@ import { AIDifficulty, CUSTOM_ISLAND_MAX_COUNT, type AIDifficulty as AIDifficult
 import { BIOMES, makeEvenBiomePercentages } from '@/constants/biomes';
 import { BiomePercentSlider } from '@/components/lobby/BiomePercentSlider';
 import { MapSizePresetSelect, MAP_SIZE_PRESETS } from '@/components/lobby/MapSizePresetSelect';
+import { LobbyInvitePanel } from '@/components/lobby/LobbyInvitePanel';
 
 
 const MIN_SATELLITE_ISLANDS = 0;
@@ -164,6 +165,10 @@ export function CustomLobbyPageView() {
                                 </div>
                             </div>
                         </div>
+
+                        {isHost && lobbyCode && (
+                            <LobbyInvitePanel lobbyId={lobbyId} lobbyCode={lobbyCode} />
+                        )}
 
                         <div className="mt-4 sm:mt-5 lg:mt-6 flex flex-col items-center gap-3 lg:gap-4">
                             {isHost ? (

@@ -200,7 +200,7 @@ export function SocialPanel({ variant = 'floating', className = '', isMobileColl
                                     </div>
                                     {menuFriendId === friend.userId && (
                                         <div className="mt-2 pt-2 border-t border-[#1f2a2d] flex justify-center">
-                                            {isInLobby && (
+                                            {isInLobby && isOnline && (
                                                 <Button
                                                     variant="gold"
                                                     size="sm"
