@@ -781,7 +781,14 @@ export class Game {
     }
 
     public selectEntity(entityId: number | null) {
-        this.updateState(s => { s.editor.selectedEntityId = entityId; });
+        this.updateState(s => {
+            s.editor.selectedEntityId = entityId;
+            if (entityId !== null) {
+                s.selectedCampId = null;
+                s.selectedGroundPoint = null;
+                s.pendingShipAttack = null;
+            }
+        });
     }
 
     public selectCamp(campId: number | null) {
@@ -910,6 +917,7 @@ export class Game {
     public selectShipForAttack(shipId: number) {
         this.updateState(s => {
             s.pendingShipAttack = { shipId };
+            s.editor.selectedEntityId = null;
             s.selectedCampId = null;
         });
     }
