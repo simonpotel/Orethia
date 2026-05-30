@@ -5,8 +5,9 @@
 #include "game/utils/TroopGameUtils.hpp"
 #include <cmath>
 #include <cstdlib>
+#include <cstdio>
 #include <algorithm>
-#include <limits>
+#include <unordered_map>
 
 namespace {
 constexpr float kCampRallyArrivalRadius = 2.5f;
@@ -35,57 +36,6 @@ bool startTroopNavigationTo(Troop* troop, Game& game, float targetX, float targe
     return troop->moveToNextNavigationWaypoint(speed, moveAnimId, finalAnimId);
 }
 
-bool startAlternateCampNavigation(Troop* troop, Game& game, Camp* camp,
-                                  float speed, int moveAnimId, int finalAnimId) {
-    if (!troop || !camp) return false;
-
-    const EntityState st = troop->getState();
-    const float radius = troopNavigationRadius(troop);
-    game::troop_utils::NavigationPath bestRoute;
-    float bestX = camp->getX();
-    float bestZ = camp->getZ();
-    float bestScore = std::numeric_limits<float>::max();
-    bool found = false;
-
-    constexpr float kGoldenAngle = 2.39996323f;
-    for (int ring = 0; ring < 5; ++ring) {
-        const float sampleRadius = 7.5f + static_cast<float>(ring) * 1.45f;
-        const int samples = 14 + ring * 6;
-        for (int i = 0; i < samples; ++i) {
-            const float angle = static_cast<float>(i + ring * 3) * kGoldenAngle;
-            float targetX = camp->getX() + std::cos(angle) * sampleRadius;
-            float targetZ = camp->getZ() + std::sin(angle) * sampleRadius;
-            game.snapPositionToLand(targetX, targetZ);
-
-            const float campDx = targetX - camp->getX();
-            const float campDz = targetZ - camp->getZ();
-            if (campDx * campDx + campDz * campDz > kCampCaptureArrivalSq) continue;
-
-            game::troop_utils::NavigationPath route;
-            if (!game::troop_utils::findTroopNavigationPath(game.getEntities(), game.getGeneratedMapTiles(), st.x, st.z, targetX, targetZ, route, radius)) {
-                continue;
-            }
-            if (route.empty()) continue;
-
-            const float troopDx = targetX - st.x;
-            const float troopDz = targetZ - st.z;
-            const float score = troopDx * troopDx + troopDz * troopDz + 0.2f * (campDx * campDx + campDz * campDz);
-            if (!found || score < bestScore) {
-                found = true;
-                bestScore = score;
-                bestRoute = route;
-                bestX = targetX;
-                bestZ = targetZ;
-            }
-        }
-    }
-
-    if (!found) return false;
-
-    troop->setCampMarchRally(bestX, bestZ);
-    troop->setNavigationPath(bestRoute);
-    return troop->moveToNextNavigationWaypoint(speed, moveAnimId, finalAnimId);
-}
 }
 
 bool Troop::findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ) {
@@ -214,12 +164,40 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
             const float dz = destinationCamp->getZ() - state.z;
             const float rdx = pendingCampRallyX - state.x;
             const float rdz = pendingCampRallyZ - state.z;
-            if (dx * dx + dz * dz <= arrivalSq || rdx * rdx + rdz * rdz <= kCampRallyArrivalSq) {
+            const float rallyDistSq = rdx * rdx + rdz * rdz;
+
+            // Arrivée normale : dans le rayon du camp, ou tout près du point de rally.
+            bool arrived = (dx * dx + dz * dz <= arrivalSq) || (rallyDistSq <= kCampRallyArrivalSq);
+
+            // Arrivée "au plus près" : si la troupe ne parvient plus à se rapprocher
+            // de son rally alors qu'elle en est déjà proche (structure qui borde le
+            // camp et rend le point physiquement inatteignable), elle rejoint sur
+            // place. On suit la MEILLEURE distance atteinte (insensible aux oscillations
+            // de poussée/collision). Remplace l'ancienne recherche coûteuse d'approche.
+            if (!arrived) {
+                constexpr float kMarchGiveUpRallySq = 8.0f * 8.0f;
+                constexpr float kMarchStuckArriveTime = 1.2f;
+                constexpr float kMarchProgressEps = 0.25f;
+                if (navMarchBestDistSq_ < 0.0f || rallyDistSq < navMarchBestDistSq_ - kMarchProgressEps) {
+                    navMarchBestDistSq_ = rallyDistSq;
+                    navMarchStuckTime_ = 0.0f;
+                } else {
+                    navMarchStuckTime_ += dt;
+                }
+                if (rallyDistSq <= kMarchGiveUpRallySq && navMarchStuckTime_ >= kMarchStuckArriveTime) {
+                    arrived = true;
+                }
+            }
+
+            if (arrived) {
                 stopMovement();
                 const int destCamp = pendingDestinationCampId;
                 pendingDestinationCampId = -1;
                 marchRallyActive_ = false;
                 clearNavigationPath();
+                navMarchBestDistSq_ = -1.0f;
+                navMarchStuckTime_ = 0.0f;
+                resetForceThroughTracking();
                 if (arriveCallback) {
                     arriveCallback(this, destCamp);
                 }
@@ -243,136 +221,30 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
     bool hasActiveMoveOrder = false;
 
-    auto startNavigationTo = [&](float targetX, float targetZ) {
-        return startTroopNavigationTo(this, game, targetX, targetZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
-    };
-
-    auto monitorNavigationProgress = [&](float targetX, float targetZ) {
-        if (state.velX == 0.0f && state.velZ == 0.0f) {
-            navLastDistanceSq_ = -1.0f;
-            navStuckTime_ = 0.0f;
-            return;
-        }
-
-        const float destDx = state.destX - navProgressDestX_;
-        const float destDz = state.destZ - navProgressDestZ_;
-        if (destDx * destDx + destDz * destDz > 0.2f * 0.2f) {
-            navProgressDestX_ = state.destX;
-            navProgressDestZ_ = state.destZ;
-            navLastDistanceSq_ = -1.0f;
-            navStuckTime_ = 0.0f;
-        }
-
-        const float dx = state.destX - state.x;
-        const float dz = state.destZ - state.z;
-        const float distSq = dx * dx + dz * dz;
-        if (navLastDistanceSq_ < 0.0f || distSq < navLastDistanceSq_ - 0.03f) {
-            navLastDistanceSq_ = distSq;
-            navStuckTime_ = 0.0f;
-            navReroutes_ = 0; // on avance : reset le compteur d'oscillation
-            return;
-        }
-
-        navStuckTime_ += dt;
-        if (navStuckTime_ < 0.9f) return;
-
-        freezeAt(state.x, state.y, state.z);
-        clearNavigationPath();
-
-        // Détection d'oscillation : après 3 recalculs consécutifs sans avancer,
-        // forcer un mouvement en ligne droite vers la cible.
-        // resolveTroopStaticCollisions() gère les obstacles physiques frame par frame.
-        navReroutes_++;
-        if (navReroutes_ >= 3) {
-            navReroutes_ = 0;
-            const float ddx = targetX - state.x;
-            const float ddz = targetZ - state.z;
-            const float ddist = std::sqrt(ddx * ddx + ddz * ddz);
-            if (ddist > 0.5f) {
-                moveTo(targetX, targetZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
-            }
-            patrolPause_ = 0.0f;
-            return;
-        }
-
-        Camp* destinationCamp = pendingDestinationCampId != -1 ? game.getCampById(pendingDestinationCampId) : nullptr;
-        bool startedRoute = startNavigationTo(targetX, targetZ);
-        if (!startedRoute && destinationCamp && destinationCamp->getKind() != Camp::Kind::Port) {
-            startedRoute = startAlternateCampNavigation(this, game, destinationCamp, getWalkSpeed(), getAnimRun(), getAnimIdle());
-        }
-        patrolPause_ = startedRoute ? 0.0f : 0.5f;
-    };
-
-    if (pendingDestinationCampId == -1 && !navigationPath_.empty()) {
+    // navigation unifiée : un seul but actif, un seul chemin suivi, un seul
+    // helper pour avancer/recalculer/forcer. (Voir resolveNavGoal/advanceNavigation.)
+    float goalX = 0.0f;
+    float goalZ = 0.0f;
+    bool hasNavGoal = resolveNavGoal(game, goalX, goalZ);
+    if (hasNavGoal) {
         hasActiveMoveOrder = true;
-        if (state.velX == 0.0f && state.velZ == 0.0f) {
-            moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle());
-        }
+        advanceNavigation(game, dt, goalX, goalZ);
     }
 
-    if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        const float rdx = pendingCampRallyX - state.x;
-        const float rdz = pendingCampRallyZ - state.z;
-        const float distRallySq = rdx * rdx + rdz * rdz;
-
-        if (distRallySq > kCampRallyArrivalSq) {
-            hasActiveMoveOrder = true;
-            if (state.velX == 0.0f && state.velZ == 0.0f) {
-                if (patrolPause_ > 0.0f) {
-                    patrolPause_ -= dt;
-                } else if (!moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle())) {
-                    Camp* destinationCamp = game.getCampById(pendingDestinationCampId);
-                    bool startedRoute = startNavigationTo(pendingCampRallyX, pendingCampRallyZ);
-                    if (!startedRoute && destinationCamp && destinationCamp->getKind() != Camp::Kind::Port) {
-                        startedRoute = startAlternateCampNavigation(this, game, destinationCamp, getWalkSpeed(), getAnimRun(), getAnimIdle());
-                    }
-                    if (!startedRoute) {
-                        state.velX = 0.0f;
-                        state.velZ = 0.0f;
-                        state.destX = state.x;
-                        state.destZ = state.z;
-                        patrolPause_ = 0.5f;
-                    } else {
-                        patrolPause_ = 0.0f;
-                    }
-                }
-            }
-        }
-    }
-
-    if (pendingDestinationCampId == -1 && campId == -1 && navigationPath_.empty()) {
-        constexpr float kOrderArriveSq = 1.0f * 1.0f;
-        const float dx = spawnX - state.x;
-        const float dz = spawnZ - state.z;
-        if (dx * dx + dz * dz > kOrderArriveSq) {
-            hasActiveMoveOrder = true;
-            if (state.velX == 0.0f && state.velZ == 0.0f) {
-                if (patrolPause_ > 0.0f) {
-                    patrolPause_ -= dt;
-                } else {
-                    const bool startedRoute = startNavigationTo(spawnX, spawnZ);
-                    if (startedRoute) {
-                        patrolPause_ = 0.0f;
-                    } else {
-                        patrolPause_ = 0.5f;
-                    }
-                }
-            }
-        }
-    }
-
-    if (pendingDestinationCampId != -1 && marchRallyActive_) {
-        const float dx = pendingCampRallyX - state.x;
-        const float dz = pendingCampRallyZ - state.z;
-        if (dx * dx + dz * dz > kCampRallyArrivalSq) {
-            monitorNavigationProgress(pendingCampRallyX, pendingCampRallyZ);
-        }
-    } else if (pendingDestinationCampId == -1 && campId == -1) {
-        constexpr float kOrderArriveSq = 1.0f * 1.0f;
-        const float dx = spawnX - state.x;
-        const float dz = spawnZ - state.z;
-        if (dx * dx + dz * dz > kOrderArriveSq) {
-            monitorNavigationProgress(spawnX, spawnZ);
+    // [DEBUG TEMPORAIRE] trace des troupes en ordre de déplacement (~toutes les 0.5s)
+    if (hasNavGoal) {
+        static std::unordered_map<int, float> dbgAccum;
+        float& acc = dbgAccum[getId()];
+        acc += dt;
+        if (acc >= 0.5f) {
+            acc = 0.0f;
+            const float dGoal = std::sqrt((goalX - state.x) * (goalX - state.x) + (goalZ - state.z) * (goalZ - state.z));
+            const float vel = std::sqrt(state.velX * state.velX + state.velZ * state.velZ);
+            fprintf(stderr,
+                "[NAV] id=%d pos=(%.1f,%.1f) goal=(%.1f,%.1f) dGoal=%.1f vel=%.2f path=%zu/%zu force=%d noProg=%.2f forceT=%.2f\n",
+                getId(), state.x, state.z, goalX, goalZ, dGoal, vel,
+                navigationPathIndex_, navigationPath_.size(), navForceThrough_ ? 1 : 0,
+                navNoProgressTime_, navForceThroughTime_);
         }
     }
 
@@ -403,6 +275,8 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     if (acted) {
         // Freeze the troop immediately so they don't slide during attack/healing animation
         freezeAt(state.x, state.y, state.z);
+        // en combat la troupe est occupée, pas "bloquée" : on annule tout forçage.
+        resetForceThroughTracking();
 
         if (!anims.empty()) {
             setAnimId(anims.back());
@@ -440,6 +314,157 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         if (state.animId != oldAnim && cb.onAnimChanged) {
             cb.onAnimChanged(this);
         }
+    }
+}
+
+bool Troop::resolveNavGoal(Game& game, float& goalX, float& goalZ) {
+    (void)game;
+    // 1. marche vers un camp : on chemine vers le point de rally d'approche.
+    //    (l'arrivée au camp est gérée en amont du tick, avec le callback.)
+    if (pendingDestinationCampId != -1 && marchRallyActive_) {
+        const float dx = pendingCampRallyX - state.x;
+        const float dz = pendingCampRallyZ - state.z;
+        if (dx * dx + dz * dz <= kCampRallyArrivalSq) return false;
+        goalX = pendingCampRallyX;
+        goalZ = pendingCampRallyZ;
+        return true;
+    }
+
+    // 2. ordre de déplacement / retour à l'ancre (même but : spawnX/Z).
+    if (pendingDestinationCampId == -1 && campId == -1) {
+        constexpr float kOrderArriveSq = 1.0f * 1.0f;
+        const float dx = spawnX - state.x;
+        const float dz = spawnZ - state.z;
+        if (dx * dx + dz * dz <= kOrderArriveSq) return false; // arrivée : libre
+        goalX = spawnX;
+        goalZ = spawnZ;
+        return true;
+    }
+
+    return false;
+}
+
+void Troop::advanceNavigation(Game& game, float dt, float goalX, float goalZ) {
+    constexpr float kRepathCooldown = 0.75f; // throttle dur des recalculs d'A*
+    constexpr float kStuckTime = 1.0f;        // temps sans progresser avant réaction
+    constexpr float kProgressEps = 0.05f;     // progrès min (m²) pour rester "en mouvement"
+    // forçage à travers : si la position RÉELLE ne progresse plus (figée ou qui
+    // oscille sur place) sur une fenêtre, on pousse droit vers le but en ignorant
+    // les collisions (Game lit isNavForceThrough()).
+    constexpr float kCheckpointInterval = 0.6f;        // fenêtre de mesure du progrès réel
+    constexpr float kNetProgressSq = 0.8f * 0.8f;      // déplacement net min sur la fenêtre
+    constexpr float kNoProgressTrigger = 1.0f;         // temps cumulé sans progrès → forçage
+    constexpr float kForceArriveSq = 1.0f * 1.0f;      // but considéré atteint en forçage
+    constexpr float kForceMaxTime = 4.0f;              // sécurité : durée max d'un forçage
+
+    if (repathCooldown_ > 0.0f) repathCooldown_ -= dt;
+
+    // --- mode forçage actif : pousse droit vers le but, collisions ignorées ---
+    if (navForceThrough_) {
+        navForceThroughTime_ += dt;
+        const float gdx = goalX - state.x;
+        const float gdz = goalZ - state.z;
+        if (gdx * gdx + gdz * gdz <= kForceArriveSq || navForceThroughTime_ >= kForceMaxTime) {
+            navForceThrough_ = false;
+            navForceThroughTime_ = 0.0f;
+            navNoProgressTime_ = 0.0f;
+            navCheckpointX_ = state.x;
+            navCheckpointZ_ = state.z;
+            navCheckpointTime_ = 0.0f;
+            navForcing_ = false;
+            clearNavigationPath();   // repart proprement depuis la nouvelle position
+            stopMovement();
+            return;
+        }
+        moveTo(goalX, goalZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+        return;
+    }
+
+    // --- mesure du progrès RÉEL par fenêtre (insensible aux oscillations de poussée) ---
+    navCheckpointTime_ += dt;
+    if (navCheckpointTime_ >= kCheckpointInterval) {
+        const float netDx = state.x - navCheckpointX_;
+        const float netDz = state.z - navCheckpointZ_;
+        if (netDx * netDx + netDz * netDz < kNetProgressSq) {
+            navNoProgressTime_ += navCheckpointTime_;
+            if (navNoProgressTime_ >= kNoProgressTrigger) {
+                // bloquée pour de bon : on force le passage vers le but.
+                navForceThrough_ = true;
+                navForceThroughTime_ = 0.0f;
+                navNoProgressTime_ = 0.0f;
+                moveTo(goalX, goalZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+                navCheckpointX_ = state.x;
+                navCheckpointZ_ = state.z;
+                navCheckpointTime_ = 0.0f;
+                return;
+            }
+        } else {
+            navNoProgressTime_ = 0.0f; // progrès net réel : tout va bien
+        }
+        navCheckpointX_ = state.x;
+        navCheckpointZ_ = state.z;
+        navCheckpointTime_ = 0.0f;
+    }
+
+    const bool moving = (state.velX != 0.0f || state.velZ != 0.0f);
+
+    // 1. suit le chemin courant : si arrêtée, passe au prochain waypoint.
+    if (!navigationPath_.empty()) {
+        if (!moving) {
+            moveToNextNavigationWaypoint(getWalkSpeed(), getAnimRun(), getAnimIdle());
+        }
+    } else if (!moving && !navForcing_) {
+        // 2. pas de chemin et à l'arrêt : (re)calcule un chemin sur cooldown.
+        if (repathCooldown_ <= 0.0f) {
+            repathCooldown_ = kRepathCooldown;
+            if (!startTroopNavigationTo(this, game, goalX, goalZ, getWalkSpeed(), getAnimRun(), getAnimIdle())) {
+                // échec : on force le cap direct, la collision fera glisser.
+                navForcing_ = true;
+                moveTo(goalX, goalZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+            }
+        }
+    }
+
+    // 3. détection de blocage par delta de position RÉEL vers le waypoint courant.
+    //    (Insensible aux poussées de séparation/collision qui écrasent state.dest.)
+    float wpX = goalX;
+    float wpZ = goalZ;
+    if (!navigationPath_.empty() && navigationPathIndex_ < navigationPath_.size()) {
+        wpX = navigationPath_[navigationPathIndex_].first;
+        wpZ = navigationPath_[navigationPathIndex_].second;
+    }
+    const float dx = wpX - state.x;
+    const float dz = wpZ - state.z;
+    const float distSq = dx * dx + dz * dz;
+
+    if (navLastWpDistSq_ < 0.0f || distSq < navLastWpDistSq_ - kProgressEps) {
+        navLastWpDistSq_ = distSq;
+        navStuckTime_ = 0.0f;
+        navForcing_ = false; // on progresse : sort du mode forcer
+        return;
+    }
+
+    navStuckTime_ += dt;
+    if (navStuckTime_ < kStuckTime) return;
+
+    // Bloquée : recalcule un chemin si le cooldown le permet, sinon FORCE le cap
+    // direct vers le but sans freeze (pas de cycle freeze→reroute → fini les
+    // allers-retours ; la séparation/collision fait glisser le long des obstacles).
+    navStuckTime_ = 0.0f;
+    navLastWpDistSq_ = -1.0f;
+    if (repathCooldown_ <= 0.0f) {
+        repathCooldown_ = kRepathCooldown;
+        clearNavigationPath();
+        if (startTroopNavigationTo(this, game, goalX, goalZ, getWalkSpeed(), getAnimRun(), getAnimIdle())) {
+            navForcing_ = false;
+            return;
+        }
+    }
+    navForcing_ = true;
+    const float gdx = goalX - state.x;
+    const float gdz = goalZ - state.z;
+    if (gdx * gdx + gdz * gdz > 0.5f * 0.5f) {
+        moveTo(goalX, goalZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
     }
 }
 

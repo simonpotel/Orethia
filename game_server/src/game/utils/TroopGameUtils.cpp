@@ -24,6 +24,8 @@ struct TerrainInfo {
 
 void resolveTroopStaticCollisions(Troop* troop, const EntityStorage& entities) {
     if (!troop || !troop->isAlive()) return;
+    // troupe en forçage : elle traverse les obstacles, on saute la résolution.
+    if (troop->isNavForceThrough()) return;
 
     EntityState st = troop->getState();
     float x = st.x;
@@ -283,7 +285,7 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
         bool found = false;
         float bestScore = std::numeric_limits<float>::max();
 
-        for (int ring = 0; ring < 7; ++ring) {
+        for (int ring = 0; ring < 4; ++ring) {
             const float sampleRadius = 1.2f + static_cast<float>(ring) * 0.9f;
             const int samples = 12 + ring * 6;
             for (int i = 0; i < samples; ++i) {
@@ -398,8 +400,12 @@ bool findTroopNavigationPath(const EntityStorage& entities, const std::vector<Pa
     uint64_t bestKey = startKey;
     int bestHeuristic = directHexDistance;
     int iterations = 0;
-    const int maxPathIterations = std::max(4096, static_cast<int>(cells.size()) + directHexDistance * 64);
-    while (!open.empty() && iterations++ < maxPathIterations) {
+    // borne dure indépendante de la taille de carte : évite l'explosion CPU/mémoire
+    // sur grandes cartes ou cibles lointaines/inatteignables. Le fallback "cellule
+    // atteignable la plus proche" (bestKey) garantit quand même un chemin partiel.
+    constexpr int kMaxPathIterations = 6000;
+    (void)directHexDistance;
+    while (!open.empty() && iterations++ < kMaxPathIterations) {
         const OpenNode current = open.top();
         open.pop();
         const uint64_t currentKey = coord_utils::axialKey(current.q, current.r);

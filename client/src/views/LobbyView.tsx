@@ -219,7 +219,6 @@ function GroundClickPlane() {
 
     const handlePointerUp = useCallback((e: any) => {
         if (e.button === 2 && e.delta <= 5) {
-            e.nativeEvent.preventDefault();
             if (game.state.pendingShipAttack) {
                 game.sendShipMoveTo(e.point.x, e.point.z);
                 return;

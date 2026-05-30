@@ -94,6 +94,10 @@ public:
     void clearNavigationPath();
     bool moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalAnimId);
 
+    // true quand la troupe force son passage vers son but : Game saute alors les
+    // passes de collision/séparation pour elle (elle traverse les obstacles).
+    bool isNavForceThrough() const { return navForceThrough_; }
+
     float getCombatSeekRadius() const;
     static bool findBestSpawnPosition(Game& game, float campX, float campZ, int troopCountAtCamp, float& outX, float& outZ);
 
@@ -127,13 +131,29 @@ protected:
     float pendingCampRallyZ = 0.f;
     bool marchRallyActive_ = false;
     ArriveCallback arriveCallback;
+
+    // --- navigation unifiée ---
     std::vector<std::pair<float, float>> navigationPath_;
     size_t navigationPathIndex_ = 0;
-    float navProgressDestX_ = 0.0f;
-    float navProgressDestZ_ = 0.0f;
-    float navLastDistanceSq_ = -1.0f;
-    float navStuckTime_ = 0.0f;
-    int   navReroutes_ = 0;       // nb de recalculs consécutifs sans progress → détection oscillation
+    float repathCooldown_ = 0.0f;     // throttle des recalculs d'A* (anti-spam)
+    float navStuckTime_ = 0.0f;       // temps sans progresser vers le waypoint courant
+    float navLastWpDistSq_ = -1.0f;   // distance réelle (position monde) au waypoint courant
+    bool  navForcing_ = false;        // mode "forcer" : pas de chemin, on pousse en direct
+    // marche-camp : meilleure (plus petite) distance² au rally atteinte + temps sans
+    // l'améliorer → permet de "rejoindre au plus près" quand le rally est borné par
+    // une structure et reste physiquement inatteignable.
+    float navMarchBestDistSq_ = -1.0f;
+    float navMarchStuckTime_ = 0.0f;
+    // forçage à travers : si la position RÉELLE ne progresse plus (figée OU qui
+    // oscille sur place, repoussée par les collisions) alors qu'un but est actif,
+    // on pousse droit vers le but en IGNORANT les collisions/séparation jusqu'à
+    // l'atteindre. navForceThrough_ est lu par Game pour sauter ces passes.
+    float navCheckpointX_ = 0.0f;
+    float navCheckpointZ_ = 0.0f;
+    float navCheckpointTime_ = 0.0f;  // temps écoulé depuis le dernier checkpoint
+    float navNoProgressTime_ = 0.0f;  // temps cumulé sans progrès net réel
+    bool  navForceThrough_ = false;
+    float navForceThroughTime_ = 0.0f;
 
     float attackCooldown = 0.0f;
 
@@ -171,6 +191,18 @@ public:
 protected:
     void resetPatrolState();
     void wanderNearCamp(Game& game, float dt);
+    // remet à zéro le suivi de progrès réel + le mode forçage (à l'émission d'un
+    // nouvel ordre seulement, surtout PAS à chaque recalcul de chemin).
+    void resetForceThroughTracking();
+
+    // navigation unifiée : une seule destination active, un seul chemin suivi.
+    // resolveNavGoal renseigne le point à atteindre (marche-camp > ordre de move /
+    // retour au spawn) ; retourne false si rien à faire (troupe arrivée ou libre
+    // pour le combat/patrouille). L'arrivée à un camp est gérée en amont du tick.
+    bool resolveNavGoal(Game& game, float& goalX, float& goalZ);
+    // avance d'un tick vers (goalX,goalZ) : suit le chemin, recalcule sur cooldown,
+    // et force le déplacement direct si bloqué (la collision fait glisser).
+    void advanceNavigation(Game& game, float dt, float goalX, float goalZ);
 
     // actions spécifiques à la troupe (attaque/soin/buff, etc.).
     // poussez toutes les animations d'action dans outAnimIds (peut être multiple).

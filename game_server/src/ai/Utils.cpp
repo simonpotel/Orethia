@@ -46,6 +46,7 @@ int countFriendlyTroopsAvailableAtCamp(const Game& game, const Camp* camp, int o
         if (!troop || !troop->isAlive()) continue;
         if (troop->getOwnerId() != ownerId) continue;
         if (troop->getCampId() != -1) continue;
+        if (troop->getPendingDestinationCamp() != -1) continue;
 
         const EntityState state = troop->getState();
         const float dx = state.x - camp->getX();

@@ -306,7 +306,10 @@ void Game::onTick(float deltaTime) {
     constexpr float MIN_DIST_SQ = MIN_DIST * MIN_DIST;
     for (int pass = 0; pass < 4; ++pass) {
         for (size_t i = 0; i < troops.size(); ++i) {
+            // troupe en forçage : elle traverse les autres, pas de séparation.
+            if (troops[i]->isNavForceThrough()) continue;
             for (size_t j = i + 1; j < troops.size(); ++j) {
+                if (troops[j]->isNavForceThrough()) continue;
                 float dx = troops[j]->getState().x - troops[i]->getState().x;
                 float dz = troops[j]->getState().z - troops[i]->getState().z;
                 float distSq = dx * dx + dz * dz;

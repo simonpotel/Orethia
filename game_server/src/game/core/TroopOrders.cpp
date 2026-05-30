@@ -10,59 +10,10 @@
 #include <vector>
 
 namespace {
-constexpr float kDefaultPortApproachRadius = 18.0f;
-constexpr float kDefaultCampApproachRadius = 9.5f;
-constexpr float kMaxCampApproachRadius = 13.5f;
-constexpr float kCampApproachPadding = 1.0f;
-constexpr float kCampApproachAngleStep = 0.35f;
-constexpr int kCampApproachSlotsPerRing = 8;
-constexpr float kCampApproachRingSpacing = 1.0f;
-constexpr int kCampApproachAttempts = 14;
-
 float troopNavigationRadius(const Troop* troop) {
     if (!troop) return 0.55f;
     const EntityState st = troop->getState();
     return std::max(0.55f, st.bbHalfX);
-}
-
-float campApproachRadius(const Camp* camp, float troopRadius) {
-    if (!camp) return kDefaultPortApproachRadius;
-
-    float radius = camp->getKind() == Camp::Kind::Port ? kDefaultPortApproachRadius : kDefaultCampApproachRadius;
-    if (camp->getKind() == Camp::Kind::Port) {
-        for (const Entity* entity : camp->getStaticEntities()) {
-            if (!entity) continue;
-            const EntityState st = entity->getState();
-            const float dx = st.x - camp->getX();
-            const float dz = st.z - camp->getZ();
-            const float entityRadius = std::max(st.bbHalfX, st.bbHalfZ);
-            radius = std::max(radius, std::sqrt(dx * dx + dz * dz) + entityRadius + troopRadius + kCampApproachPadding);
-        }
-    } else {
-        radius += troopRadius * 0.5f;
-        radius = std::min(radius, kMaxCampApproachRadius);
-    }
-    return radius;
-}
-
-void findCampApproachPosition(Game& game, const Camp* toCamp, const Camp* fromCamp, const Troop* troop, int slot, int attempt, float& outX, float& outZ) {
-    const float troopRadius = troopNavigationRadius(troop);
-    const float baseRadius = campApproachRadius(toCamp, troopRadius);
-    const EntityState troopState = troop->getState();
-    const float fromX = fromCamp ? fromCamp->getX() : troopState.x;
-    const float fromZ = fromCamp ? fromCamp->getZ() : troopState.z;
-    const float baseAngle = std::atan2(fromZ - toCamp->getZ(), fromX - toCamp->getX());
-    const int sideIndex = (attempt + 1) / 2;
-    const float sideSign = (attempt % 2 == 0) ? 1.0f : -1.0f;
-    const float angle = baseAngle + sideSign * static_cast<float>(sideIndex) * kCampApproachAngleStep;
-    float radius = baseRadius + static_cast<float>(slot / kCampApproachSlotsPerRing) * kCampApproachRingSpacing;
-    if (toCamp->getKind() != Camp::Kind::Port) {
-        radius = std::min(radius, kMaxCampApproachRadius);
-    }
-
-    outX = toCamp->getX() + std::cos(angle) * radius;
-    outZ = toCamp->getZ() + std::sin(angle) * radius;
-    game.snapPositionToLand(outX, outZ);
 }
 
 PacketTroopUpdate makeTroopUpdate(Troop* troop) {
@@ -158,7 +109,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
             }
 
             bool isLooseTroopAtPort = false;
-            if (!belongsToPortGroup && troop->getCampId() == -1) {
+            if (!belongsToPortGroup && troop->getCampId() == -1 && troop->getPendingDestinationCamp() == -1) {
                 const EntityState st = troop->getState();
                 const float dx = st.x - fromCamp->getX();
                 const float dz = st.z - fromCamp->getZ();
@@ -234,6 +185,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
         if (!t || !t->isAlive()) continue;
         if (t->getOwnerId() != playerId) continue;
         if (t->getCampId() != -1) continue;
+        if (t->getPendingDestinationCamp() != -1) continue;
 
         const EntityState st = t->getState();
         const float dx = st.x - fromCamp->getX();
@@ -255,122 +207,77 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
         }
     }
 
-    auto broadcastTroopState = [this](Troop* troop) {
-        PacketTroopUpdate up = makeTroopUpdate(troop);
-        network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
+    // Envoi de troupes vers un camp = ordre de déplacement vers le CENTRE du camp,
+    // exactement comme un clic joueur (cf. onTroopMoveTo). Plus de rally / point
+    // d'approche / marche-camp : les troupes marchent au centre du camp et la
+    // capture se fait par proximité (rayon 15). Les troupes deviennent "libres"
+    // (campId = -1) ; une fois sur place elles seront reprises comme troupes
+    // proches du camp lors d'un prochain envoi.
+    auto isFormationPositionClear = [this](float x, float z, float radius) {
+        return game::troop_utils::isTroopSpawnPositionClear(*this, entities, x, z, radius);
     };
 
-    TroopGroup* transitGroup = createTroopGroup(playerId, -1);
-    TroopGroup* destGroup = createTroopGroup(playerId, toCamp->getCampId());
-    toCamp->attachGroup(destGroup);
-    TroopGroup* fallbackSourceGroup = nullptr;
+    auto findCampFormationPosition = [this, &isFormationPositionClear](float centerX, float centerZ, int slot, float& outX, float& outZ) {
+        constexpr float kGoldenAngle = 2.39996323f;
+        outX = centerX;
+        outZ = centerZ;
+        if (slot == 0) {
+            snapPositionToLand(outX, outZ);
+            return;
+        }
+        for (int ring = 0; ring < 5; ++ring) {
+            const float radius = 2.0f + static_cast<float>(ring) * 1.6f;
+            const int samples = 8 + ring * 4;
+            for (int i = 0; i < samples; ++i) {
+                const float angle = static_cast<float>(slot + i) * kGoldenAngle;
+                float cx = centerX + std::cos(angle) * radius;
+                float cz = centerZ + std::sin(angle) * radius;
+                snapPositionToLand(cx, cz);
+                if (isFormationPositionClear(cx, cz, 0.55f)) {
+                    outX = cx;
+                    outZ = cz;
+                    return;
+                }
+            }
+        }
+        snapPositionToLand(outX, outZ);
+    };
+
+    TroopGroup* moveGroup = createTroopGroup(playerId, -1);
     int dispatchedCount = 0;
+    int slot = 0;
 
-    for (Troop* t : troopsToSend) {
-        removeTroopFromGroup(t);
-        transitGroup->troops.push_back(t);
-        t->setGroupId(transitGroup->id);
-    }
-
-    auto restoreToSourceCamp = [&](Troop* troop) {
-        if (!troop) return;
-
-        auto it = std::find(transitGroup->troops.begin(), transitGroup->troops.end(), troop);
-        if (it != transitGroup->troops.end()) {
-            transitGroup->troops.erase(it);
-        }
-
-        if (!fallbackSourceGroup) {
-            fallbackSourceGroup = createTroopGroup(playerId, fromCamp->getCampId());
-            fromCamp->attachGroup(fallbackSourceGroup);
-        }
-
-        fallbackSourceGroup->troops.push_back(troop);
-        troop->setGroupId(fallbackSourceGroup->id);
-        troop->setCampId(fromCamp->getCampId());
-        troop->setPendingDestinationCamp(-1);
-        troop->setPatrolAnchor(troop->getState().x, troop->getState().z);
-        broadcastTroopState(troop);
-    };
-
-    int approachSlot = 0;
     for (Troop* troop : troopsToSend) {
+        removeTroopFromGroup(troop);
+        moveGroup->troops.push_back(troop);
+        troop->setGroupId(moveGroup->id);
         troop->setCampId(-1);
-        broadcastTroopState(troop);
 
-        troop->setPendingDestinationCamp(toCamp->getCampId());
-        const int destGroupId = destGroup->id;
-        const int transitGroupId = transitGroup->id;
-        troop->setArriveCallback([this, destGroupId, transitGroupId](Troop* t, int arrivedCampId) {
-            Camp* dest = nullptr;
-            for (const auto& c : camps) {
-                if (c->getCampId() == arrivedCampId) { dest = c.get(); break; }
-            }
-            if (!dest) return;
+        float targetX, targetZ;
+        findCampFormationPosition(toCamp->getX(), toCamp->getZ(), slot++, targetX, targetZ);
 
-            TroopGroup* dg = findTroopGroupById(destGroupId);
-            TroopGroup* tg = findTroopGroupById(transitGroupId);
-            if (!dg) return;
-
-            if (tg) {
-                auto it = std::find(tg->troops.begin(), tg->troops.end(), t);
-                if (it != tg->troops.end()) tg->troops.erase(it);
-                destroyTroopGroupIfEmpty(tg);
-            }
-
-            dg->attachedCampId = arrivedCampId;
-            dg->troops.push_back(t);
-            t->setGroupId(dg->id);
-            t->setCampId(arrivedCampId);
-            t->setPatrolAnchor(t->getState().x, t->getState().z);
-
-            PacketTroopUpdate up = makeTroopUpdate(t);
-            network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
-
-            for (int socket : clients) {
-                network.sendCampEntities(socket, camps);
-            }
-        });
+        // setMoveOrderAnchor remet pending=-1, marchRally=false, callback=null.
+        troop->setMoveOrderAnchor(targetX, targetZ);
 
         game::troop_utils::NavigationPath route;
-        float targetX = toCamp->getX();
-        float targetZ = toCamp->getZ();
-        bool foundRoute = false;
-        for (int attempt = 0; attempt < kCampApproachAttempts; ++attempt) {
-            findCampApproachPosition(*this, toCamp, fromCamp, troop, approachSlot, attempt, targetX, targetZ);
-            if (game::troop_utils::findTroopNavigationPath(
-                    entities, generatedMapTiles,
-                    troop->getState().x, troop->getState().z,
-                    targetX, targetZ, route, troopNavigationRadius(troop))) {
-                foundRoute = true;
-                break;
-            }
-        }
-        ++approachSlot;
-
-        if (!foundRoute) {
-            const EntityState st = troop->getState();
-            troop->freezeAt(st.x, st.y, st.z);
+        const float navRadius = troopNavigationRadius(troop);
+        if (game::troop_utils::findTroopNavigationPath(
+                entities, generatedMapTiles,
+                troop->getState().x, troop->getState().z,
+                targetX, targetZ, route, navRadius)) {
+            troop->setNavigationPath(route);
+            troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle());
+        } else {
+            troop->freezeAt(troop->getState().x, troop->getState().y, troop->getState().z);
             troop->clearNavigationPath();
-            restoreToSourceCamp(troop);
-            continue;
         }
 
-        troop->setCampMarchRally(targetX, targetZ);
-        troop->setNavigationPath(route);
-        if (!troop->moveToNextNavigationWaypoint(troop->getWalkSpeed(), troop->getAnimRun(), troop->getAnimIdle())) {
-            const EntityState st = troop->getState();
-            troop->freezeAt(st.x, st.y, st.z);
-            troop->clearNavigationPath();
-            restoreToSourceCamp(troop);
-            continue;
-        }
-
+        PacketTroopUpdate up = makeTroopUpdate(troop);
+        network.broadcast(MessageType::S2C_TROOP_UPDATE, &up, sizeof(up));
         dispatchedCount++;
     }
 
-    destroyTroopGroupIfEmpty(transitGroup);
-    destroyTroopGroupIfEmpty(destGroup);
+    destroyTroopGroupIfEmpty(moveGroup);
 
     network.flushPendingMoves(entities);
 
