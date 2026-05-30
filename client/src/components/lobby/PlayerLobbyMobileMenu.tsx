@@ -7,7 +7,7 @@ interface PlayerLobbyMobileMenuProps {
     isOpen: boolean;
     onClose: () => void;
     activeMenu: 'play' | 'social' | 'lobby' | 'profile' | 'leaderboard' | 'shop';
-    pendingIncomingCount: number;
+    socialNotificationCount: number;
     onOpenPlay?: () => void;
     onOpenSocial?: () => void;
     onOpenLobby?: () => void;
@@ -21,7 +21,7 @@ export function PlayerLobbyMobileMenu({
     isOpen,
     onClose,
     activeMenu,
-    pendingIncomingCount,
+    socialNotificationCount,
     onOpenPlay,
     onOpenSocial,
     onOpenLobby,
@@ -52,7 +52,7 @@ export function PlayerLobbyMobileMenu({
 
     const menuItems = [
         { id: 'play', label: t('lobby.play', 'PLAY'), icon: '/ui/Sword.webp', onClick: onOpenPlay, badge: 0 },
-        { id: 'social', label: t('lobby.social', 'SOCIAL'), icon: '/ui/Beer.webp', onClick: onOpenSocial, badge: pendingIncomingCount },
+        { id: 'social', label: t('lobby.social', 'SOCIAL'), icon: '/ui/Beer.webp', onClick: onOpenSocial, badge: socialNotificationCount },
         { id: 'lobby', label: t('lobby.browser_title', 'LOBBY'), icon: '/ui/House.webp', onClick: onOpenLobby, badge: 0 },
         { id: 'leaderboard', label: t('lobby.leaderboard', 'LEADERBOARD'), icon: '/ui/Sword.webp', onClick: onOpenLeaderboard, badge: 0 },
         { id: 'profile', label: t('lobby.profile', 'PROFILE'), icon: '/ui/Support.webp', onClick: onOpenProfile, badge: 0 },
