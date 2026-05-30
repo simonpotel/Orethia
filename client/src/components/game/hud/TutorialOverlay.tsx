@@ -13,6 +13,29 @@ const TUTORIAL_EVENTS = {
     campSelected: 'orethia-tutorial-camp-selected',
     troopRecruiting: 'orethia-tutorial-troop-recruiting',
 } as const;
+const GAME_TUTORIAL_FOCUS_STYLE = `
+body[data-tutorial-focus="recruit"] [data-tutorial-target~="recruit"] {
+    position: relative !important;
+    isolation: isolate;
+    z-index: 80 !important;
+    filter: saturate(1.35) brightness(1.18);
+    box-shadow: 0 0 0 2px rgba(245, 215, 110, 0.75), 0 0 28px rgba(245, 215, 110, 0.48) !important;
+    background-color: rgba(245, 215, 110, 0.12) !important;
+}
+body[data-tutorial-focus="recruit"] [data-tutorial-target~="recruit"] img {
+    filter: saturate(1.35) brightness(1.2) !important;
+    opacity: 1 !important;
+}
+`;
+
+interface TutorialStep {
+    title: string;
+    body: string;
+    image: string;
+    complete: boolean;
+    task?: string;
+    focusTarget?: string;
+}
 
 function tutorialStorageKey(userId: number) {
     return `${TUTORIAL_STORAGE_PREFIX}:${userId}`;
@@ -37,6 +60,7 @@ function writeTutorialSeen(userId: number) {
 export function TutorialOverlay() {
     const { t } = useTranslation();
     const { user } = useAuth();
+    const userId = user?.id ?? null;
     const totalTiles = useGameState((s) => s.mapLoad.totalTiles);
     const tilesReceived = useGameState((s) => s.map.tiles.length);
     const troopModelsReady = useGameState((s) => s.mapLoad.troopModelsReady);
@@ -64,28 +88,28 @@ export function TutorialOverlay() {
     const selectedCamp = selectedCampId !== null ? camps.get(selectedCampId) : null;
     const isRecruiting = didRecruitTroop || (selectedCamp?.recruitmentCooldownRemaining ?? 0) > 0;
 
-    const steps = useMemo(() => [
+    const steps = useMemo<TutorialStep[]>(() => [
         { title: t('hud.tutorial.step_1_title'), body: t('hud.tutorial.step_1_body'), image: '/speaking.webp', complete: true },
         { title: t('hud.tutorial.step_2_title'), body: t('hud.tutorial.step_2_body'), task: t('hud.tutorial.step_2_task'), image: '/explanation.webp', complete: selectedCampId !== null || didSelectCamp },
-        { title: t('hud.tutorial.step_3_title'), body: t('hud.tutorial.step_3_body'), task: t('hud.tutorial.step_3_task'), image: '/speaking.webp', complete: isRecruiting },
+        { title: t('hud.tutorial.step_3_title'), body: t('hud.tutorial.step_3_body'), task: t('hud.tutorial.step_3_task'), image: '/speaking.webp', complete: isRecruiting, focusTarget: 'recruit' },
         { title: t('hud.tutorial.step_4_title'), body: t('hud.tutorial.step_4_body'), task: t('hud.tutorial.step_4_task'), image: '/hands.webp', complete: selectedTroopIds.size > 0 || didSelectTroop },
         { title: t('hud.tutorial.step_5_title'), body: t('hud.tutorial.step_5_body'), task: t('hud.tutorial.step_5_task'), image: '/by_the_way.webp', complete: didMoveTroops },
         { title: t('hud.tutorial.step_6_title'), body: t('hud.tutorial.step_6_body'), image: '/by_the_way.webp', complete: true },
     ], [didMoveTroops, didSelectCamp, didSelectTroop, isRecruiting, selectedCampId, selectedTroopIds.size, t]);
 
     useEffect(() => {
-        if (!user || hasPlayed) {
+        if (!userId || hasPlayed) {
             setSeen(true);
             return;
         }
-        setSeen(IS_DEV ? false : readTutorialSeen(user.id));
+        setSeen(IS_DEV ? false : readTutorialSeen(userId));
         setCurrentStep(0);
         setActiveTaskStep(null);
         setDidRecruitTroop(false);
         setDidMoveTroops(false);
         setDidSelectTroop(false);
         setDidSelectCamp(false);
-    }, [hasPlayed, user]);
+    }, [hasPlayed, userId]);
 
     useEffect(() => {
         const onMoveOrder = () => setDidMoveTroops(true);
@@ -105,48 +129,72 @@ export function TutorialOverlay() {
         };
     }, []);
 
-    const step = steps[currentStep] ?? steps[0];
-    const isLastStep = currentStep >= steps.length - 1;
+    const maxStep = Math.max(0, steps.length - 1);
+    const safeCurrentStep = Math.min(Math.max(currentStep, 0), maxStep);
+    const step = steps[safeCurrentStep] ?? steps[0];
+    const isLastStep = safeCurrentStep >= maxStep;
     const hasPendingTask = !!step.task && !step.complete;
-    const isTaskFocused = activeTaskStep === currentStep && !!step.task;
+    const isTaskFocused = activeTaskStep === safeCurrentStep && !!step.task;
 
     useEffect(() => {
-        if (activeTaskStep === currentStep && step.complete) {
+        if (currentStep !== safeCurrentStep) {
+            setCurrentStep(safeCurrentStep);
+        }
+    }, [currentStep, safeCurrentStep]);
+
+    useEffect(() => {
+        if (activeTaskStep === safeCurrentStep && step.complete) {
             setActiveTaskStep(null);
         }
-    }, [activeTaskStep, currentStep, step.complete]);
+    }, [activeTaskStep, safeCurrentStep, step.complete]);
+
+    useEffect(() => {
+        const focusTarget = shouldShow && isTaskFocused && hasPendingTask ? step.focusTarget : null;
+        if (!focusTarget) return;
+
+        document.body.dataset.tutorialFocus = focusTarget;
+        return () => {
+            if (document.body.dataset.tutorialFocus === focusTarget) {
+                delete document.body.dataset.tutorialFocus;
+            }
+        };
+    }, [hasPendingTask, isTaskFocused, shouldShow, step.focusTarget]);
 
     if (!shouldShow) return null;
 
     function closeTutorial() {
-        if (user) writeTutorialSeen(user.id);
+        if (userId) writeTutorialSeen(userId);
         setSeen(true);
     }
 
     function goToStep(stepIndex: number) {
-        setCurrentStep(stepIndex);
+        setCurrentStep(Math.min(Math.max(stepIndex, 0), maxStep));
         setActiveTaskStep(null);
     }
 
     if (isTaskFocused && step.task) {
         return (
-            <div className="fixed left-1/2 top-4 z-[2600] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 pointer-events-auto">
-                <div className={`${ui.panel} border-[#F5D76E]/35 bg-[#0d1417]/94 px-4 py-3 shadow-[0_14px_34px_rgba(0,0,0,0.5)]`}>
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F5D76E]">
-                                {step.title}
+            <>
+                <style dangerouslySetInnerHTML={{ __html: GAME_TUTORIAL_FOCUS_STYLE }} />
+                <div className="fixed inset-0 z-30 pointer-events-none bg-[#6f7478]/70" />
+                <div className="fixed left-1/2 top-4 z-[2600] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 pointer-events-auto">
+                    <div className={`${ui.panel} border-[#F5D76E]/35 bg-[#0d1417]/94 px-4 py-3 shadow-[0_14px_34px_rgba(0,0,0,0.5)]`}>
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F5D76E]">
+                                    {step.title}
+                                </div>
+                                <div className="mt-1 text-[11px] font-black uppercase tracking-[0.1em] text-[#f4eef5]">
+                                    {step.task}
+                                </div>
                             </div>
-                            <div className="mt-1 text-[11px] font-black uppercase tracking-[0.1em] text-[#f4eef5]">
-                                {step.task}
+                            <div className="shrink-0 text-[9px] font-black uppercase tracking-[0.14em] text-[#F5D76E]">
+                                {t('hud.tutorial.try_it')}
                             </div>
-                        </div>
-                        <div className="shrink-0 text-[9px] font-black uppercase tracking-[0.14em] text-[#F5D76E]">
-                            {t('hud.tutorial.try_it')}
                         </div>
                     </div>
                 </div>
-            </div>
+            </>
         );
     }
 
@@ -170,7 +218,7 @@ export function TutorialOverlay() {
                                 {t('hud.tutorial.speaker')}
                             </div>
                             <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">
-                                {t('hud.tutorial.progress', { current: currentStep + 1, total: steps.length })}
+                                {t('hud.tutorial.progress', { current: safeCurrentStep + 1, total: steps.length })}
                             </div>
                         </div>
 
@@ -193,7 +241,7 @@ export function TutorialOverlay() {
                                     key={item.title}
                                     type="button"
                                     onClick={() => goToStep(index)}
-                                    className={`h-2.5 rounded-full transition-all ${index === currentStep ? 'w-8 bg-[#F5D76E]' : item.complete ? 'w-2.5 bg-[#4ade80]/80' : 'w-2.5 bg-[#3a352a]'}`}
+                                    className={`h-2.5 rounded-full transition-all ${index === safeCurrentStep ? 'w-8 bg-[#F5D76E]' : item.complete ? 'w-2.5 bg-[#4ade80]/80' : 'w-2.5 bg-[#3a352a]'}`}
                                     aria-label={t('hud.tutorial.go_to_step', { step: index + 1 })}
                                 />
                             ))}
@@ -203,8 +251,8 @@ export function TutorialOverlay() {
                             <Button variant="simple" size="sm" onClick={closeTutorial}>
                                 {t('hud.tutorial.skip')}
                             </Button>
-                            {currentStep > 0 && (
-                                <Button variant="simple" size="sm" onClick={() => goToStep(Math.max(0, currentStep - 1))}>
+                            {safeCurrentStep > 0 && (
+                                <Button variant="simple" size="sm" onClick={() => goToStep(safeCurrentStep - 1)}>
                                     {t('hud.tutorial.back')}
                                 </Button>
                             )}
@@ -213,14 +261,14 @@ export function TutorialOverlay() {
                                 size="sm"
                                 onClick={() => {
                                     if (hasPendingTask) {
-                                        setActiveTaskStep(currentStep);
+                                        setActiveTaskStep(safeCurrentStep);
                                         return;
                                     }
                                     if (isLastStep) {
                                         closeTutorial();
                                         return;
                                     }
-                                    goToStep(Math.min(currentStep + 1, steps.length - 1));
+                                    goToStep(safeCurrentStep + 1);
                                 }}
                             >
                                 {hasPendingTask ? t('hud.tutorial.understood') : isLastStep ? t('hud.tutorial.finish') : t('hud.tutorial.next')}

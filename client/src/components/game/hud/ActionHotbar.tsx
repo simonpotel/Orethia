@@ -328,6 +328,7 @@ export function ActionHotbar() {
                                     key={troop.type}
                                     variant="simple"
                                     size="sm"
+                                    data-tutorial-target="recruit"
                                     disabled={isRecruiting}
                                     onClick={() => {
                                         if (selectedCampId === null || isRecruiting) return;
