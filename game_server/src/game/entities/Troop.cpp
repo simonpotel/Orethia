@@ -5,9 +5,7 @@
 #include "game/utils/TroopGameUtils.hpp"
 #include <cmath>
 #include <cstdlib>
-#include <cstdio>
 #include <algorithm>
-#include <unordered_map>
 
 namespace {
 constexpr float kCampRallyArrivalRadius = 2.5f;
@@ -97,6 +95,7 @@ Troop::Troop(int id, float x, float y, float z,
     spawnZ = z;
     waitTime = 0.5f + ((rand() % 200) / 100.0f);
     seekPathCooldown_ = static_cast<float>(rand() % 300) / 1000.0f;
+    formationTime_ = buildTime; // se forme pendant buildTime avant de pouvoir agir
     // les troupes ont toujours une collision
     state.collision = true;
     
@@ -148,6 +147,19 @@ void Troop::onTick(float dt) {
 
 void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     if (!isAlive()) return;
+
+    // formation : tant que la troupe n'est pas formée, elle reste figée au camp
+    // (ni déplacement, ni combat) — laisse le client charger son modèle.
+    if (formationTime_ > 0.0f) {
+        formationTime_ -= dt;
+        freezeAt(state.x, state.y, state.z);
+        int oldAnim = state.animId;
+        setAnimId(getAnimIdle());
+        if (state.animId != oldAnim && cb.onAnimChanged) {
+            cb.onAnimChanged(this);
+        }
+        return;
+    }
 
     // tick des buffs
     tickBuff(dt);
@@ -225,27 +237,9 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
     // helper pour avancer/recalculer/forcer. (Voir resolveNavGoal/advanceNavigation.)
     float goalX = 0.0f;
     float goalZ = 0.0f;
-    bool hasNavGoal = resolveNavGoal(game, goalX, goalZ);
-    if (hasNavGoal) {
+    if (resolveNavGoal(game, goalX, goalZ)) {
         hasActiveMoveOrder = true;
         advanceNavigation(game, dt, goalX, goalZ);
-    }
-
-    // [DEBUG TEMPORAIRE] trace des troupes en ordre de déplacement (~toutes les 0.5s)
-    if (hasNavGoal) {
-        static std::unordered_map<int, float> dbgAccum;
-        float& acc = dbgAccum[getId()];
-        acc += dt;
-        if (acc >= 0.5f) {
-            acc = 0.0f;
-            const float dGoal = std::sqrt((goalX - state.x) * (goalX - state.x) + (goalZ - state.z) * (goalZ - state.z));
-            const float vel = std::sqrt(state.velX * state.velX + state.velZ * state.velZ);
-            fprintf(stderr,
-                "[NAV] id=%d pos=(%.1f,%.1f) goal=(%.1f,%.1f) dGoal=%.1f vel=%.2f path=%zu/%zu force=%d noProg=%.2f forceT=%.2f\n",
-                getId(), state.x, state.z, goalX, goalZ, dGoal, vel,
-                navigationPathIndex_, navigationPath_.size(), navForceThrough_ ? 1 : 0,
-                navNoProgressTime_, navForceThroughTime_);
-        }
     }
 
     // cooldown: hitSpeed = attaques par seconde

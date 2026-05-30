@@ -10,7 +10,8 @@
 namespace ai {
 
 float Drengr::thinkCooldown(int playerId) const {
-    return 1.75f + 0.2f * static_cast<float>(playerId % 3);
+    // facile : réfléchit lentement (~3.6-4.2s) → réagit/recrute peu.
+    return 3.6f + 0.3f * static_cast<float>(playerId % 3);
 }
 
 void Drengr::think(Game& game, int playerId) const {
@@ -28,28 +29,8 @@ void Drengr::think(Game& game, int playerId) const {
         || ctx.weakestTroops < recruitThreshold
         || ctx.totalOwnedTroops < fieldThreshold;
 
-    Camp* focusCamp = ctx.threatenedCamp
-        ? ctx.threatenedCamp
-        : (!ctx.neutralCamps.empty() ? ctx.neutralCamps.front()
-            : (!ctx.enemyCamps.empty() ? ctx.enemyCamps.front() : ctx.weakestOwned));
-
-    const auto archerIdx = static_cast<std::size_t>(TroopType::ARCHER);
-    const auto vikingIdx = static_cast<std::size_t>(TroopType::VIKING);
-
-    // alternate between viking and archer based on own troop composition
-    const int preferredType = ctx.ownTypes[archerIdx] < std::max(1, ctx.ownTypes[vikingIdx] / 2)
-        ? static_cast<int>(TroopType::ARCHER)
-        : static_cast<int>(TroopType::VIKING);
-
-    const int recruitType = chooseAffordableTroop(game, *player, preferredType, {
-        static_cast<int>(TroopType::VIKING),
-        static_cast<int>(TroopType::ARCHER),
-        static_cast<int>(TroopType::SUPPORT),
-        static_cast<int>(TroopType::HEALER),
-        static_cast<int>(TroopType::TANK),
-        static_cast<int>(TroopType::ANTI_ARMOR),
-        static_cast<int>(TroopType::MORTER)
-    });
+    // composition par ratio cible (Drengr = armée simple viking/archer + un peu de support).
+    const int recruitType = chooseCompositionTroop(game, *player, ctx, 0);
 
     // try to recruit if needed (n'empêche pas de continuer à attaquer ce tick:
     // sinon l'IA stalle quand tous les camps sont en cooldown)

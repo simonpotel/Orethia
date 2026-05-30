@@ -26,8 +26,8 @@ public:
 
     static constexpr int PRICE = 90;
     static constexpr int HP = 50;
-    static constexpr int DAMAGE = 12;
-    static constexpr float HIT_SPEED = 0.3f;
+    static constexpr int DAMAGE = 18;          // soin par tick (était 12) → heal plus visible
+    static constexpr float HIT_SPEED = 0.7f;   // soigne ~toutes les 1.4s (était 3.3s)
     static constexpr float BUILD_TIME = 6.0f;
     static constexpr float WALK_SPEED = 12.5f / 3.0f;
     static constexpr float RANGE = 10.0f;

@@ -55,6 +55,12 @@ Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId);
 
 bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx);
 
+// choisit le type de troupe à recruter selon une composition cible par difficulté.
+// Recrute le type le plus sous-représenté (vs sa cible) parmi ceux qu'on peut se
+// payer → garantit la variété (tanks, support, healers, anti-armor, mortier...)
+// au lieu de spammer viking/archer. difficulty : 0=Drengr, 1=Hersir, 2=Jarl.
+int chooseCompositionTroop(const Game& game, const Player& player, const ThinkContext& ctx, int difficulty);
+
 } // namespace ai
 
 #endif

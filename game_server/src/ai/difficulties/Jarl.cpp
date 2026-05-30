@@ -11,7 +11,8 @@
 namespace ai {
 
 float Jarl::thinkCooldown(int playerId) const {
-    return 0.85f + 0.1f * static_cast<float>(playerId % 3);
+    // difficile : le plus rapide (~1.3-1.6s), mais ralenti vs avant pour adoucir.
+    return 1.3f + 0.15f * static_cast<float>(playerId % 3);
 }
 
 void Jarl::think(Game& game, int playerId) const {
@@ -29,53 +30,8 @@ void Jarl::think(Game& game, int playerId) const {
         || ctx.weakestTroops < recruitThreshold
         || ctx.totalOwnedTroops < fieldThreshold;
 
-    Camp* focusCamp = ctx.threatenedCamp
-        ? ctx.threatenedCamp
-        : (!ctx.neutralCamps.empty() ? ctx.neutralCamps.front()
-            : (!ctx.enemyCamps.empty() ? ctx.enemyCamps.front() : ctx.weakestOwned));
-
-    const bool underThreat = ctx.threatenedCamp != nullptr;
-    const std::array<int, kTroopTypeCount> enemyTypes = countEnemyTroopTypesNearCamp(game, focusCamp, playerId, 24.0f);
-    const int enemyFrontline = enemyTypes[static_cast<std::size_t>(TroopType::VIKING)] + enemyTypes[static_cast<std::size_t>(TroopType::TANK)];
-    const int enemyBackline = enemyTypes[static_cast<std::size_t>(TroopType::ARCHER)] + enemyTypes[static_cast<std::size_t>(TroopType::SUPPORT)] + enemyTypes[static_cast<std::size_t>(TroopType::HEALER)];
-
-    int preferredType = static_cast<int>(TroopType::VIKING);
-    const auto healerIdx = static_cast<std::size_t>(TroopType::HEALER);
-    const auto tankIdx = static_cast<std::size_t>(TroopType::TANK);
-    const auto antiArmorIdx = static_cast<std::size_t>(TroopType::ANTI_ARMOR);
-    const auto supportIdx = static_cast<std::size_t>(TroopType::SUPPORT);
-    const auto archerIdx = static_cast<std::size_t>(TroopType::ARCHER);
-    const auto morterIdx = static_cast<std::size_t>(TroopType::MORTER);
-    const auto vikingIdx = static_cast<std::size_t>(TroopType::VIKING);
-
-    // recruit depending on smart counters and specialized classes like mortar
-    if (enemyTypes[tankIdx] > 0 && ctx.ownTypes[antiArmorIdx] < enemyTypes[tankIdx]) {
-        preferredType = static_cast<int>(TroopType::ANTI_ARMOR);
-    } else if (enemyBackline >= 3 && ctx.totalOwnedTroops >= 8 && ctx.ownTypes[morterIdx] < 1) {
-        preferredType = static_cast<int>(TroopType::MORTER);
-    } else if (underThreat && ctx.totalOwnedTroops >= 6 && ctx.ownTypes[healerIdx] < std::max(1, ctx.totalOwnedTroops / 8)) {
-        preferredType = static_cast<int>(TroopType::HEALER);
-    } else if (ctx.ownTypes[supportIdx] < std::max(1, ctx.totalOwnedTroops / 7) && ctx.totalOwnedTroops >= 5) {
-        preferredType = static_cast<int>(TroopType::SUPPORT);
-    } else if (enemyFrontline >= 4 && ctx.ownTypes[tankIdx] < std::max(1, ctx.totalOwnedTroops / 6)) {
-        preferredType = static_cast<int>(TroopType::TANK);
-    } else if (ctx.ownTypes[archerIdx] < std::max(1, ctx.totalOwnedTroops / 3)) {
-        preferredType = static_cast<int>(TroopType::ARCHER);
-    } else if (focusCamp && focusCamp->getOwnerId() == 0 && ctx.ownTypes[vikingIdx] <= ctx.ownTypes[archerIdx]) {
-        preferredType = static_cast<int>(TroopType::VIKING);
-    } else {
-        preferredType = static_cast<int>(TroopType::ARCHER);
-    }
-
-    const int recruitType = chooseAffordableTroop(game, *player, preferredType, {
-        static_cast<int>(TroopType::ARCHER),
-        static_cast<int>(TroopType::VIKING),
-        static_cast<int>(TroopType::SUPPORT),
-        static_cast<int>(TroopType::HEALER),
-        static_cast<int>(TroopType::TANK),
-        static_cast<int>(TroopType::ANTI_ARMOR),
-        static_cast<int>(TroopType::MORTER)
-    });
+    // composition par ratio cible (Jarl = armée la plus diversifiée, mortier inclus).
+    const int recruitType = chooseCompositionTroop(game, *player, ctx, 2);
 
     // try to recruit if needed (n'empêche pas de continuer à attaquer ce tick:
     // sinon l'IA stalle quand tous les camps sont en cooldown)

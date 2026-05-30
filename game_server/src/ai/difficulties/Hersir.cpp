@@ -11,7 +11,8 @@
 namespace ai {
 
 float Hersir::thinkCooldown(int playerId) const {
-    return 1.2f + 0.15f * static_cast<float>(playerId % 3);
+    // intermédiaire : ~2.2-2.6s (nettement plus lent que Jarl, plus rapide que Drengr).
+    return 2.2f + 0.2f * static_cast<float>(playerId % 3);
 }
 
 void Hersir::think(Game& game, int playerId) const {
@@ -29,48 +30,8 @@ void Hersir::think(Game& game, int playerId) const {
         || ctx.weakestTroops < recruitThreshold
         || ctx.totalOwnedTroops < fieldThreshold;
 
-    Camp* focusCamp = ctx.threatenedCamp
-        ? ctx.threatenedCamp
-        : (!ctx.neutralCamps.empty() ? ctx.neutralCamps.front()
-            : (!ctx.enemyCamps.empty() ? ctx.enemyCamps.front() : ctx.weakestOwned));
-
-    const bool underThreat = ctx.threatenedCamp != nullptr;
-    const std::array<int, kTroopTypeCount> enemyTypes = countEnemyTroopTypesNearCamp(game, focusCamp, playerId, 24.0f);
-    const int enemyFrontline = enemyTypes[static_cast<std::size_t>(TroopType::VIKING)] + enemyTypes[static_cast<std::size_t>(TroopType::TANK)];
-
-    int preferredType = static_cast<int>(TroopType::VIKING);
-    const auto healerIdx = static_cast<std::size_t>(TroopType::HEALER);
-    const auto tankIdx = static_cast<std::size_t>(TroopType::TANK);
-    const auto antiArmorIdx = static_cast<std::size_t>(TroopType::ANTI_ARMOR);
-    const auto supportIdx = static_cast<std::size_t>(TroopType::SUPPORT);
-    const auto archerIdx = static_cast<std::size_t>(TroopType::ARCHER);
-
-    // recruit depending on counter strategies
-    if (underThreat && ctx.totalOwnedTroops >= 6 && ctx.ownTypes[healerIdx] == 0) {
-        preferredType = static_cast<int>(TroopType::HEALER);
-    } else if (enemyTypes[tankIdx] > 0 && ctx.ownTypes[antiArmorIdx] < enemyTypes[tankIdx]) {
-        preferredType = static_cast<int>(TroopType::ANTI_ARMOR);
-    } else if (enemyFrontline >= 4 && ctx.ownTypes[tankIdx] < std::max(1, ctx.totalOwnedTroops / 6)) {
-        preferredType = static_cast<int>(TroopType::TANK);
-    } else if (ctx.ownTypes[supportIdx] == 0 && ctx.totalOwnedTroops >= 4) {
-        preferredType = static_cast<int>(TroopType::SUPPORT);
-    } else if (ctx.ownTypes[archerIdx] < std::max(1, ctx.totalOwnedTroops / 3)) {
-        preferredType = static_cast<int>(TroopType::ARCHER);
-    } else if (focusCamp && focusCamp->getOwnerId() == 0) {
-        preferredType = static_cast<int>(TroopType::VIKING);
-    } else {
-        preferredType = static_cast<int>(TroopType::ARCHER);
-    }
-
-    const int recruitType = chooseAffordableTroop(game, *player, preferredType, {
-        static_cast<int>(TroopType::VIKING),
-        static_cast<int>(TroopType::ARCHER),
-        static_cast<int>(TroopType::SUPPORT),
-        static_cast<int>(TroopType::HEALER),
-        static_cast<int>(TroopType::TANK),
-        static_cast<int>(TroopType::ANTI_ARMOR),
-        static_cast<int>(TroopType::MORTER)
-    });
+    // composition par ratio cible (Hersir = armée variée avec tanks/support/anti-armor).
+    const int recruitType = chooseCompositionTroop(game, *player, ctx, 1);
 
     // try to recruit if needed (n'empêche pas de continuer à attaquer ce tick:
     // sinon l'IA stalle quand tous les camps sont en cooldown)

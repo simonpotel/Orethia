@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Billboard, useTexture } from '@react-three/drei';
+import { Billboard, Text, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TROOP_TYPES } from '@/network/client/messageTypes';
@@ -63,6 +63,9 @@ function TroopIndicatorMarker({
     const fillRef = useRef<THREE.Mesh>(null);
     const fillMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
     const troopIconMaterialRef = useRef<THREE.SpriteMaterial>(null);
+    // troika text (drei <Text>) : on met à jour `.text` directement chaque frame.
+    const hpTextRef = useRef<{ text: string } | null>(null);
+    const lastHpPctRef = useRef<number>(-1);
 
     useFrame((state) => {
         // on lit directement le store live pour suivre les déplacements interpolés.
@@ -104,6 +107,13 @@ function TroopIndicatorMarker({
         // on fait glisser la couleur du rouge vers le vert selon la vie restante.
         tempColor.copy(lowHpColor).lerp(highHpColor, hpRatio);
         fillMaterial.color.copy(tempColor);
+
+        // % de vie restant sous le cœur (mis à jour seulement quand il change).
+        const hpPct = Math.round(hpRatio * 100);
+        if (hpTextRef.current && hpPct !== lastHpPctRef.current) {
+            lastHpPctRef.current = hpPct;
+            hpTextRef.current.text = `${hpPct}%`;
+        }
 
         const nextTroopTexture = troopTextures.get(troop.troopType);
         if (nextTroopTexture && troopIconMaterial.map !== nextTroopTexture) {
@@ -149,6 +159,24 @@ function TroopIndicatorMarker({
                             toneMapped={false}
                         />
                     </sprite>
+
+                    {/* % de vie restant, juste sous le cœur */}
+                    <Text
+                        ref={hpTextRef as never}
+                        position={[HEART_X, -0.34, 0.04]}
+                        fontSize={0.22}
+                        color="#ffffff"
+                        anchorX="center"
+                        anchorY="middle"
+                        outlineWidth={0.018}
+                        outlineColor="#081117"
+                        renderOrder={44}
+                        material-depthTest={false}
+                        material-depthWrite={false}
+                        material-toneMapped={false}
+                    >
+                        100%
+                    </Text>
 
                     <mesh position={[BAR_CENTER_X, 0, 0.02]} renderOrder={42}>
                         <planeGeometry args={[BAR_WIDTH, BAR_HEIGHT]} />

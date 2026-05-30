@@ -96,7 +96,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
             if (entityIt == entities.end()) continue;
 
             Troop* troop = dynamic_cast<Troop*>(entityIt->second.get());
-            if (!troop || !troop->isAlive()) continue;
+            if (!troop || !troop->isAlive() || !troop->isFormed()) continue;
             if (troop->getOwnerId() != playerId) continue;
 
             bool belongsToPortGroup = false;
@@ -161,7 +161,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
     for (TroopGroup* group : fromCamp->getGroups()) {
         if (!group) continue;
         for (Troop* t : group->troops) {
-            if (t && t->isAlive() && t->getOwnerId() == playerId && troopIdsToSend.insert(t->getId()).second) {
+            if (t && t->isAlive() && t->isFormed() && t->getOwnerId() == playerId && troopIdsToSend.insert(t->getId()).second) {
                 troopsToSend.push_back(t);
             }
         }
@@ -169,7 +169,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
 
     for (auto& pair : entities) {
         Troop* t = dynamic_cast<Troop*>(pair.second.get());
-        if (!t || !t->isAlive()) continue;
+        if (!t || !t->isAlive() || !t->isFormed()) continue;
         if (t->getOwnerId() != playerId) continue;
         if (t->getCampId() != fromCamp->getCampId()) continue;
 
@@ -182,7 +182,7 @@ int Game::handleCampSendTroopsForPlayer(int playerId, PacketCampSendTroops* pack
     constexpr float kLooseCampOrderRadiusSq = kLooseCampOrderRadius * kLooseCampOrderRadius;
     for (auto& pair : entities) {
         Troop* t = dynamic_cast<Troop*>(pair.second.get());
-        if (!t || !t->isAlive()) continue;
+        if (!t || !t->isAlive() || !t->isFormed()) continue;
         if (t->getOwnerId() != playerId) continue;
         if (t->getCampId() != -1) continue;
         if (t->getPendingDestinationCamp() != -1) continue;
@@ -358,6 +358,7 @@ void Game::onTroopMoveTo(int clientSocket, PacketTroopMoveTo* packet) {
         if (passengerTroopIds.find(packet->troopIds[i]) != passengerTroopIds.end()) continue;
         Troop* troop = dynamic_cast<Troop*>(it->second.get());
         if (!troop || !troop->isAlive() || troop->getOwnerId() != playerId) continue;
+        if (!troop->isFormed()) continue; // pas encore formée : ne peut pas bouger
 
         float targetX, targetZ;
         findFormationPosition(packet->targetX, packet->targetZ, slot++, targetX, targetZ);

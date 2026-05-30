@@ -196,6 +196,36 @@ void announceTroopOrder(Game& game, int playerId, const Camp* sourceCamp, const 
     game.sendChatMessage(player->getPseudo().c_str(), message);
 }
 
+int chooseCompositionTroop(const Game& game, const Player& player, const ThinkContext& ctx, int difficulty) {
+    // poids de composition cible par difficulté (ordre = enum TroopType).
+    // Plus la difficulté est haute, plus l'IA diversifie vers les spécialistes ;
+    // Drengr (facile) reste sur une armée simple viking/archer.
+    //                         VIKING ARCHER SUPPORT HEALER  TANK   ANTI  MORTER
+    static const float kWeights[3][kTroopTypeCount] = {
+        { 0.48f, 0.34f, 0.08f, 0.06f, 0.04f, 0.00f, 0.00f }, // Drengr
+        { 0.30f, 0.24f, 0.12f, 0.08f, 0.12f, 0.08f, 0.06f }, // Hersir
+        { 0.24f, 0.20f, 0.12f, 0.10f, 0.14f, 0.10f, 0.10f }, // Jarl
+    };
+    const int d = std::max(0, std::min(difficulty, 2));
+    const float* weights = kWeights[d];
+
+    const int total = std::max(0, ctx.totalOwnedTroops);
+    int bestType = -1;
+    float bestDeficit = -std::numeric_limits<float>::max();
+    for (int t = 0; t < kTroopTypeCount; ++t) {
+        if (weights[t] <= 0.0f) continue;                          // type non utilisé à cette difficulté
+        if (player.getGold() < game.getTroopPrice(t)) continue;    // pas les moyens
+        const float target = weights[t] * static_cast<float>(total + 1);
+        const float deficit = target - static_cast<float>(ctx.ownTypes[static_cast<std::size_t>(t)]);
+        if (deficit > bestDeficit) {
+            bestDeficit = deficit;
+            bestType = t;
+        }
+    }
+
+    return bestType; // type le plus sous-représenté qu'on peut payer (-1 si rien d'abordable)
+}
+
 Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId) {
     Camp* best = nullptr;
     int bestTroops = std::numeric_limits<int>::max();

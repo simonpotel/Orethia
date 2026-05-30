@@ -63,6 +63,12 @@ public:
     // vérifie si la troupe est en vie
     bool isAlive() const { return hp > 0; }
 
+    // formation : à la création la troupe "se forme" pendant buildTime secondes.
+    // Tant qu'elle n'est pas formée elle reste figée au camp, ne peut être ni
+    // déplacée/envoyée ni agir (laisse au client le temps de charger son modèle).
+    bool isFormed() const { return formationTime_ <= 0.0f; }
+    float getFormationTime() const { return formationTime_; }
+
     // index d'animation par défaut, surchargé par chaque type de troupe
     virtual int getAnimIdle() const { return 0; }
     virtual int getAnimWalk() const { return 1; }
@@ -156,6 +162,7 @@ protected:
     float navForceThroughTime_ = 0.0f;
 
     float attackCooldown = 0.0f;
+    float formationTime_ = 0.0f;   // temps de formation restant (figée tant que > 0)
 
 public:
     float getAttackCooldown() const { return attackCooldown; }
