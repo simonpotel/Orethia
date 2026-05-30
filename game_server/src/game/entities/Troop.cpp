@@ -269,6 +269,7 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
         if (navLastDistanceSq_ < 0.0f || distSq < navLastDistanceSq_ - 0.03f) {
             navLastDistanceSq_ = distSq;
             navStuckTime_ = 0.0f;
+            navReroutes_ = 0; // on avance : reset le compteur d'oscillation
             return;
         }
 
@@ -277,16 +278,29 @@ void Troop::onTick(Game& game, float dt, const CombatCallbacks& cb) {
 
         freezeAt(state.x, state.y, state.z);
         clearNavigationPath();
+
+        // Détection d'oscillation : après 3 recalculs consécutifs sans avancer,
+        // forcer un mouvement en ligne droite vers la cible.
+        // resolveTroopStaticCollisions() gère les obstacles physiques frame par frame.
+        navReroutes_++;
+        if (navReroutes_ >= 3) {
+            navReroutes_ = 0;
+            const float ddx = targetX - state.x;
+            const float ddz = targetZ - state.z;
+            const float ddist = std::sqrt(ddx * ddx + ddz * ddz);
+            if (ddist > 0.5f) {
+                moveTo(targetX, targetZ, getWalkSpeed(), getAnimRun(), getAnimIdle());
+            }
+            patrolPause_ = 0.0f;
+            return;
+        }
+
         Camp* destinationCamp = pendingDestinationCampId != -1 ? game.getCampById(pendingDestinationCampId) : nullptr;
         bool startedRoute = startNavigationTo(targetX, targetZ);
         if (!startedRoute && destinationCamp && destinationCamp->getKind() != Camp::Kind::Port) {
             startedRoute = startAlternateCampNavigation(this, game, destinationCamp, getWalkSpeed(), getAnimRun(), getAnimIdle());
         }
-        if (startedRoute) {
-            patrolPause_ = 0.0f;
-        } else {
-            patrolPause_ = 0.5f;
-        }
+        patrolPause_ = startedRoute ? 0.0f : 0.5f;
     };
 
     if (pendingDestinationCampId == -1 && !navigationPath_.empty()) {

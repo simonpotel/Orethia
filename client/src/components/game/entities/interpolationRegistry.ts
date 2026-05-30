@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import type { RefObject } from 'react';
 import type { EntityState } from '@/network/client/messageTypes';
 
-export const LERP_FACTOR = 0.15;
+export const LERP_ALPHA = 12.0;           // exponentiel : pos += (dest-pos) * (1 - e^(-alpha*dt))
 export const SNAP_THRESHOLD_SQ = 0.01;
-export const AUTH_SOFT_CORRECTION_SQ = 0.05 * 0.05;
-export const AUTH_HARD_SNAP_SQ = 32.0 * 32.0;
-export const AUTH_CORRECTION_SECONDS = 0.16;
-export const MAX_VISUAL_DT = 1 / 20;
-export const MAX_VISUAL_SERVER_LEAD = 2.5;
-export const MAX_IGNORED_LATENCY_LEAD_SQ = 2.0 * 2.0;
-export const MAX_IGNORED_LATERAL_ERROR_SQ = 0.35 * 0.35;
+export const AUTH_SOFT_CORRECTION_SQ = 0.08 * 0.08;
+export const AUTH_HARD_SNAP_SQ = 40.0 * 40.0;
+export const AUTH_CORRECTION_SECONDS = 0.25;   // fenêtre de lissage plus longue
+export const AUTH_CORRECTION_BLEND = 0.55;     // blend factor pour éviter les rebonds
+export const MAX_VISUAL_DT = 1 / 15;           // cap à 15fps pour éviter troncature
+export const MAX_VISUAL_SERVER_LEAD = 3.5;     // lead max avant recadrage (était 2.5)
+export const MAX_IGNORED_LATENCY_LEAD_SQ = 2.5 * 2.5;
+export const MAX_IGNORED_LATERAL_ERROR_SQ = 0.5 * 0.5;
 export const HIGH_DENSITY_ENTITY_COUNT = 120;
 export const HIGH_DENSITY_ACTIVE_ANIM_INTERVAL = 1 / 30;
 export const HIGH_DENSITY_IDLE_ANIM_INTERVAL = 0.25;
@@ -47,12 +48,34 @@ export interface InterpEntry {
 
 const registry = new Map<number, InterpEntry>();
 
+// Cache the last known visual position of each entity so that when an entity
+// transitions from static→animated (and is re-registered), we can initialise
+// its interpolated position to where it was visually instead of snapping to
+// the raw server position.
+const lastKnownVisualPos = new Map<number, { x: number; y: number; z: number }>();
+
 export function registerEntity(id: number, entry: InterpEntry): void {
+    const cached = lastKnownVisualPos.get(id);
+    if (cached) {
+        entry.pos.set(cached.x, cached.y, cached.z);
+        // Also seed the correction so any delta is smoothed out.
+        entry.corrX = entry.entityRef.x - cached.x;
+        entry.corrY = entry.entityRef.y - cached.y;
+        entry.corrZ = entry.entityRef.z - cached.z;
+    }
     registry.set(id, entry);
 }
 
 export function unregisterEntity(id: number): void {
+    const entry = registry.get(id);
+    if (entry) {
+        lastKnownVisualPos.set(id, { x: entry.pos.x, y: entry.pos.y, z: entry.pos.z });
+    }
     registry.delete(id);
+}
+
+export function evictVisualPosCache(id: number): void {
+    lastKnownVisualPos.delete(id);
 }
 
 export function createEntry(
@@ -214,9 +237,11 @@ function tickEntry(e: InterpEntry, dt: number, highDensity: boolean): void {
                 e.corrX = 0; e.corrY = 0; e.corrZ = 0;
                 e.arrived = false;
             } else if (errSq > AUTH_SOFT_CORRECTION_SQ) {
-                e.corrX = errX;
-                e.corrY = errY;
-                e.corrZ = errZ;
+                // Blend doux vers la nouvelle erreur pour éviter les rebonds
+                // quand le serveur envoie des packets rapprochés
+                e.corrX = e.corrX + (errX - e.corrX) * AUTH_CORRECTION_BLEND;
+                e.corrY = e.corrY + (errY - e.corrY) * AUTH_CORRECTION_BLEND;
+                e.corrZ = e.corrZ + (errZ - e.corrZ) * AUTH_CORRECTION_BLEND;
             }
         }
     }
@@ -245,15 +270,17 @@ function tickEntry(e: InterpEntry, dt: number, highDensity: boolean): void {
                 e.pos.z += stepZ;
             }
         } else {
+            // LERP exponentiel frame-rate indépendant (plus doux qu'un facteur constant)
+            const lerpT = 1 - Math.exp(-LERP_ALPHA * frameDt);
             const dx = entity.destX - e.pos.x;
             const dy = entity.destY - e.pos.y;
             const dz = entity.destZ - e.pos.z;
             const distSq = dx * dx + dy * dy + dz * dz;
 
             if (distSq > SNAP_THRESHOLD_SQ) {
-                e.pos.x += dx * LERP_FACTOR;
-                e.pos.y += dy * LERP_FACTOR;
-                e.pos.z += dz * LERP_FACTOR;
+                e.pos.x += dx * lerpT;
+                e.pos.y += dy * lerpT;
+                e.pos.z += dz * lerpT;
             } else if (distSq > 0.0001) {
                 e.pos.set(entity.destX, entity.destY, entity.destZ);
                 if (entity.finalAnimId >= 0) {
@@ -302,7 +329,9 @@ function tickEntry(e: InterpEntry, dt: number, highDensity: boolean): void {
     e.euler.set(entity.rotX, entity.rotY, entity.rotZ);
     e.quat.setFromEuler(e.euler);
     if (group.quaternion.angleTo(e.quat) > 0.01) {
-        group.quaternion.slerp(e.quat, LERP_FACTOR);
+        // Slerp exponentiel frame-rate indépendant pour la rotation
+        const rotT = 1 - Math.exp(-LERP_ALPHA * frameDt);
+        group.quaternion.slerp(e.quat, rotT);
     }
 
     const currentScale = group.scale.x;

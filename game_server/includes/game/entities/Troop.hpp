@@ -133,6 +133,7 @@ protected:
     float navProgressDestZ_ = 0.0f;
     float navLastDistanceSq_ = -1.0f;
     float navStuckTime_ = 0.0f;
+    int   navReroutes_ = 0;       // nb de recalculs consécutifs sans progress → détection oscillation
 
     float attackCooldown = 0.0f;
 

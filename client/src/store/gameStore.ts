@@ -5,6 +5,7 @@ import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
 import type { GameState, MatchType } from '@/store/stateTypes';
 import { PreferencesService } from '@/services/preferencesService';
+import { evictVisualPosCache } from '@/components/game/entities/interpolationRegistry';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
 // incrémental : le composant Terrain ne met à jour que les nouvelles matrices
@@ -381,6 +382,7 @@ export class Game {
                             break;
                         }
                         case MessageType.S2C_ENTITY_DELETE:
+                            evictVisualPosCache(payload.id);
                             s.entities.delete(payload.id);
                             break;
                         case MessageType.S2C_LOBBY_JOINED:
@@ -497,6 +499,7 @@ export class Game {
                         }
                         case MessageType.S2C_TROOP_DELETE:
                             // supprime de entities et troops
+                            evictVisualPosCache(payload.id);
                             s.entities.delete(payload.id);
                             s.troops.delete(payload.id);
                             break;

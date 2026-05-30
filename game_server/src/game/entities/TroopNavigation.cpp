@@ -42,6 +42,7 @@ void Troop::setNavigationPath(const std::vector<std::pair<float, float>>& path) 
     navigationPathIndex_ = 0;
     navLastDistanceSq_ = -1.0f;
     navStuckTime_ = 0.0f;
+    navReroutes_ = 0;
 }
 
 void Troop::clearNavigationPath() {
@@ -49,6 +50,7 @@ void Troop::clearNavigationPath() {
     navigationPathIndex_ = 0;
     navLastDistanceSq_ = -1.0f;
     navStuckTime_ = 0.0f;
+    navReroutes_ = 0;
 }
 
 bool Troop::moveToNextNavigationWaypoint(float speed, int moveAnimId, int finalAnimId) {
