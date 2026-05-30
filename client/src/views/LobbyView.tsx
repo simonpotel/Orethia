@@ -252,6 +252,9 @@ function GroundClickPlane() {
                 if (Date.now() - ((window as any).__lastBoxSelect || 0) < 100) {
                     return; // Do not clear selection if a box select just completed
                 }
+                if (Date.now() - ((window as any).__lastCampClick || 0) < 120) {
+                    return;
+                }
                 if (!e.nativeEvent.shiftKey && !e.nativeEvent.ctrlKey) {
                     game.clearTroopSelection();
                     game.selectGroundPoint(e.point.x, e.point.z);
@@ -298,11 +301,11 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
             return;
         }
 
-        // les assets de camp/tuile ne doivent jamais exposer leur modelPath dans le hud.
-        // si on clique un élément rattaché à un camp, on sélectionne le camp directement.
+        // les assets de camp/tuile doivent suivre le meme flux que l'overlay cliquable,
+        // sinon le resultat depend du mesh touche par le rayon.
         for (const [campId, camp] of game.state.camps) {
             if (camp.otherIds.includes(entityId)) {
-                game.selectCamp(campId);
+                window.dispatchEvent(new CustomEvent('rts-camp-click', { detail: { campId } }));
                 return;
             }
         }
@@ -311,6 +314,8 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
     }, []);
 
     const handleCampClick = useCallback((campId: number) => {
+        (window as any).__lastCampClick = Date.now();
+
         const pendingAttack = game.state.pendingShipAttack;
         if (pendingAttack) {
             game.sendShipOrder(campId);
@@ -349,6 +354,15 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
         game.selectCamp(campId);
         window.dispatchEvent(new CustomEvent('orethia-tutorial-camp-selected'));
     }, []);
+
+    useEffect(() => {
+        const handle = (ev: Event) => {
+            const { campId } = (ev as CustomEvent<{ campId: number }>).detail;
+            if (typeof campId === 'number') handleCampClick(campId);
+        };
+        window.addEventListener('rts-camp-click', handle);
+        return () => window.removeEventListener('rts-camp-click', handle);
+    }, [handleCampClick]);
 
     return (
         <SceneLoader>
