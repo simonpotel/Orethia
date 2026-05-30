@@ -429,9 +429,7 @@ export class Game {
                             s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
                             break;
                         case MessageType.S2C_TROOP_MODELS: {
-                            this.updateState((st) => {
-                                st.mapLoad.troopModelsReady = true;
-                            });
+                            s.mapLoad = { ...s.mapLoad, troopModelsReady: true };
                             break;
                         }
                         case MessageType.S2C_CHAT_LIST:
