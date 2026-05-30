@@ -444,6 +444,7 @@
     "logistics": "后勤",
     "streaming_terrain": "加载地形中",
     "preloading_units": "预加载单位",
+    "waiting_players_ready": "等待玩家",
     "loading_match": "加载对局",
     "ranked_match": "排位赛",
     "casual_match": "普通比赛",

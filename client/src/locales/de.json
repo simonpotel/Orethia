@@ -444,6 +444,7 @@
     "logistics": "LOGISTIK",
     "streaming_terrain": "Gelände laden",
     "preloading_units": "Einheiten vorladen",
+    "waiting_players_ready": "warte auf Spieler",
     "loading_match": "Match laden",
     "ranked_match": "Ranglistenmatch",
     "casual_match": "Normales Match",

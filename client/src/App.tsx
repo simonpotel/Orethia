@@ -32,6 +32,7 @@ function GameApp() {
     const { t } = useTranslation();
     const status = useGameState(s => s.status);
     const gameStarted = useGameState(s => s.gameStarted);
+    const showWorldLoading = useGameState(s => s.showWorldLoading);
     const multiplayerLobbyId = useGameState(s => s.multiplayer.lobbyId);
     const colorBlindMode = useGameState(s => s.options?.colorBlindMode);
     const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
@@ -186,7 +187,7 @@ function GameApp() {
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
-                if (gameStarted || activeQueue || activeSoloDifficulty !== null) return <LobbyView />;
+                if (gameStarted || showWorldLoading || activeQueue || activeSoloDifficulty !== null) return <LobbyView />;
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.PLAYING:

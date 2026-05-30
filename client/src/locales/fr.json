@@ -444,6 +444,7 @@
     "logistics": "LOGISTIQUE",
     "streaming_terrain": "chargement du terrain",
     "preloading_units": "préchargement des unités",
+    "waiting_players_ready": "attente des joueurs",
     "loading_match": "chargement de la partie",
     "ranked_match": "match classé",
     "casual_match": "match normal",

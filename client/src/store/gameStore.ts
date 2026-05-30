@@ -21,6 +21,7 @@ export class Game {
     private joinTimeout: ReturnType<typeof setTimeout> | null = null;
     private maintenanceInterval: ReturnType<typeof setInterval> | null = null;
     private pendingAIQuickStart = false;
+    private gameLoadedAckSent = false;
 
     // buffer de tiles en attente de spawn progressif
     private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
@@ -145,6 +146,7 @@ export class Game {
                 case 'DISCONNECTED':
                     // vider le buffer de spawn progressif avant de reset le state
                     this.pendingTiles = [];
+                    this.gameLoadedAckSent = false;
                     this.resetCapturePacketProbe();
                     if (this.tileFlushRaf !== null) {
                         cancelAnimationFrame(this.tileFlushRaf);
@@ -429,7 +431,12 @@ export class Game {
                             s.map.radius = payload.radius;
                             s.map.islandCount = payload.islandCount;
                             s.map.tiles = [];
-                            s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
+                            s.mapLoad = {
+                                totalTiles: payload.tileCount ?? 0,
+                                troopModelsReady: false,
+                                awaitingServerStart: false,
+                                localReadySent: false,
+                            };
                             break;
                         case MessageType.S2C_TROOP_MODELS: {
                             s.mapLoad = { ...s.mapLoad, troopModelsReady: true };
@@ -526,19 +533,19 @@ export class Game {
                         case MessageType.S2C_GAME_PREPARE:
                             // Le serveur annonce le début imminent. On affiche le loading
                             // et on confirme via C2S_GAME_LOADED dès que possible.
-                            console.log("[Network] S2C_GAME_PREPARE received, confirming LOADED.");
+                            console.log("[Network] S2C_GAME_PREPARE received, waiting for local load before LOADED.");
+                            this.gameLoadedAckSent = false;
                             s.showWorldLoading = true;
-                            // envoi du LOADED hors du updateState (qui exige une fonction pure)
-                            queueMicrotask(() => {
-                                this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_GAME_LOADED, data: new ArrayBuffer(0) });
-                            });
+                            s.mapLoad = { ...s.mapLoad, awaitingServerStart: true, localReadySent: false };
                             break;
                         case MessageType.S2C_GAME_START:
                             console.log("[Network] S2C_GAME_START received! Transitioning to PLAYING status.");
+                            this.gameLoadedAckSent = false;
                             s.status = AppStatus.PLAYING;
                             s.gameStarted = true;
                             s.showStartMessage = true;
                             s.showWorldLoading = false;
+                            s.mapLoad = { ...s.mapLoad, awaitingServerStart: false };
                             s.lobbyCountdown = null;
                             break;
                         case MessageType.S2C_GAME_END:
@@ -649,7 +656,7 @@ export class Game {
             if (hasGameStart) {
                 setTimeout(() => {
                     this.updateState(st => { st.showStartMessage = false; });
-                }, 2000);
+                }, 5700);
             }
         }
     }
@@ -1070,6 +1077,15 @@ export class Game {
     }
 
     // met à jour l'état immutable et notifie les listeners
+    public confirmGameLoaded() {
+        if (!this.state.mapLoad.awaitingServerStart || this.gameLoadedAckSent) return;
+        this.gameLoadedAckSent = true;
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_GAME_LOADED, data: new ArrayBuffer(0) });
+        this.updateState(s => {
+            s.mapLoad = { ...s.mapLoad, localReadySent: true };
+        });
+    }
+
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
             ...this.state,
@@ -1138,6 +1154,7 @@ export class Game {
     public resumeNotifications() { this.notificationsSuspended = false; this.notifyListeners(); }
 
     public resetState(keepLobby = false) {
+        this.gameLoadedAckSent = false;
         if (keepLobby) {
             this.state = { ...this.state, entities: new Map(), troops: new Map(), regions: new Map(this.state.regions), pendingShipLaunch: null, map: { ...this.state.map } };
         } else {
@@ -1158,6 +1175,7 @@ export class Game {
 
     public returnToLobby() {
         this.pendingAIQuickStart = false;
+        this.gameLoadedAckSent = false;
         this.resetCapturePacketProbe();
         // vider le buffer de spawn progressif
         this.pendingTiles = [];
