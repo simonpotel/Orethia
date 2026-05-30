@@ -210,6 +210,7 @@ export interface PacketCampEntities {
     campType: number;
     recruitmentCooldownRemaining: number;
     recruitmentCooldownTotal: number;
+    troopPriceMultiplier: number;
 }
 
 export const CampType = {

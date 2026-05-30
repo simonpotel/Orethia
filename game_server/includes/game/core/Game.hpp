@@ -82,6 +82,7 @@ public:
     std::vector<PacketMapTile>& getGeneratedMapTiles() { return generatedMapTiles; } 
     const EntityMap& getEntities() const { return entities; }
     int getTroopPrice(int troopType) const { return troopType >= 0 && troopType < 7 ? troopPrices[troopType] : 0; }
+    int getCampTroopPrice(const Camp* camp, int troopType) const;
 
     // réception des messages réseau
     void onChatReceive(int clientSocket, const char* message);
@@ -256,6 +257,7 @@ private:
     float incomeTimerBroadcastAccum = 0.0f; // accumule le temps pour broadcast S2C_INCOME_TIMER chaque seconde
     float campCaptureBroadcastAccum = 0.0f;
     int troopPrices[7] = {50, 75, 100, 60, 150, 125, 80}; // Viking, Support, Healer, Archer, Tank, Anti-Armor, Morter
+    std::map<int, int> neutralCampPriceMultiplierByPlayer;
     int goldPerCamp = 25;
     // bonus or par camp d'une region intégralement contrôlée (ajouté au revenu de base)
     int regionGoldBonusPerCamp = 25;

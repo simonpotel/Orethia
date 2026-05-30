@@ -37,16 +37,16 @@ export function ActionHotbar() {
     const selectedCamp = selectedCampId !== null ? camps.get(selectedCampId) ?? null : null;
     const selectedTroop = selectedEntityId !== null ? troops.get(selectedEntityId) ?? null : null;
     const selectedEntity = selectedEntityId !== null ? entities.get(selectedEntityId) ?? null : null;
+    const selectedCampTroopPriceMultiplier = selectedCamp?.troopPriceMultiplier ?? 1;
 
     const troopButtons = useMemo(
-        // on prépare des actions courtes et toujours disponibles pour le centre du hud.
         () => TROOP_TYPES.map((type, index) => ({
             type,
             label: TROOP_INFO[type]?.name ?? `unit ${type}`,
             color: TROOP_INFO[type]?.color ?? '#f4eef5',
-            price: troopPrices[index] ?? 0,
+            price: (troopPrices[index] ?? 0) * selectedCampTroopPriceMultiplier,
         })),
-        [troopPrices],
+        [selectedCampTroopPriceMultiplier, troopPrices],
     );
 
     const selectedCampIsOwner = selectedCamp?.ownerId === selfPlayerId;

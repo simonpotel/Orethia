@@ -243,7 +243,13 @@ function GameApp() {
                 {isMenuOpen && (
                     <GameMenu
                         onClose={() => setIsMenuOpen(false)}
-                        onDisconnect={() => game.worker.postMessage({ type: 'DISCONNECT' })}
+                        onDisconnect={() => {
+                            setIsMenuOpen(false);
+                            setViewMode('hub');
+                            setActiveQueue(null);
+                            setActiveSoloDifficulty(null);
+                            game.leaveLobby();
+                        }}
                     />
                 )}
                 {showDebug && <Debug />}

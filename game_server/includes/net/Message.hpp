@@ -225,6 +225,7 @@ struct PacketCampEntities {
     int campType;               // 0 = camp, 1 = port
     float recruitmentCooldownRemaining;
     float recruitmentCooldownTotal;
+    int troopPriceMultiplier;
 };
 
 struct PacketGameStart {

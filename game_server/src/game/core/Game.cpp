@@ -23,6 +23,7 @@
 #include "game/skills/Warhorn.hpp"
 #include "net/Server.hpp"
 #include <algorithm>
+#include <limits>
 #include <cstring>
 #include <iostream>
 #include <cstdlib>
@@ -453,6 +454,19 @@ void Game::onTick(float deltaTime) {
         
         if (progress >= 1.0f) {
             // capture complète
+            if (currentOwner == 0) {
+                int maxBasePrice = 1;
+                for (int basePrice : troopPrices) {
+                    maxBasePrice = std::max(maxBasePrice, basePrice);
+                }
+
+                int& multiplier = neutralCampPriceMultiplierByPlayer[capturingPlayer];
+                if (multiplier < 1) multiplier = 1;
+
+                const int maxMultiplier = std::max(1, std::numeric_limits<int>::max() / maxBasePrice);
+                multiplier = multiplier > maxMultiplier / 2 ? maxMultiplier : multiplier * 2;
+                camp->setTroopPriceMultiplier(multiplier);
+            }
             camp->setOwnerId(capturingPlayer);
             camp->setCaptureProgress(0.0f);
             camp->setCapturingPlayerId(0);
@@ -581,6 +595,13 @@ Camp* Game::getCampById(int campId) const {
         if (c->getCampId() == campId) return c.get();
     }
     return nullptr;
+}
+
+int Game::getCampTroopPrice(const Camp* camp, int troopType) const {
+    if (troopType < 0 || troopType >= 7) return 0;
+    const int multiplier = camp ? camp->getTroopPriceMultiplier() : 1;
+    const long long price = static_cast<long long>(troopPrices[troopType]) * multiplier;
+    return price > std::numeric_limits<int>::max() ? std::numeric_limits<int>::max() : static_cast<int>(price);
 }
 
 void Game::queryNearbyTroops(const Troop& self, float radius, std::vector<Troop*>& outAllies, std::vector<Troop*>& outEnemies) const {
@@ -759,40 +780,54 @@ void Game::removePlayer(int clientSocket) {
             if (playerId != -1) {
                 vr.removeVRPlayer(playerId);
 
-                const char* envMode = std::getenv("ENV");
-                const bool preserveOnDisconnect = envMode && std::strcmp(envMode, "dev") == 0;
+                neutralCampPriceMultiplierByPlayer.erase(playerId);
+                playerSkillCooldowns.erase(playerId);
+                playerToUserId.erase(playerId);
+                eliminatedPlayers.erase(playerId);
 
-                if (gameStarted && !preserveOnDisconnect) {
+                if (gameStarted) {
                     for (auto& camp : camps) {
                         if (camp->getOwnerId() == playerId) {
                             camp->setOwnerId(0);
+                            camp->setTroopPriceMultiplier(1);
+                            camp->setCaptureProgress(0.0f);
+                            camp->setCapturingPlayerId(0);
+                        } else if (camp->getCapturingPlayerId() == playerId) {
+                            camp->setCaptureProgress(0.0f);
+                            camp->setCapturingPlayerId(0);
                         }
                     }
                     // les regions du joueur déconnecté ne sont plus contrôlées
                     updateRegionControl();
 
                     std::vector<int> troopIdsToRemove;
+                    std::vector<int> shipIdsToRemove;
                     for (auto& pair : entities) {
                         Troop* t = dynamic_cast<Troop*>(pair.second.get());
                         if (t && t->getOwnerId() == playerId) {
                             troopIdsToRemove.push_back(pair.first);
+                            continue;
+                        }
+
+                        SailShip* ship = dynamic_cast<SailShip*>(pair.second.get());
+                        if (ship && ship->getOwnerId() == playerId) {
+                            shipIdsToRemove.push_back(pair.first);
                         }
                     }
                     for (int tid : troopIdsToRemove) {
-                        auto it2 = entities.find(tid);
-                        if (it2 != entities.end()) {
-                            Troop* t = dynamic_cast<Troop*>(it2->second.get());
-                            if (t) removeTroopFromGroup(t);
-                            entities.erase(it2);
-                        }
-                        PacketTroopDelete td;
-                        td.id = tid;
-                        network.broadcast(MessageType::S2C_TROOP_DELETE, &td, sizeof(td));
+                        deleteTroopNow(tid);
+                    }
+                    for (int shipId : shipIdsToRemove) {
+                        auto shipIt = entities.find(shipId);
+                        if (shipIt == entities.end()) continue;
+
+                        entities.erase(shipIt);
                         PacketEntityDelete ed;
-                        ed.id = tid;
+                        ed.id = shipId;
                         network.broadcast(MessageType::S2C_ENTITY_DELETE, &ed, sizeof(ed));
                     }
 
+                    network.flushPendingMoves(entities);
                     for (int socket : clients) {
                         network.sendCampEntities(socket, camps);
                     }
@@ -1042,7 +1077,7 @@ bool Game::handleCampInteractForPlayer(int playerId, PacketCampInteract* packet)
         int troopIdx = packet->troopType;
         int price = 0;
         if (troopIdx >= 0 && troopIdx < 7) {
-            price = troopPrices[troopIdx];
+            price = getCampTroopPrice(camp, troopIdx);
         } else {
             return false;
         }
@@ -1177,6 +1212,12 @@ void Game::deleteTroopNow(int troopId) {
     auto it = entities.find(troopId);
     if (it == entities.end()) return;
 
+    Troop* troop = dynamic_cast<Troop*>(it->second.get());
+    if (troop) {
+        removeTroopFromGroup(troop);
+        troop->setCampId(-1);
+    }
+    pendingTroopDeaths.erase(troopId);
     entities.erase(it);
 
     PacketTroopDelete td;

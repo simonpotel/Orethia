@@ -4,6 +4,7 @@ import {
     encodeCampSendTroops,
     encodeLobbyCreate,
     encodeMessage,
+    parseCampEntities,
     parseGameConfig,
     parseMapConfig,
     parseMapTile,
@@ -122,6 +123,45 @@ describe('messageParser', () => {
             troopPrices: [50, 51, 52, 53, 54, 55, 56],
             goldPerCamp: 25,
             incomeInterval: 10.5,
+        });
+    });
+
+    it('parses a camp entity packet with recruitment pricing', () => {
+        const buffer = new ArrayBuffer(452);
+        const view = new DataView(buffer);
+        view.setInt32(0, 14, true);
+        view.setFloat32(4, 12.5, true);
+        view.setFloat32(8, 1.25, true);
+        view.setFloat32(12, -8.5, true);
+        view.setInt32(16, 2, true);
+        view.setInt32(20, 1, true);
+        view.setInt32(24, 101, true);
+        view.setInt32(28, 102, true);
+        view.setInt32(224, 301, true);
+        view.setInt32(424, 3, true);
+        view.setFloat32(428, 0.75, true);
+        view.setInt32(432, 2, true);
+        view.setInt32(436, 0, true);
+        view.setFloat32(440, 6.5, true);
+        view.setFloat32(444, 15, true);
+        view.setInt32(448, 4, true);
+
+        expect(parseCampEntities(buffer)).toEqual({
+            campId: 14,
+            x: 12.5,
+            y: 1.25,
+            z: -8.5,
+            troopCount: 2,
+            otherCount: 1,
+            troopIds: [101, 102],
+            otherIds: [301],
+            ownerId: 3,
+            captureProgress: 0.75,
+            capturingPlayerId: 2,
+            campType: 0,
+            recruitmentCooldownRemaining: 6.5,
+            recruitmentCooldownTotal: 15,
+            troopPriceMultiplier: 4,
         });
     });
 
