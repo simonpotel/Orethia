@@ -145,7 +145,7 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
             setSeen(true);
             return;
         }
-        setSeen(IS_DEV ? false : readMenuTutorialSeen(userId));
+        setSeen(readMenuTutorialSeen(userId));
         setCurrentStep(0);
         setActiveTaskStep(null);
         setVisitedMenus(new Set());

@@ -112,7 +112,7 @@ export function TutorialOverlay() {
             setSeen(true);
             return;
         }
-        setSeen(IS_DEV ? false : readTutorialSeen(userId));
+        setSeen(readTutorialSeen(userId));
         setCurrentStep(0);
         setActiveTaskStep(null);
         setDidRecruitTroop(false);
