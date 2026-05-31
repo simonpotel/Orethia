@@ -108,7 +108,7 @@ static size_t WriteCallback(void* contents, size_t size, size_t nmemb, void* use
 void Auth::onAuthenticate(int clientSocket, void* data, int size) {
     if (size < (int)sizeof(PacketAuthenticate)) {
         std::cout << "[AUTH] ERROR: Auth packet size too small (" << size << " < " << sizeof(PacketAuthenticate) << ") for client socket " << clientSocket << std::endl;
-        close(clientSocket);
+        ::shutdown(clientSocket, SHUT_RDWR);
         return;
     }
     PacketAuthenticate* packet = (PacketAuthenticate*)data;
@@ -155,7 +155,7 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
         response.success = false;
         response.userId = 0;
         server->sendMessage(clientSocket, MessageType::S2C_AUTH_RESULT, &response, sizeof(response));
-        close(clientSocket);
+        ::shutdown(clientSocket, SHUT_RDWR);
         return;
     }
 
@@ -167,7 +167,7 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
         response.success = false;
         response.userId = 0;
         server->sendMessage(clientSocket, MessageType::S2C_AUTH_RESULT, &response, sizeof(response));
-        close(clientSocket);
+        ::shutdown(clientSocket, SHUT_RDWR);
         curl_easy_cleanup(curl);
         return;
     }
@@ -242,6 +242,6 @@ void Auth::onAuthenticate(int clientSocket, void* data, int size) {
     // si echec, on ferme la connexion
     if (!success) {
         std::cout << "[AUTH] DISCONNECTING: Closing socket " << clientSocket << " due to invalid token" << std::endl;
-        close(clientSocket);
+        ::shutdown(clientSocket, SHUT_RDWR);
     }
 }

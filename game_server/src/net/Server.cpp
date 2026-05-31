@@ -211,11 +211,16 @@ void Server::handleClient(int clientSocket) {
             MessageHeader header;
             memcpy(&header, payload.data(), sizeof(MessageHeader));
 
-            // extrait les données
+            // extrait les données et valide la taille du payload
             void* data = nullptr;
-            if (header.size > 0 && payload.size() >= 8 + (size_t)header.size) {
-                data = new char[header.size];
-                memcpy(data, payload.data() + 8, header.size);
+            if (header.size > 0) {
+                if (payload.size() >= 8 + (size_t)header.size) {
+                    data = new char[header.size];
+                    memcpy(data, payload.data() + 8, header.size);
+                } else {
+                    std::cerr << "[NET] ERROR: Payload size mismatch (" << payload.size() << " < " << 8 + header.size << ") on socket " << clientSocket << " messageType=" << (int)header.type << std::endl;
+                    continue;
+                }
             }
 
             // PING → PONG immédiat, pas de handler dédié

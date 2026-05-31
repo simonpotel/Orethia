@@ -1,4 +1,4 @@
-import { MessageType } from '../network/client/messageTypes';
+import { MessageType, MessageTypeNames } from '../network/client/messageTypes';
 import {
     decodeMessage,
     encodeMessage,
@@ -59,38 +59,47 @@ function scheduleReconnect() {
 
 // gestion des messages entrants du main thread
 ctx.onmessage = (e) => {
-    const msg = e.data;
-    switch (msg.type) {
-        case 'CONNECT':
-            authToken = msg.token;
-            intentionalClose = false;
-            authFailed = false;
-            reconnectAttempts = 0;
-            lastConnectParams = { host: msg.host, port: msg.port, secure: msg.secure };
-            if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
-            connect(msg.host, msg.port, msg.secure);
-            break;
-        case 'DISCONNECT':
-            intentionalClose = true;
-            if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
-            if (socket) socket.close();
-            if (pingInterval) clearInterval(pingInterval);
-            socket = null;
-            pendingUpdates = [];
-            break;
-        case 'SEND':
-            if (socket?.readyState === WebSocket.OPEN) {
-                const buffer = encodeMessage(msg.msgType, msg.data);
-                socket.send(buffer);
-                if (debugMode) {
-                    // on clone le buffer car il peut être détruit par le send ou le transfert
-                    ctx.postMessage({ type: 'DEBUG_PACKET', direction: 'OUT', buffer: buffer.slice(0) });
+    try {
+        const msg = e.data;
+        console.log("[Worker] Received message from main thread, type:", msg.type);
+        switch (msg.type) {
+            case 'CONNECT':
+                console.log("[Worker] CONNECT command received. host:", msg.host, "port:", msg.port, "secure:", msg.secure);
+                authToken = msg.token;
+                intentionalClose = false;
+                authFailed = false;
+                reconnectAttempts = 0;
+                lastConnectParams = { host: msg.host, port: msg.port, secure: msg.secure };
+                if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
+                connect(msg.host, msg.port, msg.secure);
+                break;
+            case 'DISCONNECT':
+                console.log("[Worker] DISCONNECT command received. Closing socket...");
+                intentionalClose = true;
+                if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
+                if (socket) socket.close();
+                if (pingInterval) clearInterval(pingInterval);
+                socket = null;
+                pendingUpdates = [];
+                break;
+            case 'SEND':
+                if (socket?.readyState === WebSocket.OPEN) {
+                    const buffer = encodeMessage(msg.msgType, msg.data);
+                    socket.send(buffer);
+                    if (debugMode) {
+                        ctx.postMessage({ type: 'DEBUG_PACKET', direction: 'OUT', buffer: buffer.slice(0) });
+                    }
+                } else {
+                    console.warn("[Worker] SEND requested but socket is not OPEN. readyState:", socket ? socket.readyState : "no socket");
                 }
-            }
-            break;
-        case 'ENABLE_DEBUG':
-            debugMode = msg.enabled;
-            break;
+                break;
+            case 'ENABLE_DEBUG':
+                debugMode = msg.enabled;
+                console.log("[Worker] Debug mode set to:", debugMode);
+                break;
+        }
+    } catch (err: any) {
+        console.error("[Worker] CRITICAL error in ctx.onmessage:", err);
     }
 };
 
@@ -98,30 +107,48 @@ function connect(host: string, port: number, secure: boolean) {
     connectionSeq++;
     const seq = connectionSeq;
 
-    if (socket) socket.close();
+    console.log(`[Worker] [seq=${seq}] connect() invoked. target: ${secure ? 'wss' : 'ws'}://${host}:${port}`);
+
+    if (socket) {
+        console.log(`[Worker] [seq=${seq}] Closing existing socket before connecting.`);
+        socket.close();
+    }
     if (pingInterval) clearInterval(pingInterval);
 
     const protocol = secure ? 'wss' : 'ws';
     const url = secure ? `${protocol}://${host}` : `${protocol}://${host}:${port}`;
 
     try {
+        console.log(`[Worker] [seq=${seq}] Instantiating WebSocket. URL:`, url);
         const ws = new WebSocket(url);
         socket = ws;
         ws.binaryType = 'arraybuffer';
 
         ws.onopen = () => {
-            if (socket !== ws || seq !== connectionSeq) return;
+            if (socket !== ws || seq !== connectionSeq) {
+                console.warn(`[Worker] [seq=${seq}] ws.onopen ignored. sequence mismatch or stale socket.`);
+                return;
+            }
+            console.log(`[Worker] [seq=${seq}] WebSocket connection opened successfully.`);
             // immidiatement on envoie l'auth si on a le token
             if (authToken) {
+                console.log(`[Worker] [seq=${seq}] Sending authentication token, size:`, authToken.length);
                 const buffer = encodeMessage(MessageType.C2S_AUTHENTICATE, encodeAuthenticate(authToken));
                 socket?.send(buffer);
+            } else {
+                console.warn(`[Worker] [seq=${seq}] No authentication token available on open.`);
             }
 
             sendPing();
             pingInterval = setInterval(sendPing, PING_INTERVAL_MS);
         };
+
         ws.onclose = (event) => {
-            if (socket !== ws || seq !== connectionSeq) return;
+            if (socket !== ws || seq !== connectionSeq) {
+                console.warn(`[Worker] [seq=${seq}] ws.onclose ignored. sequence mismatch or stale socket.`);
+                return;
+            }
+            console.log(`[Worker] [seq=${seq}] WebSocket closed. code: ${event.code}, clean: ${event.wasClean}, reason: "${event.reason || 'none'}"`);
             if (pingInterval) clearInterval(pingInterval);
             ctx.postMessage({
                 type: 'ERROR',
@@ -130,10 +157,15 @@ function connect(host: string, port: number, secure: boolean) {
             ctx.postMessage({ type: 'DISCONNECTED' });
             scheduleReconnect();
         };
-        ws.onerror = () => {
-            if (socket !== ws || seq !== connectionSeq) return;
-            if (pingInterval) clearInterval(pingInterval);
+
+        ws.onerror = (event) => {
+            if (socket !== ws || seq !== connectionSeq) {
+                console.warn(`[Worker] [seq=${seq}] ws.onerror ignored. sequence mismatch or stale socket.`);
+                return;
+            }
             const readyState = socket ? socket.readyState : -1;
+            console.error(`[Worker] [seq=${seq}] WebSocket error encountered. url: ${url}, readyState: ${readyState}`);
+            if (pingInterval) clearInterval(pingInterval);
             ctx.postMessage({
                 type: 'ERROR',
                 error: `WebSocket error (url=${url}, readyState=${readyState})`
@@ -143,26 +175,35 @@ function connect(host: string, port: number, secure: boolean) {
 
         ws.onmessage = (event) => {
             if (socket !== ws || seq !== connectionSeq) return;
-            const raw = event.data as ArrayBuffer;
+            try {
+                const raw = event.data as ArrayBuffer;
 
-            if (debugMode) {
-                ctx.postMessage({ type: 'DEBUG_PACKET', direction: 'IN', buffer: raw.slice(0) });
-            }
-
-            const { type, data } = decodeMessage(raw);
-
-            if (type === MessageType.S2C_BATCH && data) {
-                const batch = parseBatchPacket(data);
-                // on éclate le batch immédiatement
-                for (const packet of batch.packets) {
-                    processPacket(batch.packetType, packet);
+                if (debugMode) {
+                    ctx.postMessage({ type: 'DEBUG_PACKET', direction: 'IN', buffer: raw.slice(0) });
                 }
-            } else {
-                processPacket(type, data);
+
+                const { type, data } = decodeMessage(raw);
+
+                if (type === MessageType.S2C_BATCH && data) {
+                    const batch = parseBatchPacket(data);
+                    // on éclate le batch immédiatement
+                    for (const packet of batch.packets) {
+                        processPacket(batch.packetType, packet);
+                    }
+                } else {
+                    processPacket(type, data);
+                }
+            } catch (err: any) {
+                console.error(`[Worker] [seq=${seq}] CRITICAL ERROR while decoding/processing message:`, err);
+                ctx.postMessage({
+                    type: 'ERROR',
+                    error: `Worker decoding error: ${err.message || err}`
+                });
             }
         };
 
     } catch (e: any) {
+        console.error(`[Worker] [seq=${seq}] WebSocket instantiation threw exception:`, e);
         ctx.postMessage({ type: 'ERROR', error: e.message });
         scheduleReconnect();
     }
@@ -180,6 +221,17 @@ function sendPing() {
 function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
     if (type === MessageType.PONG) {
         return;
+    }
+
+    const name = MessageTypeNames[type] || `UNKNOWN(0x${type.toString(16)})`;
+    if (type === MessageType.S2C_AUTH_RESULT || 
+        type === MessageType.S2C_GAME_START || 
+        type === MessageType.S2C_GAME_END || 
+        type === MessageType.S2C_LOBBY_COUNTDOWN || 
+        type === MessageType.S2C_GAME_PREPARE || 
+        type === MessageType.S2C_MAP_CONFIG ||
+        type === MessageType.S2C_LOBBY_JOINED) {
+        console.log(`[Worker] Received key packet: ${name} (size: ${data ? data.byteLength : 0} bytes)`);
     }
 
     const payload = parseMessageData(type, data);
