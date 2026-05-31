@@ -203,8 +203,156 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
+const CAMP_SCREEN_HIT_MIN_PX = 48;
+const CAMP_SCREEN_HIT_MAX_PX = 96;
+const CAMP_SCREEN_BOX_PAD_PX = 18;
+const _campScreenHitVec = new THREE.Vector3();
+
+function getScreenHitRadius(camera: THREE.Camera): number {
+    const orthoZoom = (camera as THREE.OrthographicCamera).isOrthographicCamera
+        ? Math.max(1, (camera as THREE.OrthographicCamera).zoom)
+        : 1;
+    return THREE.MathUtils.clamp(320 / orthoZoom, CAMP_SCREEN_HIT_MIN_PX, CAMP_SCREEN_HIT_MAX_PX);
+}
+
+function distanceSqToProjectedPoint(
+    x: number,
+    y: number,
+    worldX: number,
+    worldY: number,
+    worldZ: number,
+    camera: THREE.Camera,
+    width: number,
+    height: number,
+): number | null {
+    _campScreenHitVec.set(worldX, worldY, worldZ).project(camera);
+    if (_campScreenHitVec.z < -1 || _campScreenHitVec.z > 1) return null;
+
+    const sx = (_campScreenHitVec.x * 0.5 + 0.5) * width;
+    const sy = (-_campScreenHitVec.y * 0.5 + 0.5) * height;
+    const dx = sx - x;
+    const dy = sy - y;
+    return dx * dx + dy * dy;
+}
+
+function distanceSqToProjectedEntityBox(
+    x: number,
+    y: number,
+    entity: EntityState,
+    camera: THREE.Camera,
+    width: number,
+    height: number,
+): number | null {
+    const hx = entity.bbHalfX;
+    const hy = entity.bbHalfY;
+    const hz = entity.bbHalfZ;
+    if (hx <= 0 || hy <= 0 || hz <= 0) {
+        return distanceSqToProjectedPoint(
+            x,
+            y,
+            entity.x,
+            entity.y + Math.max(2, hy),
+            entity.z,
+            camera,
+            width,
+            height,
+        );
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let projected = false;
+
+    for (const ox of [-hx, hx]) {
+        for (const oy of [0.05, hy * 2 + 0.05]) {
+            for (const oz of [-hz, hz]) {
+                _campScreenHitVec.set(entity.x + ox, entity.y + oy, entity.z + oz).project(camera);
+                if (_campScreenHitVec.z < -1 || _campScreenHitVec.z > 1) continue;
+
+                const sx = (_campScreenHitVec.x * 0.5 + 0.5) * width;
+                const sy = (-_campScreenHitVec.y * 0.5 + 0.5) * height;
+                minX = Math.min(minX, sx);
+                maxX = Math.max(maxX, sx);
+                minY = Math.min(minY, sy);
+                maxY = Math.max(maxY, sy);
+                projected = true;
+            }
+        }
+    }
+
+    if (!projected) return null;
+
+    minX -= CAMP_SCREEN_BOX_PAD_PX;
+    maxX += CAMP_SCREEN_BOX_PAD_PX;
+    minY -= CAMP_SCREEN_BOX_PAD_PX;
+    maxY += CAMP_SCREEN_BOX_PAD_PX;
+
+    const dx = x < minX ? minX - x : x > maxX ? x - maxX : 0;
+    const dy = y < minY ? minY - y : y > maxY ? y - maxY : 0;
+    return dx * dx + dy * dy;
+}
+
+function findCampAtScreenPoint(
+    clientX: number,
+    clientY: number,
+    camera: THREE.Camera,
+    gl: THREE.WebGLRenderer,
+    camps: Map<number, CampState>,
+    entities: Map<number, EntityState>,
+): number | null {
+    const rect = gl.domElement.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const width = rect.width || gl.domElement.clientWidth;
+    const height = rect.height || gl.domElement.clientHeight;
+    const hitRadius = getScreenHitRadius(camera);
+    let bestCampId: number | null = null;
+    let bestDistSq = hitRadius * hitRadius;
+
+    for (const [campId, camp] of camps) {
+        const centerDistSq = distanceSqToProjectedPoint(
+            x,
+            y,
+            camp.x,
+            camp.y + 3,
+            camp.z,
+            camera,
+            width,
+            height,
+        );
+        if (centerDistSq !== null && centerDistSq < bestDistSq) {
+            bestDistSq = centerDistSq;
+            bestCampId = campId;
+        }
+
+        for (const entityId of camp.otherIds) {
+            const entity = entities.get(entityId);
+            if (!entity) continue;
+            const entityDistSq = distanceSqToProjectedEntityBox(
+                x,
+                y,
+                entity,
+                camera,
+                width,
+                height,
+            );
+            if (entityDistSq !== null && entityDistSq < bestDistSq) {
+                bestDistSq = entityDistSq;
+                bestCampId = campId;
+            }
+        }
+    }
+
+    return bestCampId;
+}
+
 function GroundClickPlane() {
     const tiles = useGameState(s => s.map.tiles);
+    const camps = useGameState(s => s.camps);
+    const entities = useGameState(s => s.entities);
+    const { camera, gl } = useThree();
     const bounds = useMemo(() => getMapBoundsFromTiles(tiles, 90), [tiles]);
     const groundPlaneGeometry = useMemo(() => {
         const geometry = new THREE.PlaneGeometry(
@@ -239,6 +387,18 @@ function GroundClickPlane() {
             receiveShadow={false}
             onPointerUp={handlePointerUp}
             onClick={(e) => {
+                const screenCampId = findCampAtScreenPoint(
+                    e.nativeEvent.clientX,
+                    e.nativeEvent.clientY,
+                    camera,
+                    gl,
+                    camps,
+                    entities,
+                );
+                if (screenCampId !== null) {
+                    window.dispatchEvent(new CustomEvent('rts-camp-click', { detail: { campId: screenCampId } }));
+                    return;
+                }
                 if (game.state.pendingShipAttack) {
                     game.sendShipMoveTo(e.point.x, e.point.z);
                     return;
@@ -264,6 +424,42 @@ function GroundClickPlane() {
             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
     );
+}
+
+function CanvasCampClickFallback({ camps, entities, enabled }: {
+    camps: Map<number, CampState>;
+    entities: Map<number, EntityState>;
+    enabled: boolean;
+}) {
+    const { camera, gl } = useThree();
+
+    useEffect(() => {
+        if (!enabled) return;
+
+        const canvas = gl.domElement;
+        const handlePointerDown = (ev: PointerEvent) => {
+            if (ev.button !== 0 || ev.shiftKey) return;
+
+            const campId = findCampAtScreenPoint(
+                ev.clientX,
+                ev.clientY,
+                camera,
+                gl,
+                camps,
+                entities,
+            );
+            if (campId === null) return;
+
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            window.dispatchEvent(new CustomEvent('rts-camp-click', { detail: { campId } }));
+        };
+
+        canvas.addEventListener('pointerdown', handlePointerDown, { capture: true });
+        return () => canvas.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+    }, [camera, gl, camps, entities, enabled]);
+
+    return null;
 }
 
 function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled }: {
@@ -468,6 +664,7 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
                 </>
             )}
             <IsometricCamera zoom={4} />
+            <CanvasCampClickFallback camps={camps} entities={entities} enabled={markersEnabled} />
             {lightningEnabled && (
                 <Lightning timeOfDay={interpolatedTime} intensity={1} shadowMapSize={1536} shadowsEnabled={shadowsEnabled} />
             )}
