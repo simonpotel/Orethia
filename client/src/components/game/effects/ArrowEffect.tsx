@@ -4,6 +4,13 @@ import * as THREE from 'three';
 import type { EffectState } from '@/store/stateTypes';
 import type { EntityState } from '@/network/client/messageTypes';
 
+const SHAFT_GEOMETRY = new THREE.CylinderGeometry(0.02, 0.02, 0.8, 8);
+const TIP_GEOMETRY = new THREE.ConeGeometry(0.08, 0.2, 8);
+const FLETCHING_GEOMETRY = new THREE.BoxGeometry(0.2, 0.01, 0.2);
+const SHAFT_MATERIAL = new THREE.MeshStandardMaterial({ color: '#443322' });
+const TIP_MATERIAL = new THREE.MeshStandardMaterial({ color: '#888888' });
+const FLETCHING_MATERIAL = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 });
+
 export function ArrowEffect({ effect, entities }: { effect: EffectState, entities: Map<number, EntityState> }) {
     const meshRef = useRef<THREE.Group>(null);
     const start = useMemo(() => new THREE.Vector3(effect.x, effect.y, effect.z), [effect.x, effect.y, effect.z]);
@@ -36,19 +43,10 @@ export function ArrowEffect({ effect, entities }: { effect: EffectState, entitie
     });
 
     return (
-        <group ref={meshRef}>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.02, 0.02, 0.8, 8]} />
-                <meshStandardMaterial color="#443322" />
-            </mesh>
-            <mesh position={[0, 0, 0.4]} rotation={[Math.PI / 2, 0, 0]}>
-                <coneGeometry args={[0.08, 0.2, 8]} />
-                <meshStandardMaterial color="#888888" />
-            </mesh>
-            <mesh position={[0, 0, -0.3]} rotation={[Math.PI / 2, 0, 0]}>
-                <boxGeometry args={[0.2, 0.01, 0.2]} />
-                <meshStandardMaterial color="#ffffff" transparent opacity={0.8} />
-            </mesh>
+        <group ref={meshRef} dispose={null}>
+            <mesh rotation={[Math.PI / 2, 0, 0]} geometry={SHAFT_GEOMETRY} material={SHAFT_MATERIAL} />
+            <mesh position={[0, 0, 0.4]} rotation={[Math.PI / 2, 0, 0]} geometry={TIP_GEOMETRY} material={TIP_MATERIAL} />
+            <mesh position={[0, 0, -0.3]} rotation={[Math.PI / 2, 0, 0]} geometry={FLETCHING_GEOMETRY} material={FLETCHING_MATERIAL} />
         </group>
     );
 }

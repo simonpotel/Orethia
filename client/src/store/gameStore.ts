@@ -1,15 +1,27 @@
-import { MessageType, EffectType, AIDifficulty, CUSTOM_ISLAND_COUNT_DISABLED, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
+import { MessageType, EffectType, AIDifficulty, CUSTOM_ISLAND_COUNT_DISABLED, type AIDifficulty as AIDifficultyValue, type PacketEffectCreate } from '@/network/client/messageTypes';
 import { SoundManager } from '@/components/audio/SoundManager';
 import { encodeChatSend, encodeVRPosition, encodeCampInteract, encodeCampSendTroops, encodeLobbyCreate, encodeLobbyJoinCode, encodeLobbyCheck, encodeShipOrder, encodeTroopMoveTo, encodeUseSkill } from '@/network/client/messageParser';
 import { initialGameState, AppStatus } from '@/store/stateTypes';
 import { collectPendingMapTiles } from '@/store/mapBatching';
-import type { GameState, MatchType } from '@/store/stateTypes';
+import type { EffectState, GameState, MatchType } from '@/store/stateTypes';
 import { PreferencesService } from '@/services/preferencesService';
 import { evictVisualPosCache } from '@/components/game/entities/interpolationRegistry';
 
 // nombre de tiles ajoutées au state React par frame (spawn progressif)
 // incrémental : le composant Terrain ne met à jour que les nouvelles matrices
 const TILES_PER_FRAME = 400;
+const MAX_ACTIVE_VISUAL_EFFECTS = 110;
+const EFFECT_ACTIVE_LIMITS = new Map<number, number>([
+    [EffectType.EXPLOSION, 14],
+    [EffectType.MELEE_HIT, 34],
+    [EffectType.ARROW, 30],
+    [EffectType.CROSSBOW_BOLT, 22],
+    [EffectType.MAGIC_HIT, 18],
+    [EffectType.HEAL, 12],
+    [EffectType.MAGIC, 12],
+    [EffectType.POISON, 10],
+    [EffectType.SHIELD, 10],
+]);
 
 // classe centrale pour la connexion serveur et synchronisation des états
 export class Game {
@@ -95,6 +107,45 @@ export class Game {
             if (!next.has(value)) return false;
         }
         return true;
+    }
+
+    private pruneOldestEffects(
+        effects: Map<number, EffectState>,
+        maxCount: number,
+        predicate: (effect: EffectState) => boolean = () => true
+    ) {
+        const matching = Array.from(effects.entries())
+            .filter(([, effect]) => predicate(effect))
+            .sort(([, a], [, b]) => a.startTime - b.startTime);
+        const overflow = matching.length - maxCount;
+        if (overflow <= 0) return;
+        for (let i = 0; i < overflow; i++) {
+            effects.delete(matching[i][0]);
+        }
+    }
+
+    private pruneVisualEffects(effects: Map<number, EffectState>, now: number) {
+        effects.forEach((effect, id) => {
+            if (now - effect.startTime > effect.duration) {
+                effects.delete(id);
+            }
+        });
+
+        EFFECT_ACTIVE_LIMITS.forEach((limit, effectId) => {
+            this.pruneOldestEffects(effects, limit, effect => effect.effectId === effectId);
+        });
+        this.pruneOldestEffects(effects, MAX_ACTIVE_VISUAL_EFFECTS);
+    }
+
+    private addVisualEffect(state: GameState, payload: PacketEffectCreate) {
+        const now = Date.now() / 1000;
+        const id = Math.max(0, ...Array.from(state.effects.keys())) + 1;
+        state.effects.set(id, {
+            ...payload,
+            id,
+            startTime: now
+        });
+        this.pruneVisualEffects(state.effects, now);
     }
 
     private tryApplyLightweightWorkerUpdates(updates: any[]) {
@@ -616,12 +667,7 @@ export class Game {
                             }
                             break;
                         case MessageType.S2C_EFFECT_CREATE: {
-                            const id = Math.max(0, ...Array.from(s.effects.keys())) + 1;
-                            s.effects.set(id, {
-                                ...payload,
-                                id,
-                                startTime: Date.now() / 1000
-                            });
+                            this.addVisualEffect(s, payload);
 
                             if (payload.effectId === EffectType.MAGIC || payload.effectId === EffectType.HEAL || payload.effectId === EffectType.POISON) {
                                 SoundManager.playSound('spell');
