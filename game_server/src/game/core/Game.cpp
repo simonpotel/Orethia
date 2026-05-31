@@ -803,6 +803,20 @@ bool Game::addPlayer(int clientSocket) {
     return true;
 }
 
+void Game::rebindPlayerSocket(int oldSocket, int newSocket) {
+    std::lock_guard<std::mutex> lock(mutex);
+    
+    // 1. Remplace la socket dans la liste des clients
+    auto it = std::find(clients.begin(), clients.end(), oldSocket);
+    if (it != clients.end()) {
+        *it = newSocket;
+    } else {
+        clients.push_back(newSocket);
+    }
+    
+    // 2. Transfère dans l'objet Players
+    players.rebindPlayerSocket(oldSocket, newSocket);
+}
 
 void Game::removePlayer(int clientSocket) {
     int playerId = -1;

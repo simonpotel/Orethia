@@ -654,6 +654,20 @@ void Server::sendMessage(int clientSocket, MessageType type, const void* data, i
     Message::send(clientSocket, type, data, size);
 }
 
+void Server::transferPlayerSession(int oldSocket, int newSocket) {
+    auto game = lobbyManager.getGameForPlayer(oldSocket);
+    if (game) {
+        std::cout << "[NET] Transferring player session in game #" << game->getId() 
+                  << " from socket " << oldSocket << " to socket " << newSocket << std::endl;
+        game->rebindPlayerSocket(oldSocket, newSocket);
+        
+        // s'assurer que le handshake websocket est marqué valide pour la nouvelle socket
+        wsHandshake[newSocket] = true;
+    } else {
+        std::cout << "[NET] No active game found for old socket " << oldSocket << ", transfer skipped." << std::endl;
+    }
+}
+
 void Server::reportMatchResult(int durationSeconds, const std::string& type, const std::vector<std::pair<int, std::string>>& matchPlayers) {
     std::thread([durationSeconds, type, matchPlayers]() {
         CURL* curl = curl_easy_init();

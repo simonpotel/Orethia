@@ -13,7 +13,7 @@ const ctx: Worker = self as any;
 // état local du worker
 let socket: WebSocket | null = null;
 let pendingUpdates: any[] = [];
-const PING_INTERVAL_MS = 30000; // 30s keep-alive pour cloudflare zero trust
+const PING_INTERVAL_MS = 10000; // 10s keep-alive plus robuste contre le lag du navigateur
 
 let flushScheduled = false;
 const flushChannel = new MessageChannel();
@@ -40,6 +40,8 @@ const RECONNECT_MAX_DELAY_MS = 30000;
 let intentionalClose = false;
 let reconnectTimeout: any = null;
 let reconnectAttempts = 0;
+let silentReconnectAttempts = 0;
+const MAX_SILENT_RECONNECT_ATTEMPTS = 5;
 let authFailed = false;
 let lastConnectParams: { host: string; port: number; secure: boolean } | null = null;
 
@@ -52,6 +54,26 @@ function scheduleReconnect() {
     reconnectTimeout = setTimeout(() => {
         reconnectTimeout = null;
         if (intentionalClose || !lastConnectParams || authFailed) return;
+        connect(lastConnectParams.host, lastConnectParams.port, lastConnectParams.secure);
+    }, delay);
+}
+
+function scheduleSilentReconnect() {
+    if (intentionalClose || !lastConnectParams || authFailed) return;
+    if (silentReconnectAttempts >= MAX_SILENT_RECONNECT_ATTEMPTS) {
+        console.error(`[Worker] Nombre maximal de tentatives de reconnexion silencieuse atteint (${MAX_SILENT_RECONNECT_ATTEMPTS}). Déclaration de déconnexion réseau.`);
+        ctx.postMessage({ type: 'DISCONNECTED' });
+        return;
+    }
+
+    const delay = 1000; // reconnecte agressivement toutes les 1s en cas de coupure silencieuse
+    silentReconnectAttempts++;
+    
+    if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    reconnectTimeout = setTimeout(() => {
+        reconnectTimeout = null;
+        if (intentionalClose || !lastConnectParams || authFailed) return;
+        console.log(`[Worker] Tentative de reconnexion silencieuse ${silentReconnectAttempts}/${MAX_SILENT_RECONNECT_ATTEMPTS}...`);
         connect(lastConnectParams.host, lastConnectParams.port, lastConnectParams.secure);
     }, delay);
 }
@@ -150,12 +172,21 @@ function connect(host: string, port: number, secure: boolean) {
             }
             console.log(`[Worker] [seq=${seq}] WebSocket closed. code: ${event.code}, clean: ${event.wasClean}, reason: "${event.reason || 'none'}"`);
             if (pingInterval) clearInterval(pingInterval);
+            
             ctx.postMessage({
                 type: 'ERROR',
                 error: `WebSocket closed (code=${event.code}, clean=${event.wasClean}, reason="${event.reason || 'none'}")`
             });
-            ctx.postMessage({ type: 'DISCONNECTED' });
-            scheduleReconnect();
+
+            // Si fermeture intentionnelle ou échec d'authentification préalable, déconnecter proprement
+            if (intentionalClose || authFailed) {
+                ctx.postMessage({ type: 'DISCONNECTED' });
+                return;
+            }
+
+            // Tentative de récupération silencieuse agressive
+            console.log(`[Worker] [seq=${seq}] Coupure anormale détectée. Lancement de la récupération silencieuse...`);
+            scheduleSilentReconnect();
         };
 
         ws.onerror = () => {
@@ -259,6 +290,7 @@ function processPacket(type: MessageType, data: ArrayBuffer | undefined) {
 function handleAuthResult(payload: any) {
     if (payload.success) {
         reconnectAttempts = 0;
+        silentReconnectAttempts = 0; // réinitialise le compteur après une reconnexion réussie
         ctx.postMessage({ type: 'CONNECTED' });
     } else {
         // token rejeté: on ne retry pas, on demande au main thread un token frais
@@ -266,6 +298,7 @@ function handleAuthResult(payload: any) {
         if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
         ctx.postMessage({ type: 'AUTH_FAILED' });
         ctx.postMessage({ type: 'ERROR', error: 'Authentication failed' });
+        ctx.postMessage({ type: 'DISCONNECTED' }); // Notifie la déconnexion définitive
         if (socket) socket.close();
     }
 }

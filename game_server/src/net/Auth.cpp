@@ -71,6 +71,10 @@ static void bindUserSocket(Server* server,
         std::cout << "[AUTH] User " << userId << " re-authenticating on socket " << clientSocket
                   << ", evicting previous socket " << oldSocket << std::endl;
         authenticatedClients.erase(oldSocket);
+        
+        // Transfère la session active de l'ancien vers le nouveau socket
+        server->transferPlayerSession(oldSocket, clientSocket);
+
         // Note: la fermeture effective du socket sera détectée par handleClient (recv=0)
         // qui appellera removeClient. On supprime juste l'entrée userToSocket ici pour
         // éviter une réécriture incohérente.

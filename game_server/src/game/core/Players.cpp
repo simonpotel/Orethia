@@ -45,6 +45,29 @@ void Players::removePlayer(int clientSocket, int& outPlayerId, bool& outRemovedE
     }
 }
 
+void Players::rebindPlayerSocket(int oldSocket, int newSocket) {
+    auto it = std::find(clientSockets.begin(), clientSockets.end(), oldSocket);
+    if (it != clientSockets.end()) {
+        *it = newSocket;
+    } else {
+        clientSockets.push_back(newSocket);
+    }
+    
+    auto pit = socketToPlayerId.find(oldSocket);
+    if (pit != socketToPlayerId.end()) {
+        int playerId = pit->second;
+        socketToPlayerId.erase(pit);
+        socketToPlayerId[newSocket] = playerId;
+    }
+    
+    auto eit = playerEntities.find(oldSocket);
+    if (eit != playerEntities.end()) {
+        int entityId = eit->second;
+        playerEntities.erase(eit);
+        playerEntities[newSocket] = entityId;
+    }
+}
+
 bool Players::hasPlayer(int clientSocket) const {
     return std::find(clientSockets.begin(), clientSockets.end(), clientSocket) != clientSockets.end();
 }

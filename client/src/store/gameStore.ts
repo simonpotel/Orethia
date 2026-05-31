@@ -193,7 +193,13 @@ export class Game {
             const msg = e.data;
             switch (msg.type) {
                 case 'CONNECTED':
-                    this.updateState(s => { s.status = AppStatus.CONNECTED; });
+                    this.updateState(s => {
+                        // N'écrase le statut vers CONNECTED que si on était déconnecté.
+                        // Si on était déjà PLAYING ou IN_LOBBY, on conserve notre état en cours.
+                        if (s.status === AppStatus.DISCONNECTED) {
+                            s.status = AppStatus.CONNECTED;
+                        }
+                    });
                     break;
                 case 'DISCONNECTED':
                     // vider le buffer de spawn progressif avant de reset le state
