@@ -1557,6 +1557,7 @@ int Game::checkGameEnd() {
     for (const auto& camp : camps) {
         int owner = camp->getOwnerId();
         if (owner == 0) continue;
+        if (camp->getKind() == Camp::Kind::Port) continue;
         campCountPerPlayer[owner]++;
     }
 
