@@ -42,6 +42,120 @@ const heading =
             return <Tag id={id} className={className} {...props} />;
         };
 
+function ManualHero({
+    title,
+    subtitle,
+    image = "/player-guide/Background.webp",
+}: {
+    title: string;
+    subtitle: string;
+    image?: string;
+}) {
+    return (
+        <section className="relative mb-10 overflow-hidden rounded-lg border border-[var(--border-secondary)] bg-[var(--bg-secondary)]">
+            <div className="absolute inset-0">
+                <img src={image} alt="" className="h-full w-full object-cover opacity-45" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/88 to-[var(--bg-primary)]/34" />
+            </div>
+            <div className="relative grid min-h-[320px] gap-6 p-6 sm:p-8 md:grid-cols-[1fr_220px] md:items-end">
+                <div className="max-w-xl">
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-[0.22em] text-[var(--text-muted)]">Manuel du joueur</p>
+                    <h1 className="mb-4 text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">{title}</h1>
+                    <p className="text-base leading-7 text-[var(--text-secondary)]">{subtitle}</p>
+                </div>
+                <img
+                    src="/player-guide/speaking.webp"
+                    alt=""
+                    className="hidden max-h-[300px] justify-self-end object-contain drop-shadow-2xl md:block"
+                />
+            </div>
+        </section>
+    );
+}
+
+function ManualGrid({ children }: { children: React.ReactNode }) {
+    return <div className="my-6 grid gap-4 sm:grid-cols-2">{children}</div>;
+}
+
+function ManualCard({
+    title,
+    icon,
+    children,
+}: {
+    title: string;
+    icon?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="rounded-lg border border-[var(--border-secondary)] bg-[var(--bg-secondary)] p-4">
+            <div className="mb-3 flex items-center gap-3">
+                {icon && <img src={icon} alt="" className="h-9 w-9 rounded-md object-contain" />}
+                <h3 className="m-0 text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+            </div>
+            <div className="text-sm leading-6 text-[var(--text-secondary)]">{children}</div>
+        </div>
+    );
+}
+
+function CharacterNote({
+    image = "/player-guide/explanation.webp",
+    children,
+}: {
+    image?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="my-8 grid overflow-hidden rounded-lg border border-[var(--border-secondary)] bg-[var(--bg-secondary)] sm:grid-cols-[140px_1fr]">
+            <div className="relative hidden min-h-40 bg-[var(--bg-hover)] sm:block">
+                <img src={image} alt="" className="absolute bottom-[-28px] left-2 h-52 w-auto object-contain" />
+            </div>
+            <div className="p-5 text-[var(--text-primary)]">{children}</div>
+        </div>
+    );
+}
+
+function IconRow({
+    items,
+}: {
+    items: Array<{ icon: string; label: string; text: string }>;
+}) {
+    return (
+        <div className="my-6 grid gap-3 sm:grid-cols-2">
+            {items.map((item) => (
+                <div key={item.label} className="flex gap-3 rounded-lg border border-[var(--border-secondary)] bg-[var(--bg-secondary)] p-3">
+                    <img src={item.icon} alt="" className="h-10 w-10 shrink-0 object-contain" />
+                    <div>
+                        <div className="text-sm font-semibold text-[var(--text-primary)]">{item.label}</div>
+                        <div className="text-sm leading-6 text-[var(--text-secondary)]">{item.text}</div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function ManualStep({
+    number,
+    title,
+    children,
+}: {
+    number: string;
+    title: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="my-4 flex gap-4 rounded-lg border border-[var(--border-secondary)] bg-[var(--bg-secondary)] p-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--bg-accent)] text-sm font-bold text-[var(--accent-foreground)]">
+                {number}
+            </div>
+            <div>
+                <h3 className="m-0 mb-1 text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+                <div className="text-sm leading-6 text-[var(--text-secondary)]">{children}</div>
+            </div>
+        </div>
+    );
+}
+
 export function useMDXComponents(components: MDXComponents = {}): MDXComponents {
     return {
         h1: heading("h1", "text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-8 mb-6 scroll-mt-24"),
@@ -96,6 +210,12 @@ export function useMDXComponents(components: MDXComponents = {}): MDXComponents 
         Reference,
         References,
         ImagePreview,
+        ManualHero,
+        ManualGrid,
+        ManualCard,
+        CharacterNote,
+        IconRow,
+        ManualStep,
         Important: ({ children, color = "#3b82f6" }: { children: React.ReactNode; color?: string }) => (
             <div 
                 style={{ borderLeftColor: color, backgroundColor: `${color}1A` }} 

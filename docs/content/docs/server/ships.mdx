@@ -1,0 +1,73 @@
+---
+title: 'Ships & Naval'
+---
+
+<References>
+  <Reference path="game_server/includes/game/entities/vehicles/SailShip.hpp" type="cpp" />
+  <Reference path="game_server/src/game/entities/vehicles/SailShip.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/NavalCombat.cpp" type="cpp" />
+  <Reference path="game_server/includes/game/camps/types/Port.hpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Ships & Naval
+
+Water is a first-class part of the map. Ships are built at **Port** camps on the waterfront and are used to project power across water and to ferry troops to islands.
+
+---
+
+## Boat Types
+
+```cpp
+enum class BoatType : int {
+    DESTROYER = 0,
+    FRIGATE   = 1,
+    TRANSPORT = 2
+};
+```
+
+| Type | HP | Damage | Hit speed | Range | Role |
+|------|---:|-------:|----------:|------:|------|
+| **Destroyer** | 300 | 20 | 0.4 | 15.0 | Heavy naval damage dealer |
+| **Frigate** | 150 | 12 | 0.8 | 28.0 | Fast, long-range skirmisher |
+| **Transport** | 100 | 0 | 1.0 | 0.0 | Troop carrier, no weapons |
+
+Combat stats are assigned in `SailShip::initNavalCombatStats()`. All ships share a base movement speed (`MOVE_SPEED = 15.0`).
+
+---
+
+## Ports
+
+Ships are produced at **Port** camps (`Camp::Kind::Port`). A port stores a berth position (`berthX`, `berthZ`) and a dock rotation; spawned ships appear at the berth and then follow their route. Recruiting a ship uses the same `C2S_CAMP_INTERACT` path as a troop, but with a boat type instead of a troop type. See [Camps](/server/camps).
+
+---
+
+## Transport Mechanics
+
+A transport carries a set of troops between camps:
+
+```cpp
+void setTransportPassengers(const std::vector<Troop*>& troops,
+                            int destinationCampId,
+                            int transitGroupId);
+```
+
+- Passengers are tracked as `Troop*` and ride along with the ship.
+- When the transport reaches its destination camp, `transportArrived` flips and the passengers are handed to the destination camp's group.
+- If the transport is destroyed in transit, its passengers are lost with it.
+
+> [!NOTE]
+> The passenger list is a plain vector; the current code does not hard-cap how many troops a single transport carries.
+
+---
+
+## Movement & Routing
+
+Ships navigate by route rather than free pathfinding:
+
+| Method | Behavior |
+|--------|----------|
+| `setSquareRoute(centerX, centerZ, size)` | Patrol a square around a point |
+| `setRoute(waypoints, pingPong)` | Follow a custom waypoint path, optionally looping back and forth |
+
+Routes are advanced in `onTick()`, waypoint by waypoint. Players issue naval orders with `C2S_SHIP_ORDER` (target camp / coordinates, or cancel). Naval combat resolution lives in `NavalCombat.cpp`.

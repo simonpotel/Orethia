@@ -1,0 +1,74 @@
+---
+title: 'Database Schema'
+---
+
+<References>
+  <Reference path="database/schema.sql" type="file" />
+</References>
+
+# Database Schema
+
+The backend persists to **PostgreSQL 16**. The schema covers accounts, sessions/tokens, the social graph, match history, and cosmetics. The `pgcrypto` extension is enabled.
+
+---
+
+## Tables
+
+### `users`
+
+The central account record.
+
+| Column group | Columns |
+|--------------|---------|
+| Identity | `id`, `email`, `pseudo`, `password`, `salt` |
+| Cosmetics | `avatar`, `coins` |
+| Competitive | `elo`, `ranked_wins`, `ranked_losses`, `ranked_playtime`, `unranked_wins`, `unranked_losses`, `unranked_playtime`, `last_ranked_match_at` |
+| Security | `failed_login_attempts`, `locked_until` |
+| Timestamps | `created_at`, `updated_at` |
+
+Indexed on `email`, `pseudo`, `(elo DESC, ranked_wins DESC)`, and `(unranked_wins DESC, elo DESC)`.
+
+### Accounts & Auth
+
+| Table | Purpose |
+|-------|---------|
+| `sessions` | One row per device/login: `user_id`, `label`, `user_agent`, `ip_hash`, `created_at`, `last_seen_at` |
+| `tokens` | Hashed opaque tokens: `user_id`, `session_id`, `token` (unique), `type` (`access`/`refresh`), `expires_at` |
+
+### Social
+
+| Table | Purpose |
+|-------|---------|
+| `friendships` | `user_a_id < user_b_id`, `status` (`pending`/`accepted`/`blocked`), `requested_by` |
+| `friendship_messages` | `friendship_id`, `sender_id`, `body`, `created_at` |
+| `friendship_read_markers` | `(friendship_id, user_id)` → `last_read_message_id` |
+
+### Matches & Cosmetics
+
+| Table | Purpose |
+|-------|---------|
+| `matches` | `type` (`ranked`/`unranked`), `duration_seconds`, `created_at` |
+| `match_players` | `(match_id, user_id)` → `result`, `elo_before`, `elo_after` |
+| `user_avatar_unlocks` | `(user_id, avatar)` ownership records |
+
+All child tables cascade on user deletion.
+
+---
+
+## Materialized Views
+
+| View | Ordering |
+|------|----------|
+| `leaderboard_ranked` | `elo DESC, ranked_wins DESC` |
+| `leaderboard_unranked` | `unranked_wins DESC, elo DESC` |
+
+Both expose `rank, user_id, pseudo, avatar, elo, wins, losses, playtime` with a unique index on `rank`. See [Leaderboard](/auth_server/leaderboard).
+
+---
+
+## Functions & Triggers
+
+| Function | Triggers |
+|----------|----------|
+| `fn_set_updated_at()` | `trg_users_updated_at`, `trg_friendships_updated_at`, `trg_read_markers_updated_at` (BEFORE UPDATE) |
+| `fn_refresh_leaderboard()` | `trg_refresh_leaderboard_on_users_change` — refreshes both leaderboard views when a user's `elo`, win/loss/playtime counters, or `avatar` change |

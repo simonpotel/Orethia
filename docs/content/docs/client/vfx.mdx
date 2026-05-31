@@ -4,8 +4,7 @@ title: 'Visual Effects'
 
 <References>
   <Reference path="client/src/network/client/messageTypes.ts" type="typescript" />
-  <Reference path="client/src/components/editor/EffectOverlay.tsx" type="tsx" />
-  <Reference path="client/src/components/editor/EffectTester.tsx" type="tsx" />
+  <Reference path="client/src/components/game/effects/EffectOverlay.tsx" type="tsx" />
   <Reference path="client/src/components/game/effects/" type="directory" />
 </References>
 
@@ -53,20 +52,16 @@ const EFFECT_COMPONENTS: Record<number, React.FC<any>> = {
 
 ---
 
-## Adding to Debug Menu
+## How Effects Are Triggered
 
-Update `client/src/components/editor/EffectTester.tsx` to add a button in the Map Editor.
+Effects are authoritative: the server decides when an effect plays and broadcasts an `S2C_EFFECT_CREATE` packet (see [Visual Effects (Server)](/server/vfx)). The client parses it, pushes an `EffectState` into `game.state.effects`, and lets `EffectOverlay` render it.
 
----
+An `EffectState` carries either:
 
-## Testing (Map Editor)
+- an `entityId` so the effect follows a troop, or
+- an `x / y / z` world position for a fixed-location effect.
 
-The Map Editor includes an **Effects Debug** menu (top-left).
-
-1. Open the Map Editor.
-2. Select an entity (optional).
-3. Click an effect button in the menu.
-4. If an entity is selected, the effect will follow it. Otherwise, it spawns at `(0,0,0)`.
+The effect is removed automatically once its `duration` elapses, so no manual cleanup is required.
 
 ---
 

@@ -1,0 +1,37 @@
+---
+title: 'Matchmaking'
+---
+
+<References>
+  <Reference path="client/src/components/matchmaking/MatchmakingCard.tsx" type="tsx" />
+  <Reference path="client/src/hooks/useMatchmaking.ts" type="typescript" />
+  <Reference path="client/src/views/PlayerLobbyView.tsx" type="tsx" />
+</References>
+
+# Matchmaking (Client)
+
+Matchmaking pairs players online through the backend queue. The client side is a Socket.IO connection driven by the `useMatchmaking` hook (there is no dedicated store — the hook owns the queue state). For the queue logic, ELO windows, and lobby sizing, see [Matchmaking (Backend)](/auth_server/matchmaking).
+
+---
+
+## Entry Point
+
+The **Play** tab in `PlayerLobbyView` exposes ranked and unranked queues through `MatchmakingCard`. Joining a queue connects to the `/matchmaking` namespace on `VITE_AUTH_SERVER_HOST` with the access token.
+
+---
+
+## Flow
+
+1. The player joins a queue (ranked or unranked).
+2. The hook receives periodic queue status (size, wait time, estimated force-start).
+3. When the server forms a match, it notifies the participants and designates a host.
+4. The host creates the game lobby on the game server and shares its code; guests are told to join.
+5. All matched players connect to the game server (binary WebSocket protocol) and the match starts.
+
+If establishing the match times out (e.g. the host fails to create the lobby), the server re-queues the affected players, preserving their original search start time so they do not lose their place.
+
+---
+
+## Ranked vs Unranked
+
+The two queues are independent. Ranked uses an ELO window that widens over time; unranked forms purely on availability. The behavior of these windows and the force-start timers is authoritative on the backend — see [Matchmaking (Backend)](/auth_server/matchmaking).

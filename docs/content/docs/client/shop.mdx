@@ -1,0 +1,48 @@
+---
+title: 'Shop & Avatars'
+---
+
+<References>
+  <Reference path="client/src/views/ShopView.tsx" type="tsx" />
+  <Reference path="client/src/components/shop/AvatarShopCard.tsx" type="tsx" />
+  <Reference path="client/src/components/shop/CoinBalanceButton.tsx" type="tsx" />
+  <Reference path="client/src/hooks/useAvatarCatalog.ts" type="typescript" />
+  <Reference path="client/src/hooks/useAvatarShop.ts" type="typescript" />
+  <Reference path="client/src/services/preferencesService.ts" type="typescript" />
+  <Reference path="client/src/constants/avatars.ts" type="typescript" />
+</References>
+
+# Shop & Avatars
+
+The shop lets players spend coins (earned from matches) on cosmetic avatars. It is the **Shop** tab of the player hub. For the catalog data, rotation logic, and coin economy, see [Shop & Avatars (Backend)](/auth_server/shop).
+
+---
+
+## Endpoints
+
+| Hook / action | Endpoint | Purpose |
+|---------------|----------|---------|
+| `useAvatarCatalog` | `GET /shop/avatar/catalog` | The full avatar catalog |
+| `useAvatarShop` | `GET /shop/avatar` | The current rotating shop and next-rotation time |
+| Purchase | `POST /preferences/avatar/purchase` | Buy an avatar with coins (auth required) |
+| Equip | `PATCH /preferences/avatar` | Set the equipped avatar (auth required) |
+
+The catalog and current shop are public reads; purchasing and equipping require an access token.
+
+---
+
+## UI
+
+| Component | Role |
+|-----------|------|
+| `ShopView` | Tab layout, current rotation, owned vs purchasable state |
+| `AvatarShopCard` | A single offer with a reveal animation, price, and buy action |
+| `CoinBalanceButton` | Shows the player's coin balance |
+
+After a successful purchase the avatar is added to the player's owned set; equipping it updates the avatar shown across the hub, profile, leaderboard, and social panel.
+
+---
+
+## Coins
+
+Coins are a soft currency: they are earned by playing matches and spent only on avatars — there is no real-money purchase. Balances and ownership are authoritative on the backend; the client reflects them from the user object and shop reads.

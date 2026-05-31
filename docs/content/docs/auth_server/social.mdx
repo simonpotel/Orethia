@@ -1,0 +1,63 @@
+---
+title: 'Social'
+---
+
+<References>
+  <Reference path="auth_server/app/social/social.service.ts" type="nest" />
+  <Reference path="auth_server/app/social/social.gateway.ts" type="nest" />
+  <Reference path="auth_server/app/social/social.module.ts" type="nest" />
+  <Reference path="auth_server/app/dto/social.dto.ts" type="nest" />
+  <Reference path="database/schema.sql" type="file" />
+</References>
+
+# Social (Backend)
+
+The social system provides friends, direct messages, presence, and lobby invites. It is authoritative on the backend and pushed to clients over a Socket.IO gateway. For the UI, see [Social (Client)](/client/social).
+
+---
+
+## Friendship Model
+
+Friendships are stored once per pair with a canonical ordering (`user_a_id < user_b_id`) and a status:
+
+| Status | Meaning |
+|--------|---------|
+| `pending` | A request has been sent and not yet accepted |
+| `accepted` | Mutual friendship |
+| `blocked` | Reserved in the schema |
+
+`requested_by` records who initiated the request. Messages are only allowed between `accepted` friends.
+
+Relevant tables: `friendships`, `friendship_messages`, `friendship_read_markers` — see [Database Schema](/auth_server/database).
+
+---
+
+## Service Methods
+
+| Method | Purpose |
+|--------|---------|
+| `createFriendRequest` | Create a pending request by target pseudo |
+| `acceptFriendRequest` / `rejectFriendRequest` / `cancelFriendRequest` | Resolve a pending request |
+| `removeFriend` | Delete an accepted friendship |
+| `sendPrivateMessage` | Insert a message (requires an accepted friendship) |
+| `markAsRead` | Advance the read marker for a conversation |
+| `searchUsers` | Fuzzy search users by pseudo |
+| `buildSocialSync` | Assemble the full social snapshot for a user |
+
+---
+
+## Gateway
+
+The `/social` namespace authenticates with the access token and, on connect, emits `social_ready` then a `social_sync` snapshot. It then relays friend-request lifecycle events, `private_message`, `lobby_invite`, and `social_presence` to the relevant users (friends and pending connections).
+
+| Inbound | Outbound |
+|---------|----------|
+| `friend_request`, `friend_search`, `friend_request_accept/reject/cancel`, `friend_remove`, `friend_mark_as_read`, `private_message`, `lobby_invite` | `social_ready`, `social_sync`, `social_presence`, `friend_request`, `friend_request_rejected/canceled`, `friend_removed`, `private_message`, `lobby_invite` |
+
+---
+
+## Reliability & Invites
+
+- **Idempotent messages:** a `client_message_id` lets the gateway deduplicate retried sends (short TTL cache), so reconnects never double-post.
+- **Lobby invites:** encoded as special messages carrying the lobby id and code, so they persist in the conversation and can be actioned later.
+- **Presence:** broadcast to related users when a member connects or disconnects.

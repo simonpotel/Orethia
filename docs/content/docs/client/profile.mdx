@@ -1,0 +1,40 @@
+---
+title: 'Profile'
+---
+
+<References>
+  <Reference path="client/src/views/ProfileView.tsx" type="tsx" />
+  <Reference path="client/src/components/profile/AvatarOptionCard.tsx" type="tsx" />
+  <Reference path="client/src/services/rankSystem.ts" type="typescript" />
+  <Reference path="client/src/store/authStore.ts" type="typescript" />
+</References>
+
+# Profile (Client)
+
+The profile is the **Profile** tab of the player hub. It shows who the player is and how they are performing competitively.
+
+---
+
+## What It Shows
+
+| Section | Source |
+|---------|--------|
+| Pseudo & avatar | `authStore` user object |
+| ELO & rank tier | ELO from the user object, tier resolved by `rankSystem` |
+| Win / loss & playtime | Ranked and unranked stats on the user object |
+| Recent matches | Match history returned by the backend (with per-match ELO deltas) |
+| Global rank | Position fetched from the leaderboard / profile summary |
+
+The rank tier (Bronze → Orethian Legend) is derived from ELO by `rankSystem.ts`, mirroring the server's `RankService` so the displayed tier matches the authoritative one. See [ELO & Rank](/auth_server/elo-rank).
+
+---
+
+## Avatar & Identity
+
+The avatar shown across the hub, leaderboard, and social panel is the user's equipped avatar. Players change it from the shop; `AvatarOptionCard` renders the picker entries. See [Shop & Avatars](/client/shop).
+
+---
+
+## Data Flow
+
+Profile data is read mostly from `authStore` (kept fresh by token validation/refresh) and supplemented by backend reads for the global rank and recent-match list. The profile view is lazy-loaded to keep the initial `/game` bundle small.

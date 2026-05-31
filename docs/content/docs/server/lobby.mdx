@@ -1,0 +1,79 @@
+---
+title: 'Lobby & Match Lifecycle'
+---
+
+<References>
+  <Reference path="game_server/includes/multiplayer/LobbyManager.hpp" type="cpp" />
+  <Reference path="game_server/src/multiplayer/LobbyManager.cpp" type="cpp" />
+  <Reference path="game_server/src/net/Server.cpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Game.cpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Lobby & Match Lifecycle
+
+The `LobbyManager` owns every game instance. It serves the lobby browser, creates games on demand, and recycles finished matches.
+
+---
+
+## Lobby Types
+
+| Type | Behavior |
+|------|----------|
+| **Static** | Pre-created at startup, listed in `S2C_LOBBY_LIST`, and recreated by a dedicated thread after a match ends |
+| **Dynamic** | Created on demand, addressed by a 6-character share code, deleted when empty |
+
+Dynamic lobbies are tracked both ways (`code → gameId` and `gameId → code`), and games are stored as `shared_ptr<Game>` so readers stay safe while a lobby is recreated.
+
+---
+
+## Creating a Game
+
+```cpp
+int createDynamicGame(
+    int seed,            // -1 = auto
+    int radius,          // map size (rings)
+    int islandCount,     // satellite islands (-1 = disabled)
+    int maxPlayers,      // total slots, AI included
+    bool isCustom,       // true = private lobby
+    int aiCount,         // number of AI players
+    int aiDifficulty,    // 0 Drengr / 1 Hersir / 2 Jarl
+    const std::vector<int>& biomePercents,
+    bool isRanked
+);
+```
+
+AI slots count toward `maxPlayers` (e.g. `maxPlayers = 8, aiCount = 3` leaves 5 human seats). See [Artificial Intelligence](/server/ai) and [Terrain Generation](/server/terrain).
+
+---
+
+## Joining & Starting
+
+A client connects, authenticates, and joins by id, by code, or from a social invite. The current shipped flow uses a **host-triggered start** (`C2S_LOBBY_START`). The protocol also supports an automatic countdown:
+
+| Constant | Value |
+|----------|------:|
+| `MIN_PLAYERS_TO_START` | 2 |
+| Countdown (initial) | 30 s |
+| Countdown (fast) | 10 s |
+| Fast threshold | 4 players |
+
+Countdown updates travel as `S2C_LOBBY_COUNTDOWN` (`-1` cancels).
+
+---
+
+## Start Handshake
+
+To avoid a player joining a half-loaded world, the start is a small handshake:
+
+1. `S2C_GAME_PREPARE` — clients begin loading.
+2. `C2S_GAME_LOADED` — each client confirms it is ready.
+3. `S2C_GAME_START` — the match begins and the authoritative loop starts ticking.
+
+Joining a running game sends the full initial snapshot (map config, streamed tiles, game config, entities, troops, regions, chat history, VR players, camp state, weather, time) bracketed by `S2C_START_LOAD` / `S2C_START_END`. See [Networking](/server/networking).
+
+---
+
+## Ending & Recycling
+
+When a match ends (`S2C_GAME_END`) or a host leaves, the game is cleaned up. Static lobbies are queued for recreation on a background thread so the browser always has open games to join. Disconnects during play neutralize the leaver's camps and troops before the win condition is re-evaluated — see [Game End & Victory](/server/modules/GameEnd).

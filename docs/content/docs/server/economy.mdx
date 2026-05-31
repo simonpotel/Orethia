@@ -1,0 +1,64 @@
+---
+title: 'Economy & Income'
+---
+
+<References>
+  <Reference path="game_server/includes/game/core/Game.hpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Game.cpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Economy & Income
+
+The economy is fully authoritative and parameterized on the `Game` object, so balance can be tuned server-side without changing the client or the protocol.
+
+---
+
+## Configuration
+
+```cpp
+int   troopPrices[7]          = {50, 80, 90, 70, 350, 200, 80};
+int   goldPerCamp             = 5;
+float incomeInterval          = 5.0f;
+int   startingGold            = 250;
+int   regionGoldBonusPerCamp  = 3;
+int   regionUnitBonusPerCamp  = 1;
+float regionUnitBonusInterval = 20.0f;
+```
+
+| Parameter | Value | Meaning |
+|-----------|------:|---------|
+| `startingGold` | 250 | Gold each player has at match start |
+| `goldPerCamp` | 5 | Base income per owned camp, per income tick |
+| `incomeInterval` | 5.0 s | How often income is granted |
+| `troopPrices[7]` | — | Recruitment cost per troop type (matches [Troops](/server/troops)) |
+| `regionGoldBonusPerCamp` | 3 | Extra gold per camp inside a fully-controlled region |
+| `regionUnitBonusPerCamp` | 1 | Free units granted per camp on region control |
+| `regionUnitBonusInterval` | 20.0 s | Cadence of the region unit bonus |
+
+---
+
+## Income Loop
+
+Income is granted only after the match has started (`gameStarted == true`). Every `incomeInterval` seconds each player receives `goldPerCamp` for every camp they own, plus `regionGoldBonusPerCamp` for every camp that sits inside a region they fully control (see [Regions](/server/regions)).
+
+The server publishes the relevant knobs to the client in `S2C_GAME_CONFIG` (`troopPrices`, `goldPerCamp`, `incomeInterval`) and keeps the HUD's income countdown in sync with `S2C_INCOME_TIMER`. Each balance change is reflected by an `S2C_PLAYER_GOLD_UPDATE`.
+
+---
+
+## Spending
+
+Gold is spent at camps to recruit troops (and ships at ports). The cost is `troopPrices[type]` multiplied by the camp's price multiplier — neutral camps can be priced differently per player via `neutralCampPriceMultiplierByPlayer`. See [Camps & Capture](/server/camps).
+
+---
+
+## Region Bonuses
+
+Controlling every camp of a region grants two compounding advantages:
+
+| Bonus | Mechanism |
+|-------|-----------|
+| **Gold** | `regionGoldBonusPerCamp` added per camp, on top of base income |
+| **Units** | Free units spawned per camp (`regionUnitBonusPerCamp`) on the `regionUnitBonusInterval` cadence |
+
+This is what makes consolidating a whole region — rather than scattering captures — the strongest economic play.

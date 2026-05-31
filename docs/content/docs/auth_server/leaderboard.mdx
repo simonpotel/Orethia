@@ -1,0 +1,56 @@
+---
+title: 'Leaderboard'
+---
+
+<References>
+  <Reference path="auth_server/app/leaderboard/leaderboard.service.ts" type="nest" />
+  <Reference path="auth_server/app/leaderboard/leaderboard.controller.ts" type="nest" />
+  <Reference path="auth_server/app/leaderboard/leaderboard.module.ts" type="nest" />
+  <Reference path="database/schema.sql" type="file" />
+</References>
+
+# Leaderboard
+
+The leaderboard exposes ranked and unranked standings, backed by precomputed PostgreSQL **materialized views** so reads are cheap.
+
+---
+
+## Endpoint
+
+| Method | Path | Protection |
+|--------|------|------------|
+| `GET` | `/leaderboard?mode=ranked\|unranked` | `AccessTokenGuard` |
+
+`mode` defaults to `unranked`. `LeaderboardService.getLeaderboard(mode, limit)` clamps `limit` to `[1, 1000]` (default 100) and maps numeric rows to typed entries.
+
+A row looks like:
+
+```json
+{
+  "rank": 1,
+  "user_id": 123,
+  "pseudo": "Player1",
+  "avatar": "/avatars/Viking-blue.webp",
+  "elo": 4500,
+  "wins": 150,
+  "losses": 10,
+  "playtime": 36000
+}
+```
+
+---
+
+## Materialized Views
+
+| View | Ordering |
+|------|----------|
+| `leaderboard_ranked` | `elo DESC, ranked_wins DESC` |
+| `leaderboard_unranked` | `unranked_wins DESC, elo DESC` |
+
+Each view assigns a dense `rank` via `ROW_NUMBER()` and is indexed on that rank.
+
+---
+
+## Refresh
+
+The views are refreshed by `LeaderboardService.refreshViews()` (`REFRESH MATERIALIZED VIEW CONCURRENTLY`) and, more importantly, automatically by the database trigger `trg_refresh_leaderboard_on_users_change` whenever a user's `elo`, win/loss/playtime counters, or `avatar` change. This keeps standings current without the API having to refresh on every read. See [Database Schema](/auth_server/database).

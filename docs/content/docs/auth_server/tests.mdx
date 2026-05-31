@@ -4,13 +4,9 @@ title: 'Tests'
 
 <References>
   <Reference path="auth_server/package.json" type="file" />
-  <Reference path="auth_server/scripts/run-standard-tests.mjs" type="file" />
-  <Reference path="auth_server/tests/jest.setup.ts" type="file" />
-  <Reference path="auth_server/tests/http-fast/httpFastTestApp.ts" type="typescript" />
   <Reference path="auth_server/tests/http-fast/auth.controller.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/http-fast/throttling.spec.ts" type="typescript" />
-  <Reference path="auth_server/tests/http-integration/startTestDb.mjs" type="file" />
   <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/unit/access-token.guard.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/unit/auth.service.lockout.spec.ts" type="typescript" />
@@ -24,117 +20,73 @@ title: 'Tests'
   <Reference path="auth_server/tests/unit/matchmaking.service.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/unit/matchmaking.service.status.spec.ts" type="typescript" />
   <Reference path="auth_server/tests/unit/rank.service.spec.ts" type="typescript" />
-  <Reference path="auth_server/tests/unit/spec-gap.requirements.spec.ts" type="typescript" />
 </References>
 
-## Objective
-Verify the authentication server with Jest suites that cover security, matchmaking, leaderboard behavior, and explicit CDC gaps.
+# Backend Tests
+
+Jest suites covering authentication security, matchmaking, ELO/rank, and the leaderboard.
 
 ---
 
 ## Suites Overview
 
-| Suite | Scope | Included in `npm test` | Network bind | DB required | Expected result |
-|---|---|---|---|---|---|
-| `unit` | Auth, matchmaking, leaderboard, guards, service helpers | yes | no | no | green except `spec-gap` |
-| `http-fast` | Controller, guard, DTO validation, throttling, request metadata | yes | no | no | green |
-| `http-integration` | End-to-end token and session lifecycle with PostgreSQL | no | yes | yes | green when Docker is available |
-| `spec-gap` | Explicit red checks for CDC requirements still open | yes (through `unit`) | no | no | red by design |
+| Suite | Scope | In `npm test` | Network bind | DB required |
+|---|---|---|---|---|
+| `unit` | Auth, matchmaking, ELO, rank, leaderboard, guards | yes | no | no |
+| `http-fast` | Controller, guard, DTO validation, throttling, request metadata | yes | no | no |
+| `http-integration` | End-to-end token and session lifecycle with PostgreSQL | no | yes | yes |
 
-`npm test` now runs `unit` and `http-fast` even if `unit` already failed, so the standard command keeps all fast coverage visible.
+`http-fast` is intentionally in-memory: it validates controller, guard, DTO, and throttling behavior without binding a real TCP socket.
 
 ---
 
 ## Function and Endpoint Coverage
 
-| Function / Endpoint | What is tested | Suite | Spec file |
-|---|---|---|---|
-| `AuthService.register` | Duplicate email returns a generic error and burns credential timing | `unit` | <Reference path="auth_server/tests/unit/auth.service.register.spec.ts" type="typescript" /> |
-| `AuthService.login` | Locked users are rejected and repeated failures trigger `locked_until` | `unit` | <Reference path="auth_server/tests/unit/auth.service.lockout.spec.ts" type="typescript" /> |
-| `AuthService.refresh` | Refresh rotation invalidates the old token pair and creates a new pair | `unit` | <Reference path="auth_server/tests/unit/auth.service.refresh.spec.ts" type="typescript" /> |
-| `AuthService.logout` | Logout rejects refresh tokens and revokes the current session only for access tokens | `unit` | <Reference path="auth_server/tests/unit/auth.service.logout.spec.ts" type="typescript" /> |
-| `AuthService.validate` | Positive access-token path, canonical invalid payload, and session touch | `unit` | <Reference path="auth_server/tests/unit/auth.service.validate.spec.ts" type="typescript" /> |
-| `AccessTokenGuard.canActivate` | Missing bearer token, invalid token, and valid token request enrichment (`req.auth`) | `unit` | <Reference path="auth_server/tests/unit/access-token.guard.spec.ts" type="typescript" /> |
-| `RankService.getRankForElo` | Rank thresholds from bronze to orethian legend | `unit` | <Reference path="auth_server/tests/unit/rank.service.spec.ts" type="typescript" /> |
-| `RankService.applyDecay` | No decay below diamond, no decay before 14 days, weekly decay, diamond floor | `unit` | <Reference path="auth_server/tests/unit/rank.service.spec.ts" type="typescript" /> |
-| `EloCalculator` | `K` factor, expected score, positive elo progression, clamp to zero | `unit` | <Reference path="auth_server/tests/unit/elo.calculator.spec.ts" type="typescript" /> |
-| `MatchmakingService.processQueue` | Ranked/unranked split, force-start after 30 seconds, 9-player lobby formation, elo filtering, queue removal | `unit` | <Reference path="auth_server/tests/unit/matchmaking.service.spec.ts" type="typescript" /> |
-| `MatchmakingService.getAllowedDelta` / `getStatusFor` | Elo delta bounds, queue size, and `forceStartInMs` reporting | `unit` | <Reference path="auth_server/tests/unit/matchmaking.service.status.spec.ts" type="typescript" /> |
-| `LeaderboardService.refreshViews` | Refreshes both materialized views | `unit` | <Reference path="auth_server/tests/unit/leaderboard.service.spec.ts" type="typescript" /> |
-| `LeaderboardService.getLeaderboard` | Ranked/unranked view selection, limit clamp, numeric row mapping | `unit` | <Reference path="auth_server/tests/unit/leaderboard.service.spec.ts" type="typescript" /> |
-| `LeaderboardController.getLeaderboard` | Defaults to `unranked`, forwards `ranked` when requested | `unit` | <Reference path="auth_server/tests/unit/leaderboard.controller.spec.ts" type="typescript" /> |
-| `metaFromReq` | Uses first `x-forwarded-for`, truncates `user-agent`, computes request metadata | `http-fast` | <Reference path="auth_server/tests/http-fast/auth.controller.spec.ts" type="typescript" /> |
-| `GET /auth/sessions` | Forwards the raw bearer token through guard and controller path | `http-fast` | <Reference path="auth_server/tests/http-fast/auth.controller.spec.ts" type="typescript" /> |
-| `GET /auth/validate` | Missing bearer token returns the canonical invalid payload | `http-fast` | <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" /> |
-| `POST /auth/register` | DTO whitelist enforcement rejects unexpected fields | `http-fast` | <Reference path="auth_server/tests/http-fast/security-headers-and-validation.spec.ts" type="typescript" /> |
-| `POST /auth/register` | Route throttling metadata is present on the controller | `http-fast` | <Reference path="auth_server/tests/http-fast/throttling.spec.ts" type="typescript" /> |
-| `register -> validate` | Password hashing, token hashing, DB persistence, token validation | `http-integration` | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
-| `POST /auth/refresh` | Old tokens become invalid and the new access token remains valid | `http-integration` | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
-| `DELETE /auth/sessions/:id` | Session revocation invalidates the associated access token | `http-integration` | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
-| `POST /auth/logout-all` | All sessions and tokens are revoked for the authenticated user | `http-integration` | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
-| `POST /auth/register` pseudo rules | Too-long pseudo is rejected and SQL-like pseudo stays parameterized | `http-integration` | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
-| `POST /auth/logout` | Strictly rejects refresh-token logout in a real HTTP flow | `http-integration` | <Reference path="auth_server/tests/http-integration/auth.endpoints.integration.spec.ts" type="typescript" /> |
-
----
-
-## Coverage Against the CDC
-
-| CDC item | What is checked automatically | Representative tests | Status |
-|---|---|---|---|
-| `§16` Players can create an account | Register, validate, store hashed credentials and tokens, reject bad input | `auth.service.register`, `auth.service.validate`, `auth.endpoints.integration` | covered |
-| `§16` The game proposes a matchmaking system | Queue separation, elo windows, force-start, lobby sizing, queue status | `matchmaking.service.spec`, `matchmaking.service.status.spec` | covered |
-| `§16` The matchmaking finds opponents | 2-player forced matches and 9-player lobby assembly are exercised | `matchmaking.service.spec` | covered |
-| `§19` The game contains a leaderboard | Ranked/unranked endpoint mode, materialized views, typed rows | `leaderboard.controller.spec`, `leaderboard.service.spec` | covered |
-| `§31` The game proposes profile customization | Only the missing image-based customization is tracked today | `spec-gap.requirements.spec.ts` | gap |
-| `§31` Friends and messaging bonus | No dedicated automated suite is present in the current repo tree | none in `auth_server/tests` | not covered |
-
----
-
-## Explicit CDC Gaps
-
-| Requirement kept visible | Tracking |
-|---|---|
-| Profile customization allows using an image | <Reference path="auth_server/tests/unit/spec-gap.requirements.spec.ts" type="typescript" /> |
-| Social bonus flows (friends / messages) are not currently covered by a live auth test file in the repo | absence of `social.endpoints.integration.spec.ts` in `auth_server/tests` |
+| Function / Endpoint | What is tested | Suite |
+|---|---|---|
+| `AuthService.register` | Duplicate email returns a generic error and burns credential timing | `unit` |
+| `AuthService.login` | Locked users are rejected; repeated failures trigger `locked_until` | `unit` |
+| `AuthService.refresh` | Refresh rotation invalidates the old token pair and creates a new pair | `unit` |
+| `AuthService.logout` | Logout rejects refresh tokens and revokes the current session only for access tokens | `unit` |
+| `AuthService.validate` | Positive access-token path, canonical invalid payload, and session touch | `unit` |
+| `AccessTokenGuard.canActivate` | Missing/invalid token rejection and `req.auth` enrichment | `unit` |
+| `EloCalculator` | K-factor stages, expected score, positive progression, clamp to zero | `unit` |
+| `RankService.getRankForElo` | Rank thresholds from bronze to Orethian Legend | `unit` |
+| `RankService.applyDecay` | No decay below diamond, grace period, weekly decay, diamond floor | `unit` |
+| `MatchmakingService.processQueue` | Ranked/unranked split, force-start, lobby formation, ELO filtering, queue removal | `unit` |
+| `MatchmakingService.getAllowedDelta` / `getStatusFor` | ELO delta bounds, queue size, `forceStartInMs` reporting | `unit` |
+| `LeaderboardService` | Materialized-view refresh, ranked/unranked selection, limit clamp, row mapping | `unit` |
+| `LeaderboardController.getLeaderboard` | Defaults to `unranked`, forwards `ranked` when requested | `unit` |
+| `metaFromReq` | First `x-forwarded-for`, truncated `user-agent`, request metadata | `http-fast` |
+| `GET /auth/validate` | Missing bearer token returns the canonical invalid payload | `http-fast` |
+| `POST /auth/register` | DTO whitelist rejects unexpected fields; route throttling metadata present | `http-fast` |
+| `register -> validate` | Password hashing, token hashing, DB persistence, validation | `http-integration` |
+| `POST /auth/refresh` | Old tokens become invalid; the new access token remains valid | `http-integration` |
+| `DELETE /auth/sessions/:id` / `POST /auth/logout-all` | Session revocation invalidates associated tokens | `http-integration` |
 
 ---
 
 ## How to Run
 
-### Standard fast suite
-Runs `unit` and `http-fast`.
+### Fast suite (`unit` + `http-fast`)
 
 ```bash
 cd auth_server
 npm test
 ```
 
-This command is expected to return a non-zero exit code while `spec-gap` tests remain in the tree.
+### Unit only
 
-### Green unit coverage only
 ```bash
 cd auth_server
-npm run test:unit -- --testPathIgnorePatterns spec-gap
+npm run test:unit
 ```
 
-### `tests/http-fast`
-```bash
-cd auth_server
-npm run test:http-fast
-```
+### Integration (PostgreSQL)
 
-### `tests/http-integration`
 ```bash
 cd auth_server
 npm run test:integration
 ```
 
-The integration runner starts a dedicated PostgreSQL container (`postgres:16-alpine`) named `database_test`, then runs the Jest integration suite, then cleans the container.
-
----
-
-## Notes
-
-- `http-fast` is now intentionally in-memory: it validates controller, guard, DTO, and throttling behavior without binding a real TCP socket.
-- `npm test` keeps the fast red requirements visible instead of stopping after the first failing Jest command.
-- The previous doc reference to `social.endpoints.integration.spec.ts` has been removed because that file is not present in the current repository.
+The integration runner starts a dedicated `postgres:16-alpine` container, runs the Jest integration suite, then cleans the container.

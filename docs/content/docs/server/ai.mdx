@@ -1,0 +1,80 @@
+---
+title: 'Artificial Intelligence'
+---
+
+<References>
+  <Reference path="game_server/includes/ai/AI.hpp" type="cpp" />
+  <Reference path="game_server/src/ai/AI.cpp" type="cpp" />
+  <Reference path="game_server/includes/ai/Utils.hpp" type="cpp" />
+  <Reference path="game_server/includes/ai/difficulties/IDifficulty.hpp" type="cpp" />
+  <Reference path="game_server/includes/ai/difficulties/Strategy.hpp" type="cpp" />
+  <Reference path="game_server/src/ai/difficulties/Drengr.cpp" type="cpp" />
+  <Reference path="game_server/src/ai/difficulties/Hersir.cpp" type="cpp" />
+  <Reference path="game_server/src/ai/difficulties/Jarl.cpp" type="cpp" />
+</References>
+
+# Artificial Intelligence
+
+Orethia ships three AI difficulty levels that play the full game: they recruit troops, compose armies, expand to neutral camps, attack enemies, and defend threatened camps. AI players are authoritative server-side actors — they issue the same camp interactions and troop orders a human would.
+
+---
+
+## Difficulty Levels
+
+```cpp
+enum class AIDifficulty : int {
+    DRENGR = 0,   // easy
+    HERSIR = 1,   // medium
+    JARL   = 2    // hard
+};
+```
+
+Each level is a concrete strategy behind a shared interface (`IDifficulty` / `Strategy`). They differ in how often they think and how aggressively they expand and attack.
+
+| Level | Think cooldown | Recruits until | Attacks / think | Troops committed | Style |
+|-------|----------------|----------------|-----------------|------------------|-------|
+| **Drengr** | `3.6 + 0.3·(id%3)` s | troops < 3, total < 4, or threatened | 1 | ~60% (keeps a small reserve) | Slow, passive |
+| **Hersir** | `2.2 + 0.2·(id%3)` s | troops < 4, total < 6, or threatened | up to 2 | ~67% | Balanced, expands |
+| **Jarl** | `1.3 + 0.15·(id%3)` s | troops < 5, total < 8, or threatened | up to 4 | ~80% | Fast, aggressive, hunts enemies |
+
+The `(id % 3)` term de-synchronizes multiple AIs so they do not all act on the same frame.
+
+---
+
+## Lifecycle
+
+AI players are configured when a game is created (`aiCount`, `aiDifficulty` — see [Lobby & Match Lifecycle](/server/lobby)) and registered when the match starts:
+
+1. `Game::initializeAIPlayers()` runs at game start.
+2. Each AI is added as a real player with a Norse pseudo (e.g. *Eirik Tidebreaker*, *Astrid Frostvein*, …).
+3. Each controller gets a staggered initial think delay of `0.35 · ((i % 4) + 1)` seconds.
+
+Each controller holds a small `ControllerState { playerId, thinkCooldown }`. On every tick the cooldown decreases; when it reaches zero the AI runs one decision cycle and the cooldown is reset from its difficulty.
+
+---
+
+## Decision Cycle
+
+A think cycle is built on a shared analysis context and a set of helpers in `ai/Utils`:
+
+| Helper | Purpose |
+|--------|---------|
+| `buildThinkContext()` | Snapshot of owned / neutral / enemy camps, troop counts per type, and threatened camps |
+| `chooseRecruitCamp()` | Pick the best camp to recruit from (favors strong camps) |
+| `chooseCompositionTroop()` | Pick which troop type to recruit, steering toward the difficulty's target composition |
+| `scoreTarget()` | Rank candidate camps by distance, ownership, and strategic value |
+| `countFriendlyTroopsAvailableAtCamp()` | Count formed (non-transit) troops at a camp |
+| `countTroopsNearCamp()` | Count troops (including enemies) within a radius |
+
+The cycle proceeds roughly as:
+
+1. **Recruit** — if below the difficulty's troop thresholds, recruit a unit chosen by the composition logic at the best camp.
+2. **Compose** — higher difficulties target a richer army (Hersir adds Tanks/Support/Anti-Armor; Jarl adds Mortars).
+3. **Attack** — score reachable targets and launch up to *N* attacks per cycle, keeping a reserve at the source camp. Jarl gives a strong bonus to attacking enemy camps over neutral ones.
+4. **Defend** — a camp is "threatened" when enemies are within an 18-unit radius; the AI pulls reinforcements from the strongest nearby camp, sending `max(2, enemiesNearby − friendliesHere + 1)` troops.
+
+---
+
+## Reusing the Strategy Pattern
+
+To add or tune a behavior, implement the difficulty interface and adjust the think cooldown and the recruit/compose/attack thresholds. The shared `ai/Utils` helpers are designed to be reused so each difficulty only expresses *policy*, not low-level camp/troop bookkeeping.

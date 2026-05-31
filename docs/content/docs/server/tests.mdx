@@ -18,13 +18,12 @@ title: 'Tests'
   <Reference path="game_server/tests/010_model_utils.cpp" type="cpp" />
   <Reference path="game_server/tests/011_sailship.cpp" type="cpp" />
   <Reference path="game_server/tests/012_regions.cpp" type="cpp" />
-  <Reference path="game_server/tests/099_spec_gap.cpp" type="cpp" />
   <Reference path="game_server/tests/TestUtils.hpp" type="cpp" />
 </References>
 
 # Server Tests
 
-Automated GoogleTest / CTest coverage for gameplay helpers, simulation, networking, terrain generation, and explicit CDC gaps.
+Automated GoogleTest / CTest coverage for gameplay helpers, simulation, networking, and terrain generation.
 
 ---
 
@@ -36,6 +35,8 @@ Automated GoogleTest / CTest coverage for gameplay helpers, simulation, networki
 | Test discovery | `gtest_discover_tests` + CTest |
 | Build system | CMake |
 | Default test option | `BUILD_TESTS=ON` |
+
+`BUILD_TESTS` is enabled by default at the root CMake level, so a standard configure/build also produces the test binaries.
 
 ---
 
@@ -51,13 +52,12 @@ cmake --build build
 
 ### Execution Commands
 
-| Action | Command | Notes |
-|---|---|---|
-| List discovered tests | `ctest -N` | the current tree discovers 70 tests |
-| Standard run | `ctest --output-on-failure` | includes red `GameSpecGapTest`; older legacy suites may also fail |
-| New deterministic green suites | `ctest --output-on-failure -R "(ModelUtilsTest|SailShipTest|RegionsTest)"` | validates the new helper coverage added in this campaign |
-| Explicit CDC gaps | `ctest --output-on-failure -R "GameSpecGapTest"` | red by design |
-| Specific binary | `./bin/010_model_utils` | direct GoogleTest binary execution |
+| Action | Command |
+|---|---|
+| List discovered tests | `ctest -N` |
+| Run everything | `ctest --output-on-failure` |
+| Run a subset | `ctest --output-on-failure -R "(ModelUtilsTest|SailShipTest|RegionsTest)"` |
+| Run a single binary | `./bin/010_model_utils` |
 
 ---
 
@@ -66,58 +66,18 @@ cmake --build build
 | Test name | File | What is checked |
 |---|---|---|
 | `SingleGameTest` | `test_single_game.cpp` | Lobby bootstrap, player add/remove, duplicate handling, player count |
-| `HitboxTest` | `001_hitbox.cpp` | Hitbox loading, animation change update, ship hitboxes |
+| `HitboxTest` | `001_hitbox.cpp` | Hitbox loading, animation-change updates, ship hitboxes |
 | `WeatherTest` | `002_weather.cpp` | Weather cycle, interval enforcement, night ratio, no-op when the game is not started |
 | `TimeTest` | `003_time.cpp` | Initial time, progression, wrap-around, full-cycle duration, broadcast cadence |
 | `ChatTest` | `004_chat.cpp` | Chat history storage, multi-client broadcast, message accumulation |
-| `EntityTest` | `005_entity.cpp` | Static entity creation, transforms, animation updates, collision toggle, movement overshoot handling |
+| `EntityTest` | `005_entity.cpp` | Static entity creation, transforms, animation updates, collision toggle, movement overshoot |
 | `TroopTest` | `006_troop.cpp` | Troop stats, setters, buffs, cooldown, default animations, camp and owner assignment |
 | `NetworkTest` | `007_network.cpp` | WebSocket frames, handshake, packet struct sizes, binary protocol, broadcasts |
 | `TerrainTest` | `008_terrain.cpp` | Tile count, tile validity, center tile, determinism, seed variance, no duplicate coords, benchmark |
-| `TroopNavBench` | `009_troop_navigation_bench.cpp` | Pathfinding, collision resolution, nearby queries, full 50-troop simulation benchmarks |
+| `TroopNavBench` | `009_troop_navigation_bench.cpp` | Pathfinding, collision resolution, nearby queries, full 50-troop simulation benchmark |
 | `ModelUtilsTest` | `010_model_utils.cpp` | Terrain / water / slope helpers, approximate static collision bounds, boat-model mapping |
 | `SailShipTest` | `011_sailship.cpp` | Boat combat stats by type and transport arrival state |
 | `RegionsTest` | `012_regions.cpp` | Shared-owner resolution for controlled, neutral, mixed, and missing-camp regions |
-| `GameSpecGapTest` | `099_spec_gap.cpp` | Explicit red checks for open CDC requirements |
-
----
-
-## Coverage Against the CDC
-
-| CDC section | What is checked automatically | Representative suites | Status |
-|---|---|---|---|
-| `§2` Game format | Multiplayer game bootstrap and player management are exercised; AI mode is not | `SingleGameTest`, `NetworkTest`, `GameSpecGapTest` | partial |
-| `§3` Start of match | Game instances and lobby creation are covered; full random camp distribution is not directly asserted | `SingleGameTest`, `RegionsTest` | partial |
-| `§4` Maps | Terrain generation, determinism, valid tiles, water-like and slope-like helpers are covered | `TerrainTest`, `ModelUtilsTest` | partial |
-| `§5` Camps | Owner state and some camp-linked troop behavior are covered; advanced neutral camp behavior is not | `TroopTest`, `RegionsTest`, `GameSpecGapTest` | partial |
-| `§6` Capture and loss of camps | Ownership helpers are exercised, but disconnect neutralization and mutual-death neutralization remain open | `RegionsTest`, `GameSpecGapTest` | partial |
-| `§7` End-of-game conditions | Core engine loop exists, but the “all non-neutral camps” win rule is still tracked as a gap | `GameSpecGapTest` | gap |
-| `§8-§9` Income and regions | Region ownership helper logic is covered; dedicated income tick coverage is not present in this suite tree | `RegionsTest` | partial |
-| `§10` Production | No automated queue / build-time validation exists yet | `GameSpecGapTest` | gap |
-| `§11-§14` Units and boats | Troop stats, buffs, cooldown, boat stats, boat models, and transport arrival are covered | `TroopTest`, `HitboxTest`, `ModelUtilsTest`, `SailShipTest` | partial |
-| `§15` Control and pathfinding | Entity movement, overshoot stop, nearby queries, and troop navigation benchmarks are covered | `EntityTest`, `TroopNavBench` | covered |
-| `§16` Online play | WebSocket protocol, handshake, packet layout, and multi-client broadcast are covered | `NetworkTest` | covered |
-| `§17` AI | 1vAI mode and multiple AI levels are tracked as explicit gaps | `GameSpecGapTest` | gap |
-| `§21` Physics and engine | Time, weather, collision helpers, movement, and terrain support are covered | `WeatherTest`, `TimeTest`, `EntityTest`, `TerrainTest`, `ModelUtilsTest` | covered |
-
----
-
-## Explicit CDC Gaps
-
-| Red test | Requirement kept visible |
-|---|---|
-| `GameSpecGapTest.SinglePlayerVersusAiModeIsMissing` | `§2` mode `1 joueur + IA` |
-| `GameSpecGapTest.MultipleAiLevelsAreMissing` | `§17` three AI levels |
-| `GameSpecGapTest.ThreeDistinctMapsAreMissing` | `§4` at least three distinct maps |
-| `GameSpecGapTest.MountainCoverageIsMissing` | `§4` mountain presence |
-| `GameSpecGapTest.AdvancedNeutralCampRulesAreMissing` | `§5` advanced neutral camps |
-| `GameSpecGapTest.MutualDeathNeutralCampRuleIsMissing` | `§5-§6` neutral camp on mutual death |
-| `GameSpecGapTest.DisconnectNeutralizationRulesAreMissing` | `§6` camps and units become neutral on player leave |
-| `GameSpecGapTest.NonNeutralVictoryConditionIsMissing` | `§7` win on all non-neutral camps |
-| `GameSpecGapTest.ProductionQueueAndBuildTimesAreMissing` | `§10` queue and build times |
-| `GameSpecGapTest.SupportAndHealerActiveAbilitiesAreMissing` | `§13` support / healer activables and cooldowns |
-| `GameSpecGapTest.MortarDistanceFalloffIsMissing` | `§13` mortar damage falloff |
-| `GameSpecGapTest.TransportCapacityLimitIsMissing` | `§14` transport unit capacity limit |
 
 ---
 
@@ -151,11 +111,3 @@ cmake --build build
 cd build
 ctest --output-on-failure -R ExampleTest
 ```
-
----
-
-## Notes
-
-- `BUILD_TESTS` is enabled by default at the root CMake level, so a standard configure/build now produces the test binaries automatically.
-- The standard `ctest --output-on-failure` run is intentionally not “all green”: it includes `GameSpecGapTest`, and the legacy suite currently still exposes older failures outside the new test campaign.
-- The new deterministic helper coverage added in this campaign is concentrated in `010_model_utils.cpp`, `011_sailship.cpp`, and `012_regions.cpp`.

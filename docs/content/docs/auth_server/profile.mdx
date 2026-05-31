@@ -1,0 +1,48 @@
+---
+title: 'Profile & Match Reporting'
+---
+
+<References>
+  <Reference path="auth_server/app/profile/profile.service.ts" type="nest" />
+  <Reference path="auth_server/app/match/match.service.ts" type="nest" />
+  <Reference path="auth_server/app/match/match.controller.ts" type="nest" />
+  <Reference path="auth_server/app/matchmaking/elo.calculator.ts" type="nest" />
+  <Reference path="database/schema.sql" type="file" />
+</References>
+
+# Profile & Match Reporting
+
+The backend owns a player's competitive profile — ELO, win/loss, playtime, recent matches, coins — and updates it when a match is reported. For the player-facing view, see [Profile (Client)](/client/profile).
+
+---
+
+## Profile Summary
+
+`ProfileService` builds the data behind the profile tab:
+
+| Method | Purpose |
+|--------|---------|
+| `getUserRank(userId)` | Global position (count of users with higher ELO, 1-indexed) |
+| `getRecentMatches(userId, limit)` | Last *N* matches with `elo_before` / `elo_after` deltas |
+| `getProfileSummary(userId)` | Combined rank + recent matches |
+
+The stats themselves (ELO, ranked/unranked wins/losses/playtime, coins, equipped avatar, owned avatars) live on the `users` row and are returned with the authenticated user in the auth responses.
+
+---
+
+## Match Reporting
+
+When a match finishes, the game server reports the result to the backend:
+
+| Method | Path | Protection |
+|--------|------|------------|
+| `POST` | `/match/report` | `InternalGuard` (server-to-server only) |
+
+`MatchService` then:
+
+1. Records the match (`matches`) and per-player results (`match_players`) with `elo_before` / `elo_after`.
+2. For ranked matches, computes new ELO with the [`EloCalculator`](/auth_server/elo-rank).
+3. Updates each player's win/loss/playtime counters and coin reward.
+4. Touches `last_ranked_match_at` (used by rank decay).
+
+Because the leaderboard views refresh on user stat changes (see [Leaderboard](/auth_server/leaderboard)), standings update automatically after a reported match.
