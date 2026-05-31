@@ -11,15 +11,6 @@ import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
 import { useTranslation } from 'react-i18next';
 
-function ControlsHint() {
-    const { t } = useTranslation();
-    return (
-        <div className="absolute bottom-[6.1rem] right-3 max-w-[min(32rem,calc(100vw-1.5rem))] text-right text-[9px] font-black uppercase tracking-[0.12em] text-[#8b9ba0]/70 sm:bottom-[6.4rem] sm:right-4">
-            {t('hud.basic_controls_hint')}
-        </div>
-    );
-}
-
 export function GameHUD() {
     const { t } = useTranslation();
     const pendingShipLaunch = useGameState(s => s.pendingShipLaunch);
@@ -30,20 +21,19 @@ export function GameHUD() {
 
     return (
         <>
-            <div className="fixed inset-0 pointer-events-none z-40 p-3 sm:p-4">
-                <div className="absolute left-3 right-3 top-3 sm:left-4 sm:right-4 sm:top-4">
+            <div className="fixed inset-0 pointer-events-none z-40">
+                <div className="absolute left-0 top-0">
                     <StatusWidget />
                 </div>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 sm:bottom-4">
                     <ActionHotbar />
                 </div>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 sm:right-4">
+                <div className="absolute bottom-0 right-0">
                     <SkillHotbar />
                 </div>
                 <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
                     <Minimap />
                 </div>
-                <ControlsHint />
             </div>
 
             <ChatWindow />
