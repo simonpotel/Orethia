@@ -264,7 +264,6 @@ float scoreTarget(const Game& game, const Camp* sourceCamp, const Camp* targetCa
     score -= d2 * (difficulty == 0 ? 0.022f : difficulty == 1 ? 0.016f : 0.012f);
 
     if (difficulty >= 1 && targetCamp->getOwnerId() != 0) score += 18.0f;
-    if (difficulty == 2 && targetCamp->getOwnerId() != 0 && targetCamp->getKind() == Camp::Kind::Port) score += 12.0f;
     if (difficulty == 2 && targetCamp->getOwnerId() == 0) score += 10.0f;
 
     return score;
@@ -278,6 +277,7 @@ bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx) {
     for (const auto& campPtr : game.camps) {
         Camp* camp = campPtr.get();
         if (!camp) continue;
+        if (camp->getKind() == Camp::Kind::Port) continue;
 
         if (camp->getOwnerId() == playerId) {
             ctx.ownedCamps.push_back(camp);
