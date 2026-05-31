@@ -122,6 +122,7 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
             totalMatches: (user.ranked_wins || 0) + (user.ranked_losses || 0),
             searchStartTime: Date.now(),
         });
+        this.broadcastQueueStatus();
 
         return { ok: true };
     }
@@ -132,6 +133,7 @@ export class MatchmakingGateway implements OnGatewayConnection, OnGatewayDisconn
         const currentSocket = this.connectedSocketsByUser.get(userId);
         if (currentSocket && currentSocket.id === client.id) {
             this.matchmakingService.removeFromQueue(userId.toString());
+            this.broadcastQueueStatus();
         }
         return { ok: true };
     }
