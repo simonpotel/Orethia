@@ -56,6 +56,7 @@ export function ActionHotbar() {
     const recruitmentTotal = selectedCamp?.recruitmentCooldownTotal ?? 0;
     const [localRecruitmentRemaining, setLocalRecruitmentRemaining] = useState(0);
     const recruitmentSyncRef = useRef({ campId: null as number | null, remaining: 0 });
+    const contentScrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const previous = recruitmentSyncRef.current;
@@ -94,6 +95,10 @@ export function ActionHotbar() {
 
         return () => window.clearInterval(timer);
     }, []);
+
+    useEffect(() => {
+        contentScrollRef.current?.scrollTo({ top: 0 });
+    }, [selectedCampId, selectedEntityId, selectedGroundPoint]);
 
     const recruitmentRemaining = recruitmentSyncRef.current.campId !== selectedCampId
         ? serverRecruitmentRemaining
@@ -178,7 +183,7 @@ export function ActionHotbar() {
 
 
     return (
-        <div className={`${ui.panel} pointer-events-auto relative w-[min(44rem,calc(100vw-0.75rem))] overflow-hidden`}>
+        <div className={`${ui.panel} pointer-events-none relative w-[min(68rem,calc(100vw-0.75rem))] overflow-hidden`}>
             {(selectedCamp || selectedGroundPoint) && (
                 <Button
                     variant="simple"
@@ -187,13 +192,13 @@ export function ActionHotbar() {
                         if (selectedCamp) game.selectCamp(null);
                         if (selectedGroundPoint) game.clearGroundPoint();
                     }}
-                    className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-sm border border-[#3a352a] bg-[#14120f]/90 text-sm font-black text-[#8b9ba0] transition-colors hover:border-[#cba85d]/60 hover:text-[#f5d76e]"
+                    className="pointer-events-auto absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-sm border border-[#3a352a] bg-[#14120f]/90 text-sm font-black text-[#8b9ba0] transition-colors hover:border-[#cba85d]/60 hover:text-[#f5d76e]"
                 >
                     ×
                 </Button>
             )}
 
-            <div className="flex max-h-[31vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">
+            <div ref={contentScrollRef} className="flex max-h-[42vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">
                 <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
                     <div className="shrink-0 rounded-sm border border-[#3a352a] bg-[#14120f]/80 px-2 py-1">
                         <div className="flex items-center gap-2">
@@ -328,13 +333,14 @@ export function ActionHotbar() {
                                     key={troop.type}
                                     variant="simple"
                                     size="sm"
+                                    data-tutorial-target="recruit"
                                     disabled={isRecruiting}
                                     onClick={() => {
                                         if (selectedCampId === null || isRecruiting) return;
                                         game.sendCampInteract(selectedCampId, 1, troop.type);
                                         window.dispatchEvent(new CustomEvent('orethia-tutorial-troop-recruiting'));
                                     }}
-                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
+                                    className="pointer-events-auto h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
                                 >
                                     <img src={troopAsset(troop.type)} alt={troop.label} className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                     <span className="h-3 w-1 rounded-full" style={{ backgroundColor: troop.color }} />
@@ -353,7 +359,7 @@ export function ActionHotbar() {
                 {selectedCamp && selectedCampIsOwner && selectedCampIsPort && (
                     <div className="flex flex-col gap-1.5">
                         <div className="text-[8px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">{t('hud.shipyard')}</div>
-                        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                             {BOAT_TYPES.map((type) => (
                                 <Button
                                     key={type}
@@ -368,11 +374,11 @@ export function ActionHotbar() {
                                         }
                                         game.launchShipFromPort(selectedCampId, type);
                                     }}
-                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-1 text-[9px]"
+                                    className="pointer-events-auto h-auto min-h-0 w-full justify-start gap-1.5 px-2 py-1 text-[9px]"
                                 >
                                     <img src={uiAsset('Boat')} alt={boatLabel(type)} className="h-4 w-4 shrink-0 object-contain opacity-95" />
-                                    <span className="h-3 w-1 rounded-full" style={{ backgroundColor: BOAT_INFO[type]?.color ?? '#60a5fa' }} />
-                                    <span>{boatLabel(type)}</span>
+                                    <span className="h-3 w-1 shrink-0 rounded-full" style={{ backgroundColor: BOAT_INFO[type]?.color ?? '#60a5fa' }} />
+                                    <span className="min-w-0 flex-1 truncate text-left">{boatLabel(type)}</span>
                                     <span className="text-[#60a5fa]">{type === BoatType.TRANSPORT ? t('hud.route_short') : t('hud.launch')}</span>
                                 </Button>
                             ))}
@@ -395,7 +401,7 @@ export function ActionHotbar() {
                                             game.clearTroopSelection();
                                         }
                                     }}
-                                    className="shrink-0"
+                                    className="pointer-events-auto shrink-0"
                                     title={!selectedCampIsOwner && selectedTroopIds.size === 0 ? t('hud.select_troops_to_capture') : undefined}
                                 >
                                     <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
@@ -415,7 +421,7 @@ export function ActionHotbar() {
                                 variant="gold"
                                 size="sm"
                                 onClick={() => selectedCampId !== null && game.startTroopSendReverse(selectedCampId)}
-                                className="shrink-0"
+                                className="pointer-events-auto shrink-0"
                             >
                                 <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                 <span>{t('hud.send_troops_from_camp')}</span>
@@ -426,7 +432,7 @@ export function ActionHotbar() {
                                     variant="simple"
                                     size="sm"
                                     onClick={() => selectedCampId !== null && game.startTroopSendSelection(selectedCampId)}
-                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px]"
+                                    className="pointer-events-auto h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px]"
                                 >
                                     <img src={uiAsset('Support')} alt="Deploy" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                     <span>{t('hud.deploy_troops_to')}</span>
@@ -443,7 +449,7 @@ export function ActionHotbar() {
                                 variant="simple"
                                 size="sm"
                                 onClick={() => game.disembarkTransportShip(selectedEntity.id)}
-                                className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#34d399]/50 hover:bg-[#34d399]/10 text-[#34d399] transition-colors"
+                                className="pointer-events-auto h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#34d399]/50 hover:bg-[#34d399]/10 text-[#34d399] transition-colors"
                             >
                                 <img src={uiAsset('Support')} alt="Disembark" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                 <span>{t('hud.disembark_troops')}</span>
@@ -464,7 +470,7 @@ export function ActionHotbar() {
                                         game.clearTroopSelection();
                                         game.clearGroundPoint();
                                     }}
-                                    className="h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
+                                    className="pointer-events-auto h-auto min-h-0 shrink-0 gap-1.5 px-2 py-2 text-[9px] bg-[#0d1417] border border-[#1a2325] hover:border-[#4ade80]/50 hover:bg-[#4ade80]/10 text-[#4ade80] transition-colors"
                                 >
                                     <img src={uiAsset('Sword')} alt="Send Troops" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                     <span>{t('hud.send_selected_troops_here')}</span>
@@ -480,7 +486,7 @@ export function ActionHotbar() {
                                         s.selectedCampId = null;
                                     });
                                 }}
-                                className="shrink-0"
+                                className="pointer-events-auto shrink-0"
                             >
                                 <img src={uiAsset('House')} alt="Send from Camp" className="h-4 w-4 shrink-0 object-contain opacity-95" />
                                 <span>{t('hud.send_troops_from_camp')}</span>

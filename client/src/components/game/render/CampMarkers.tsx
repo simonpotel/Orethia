@@ -227,11 +227,6 @@ const CampCellsInstanced = memo(function CampCellsInstanced({
         }
     }, [allCells, perimeterCells, hitCount, ringCount, isSelected]);
 
-    const handleClick = useCallback((e: ThreeEvent<MouseEvent>) => {
-        e.stopPropagation();
-        onCampClick(campId);
-    }, [campId, onCampClick]);
-
     const handlePointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         onCampClick(campId);
@@ -252,7 +247,6 @@ const CampCellsInstanced = memo(function CampCellsInstanced({
                 ref={hitRef}
                 args={[hitGeometry, hitMat, hitCount]}
                 renderOrder={50}
-                onClick={handleClick}
                 onPointerDown={handlePointerDown}
                 onPointerOver={handlePointerOver}
                 onPointerOut={handlePointerOut}
@@ -399,7 +393,6 @@ export function CampMarkers({ camps, selfPlayerId, onCampClick, terrainEnabled }
                             scale={[CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS, CAMP_CLICK_RADIUS]}
                             renderOrder={50}
                             onPointerDown={(e) => { e.stopPropagation(); onCampClick(campId); }}
-                            onClick={(e) => { e.stopPropagation(); onCampClick(campId); }}
                             onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
                             onPointerOut={() => { document.body.style.cursor = 'auto'; }}
                         >

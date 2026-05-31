@@ -10,6 +10,7 @@ const ISOMETRIC_POLAR_ANGLE = Math.PI / 4;
 const EDGE_OCEAN_MARGIN = 12;
 const MAX_TARGET_OFFSET_X_FACTOR = 0.38;
 const MAX_TARGET_OFFSET_Z_FACTOR = 0.28;
+const DEFAULT_FOCUS_DURATION_MS = 900;
 
 interface IsometricControlsProps {
     minZoom?: number;
@@ -49,6 +50,10 @@ function clampCameraTargetToMap(
     return moveCameraTarget(camera, target, nextX, nextZ);
 }
 
+function easeOutCubic(t: number): number {
+    return 1 - Math.pow(1 - t, 3);
+}
+
 export function IsometricControls({
     minZoom = 4,
     maxZoom = 60,
@@ -69,6 +74,16 @@ export function IsometricControls({
     }, [mapReady, mapSeed, mapRadius, totalTiles]);
     const centeredMapKeyRef = useRef<string | null>(null);
     const keys = useRef<Record<string, boolean>>({});
+    const focusAnimationRef = useRef<{
+        startTime: number;
+        durationMs: number;
+        fromX: number;
+        fromZ: number;
+        toX: number;
+        toZ: number;
+        fromZoom: number;
+        toZoom: number;
+    } | null>(null);
 
     useEffect(() => {
         const handleDown = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; };
@@ -123,10 +138,58 @@ export function IsometricControls({
         return () => window.removeEventListener('rts-camera-center', handleCenter);
     }, [camera, clampBounds]);
 
+    useEffect(() => {
+        const handleFocus = (e: Event) => {
+            if (!controlsRef.current || camera.type !== 'OrthographicCamera') return;
+            const detail = (e as CustomEvent<{ x: number; z: number; zoom?: number; durationMs?: number }>).detail;
+            if (!detail || !Number.isFinite(detail.x) || !Number.isFinite(detail.z)) return;
+
+            const target = controlsRef.current.target;
+            const requestedZoom = typeof detail.zoom === 'number' ? detail.zoom : (camera as THREE.OrthographicCamera).zoom;
+            focusAnimationRef.current = {
+                startTime: performance.now(),
+                durationMs: Math.max(120, detail.durationMs ?? DEFAULT_FOCUS_DURATION_MS),
+                fromX: target.x,
+                fromZ: target.z,
+                toX: detail.x,
+                toZ: detail.z,
+                fromZoom: (camera as THREE.OrthographicCamera).zoom,
+                toZoom: clampValue(requestedZoom, minZoom, maxZoom),
+            };
+        };
+
+        window.addEventListener('rts-camera-focus', handleFocus);
+        return () => window.removeEventListener('rts-camera-focus', handleFocus);
+    }, [camera, maxZoom, minZoom]);
+
     useFrame((_, delta) => {
         if (!controlsRef.current) return;
 
         (camera as any)._target = controlsRef.current.target;
+
+        const focusAnimation = focusAnimationRef.current;
+        if (focusAnimation) {
+            const elapsed = performance.now() - focusAnimation.startTime;
+            const t = Math.min(1, elapsed / focusAnimation.durationMs);
+            const eased = easeOutCubic(t);
+            const target = controlsRef.current.target;
+            const nextX = THREE.MathUtils.lerp(focusAnimation.fromX, focusAnimation.toX, eased);
+            const nextZ = THREE.MathUtils.lerp(focusAnimation.fromZ, focusAnimation.toZ, eased);
+
+            moveCameraTarget(camera, target, nextX, nextZ);
+            if (camera.type === 'OrthographicCamera') {
+                const ortho = camera as THREE.OrthographicCamera;
+                ortho.zoom = THREE.MathUtils.lerp(focusAnimation.fromZoom, focusAnimation.toZoom, eased);
+                ortho.updateProjectionMatrix();
+            }
+            clampCameraTargetToMap(camera, target, clampBounds);
+            controlsRef.current.update();
+
+            if (t >= 1) {
+                focusAnimationRef.current = null;
+            }
+            return;
+        }
 
         const speed = 15 * delta * (camera.type === 'OrthographicCamera' ? 10 / (camera as THREE.OrthographicCamera).zoom : 1);
         const moveX = (keys.current['d'] || keys.current['arrowright'] ? 1 : 0) - (keys.current['q'] || keys.current['a'] || keys.current['arrowleft'] ? 1 : 0);

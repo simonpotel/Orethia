@@ -24,6 +24,34 @@ interface MenuTutorialStep {
 
 const MENU_TUTORIAL_STORAGE_PREFIX = 'orethia_menu_tutorial_seen_v1';
 const IS_DEV = import.meta.env.DEV || import.meta.env.ENV === 'dev' || import.meta.env.MODE === 'development';
+const MENU_TUTORIAL_FOCUS_STYLE = `
+body[data-tutorial-focus] .lobby-header,
+body[data-tutorial-focus] [data-tutorial-layer="mobile-lobby-menu"] {
+    z-index: 2650 !important;
+}
+body[data-tutorial-focus="social"] [data-tutorial-target~="social"],
+body[data-tutorial-focus="lobby"] [data-tutorial-target~="lobby"],
+body[data-tutorial-focus="leaderboard"] [data-tutorial-target~="leaderboard"],
+body[data-tutorial-focus="profile"] [data-tutorial-target~="profile"],
+body[data-tutorial-focus="shop"] [data-tutorial-target~="shop"] {
+    position: relative !important;
+    isolation: isolate;
+    z-index: 2660 !important;
+    opacity: 1 !important;
+    color: #F5D76E !important;
+    filter: saturate(1.35) brightness(1.18);
+    box-shadow: 0 0 0 2px rgba(245, 215, 110, 0.75), 0 0 28px rgba(245, 215, 110, 0.48) !important;
+    background-color: rgba(245, 215, 110, 0.12) !important;
+}
+body[data-tutorial-focus="social"] [data-tutorial-target~="social"] img,
+body[data-tutorial-focus="lobby"] [data-tutorial-target~="lobby"] img,
+body[data-tutorial-focus="leaderboard"] [data-tutorial-target~="leaderboard"] img,
+body[data-tutorial-focus="profile"] [data-tutorial-target~="profile"] img,
+body[data-tutorial-focus="shop"] [data-tutorial-target~="shop"] img {
+    filter: saturate(1.35) brightness(1.2) !important;
+    opacity: 1 !important;
+}
+`;
 
 function menuTutorialStorageKey(userId: number) {
     return `${MENU_TUTORIAL_STORAGE_PREFIX}:${userId}`;
@@ -47,6 +75,7 @@ function writeMenuTutorialSeen(userId: number) {
 
 export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutorialOverlayProps) {
     const { t } = useTranslation();
+    const userId = user?.id ?? null;
     const [currentStep, setCurrentStep] = useState(0);
     const [activeTaskStep, setActiveTaskStep] = useState<number | null>(null);
     const [seen, setSeen] = useState(true);
@@ -112,15 +141,15 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
     ], [t]);
 
     useEffect(() => {
-        if (!user || hasPlayed) {
+        if (!userId || hasPlayed) {
             setSeen(true);
             return;
         }
-        setSeen(IS_DEV ? false : readMenuTutorialSeen(user.id));
+        setSeen(readMenuTutorialSeen(userId));
         setCurrentStep(0);
         setActiveTaskStep(null);
         setVisitedMenus(new Set());
-    }, [hasPlayed, user]);
+    }, [hasPlayed, userId]);
 
     useEffect(() => {
         setVisitedMenus((current) => {
@@ -131,27 +160,47 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
         });
     }, [activeMenu]);
 
-    const step = steps[currentStep] ?? steps[0];
-    const isLastStep = currentStep >= steps.length - 1;
+    const maxStep = Math.max(0, steps.length - 1);
+    const safeCurrentStep = Math.min(Math.max(currentStep, 0), maxStep);
+    const step = steps[safeCurrentStep] ?? steps[0];
+    const isLastStep = safeCurrentStep >= maxStep;
     const isStepComplete = !step.targetMenu || visitedMenus.has(step.targetMenu) || activeMenu === step.targetMenu;
     const hasPendingTask = !!step.task && !isStepComplete;
-    const isTaskFocused = activeTaskStep === currentStep && !!step.task;
+    const isTaskFocused = activeTaskStep === safeCurrentStep && !!step.task;
 
     useEffect(() => {
-        if (activeTaskStep === currentStep && isStepComplete) {
+        if (currentStep !== safeCurrentStep) {
+            setCurrentStep(safeCurrentStep);
+        }
+    }, [currentStep, safeCurrentStep]);
+
+    useEffect(() => {
+        if (activeTaskStep === safeCurrentStep && isStepComplete) {
             setActiveTaskStep(null);
         }
-    }, [activeTaskStep, currentStep, isStepComplete]);
+    }, [activeTaskStep, safeCurrentStep, isStepComplete]);
+
+    useEffect(() => {
+        const focusTarget = shouldShow && isTaskFocused && hasPendingTask ? step.targetMenu : null;
+        if (!focusTarget) return;
+
+        document.body.dataset.tutorialFocus = focusTarget;
+        return () => {
+            if (document.body.dataset.tutorialFocus === focusTarget) {
+                delete document.body.dataset.tutorialFocus;
+            }
+        };
+    }, [hasPendingTask, isTaskFocused, shouldShow, step.targetMenu]);
 
     if (!shouldShow) return null;
 
     function closeTutorial() {
-        if (user) writeMenuTutorialSeen(user.id);
+        if (userId) writeMenuTutorialSeen(userId);
         setSeen(true);
     }
 
     function goToStep(stepIndex: number) {
-        setCurrentStep(stepIndex);
+        setCurrentStep(Math.min(Math.max(stepIndex, 0), maxStep));
         setActiveTaskStep(null);
     }
 
@@ -162,23 +211,27 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
 
     if (isTaskFocused && step.task) {
         return (
-            <div className="fixed left-1/2 top-24 z-[2600] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 pointer-events-auto">
-                <div className={`${ui.panel} border-[#F5D76E]/35 bg-[#0d1417]/94 px-4 py-3 shadow-[0_14px_34px_rgba(0,0,0,0.5)]`}>
-                    <div className="flex items-center justify-between gap-3">
-                        <div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F5D76E]">
-                                {step.title}
+            <>
+                <style dangerouslySetInnerHTML={{ __html: MENU_TUTORIAL_FOCUS_STYLE }} />
+                <div className="fixed inset-0 z-[2450] pointer-events-none bg-[#6f7478]/70" />
+                <div className="fixed left-1/2 top-24 z-[2700] w-[min(34rem,calc(100vw-1.5rem))] -translate-x-1/2 pointer-events-auto">
+                    <div className={`${ui.panel} border-[#F5D76E]/35 bg-[#0d1417]/94 px-4 py-3 shadow-[0_14px_34px_rgba(0,0,0,0.5)]`}>
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <div className="text-[9px] font-black uppercase tracking-[0.2em] text-[#F5D76E]">
+                                    {step.title}
+                                </div>
+                                <div className="mt-1 text-[11px] font-black uppercase tracking-[0.1em] text-[#f4eef5]">
+                                    {step.task}
+                                </div>
                             </div>
-                            <div className="mt-1 text-[11px] font-black uppercase tracking-[0.1em] text-[#f4eef5]">
-                                {step.task}
-                            </div>
+                            <Button variant="simple" size="sm" onClick={() => setActiveTaskStep(null)}>
+                                {t('lobby.menu_tutorial.review')}
+                            </Button>
                         </div>
-                        <Button variant="simple" size="sm" onClick={() => setActiveTaskStep(null)}>
-                            {t('lobby.menu_tutorial.review')}
-                        </Button>
                     </div>
                 </div>
-            </div>
+            </>
         );
     }
 
@@ -202,7 +255,7 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
                                 {t('lobby.menu_tutorial.speaker')}
                             </div>
                             <div className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8b9ba0]">
-                                {t('lobby.menu_tutorial.progress', { current: currentStep + 1, total: steps.length })}
+                                {t('lobby.menu_tutorial.progress', { current: safeCurrentStep + 1, total: steps.length })}
                             </div>
                         </div>
 
@@ -228,7 +281,7 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
                                         key={item.title}
                                         type="button"
                                         onClick={() => goToStep(index)}
-                                        className={`h-2.5 rounded-full transition-all ${index === currentStep ? 'w-8 bg-[#F5D76E]' : complete ? 'w-2.5 bg-[#4ade80]/80' : 'w-2.5 bg-[#3a352a]'}`}
+                                        className={`h-2.5 rounded-full transition-all ${index === safeCurrentStep ? 'w-8 bg-[#F5D76E]' : complete ? 'w-2.5 bg-[#4ade80]/80' : 'w-2.5 bg-[#3a352a]'}`}
                                         aria-label={t('lobby.menu_tutorial.go_to_step', { step: index + 1 })}
                                     />
                                 );
@@ -239,8 +292,8 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
                             <Button variant="simple" size="sm" onClick={closeTutorial}>
                                 {t('lobby.menu_tutorial.skip')}
                             </Button>
-                            {currentStep > 0 && (
-                                <Button variant="simple" size="sm" onClick={() => goToStep(Math.max(0, currentStep - 1))}>
+                            {safeCurrentStep > 0 && (
+                                <Button variant="simple" size="sm" onClick={() => goToStep(safeCurrentStep - 1)}>
                                     {t('lobby.menu_tutorial.back')}
                                 </Button>
                             )}
@@ -249,14 +302,14 @@ export function MenuTutorialOverlay({ activeMenu, user, onEnterAI }: MenuTutoria
                                 size="sm"
                                 onClick={() => {
                                     if (hasPendingTask) {
-                                        setActiveTaskStep(currentStep);
+                                        setActiveTaskStep(safeCurrentStep);
                                         return;
                                     }
                                     if (step.launchAI || isLastStep) {
                                         launchEasyAI();
                                         return;
                                     }
-                                    goToStep(Math.min(currentStep + 1, steps.length - 1));
+                                    goToStep(safeCurrentStep + 1);
                                 }}
                             >
                                 {hasPendingTask

@@ -201,6 +201,7 @@ export function PlayerLobbyView({
                         <Button
                             variant="simple"
                             size="sm"
+                            data-tutorial-target="play"
                             className={navItemClass(activeMenu === 'play')}
                             onClick={onOpenPlay}
                         >
@@ -211,6 +212,7 @@ export function PlayerLobbyView({
                         <Button
                             variant="simple"
                             size="sm"
+                            data-tutorial-target="social"
                             className={navItemClass(activeMenu === 'social')}
                             onClick={onOpenSocial}
                         >
@@ -226,6 +228,7 @@ export function PlayerLobbyView({
                         <Button
                             variant="simple"
                             size="sm"
+                            data-tutorial-target="lobby"
                             className={navItemClass(activeMenu === 'lobby')}
                             onClick={onOpenLobby}
                         >
@@ -236,6 +239,7 @@ export function PlayerLobbyView({
                         <Button
                             variant="simple"
                             size="sm"
+                            data-tutorial-target="leaderboard"
                             className={navItemClass(activeMenu === 'leaderboard')}
                             onClick={onOpenLeaderboard}
                         >
@@ -246,6 +250,7 @@ export function PlayerLobbyView({
                         <Button
                             variant="simple"
                             size="sm"
+                            data-tutorial-target="profile"
                             className={navItemClass(activeMenu === 'profile')}
                             onClick={onOpenProfile}
                         >
@@ -256,6 +261,7 @@ export function PlayerLobbyView({
                         <Button
                             variant="simple"
                             size="sm"
+                            data-tutorial-target="shop"
                             className={navItemClass(activeMenu === 'shop')}
                             onClick={onOpenShop}
                         >

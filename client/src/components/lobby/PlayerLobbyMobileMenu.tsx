@@ -61,6 +61,7 @@ export function PlayerLobbyMobileMenu({
 
     return (
         <div 
+            data-tutorial-layer="mobile-lobby-menu"
             className={`absolute top-20 lg:top-24 left-0 w-full overflow-hidden transition-all duration-300 ease-out z-[100] ${
                 animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
             }`}
@@ -81,6 +82,7 @@ export function PlayerLobbyMobileMenu({
                             <Button
                                 variant="simple"
                                 key={item.id}
+                                data-tutorial-target={item.id}
                                 className={`group relative w-full bg-transparent border-none cursor-pointer flex items-center justify-between py-4 px-8 transition-all duration-300 opacity-0 translate-y-4 ${animateIn ? 'animate-fade-in-up' : ''}`}
                                 style={{ animationFillMode: 'forwards', animationDelay: `${index * 40 + 50}ms` }}
                                 onClick={() => { item.onClick?.(); onClose(); }}
