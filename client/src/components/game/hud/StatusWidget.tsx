@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameState } from '@/hooks/useGameState';
 import { ui } from '@/components/ui/theme';
 import { CampType, TROOP_TYPES } from '@/network/client/messageTypes';
 import { troopAsset } from '@/components/game/uiAssets';
+import { Button } from '@/components/ui/Button';
 
 type ScoreboardRow = {
     id: number;
@@ -35,6 +36,7 @@ function uiIcon(baseName: string) {
 
 export function StatusWidget() {
     const { t } = useTranslation();
+    const [isCollapsed, setIsCollapsed] = useState(false);
     const selfPlayerId = useGameState((s) => s.multiplayer.selfPlayerId);
     const lobbyPlayers = useGameState((s) => s.multiplayer.players);
     const maxPlayers = useGameState((s) => s.multiplayer.maxPlayers);
@@ -128,7 +130,8 @@ export function StatusWidget() {
     ).length;
 
     return (
-        <div className={`${ui.panel} pointer-events-auto w-[22rem] overflow-hidden`}>
+        <div className={`pointer-events-auto flex items-center transition-transform duration-300 ease-out ${isCollapsed ? '-translate-x-[calc(100%_-_2.25rem)]' : 'translate-x-0'}`}>
+            <div className={`${ui.panel} w-[22rem] max-w-[calc(100vw_-_3.5rem)] overflow-hidden`}>
             {/* header */}
             <div className={`flex items-center justify-between px-2.5 py-1.5 ${ui.panelHeader}`}>
                 <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">{t('hud.game', 'game')}</span>
@@ -240,6 +243,17 @@ export function StatusWidget() {
                     );
                 })}
             </div>
+            </div>
+            <Button
+                variant="simple"
+                size="sm"
+                type="button"
+                onClick={() => setIsCollapsed((value) => !value)}
+                className="h-11 w-8 min-h-0 rounded-l-none rounded-r-md border-[#AA7C11]/60 border-l-0 bg-[#14120f]/95 px-0 text-sm font-black text-[#F5D76E] shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
+                aria-label={isCollapsed ? t('hud.expand_leaderboard', 'Expand leaderboard') : t('hud.collapse_leaderboard', 'Collapse leaderboard')}
+            >
+                {isCollapsed ? '>' : '<'}
+            </Button>
         </div>
     );
 }

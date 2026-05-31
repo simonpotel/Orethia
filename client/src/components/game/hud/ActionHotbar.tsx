@@ -128,10 +128,10 @@ export function ActionHotbar() {
         : 0;
     const shipCrewCount = selectedPortTroopCount > 0 ? selectedPortTroopCount : availablePortTroopCount;
     const canLaunchShip = selectedCampIsOwner && selectedCampIsPort && shipCrewCount > 0;
+    const hasSelection = !!selectedCamp || !!selectedEntity || !!pendingShipLaunch || !!pendingShipAttack || !!selectedGroundPoint;
     const entityLabel = selectedTroop
         ? TROOP_INFO[selectedTroop.troopType]?.name ?? 'troop'
         : selectedEntity?.modelPath?.replace('.glb', '').replace(/_/g, ' ') ?? 'entity';
-    const hasSelection = !!selectedCamp || !!selectedEntity || !!pendingShipLaunch || !!pendingShipAttack || !!selectedGroundPoint;
 
     // on rassemble les infos utiles dans une seule ligne pour éviter un gros bloc en bas.
     const summaryChips = [
@@ -151,6 +151,8 @@ export function ActionHotbar() {
         selectedCampIsPort ? { label: 'crew', value: `${shipCrewCount}`, tone: shipCrewCount > 0 ? 'text-[#4ade80]' : 'text-[#ef4444]', icon: uiAsset('Support') } : null,
         selectedCamp ? { label: 'def', value: `${selectedCamp.otherIds.length}`, tone: 'text-[#60a5fa]', icon: uiAsset('Shield') } : null,
     ].filter(Boolean) as Array<{ label: string; value: string; tone: string; icon: string }>;
+    void entityLabel;
+    void summaryChips;
 
     // on reconstruit les infos de région ici pour garder tout le détail du camp dans la barre du bas.
     const regionEntry = useMemo(() => {
@@ -182,6 +184,8 @@ export function ActionHotbar() {
 
 
 
+    if (!hasSelection) return null;
+
     return (
         <div className={`${ui.panel} pointer-events-none relative w-[min(68rem,calc(100vw-0.75rem))] overflow-hidden`}>
             {(selectedCamp || selectedGroundPoint) && (
@@ -199,48 +203,6 @@ export function ActionHotbar() {
             )}
 
             <div ref={contentScrollRef} className="flex max-h-[42vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">
-                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-                    <div className="shrink-0 rounded-sm border border-[#3a352a] bg-[#14120f]/80 px-2 py-1">
-                        <div className="flex items-center gap-2">
-                            <img
-                                src={selectedCampIsPort || pendingShipLaunch || pendingShipAttack ? uiAsset('Boat') : uiAsset('House')}
-                                alt="Selection"
-                                className="h-7 w-7 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
-                            />
-                            <div className="min-w-0">
-                                <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{t('hud.selection')}</div>
-                                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#f4eef5]">
-                                    {pendingShipAttack && t('hud.ship_number', { id: pendingShipAttack.shipId })}
-                                    {!pendingShipAttack && pendingShipLaunch && `${boatLabel(pendingShipLaunch.boatType)} #${pendingShipLaunch.fromPortId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && selectedCamp && `${selectedCampIsPort ? t('hud.port') : t('hud.camp')} #${selectedCampId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedGroundPoint && t('hud.position', { x: Math.round(selectedGroundPoint.x), z: Math.round(selectedGroundPoint.z) })}
-                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && !selectedGroundPoint && selectedEntity && entityLabel}
-                                    {!hasSelection && t('hud.none')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {summaryChips.map((chip) => (
-                        <div key={chip.label} className="shrink-0 rounded-sm border border-[#1a2325] bg-[#0d1417]/80 px-2 py-1">
-                            <div className="flex items-center gap-1.5">
-                                <img src={chip.icon} alt={chip.label} className="h-5 w-5 shrink-0 object-contain opacity-95" />
-                                <div>
-                                    <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{chip.label}</div>
-                                    <div className={`text-[10px] font-black uppercase ${chip.tone}`}>{chip.value}</div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-
-                    {!hasSelection && (
-                        <div className="shrink-0 rounded-sm border border-[#1a2325] bg-[#0d1417]/80 px-2 py-1">
-                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{t('hud.hint')}</div>
-                            <div className="text-[10px] font-black uppercase text-[#f4eef5]">{t('hud.select_camp_or_unit')}</div>
-                        </div>
-                    )}
-                </div>
-
                 {selectedCamp && (
                     <div className="flex flex-col gap-2">
                         <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -500,6 +462,7 @@ export function ActionHotbar() {
 }
 export function SkillHotbar() {
     const { t } = useTranslation();
+    const [isCollapsed, setIsCollapsed] = useState(false);
     const skillCooldowns = useGameState(s => s.skillCooldowns);
     const skills = useGameState(s => s.skills);
     const selectedTroopIds = useGameState(s => s.selectedTroopIds);
@@ -519,65 +482,77 @@ export function SkillHotbar() {
     };
 
     return (
-        <div className="flex flex-col gap-2 pointer-events-auto bg-[#0d1417]/80 backdrop-blur-md px-2 py-3 rounded-xl border border-[#1a2325] shadow-2xl">
-            {skills.map((skill) => {
-                const cdState = skillCooldowns.get(skill.id);
-                const remaining = cdState?.remaining || 0;
-                const total = cdState?.total || 1;
-                const isOnCooldown = remaining > 0;
-                const hasSelectedCaster = Array.from(selectedTroopIds).some((troopId) => troops.get(troopId)?.troopType === skill.troopType);
-                const progress = (remaining / total) * 100;
-                const name = t(`hud.skills.${skill.id}.name`, skill.name);
-                const description = t(`hud.skills.${skill.id}.description`, skill.description);
-                const iconName = skillIconById[skill.id] ?? skill.icon;
+        <div className={`pointer-events-auto flex items-center transition-transform duration-300 ease-out ${isCollapsed ? 'translate-x-[calc(100%_-_2.25rem)]' : 'translate-x-0'}`}>
+            <Button
+                variant="simple"
+                size="sm"
+                type="button"
+                onClick={() => setIsCollapsed((value) => !value)}
+                className="h-11 w-8 min-h-0 rounded-l-md rounded-r-none border-[#AA7C11]/60 border-r-0 bg-[#14120f]/95 px-0 text-sm font-black text-[#F5D76E] shadow-[0_4px_14px_rgba(0,0,0,0.35)]"
+                aria-label={isCollapsed ? t('hud.expand_skills', 'Expand skills') : t('hud.collapse_skills', 'Collapse skills')}
+            >
+                {isCollapsed ? '<' : '>'}
+            </Button>
+            <div className="flex flex-col gap-2 bg-[#0d1417]/80 backdrop-blur-md px-2 py-3 rounded-l-xl border border-[#1a2325] shadow-2xl">
+                {skills.map((skill) => {
+                    const cdState = skillCooldowns.get(skill.id);
+                    const remaining = cdState?.remaining || 0;
+                    const total = cdState?.total || 1;
+                    const isOnCooldown = remaining > 0;
+                    const hasSelectedCaster = Array.from(selectedTroopIds).some((troopId) => troops.get(troopId)?.troopType === skill.troopType);
+                    const progress = (remaining / total) * 100;
+                    const name = t(`hud.skills.${skill.id}.name`, skill.name);
+                    const description = t(`hud.skills.${skill.id}.description`, skill.description);
+                    const iconName = skillIconById[skill.id] ?? skill.icon;
 
-                return (
-                    <div key={skill.id} className="relative group">
-                        <Button
-                            variant="simple"
-                            size="sm"
-                            onClick={() => !isOnCooldown && hasSelectedCaster && game.useSkill(skill.id)}
-                            disabled={isOnCooldown || !hasSelectedCaster}
-                            className="relative h-14 w-14 min-h-0 px-0 py-0"
-                            aria-label={name}
-                        >
-                            <img
-                                src={`/ui/${iconName}-icon.png`}
-                                alt={skill.name}
-                                className="h-8 w-8 object-contain"
-                            />
+                    return (
+                        <div key={skill.id} className="relative group">
+                            <Button
+                                variant="simple"
+                                size="sm"
+                                onClick={() => !isOnCooldown && hasSelectedCaster && game.useSkill(skill.id)}
+                                disabled={isOnCooldown || !hasSelectedCaster}
+                                className="relative h-14 w-14 min-h-0 px-0 py-0"
+                                aria-label={name}
+                            >
+                                <img
+                                    src={`/ui/${iconName}-icon.png`}
+                                    alt={skill.name}
+                                    className="h-8 w-8 object-contain"
+                                />
 
-                            {isOnCooldown && (
-                                <div className="absolute inset-0 rounded-lg overflow-hidden">
-                                    <div
-                                        className="absolute bottom-0 left-0 w-full bg-black/70 transition-all duration-100 ease-linear"
-                                        style={{ height: `${progress}%` }}
-                                    />
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        <span className="text-[10px] font-black text-[#8b9ba0]">
-                                            {remaining.toFixed(1)}s
-                                        </span>
+                                {isOnCooldown && (
+                                    <div className="absolute inset-0 rounded-lg overflow-hidden">
+                                        <div
+                                            className="absolute bottom-0 left-0 w-full bg-black/70 transition-all duration-100 ease-linear"
+                                            style={{ height: `${progress}%` }}
+                                        />
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <span className="text-[10px] font-black text-[#8b9ba0]">
+                                                {remaining.toFixed(1)}s
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
-                        </Button>
+                                )}
+                            </Button>
 
-                        <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 w-44 p-2 bg-[#0d1417]/95 border border-[#1a2325] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
-                            <div className="text-[9px] font-black uppercase tracking-widest mb-0.5 text-[#F5D76E]">
-                                {name}
-                            </div>
-                            <div className="text-[8px] text-[#8b9ba0] leading-tight">
-                                {description}
-                            </div>
-                            <div className="mt-1 text-[8px] font-bold text-[#8b9ba0] uppercase">
-                                {isOnCooldown
-                                    ? t('hud.skill_recharging', { time: remaining.toFixed(1) })
-                                    : t('hud.skill_cooldown', { time: skill.cooldown })}
+                            <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 w-44 p-2 bg-[#0d1417]/95 border border-[#1a2325] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-xl">
+                                <div className="text-[9px] font-black uppercase tracking-widest mb-0.5 text-[#F5D76E]">
+                                    {name}
+                                </div>
+                                <div className="text-[8px] text-[#8b9ba0] leading-tight">
+                                    {description}
+                                </div>
+                                <div className="mt-1 text-[8px] font-bold text-[#8b9ba0] uppercase">
+                                    {isOnCooldown
+                                        ? t('hud.skill_recharging', { time: remaining.toFixed(1) })
+                                        : t('hud.skill_cooldown', { time: skill.cooldown })}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                );
-            })}
+                    );
+                })}
+            </div>
         </div>
     );
 }

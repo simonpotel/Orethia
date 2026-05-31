@@ -122,7 +122,7 @@ export function Minimap() {
             ctx.beginPath();
             ctx.arc(half, half, half, 0, Math.PI * 2);
             ctx.closePath();
-            ctx.fillStyle = '#0a0f10';
+            ctx.fillStyle = WATER_COLOR;
             ctx.fill();
             ctx.clip();
 
@@ -309,7 +309,7 @@ export function Minimap() {
     return (
         <div
             onClick={handleClick}
-            className="pointer-events-auto relative cursor-pointer rounded-full border border-[#1a2325] bg-[#0a0f10] shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
+            className="pointer-events-auto relative cursor-pointer rounded-full border border-[#1a2325] bg-[#1d3a47] shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
             style={wrapStyle}
         >
             <canvas
