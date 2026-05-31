@@ -81,7 +81,7 @@ function teamToKey(team: number): TeamKey {
 class InstancedSync {
     private prevState = new Float32Array(0);
     private prevColors: TeamKey[] = [];
-    private prevCount = 0;
+    private prevCount = -1;
 
     sync(
         meshes: MeshData[],
