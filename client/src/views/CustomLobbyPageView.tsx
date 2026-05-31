@@ -12,8 +12,8 @@ import { AI_DIFFICULTY_OPTIONS } from '@/constants/ai';
 import { AIDifficulty, CUSTOM_ISLAND_MAX_COUNT, type AIDifficulty as AIDifficultyValue } from '@/network/client/messageTypes';
 import { BIOMES, makeEvenBiomePercentages } from '@/constants/biomes';
 import { BiomePercentSlider } from '@/components/lobby/BiomePercentSlider';
-import { MapSizePresetSelect, MAP_SIZE_PRESETS } from '@/components/lobby/MapSizePresetSelect';
 import { LobbyInvitePanel } from '@/components/lobby/LobbyInvitePanel';
+import { MapSizePresetSelect, DEFAULT_MAP_SIZE_PRESET } from '@/components/lobby/MapSizePresetSelect';
 
 
 const MIN_SATELLITE_ISLANDS = 0;
@@ -25,7 +25,7 @@ export function CustomLobbyPageView() {
     const [lobbyAction, setLobbyAction] = useState<'create' | 'join'>('create');
     const [isMobileSocialOpen, setIsMobileSocialOpen] = useState(false);
     const [seed, setSeed] = useState<number>(-1);
-    const [radius, setRadius] = useState<number>(MAP_SIZE_PRESETS[0].radius);
+    const [radius, setRadius] = useState<number>(DEFAULT_MAP_SIZE_PRESET.radius);
     const [satelliteIslandCount, setSatelliteIslandCount] = useState<number>(DEFAULT_SATELLITE_ISLANDS);
     const [maxPlayers, setMaxPlayers] = useState<number>(4);
     const [aiCount, setAiCount] = useState<number>(0);
@@ -226,7 +226,7 @@ export function CustomLobbyPageView() {
                                 className={`min-h-10 px-3 py-2 text-center font-cinzel text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] transition-colors ${lobbyAction === 'create'
                                     ? 'bg-[#cba85d] text-black'
                                     : 'text-[#8c8577] hover:bg-white/5 hover:text-[#e0dcd0]'
-                                }`}
+                                    }`}
                             >
                                 {t('custom_lobby.host_game')}
                             </button>
@@ -237,7 +237,7 @@ export function CustomLobbyPageView() {
                                 className={`min-h-10 px-3 py-2 text-center font-cinzel text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] transition-colors ${lobbyAction === 'join'
                                     ? 'bg-[#cba85d] text-black'
                                     : 'text-[#8c8577] hover:bg-white/5 hover:text-[#e0dcd0]'
-                                }`}
+                                    }`}
                             >
                                 {t('custom_lobby.join_by_code')}
                             </button>

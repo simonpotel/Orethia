@@ -66,9 +66,9 @@ namespace {
         return it != surfaceByCell.end() && it->second.isCampGround;
     }
 
-    std::unordered_set<uint64_t> computeMainland(const std::unordered_map<uint64_t, TileSurfaceInfo>& surfaceByCell) {
+    std::vector<std::unordered_set<uint64_t>> computeLandComponents(const std::unordered_map<uint64_t, TileSurfaceInfo>& surfaceByCell) {
         std::unordered_set<uint64_t> visited;
-        std::unordered_set<uint64_t> best;
+        std::vector<std::unordered_set<uint64_t>> components;
 
         for (const auto& kv : surfaceByCell) {
             if (!kv.second.isCampGround) continue;
@@ -97,9 +97,13 @@ namespace {
                 }
             }
 
-            if (component.size() > best.size()) best = std::move(component);
+            components.push_back(std::move(component));
         }
-        return best;
+
+        std::sort(components.begin(), components.end(), [](const auto& a, const auto& b) {
+            return a.size() > b.size();
+        });
+        return components;
     }
 
     bool findPortWaterLane(int q, int r, const std::vector<PacketMapTile>& tiles, AxialCell& outWater, uint8_t& outRotation, int& outRun) {
@@ -185,7 +189,10 @@ void World::loadDefault(Game& game) {
         if (water) waterTiles.push_back({(int)t.q, (int)t.r});
     }
 
-    const std::unordered_set<uint64_t> mainland = computeMainland(surfaceByCell);
+    const std::vector<std::unordered_set<uint64_t>> landComponents = computeLandComponents(surfaceByCell);
+    const std::unordered_set<uint64_t> mainland = landComponents.empty()
+        ? std::unordered_set<uint64_t>{}
+        : landComponents.front();
     auto mainlandKey = [](int q, int r) {
         return ((uint64_t)q << 32) | (uint32_t)r;
     };
@@ -193,15 +200,19 @@ void World::loadDefault(Game& game) {
         const uint64_t key = mainlandKey(q, r);
         return isLandCell(q, r, surfaceByCell) && (mainland.empty() || mainland.count(key) > 0);
     };
-    auto hasPortLandApproach = [&](int q, int r, uint8_t waterDir) {
+    auto isIslandLandCell = [&](const std::unordered_set<uint64_t>& island, int q, int r) {
+        if (!isLandCell(q, r, surfaceByCell)) return false;
+        return island.empty() || island.count(mainlandKey(q, r)) > 0;
+    };
+    auto hasIslandPortLandApproach = [&](const std::unordered_set<uint64_t>& island, int q, int r, uint8_t waterDir) {
         const AxialCell& out = kAxialDirs[waterDir];
         const int inlandQ = q - out.q;
         const int inlandR = r - out.r;
         const int deepInlandQ = q - out.q * 2;
         const int deepInlandR = r - out.r * 2;
 
-        if (!isMainlandLandCell(q, r)) return false;
-        if (!isMainlandLandCell(inlandQ, inlandR)) return false;
+        if (!isIslandLandCell(island, q, r)) return false;
+        if (!isIslandLandCell(island, inlandQ, inlandR)) return false;
 
         int approachCells = 0;
         const std::array<AxialCell, 5> approach = {
@@ -212,10 +223,13 @@ void World::loadDefault(Game& game) {
             AxialCell{ q + kAxialDirs[(waterDir + 3) % 6].q, r + kAxialDirs[(waterDir + 3) % 6].r }
         };
         for (const auto& cell : approach) {
-            if (isMainlandLandCell(cell.q, cell.r)) approachCells++;
+            if (isIslandLandCell(island, cell.q, cell.r)) approachCells++;
         }
 
         return approachCells >= 3;
+    };
+    auto hasPortLandApproach = [&](int q, int r, uint8_t waterDir) {
+        return hasIslandPortLandApproach(mainland, q, r, waterDir);
     };
     std::vector<AxialCell> pool;
     for (int rSearch = kCampZoneRadiusHex; rSearch >= 2; rSearch--) {
@@ -302,6 +316,74 @@ void World::loadDefault(Game& game) {
         const PortCandidate candidate = portPool[bestIndex];
         selectedPorts.push_back(candidate.land);
         portPool.erase(portPool.begin() + bestIndex);
+
+        const auto [x, z] = axialToWorld(candidate.land.q, candidate.land.r);
+        const auto [waterCenterX, waterCenterZ] = axialToWorld(candidate.water.q, candidate.water.r);
+        const float dx = waterCenterX - x;
+        const float dz = waterCenterZ - z;
+        const float dist = std::max(0.001f, std::sqrt(dx * dx + dz * dz));
+        const float nx = dx / dist;
+        const float nz = dz / dist;
+        const float modelX = x + nx * kHexSize * kPortShoreOffset;
+        const float modelZ = z + nz * kHexSize * kPortShoreOffset;
+        const float berthX = waterCenterX;
+        const float berthZ = waterCenterZ;
+        uint8_t lvl = 0;
+        auto it = std::find_if(tiles.begin(), tiles.end(), [&](const auto& t){ return t.q == candidate.land.q && t.r == candidate.land.r; });
+        if (it != tiles.end()) lvl = it->level;
+
+        const float dockRotY = std::atan2(nx, nz) - 1.57079633f;
+        game.addCampTyped<Port>(
+            x,
+            kTerrainBaseY + lvl * 0.5f + kCampGroundYOffset,
+            z,
+            candidate.rotation,
+            modelX,
+            modelZ,
+            berthX,
+            berthZ,
+            dockRotY
+        );
+    }
+
+    // un port par île satellite : on garantit que chaque petite île dispose d'un accès maritime
+    for (size_t isl = 1; isl < landComponents.size(); ++isl) {
+        const auto& island = landComponents[isl];
+        if (island.empty()) continue;
+
+        std::vector<PortCandidate> satellitePool;
+        for (const uint64_t key : island) {
+            const int q = (int)(key >> 32);
+            const int r = (int)(uint32_t)key;
+            if (game.getMapRadius() - hexDist(q, r) < 1) continue;
+
+            AxialCell water{};
+            uint8_t waterDir = 0;
+            int waterRun = 0;
+            if (!findPortWaterLane(q, r, tiles, water, waterDir, waterRun)) continue;
+            if (portFootprintTouchesCamp({ q, r }, water, waterDir, selected)) continue;
+            if (portFootprintTouchesCamp({ q, r }, water, waterDir, selectedPorts)) continue;
+            if (!hasIslandPortLandApproach(island, q, r, waterDir)) continue;
+
+            satellitePool.push_back({ { q, r }, water, waterDir, waterRun });
+        }
+
+        if (satellitePool.empty()) continue;
+
+        int bestIndex = 0;
+        int bestScore = -999999;
+        for (int i = 0; i < (int)satellitePool.size(); ++i) {
+            const auto& candidate = satellitePool[i];
+            const int edgeScore = hexDist(candidate.land.q, candidate.land.r);
+            const int score = edgeScore * 6 + candidate.waterRun * 10 + (int)(rng() % 5);
+            if (score > bestScore) {
+                bestScore = score;
+                bestIndex = i;
+            }
+        }
+
+        const PortCandidate candidate = satellitePool[bestIndex];
+        selectedPorts.push_back(candidate.land);
 
         const auto [x, z] = axialToWorld(candidate.land.q, candidate.land.r);
         const auto [waterCenterX, waterCenterZ] = axialToWorld(candidate.water.q, candidate.water.r);

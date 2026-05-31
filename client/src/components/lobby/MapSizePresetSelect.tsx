@@ -7,10 +7,12 @@ export interface MapSizePreset {
 }
 
 export const MAP_SIZE_PRESETS: MapSizePreset[] = [
-    { id: 'small', label: 'Small', radius: 50 },
+    { id: 'small', label: 'Small', radius: 75 },
     { id: 'medium', label: 'Medium', radius: 100 },
-    { id: 'large', label: 'Large', radius: 150 },
+    { id: 'large', label: 'Large', radius: 125 },
 ];
+
+export const DEFAULT_MAP_SIZE_PRESET = MAP_SIZE_PRESETS[1];
 
 interface MapSizePresetSelectProps {
     value: number;
