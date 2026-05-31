@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/Button';
 import { getRankFromElo, getRankAsset } from '@/services/rankSystem';
 import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
 
 interface MatchmakingCardProps {
     mode: 'ranked' | 'unranked' | null;
@@ -19,6 +20,32 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
     const { t } = useTranslation();
     const { status, elapsedSeconds, queueStatus, matchFound, phase, lastError } = useMatchmaking(mode);
     const { user } = useAuth();
+    const [forceStartDeadline, setForceStartDeadline] = useState<number | null>(null);
+    const [displayForceStartMs, setDisplayForceStartMs] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (!queueStatus || queueStatus.forceStartInMs === null) {
+            setForceStartDeadline(null);
+            setDisplayForceStartMs(null);
+            return;
+        }
+
+        const nextMs = Math.max(0, queueStatus.forceStartInMs);
+        setForceStartDeadline(Date.now() + nextMs);
+        setDisplayForceStartMs(nextMs);
+    }, [queueStatus?.forceStartInMs, queueStatus?.queueSize]);
+
+    useEffect(() => {
+        if (forceStartDeadline === null) return;
+
+        const tick = () => {
+            setDisplayForceStartMs(Math.max(0, forceStartDeadline - Date.now()));
+        };
+
+        tick();
+        const timer = window.setInterval(tick, 250);
+        return () => window.clearInterval(timer);
+    }, [forceStartDeadline]);
 
     if (!mode) return null;
 
@@ -115,9 +142,9 @@ export function MatchmakingCard({ mode, onCancel }: MatchmakingCardProps) {
                             <span className="text-white/10">•</span>
                             {queueStatus.queueSize < 2 ? (
                                 <div className="lowercase italic tracking-normal text-[#8b9ba0]/60">{t('matchmaking.waiting', 'waiting...')}</div>
-                            ) : queueStatus.forceStartInMs !== null && queueStatus.forceStartInMs > 0 ? (
+                            ) : displayForceStartMs !== null && displayForceStartMs > 0 ? (
                                 <div>
-                                    {t('matchmaking.starts_in', 'STARTS IN')} <span className="text-white font-bold" style={{ color: activeColor }}>{Math.ceil(queueStatus.forceStartInMs / 1000)}S</span>
+                                    {t('matchmaking.starts_in', 'STARTS IN')} <span className="text-white font-bold" style={{ color: activeColor }}>{Math.ceil(displayForceStartMs / 1000)}S</span>
                                 </div>
                             ) : (
                                 <div className="animate-pulse" style={{ color: activeColor }}>{t('matchmaking.starting', 'STARTING...')}</div>

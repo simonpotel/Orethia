@@ -62,6 +62,8 @@ export function PlayerLobbyView({
     const navSlotRef = useRef<HTMLElement | null>(null);
     const navContentRef = useRef<HTMLDivElement | null>(null);
     const pendingIncomingCount = socialState.friends.filter((f) => f.status === 'pending_in').length;
+    const unreadMessageCount = Object.values(socialState.unreadCounts).reduce((total, count) => total + count, 0);
+    const socialNotificationCount = pendingIncomingCount + unreadMessageCount;
     const coins = user?.coins ?? 0;
     const currentAvatar = user?.avatar || DEFAULT_PROFILE_AVATAR;
 
@@ -121,7 +123,7 @@ export function PlayerLobbyView({
             resizeObserver.disconnect();
             window.removeEventListener('resize', updateNavSize);
         };
-    }, [t, pendingIncomingCount, coins, user?.pseudo]);
+    }, [t, socialNotificationCount, coins, user?.pseudo]);
 
     useEffect(() => {
         if (desktopNavVisible) {
@@ -218,9 +220,9 @@ export function PlayerLobbyView({
                         >
                             <img src="/ui/Beer.webp" alt="" className="lobby-header-nav-icon object-contain" />
                             <span>{t('lobby.social')}</span>
-                            {pendingIncomingCount > 0 && (
+                            {socialNotificationCount > 0 && (
                                 <span className="ml-2 inline-flex min-w-[18px] h-[18px] px-1 items-center justify-center rounded-full bg-[#d94848] text-white text-[10px] leading-none font-bold">
-                                    {pendingIncomingCount > 99 ? '99+' : pendingIncomingCount}
+                                    {socialNotificationCount > 99 ? '99+' : socialNotificationCount}
                                 </span>
                             )}
                             <span className={`absolute -bottom-2 left-0 h-px bg-[#F5D76E] transition-all duration-200 ${activeMenu === 'social' ? 'w-full opacity-100' : 'w-0 opacity-0 group-hover/nav:w-full group-hover/nav:opacity-60'}`} />
@@ -315,7 +317,7 @@ export function PlayerLobbyView({
                 isOpen={mobileMenuOpen}
                 onClose={() => setMobileMenuOpen(false)}
                 activeMenu={activeMenu}
-                pendingIncomingCount={pendingIncomingCount}
+                socialNotificationCount={socialNotificationCount}
                 onOpenPlay={onOpenPlay}
                 onOpenSocial={onOpenSocial}
                 onOpenLobby={onOpenLobby}

@@ -21,6 +21,8 @@ export class MatchmakingService {
     private readonly logger = new Logger(MatchmakingService.name);
     private rankedQueue: QueuedPlayer[] = [];
     private unrankedQueue: QueuedPlayer[] = [];
+    private rankedReadySince: number | null = null;
+    private unrankedReadySince: number | null = null;
 
     public addToQueue(player: QueuedPlayer): void {
         const entry = { ...player, searchStartTime: player.searchStartTime || Date.now() };
@@ -29,6 +31,7 @@ export class MatchmakingService {
         } else {
             this.unrankedQueue.push(entry);
         }
+        this.updateReadySince(player.type);
         this.logQueueSizes(`+ ${player.userId} (${player.type}, elo ${player.elo})`);
     }
 
@@ -36,9 +39,31 @@ export class MatchmakingService {
         const before = this.rankedQueue.length + this.unrankedQueue.length;
         this.rankedQueue = this.rankedQueue.filter((p) => p.userId !== userId);
         this.unrankedQueue = this.unrankedQueue.filter((p) => p.userId !== userId);
+        this.updateReadySince('ranked');
+        this.updateReadySince('unranked');
         if (this.rankedQueue.length + this.unrankedQueue.length !== before) {
             this.logQueueSizes(`- ${userId}`);
         }
+    }
+
+    private updateReadySince(type: 'ranked' | 'unranked', now = Date.now()): void {
+        const queue = type === 'ranked' ? this.rankedQueue : this.unrankedQueue;
+        const hasMinimumPlayers = queue.length >= MatchmakingService.MIN_LOBBY_SIZE;
+
+        if (type === 'ranked') {
+            this.rankedReadySince = hasMinimumPlayers
+                ? (this.rankedReadySince ?? now)
+                : null;
+            return;
+        }
+
+        this.unrankedReadySince = hasMinimumPlayers
+            ? (this.unrankedReadySince ?? now)
+            : null;
+    }
+
+    private getReadySince(type: 'ranked' | 'unranked'): number | null {
+        return type === 'ranked' ? this.rankedReadySince : this.unrankedReadySince;
     }
 
     private logQueueSizes(reason: string): void {
@@ -58,10 +83,10 @@ export class MatchmakingService {
             const me = arr.find((p) => p.userId === userId);
             if (!me) continue;
             const now = Date.now();
-            const oldest = arr.reduce((min, p) => p.searchStartTime < min ? p.searchStartTime : min, me.searchStartTime);
-            const oldestWait = now - oldest;
+            this.updateReadySince(type, now);
+            const readySince = this.getReadySince(type);
             const forceStartInMs = arr.length >= MatchmakingService.MIN_LOBBY_SIZE
-                ? Math.max(0, this.forceMatchMs(type) - oldestWait)
+                ? Math.max(0, this.forceMatchMs(type) - Math.max(0, now - (readySince ?? now)))
                 : null;
             return {
                 type,
@@ -83,6 +108,8 @@ export class MatchmakingService {
 
     public processQueue(): Match[] {
         const now = Date.now();
+        this.updateReadySince('ranked', now);
+        this.updateReadySince('unranked', now);
         const ranked = this.buildMatches(this.rankedQueue, now, true);
         const unranked = this.buildMatches(this.unrankedQueue, now, false);
 
@@ -92,6 +119,8 @@ export class MatchmakingService {
         ]);
         this.rankedQueue = this.rankedQueue.filter((p) => !matchedIds.has(p.userId));
         this.unrankedQueue = this.unrankedQueue.filter((p) => !matchedIds.has(p.userId));
+        this.updateReadySince('ranked', now);
+        this.updateReadySince('unranked', now);
 
         return [...ranked.matches, ...unranked.matches];
     }
@@ -106,7 +135,8 @@ export class MatchmakingService {
 
             const seedWait = now - seed.searchStartTime;
             const forceThreshold = this.forceMatchMs(seed.type);
-            const forceAllowed = seedWait >= forceThreshold;
+            const readySince = this.getReadySince(seed.type);
+            const forceAllowed = readySince !== null && now - readySince >= forceThreshold;
             const candidates = sorted
                 .filter((p) => p.userId !== seed.userId && !matchedUserIds.has(p.userId))
                 .filter((p) => {

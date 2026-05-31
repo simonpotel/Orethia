@@ -21,6 +21,8 @@ export class Game {
     private joinTimeout: ReturnType<typeof setTimeout> | null = null;
     private maintenanceInterval: ReturnType<typeof setInterval> | null = null;
     private pendingAIQuickStart = false;
+    private gameLoadedAckSent = false;
+    private tileFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
     // buffer de tiles en attente de spawn progressif
     private pendingTiles: import('@/network/client/messageTypes').PacketMapTile[] = [];
@@ -145,6 +147,11 @@ export class Game {
                 case 'DISCONNECTED':
                     // vider le buffer de spawn progressif avant de reset le state
                     this.pendingTiles = [];
+                    this.gameLoadedAckSent = false;
+                    if (this.tileFlushTimer !== null) {
+                        clearTimeout(this.tileFlushTimer);
+                        this.tileFlushTimer = null;
+                    }
                     this.resetCapturePacketProbe();
                     if (this.tileFlushRaf !== null) {
                         cancelAnimationFrame(this.tileFlushRaf);
@@ -429,7 +436,12 @@ export class Game {
                             s.map.radius = payload.radius;
                             s.map.islandCount = payload.islandCount;
                             s.map.tiles = [];
-                            s.mapLoad = { totalTiles: payload.tileCount ?? 0, troopModelsReady: false };
+                            s.mapLoad = {
+                                totalTiles: payload.tileCount ?? 0,
+                                troopModelsReady: s.mapLoad.troopModelsReady,
+                                awaitingServerStart: s.mapLoad.awaitingServerStart,
+                                localReadySent: s.mapLoad.localReadySent,
+                            };
                             break;
                         case MessageType.S2C_TROOP_MODELS: {
                             s.mapLoad = { ...s.mapLoad, troopModelsReady: true };
@@ -526,19 +538,19 @@ export class Game {
                         case MessageType.S2C_GAME_PREPARE:
                             // Le serveur annonce le début imminent. On affiche le loading
                             // et on confirme via C2S_GAME_LOADED dès que possible.
-                            console.log("[Network] S2C_GAME_PREPARE received, confirming LOADED.");
+                            console.log("[Network] S2C_GAME_PREPARE received, waiting for local load before LOADED.");
+                            this.gameLoadedAckSent = false;
                             s.showWorldLoading = true;
-                            // envoi du LOADED hors du updateState (qui exige une fonction pure)
-                            queueMicrotask(() => {
-                                this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_GAME_LOADED, data: new ArrayBuffer(0) });
-                            });
+                            s.mapLoad = { ...s.mapLoad, awaitingServerStart: true, localReadySent: false };
                             break;
                         case MessageType.S2C_GAME_START:
                             console.log("[Network] S2C_GAME_START received! Transitioning to PLAYING status.");
+                            this.gameLoadedAckSent = false;
                             s.status = AppStatus.PLAYING;
                             s.gameStarted = true;
                             s.showStartMessage = true;
                             s.showWorldLoading = false;
+                            s.mapLoad = { ...s.mapLoad, awaitingServerStart: false };
                             s.lobbyCountdown = null;
                             break;
                         case MessageType.S2C_GAME_END:
@@ -649,19 +661,21 @@ export class Game {
             if (hasGameStart) {
                 setTimeout(() => {
                     this.updateState(st => { st.showStartMessage = false; });
-                }, 2000);
+                }, 5700);
             }
         }
     }
 
     // spawn progressif : expose TILES_PER_FRAME tiles par frame dans le state React
     private scheduleTileFlush() {
-        if (this.tileFlushRaf !== null) return; // déjà planifié
-        this.tileFlushRaf = requestAnimationFrame(() => {
+        if (this.tileFlushRaf !== null || this.tileFlushTimer !== null) return;
+        const flush = () => {
             this.tileFlushRaf = null;
+            this.tileFlushTimer = null;
             if (this.pendingTiles.length === 0) return;
 
-            const batch = this.pendingTiles.splice(0, TILES_PER_FRAME);
+            const batchSize = document.hidden ? TILES_PER_FRAME * 4 : TILES_PER_FRAME;
+            const batch = this.pendingTiles.splice(0, batchSize);
             this.updateState(s => {
                 // on crée un nouveau tableau pour déclencher le useMemo dans Terrain
                 s.map.tiles = [...s.map.tiles, ...batch];
@@ -671,7 +685,13 @@ export class Game {
             if (this.pendingTiles.length > 0) {
                 this.scheduleTileFlush();
             }
-        });
+        };
+
+        if (document.hidden) {
+            this.tileFlushTimer = setTimeout(flush, 0);
+        } else {
+            this.tileFlushRaf = requestAnimationFrame(flush);
+        }
     }
 
     // envoi de données (via le worker)
@@ -746,7 +766,14 @@ export class Game {
 
     private startJoinWithTimeout() {
         if (this.joinTimeout) clearTimeout(this.joinTimeout);
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; });
+        this.gameLoadedAckSent = false;
+        this.pendingTiles = [];
+        this.updateState(s => {
+            s.status = AppStatus.WAITING_JOINT;
+            s.multiplayer.lobbyJoinError = null;
+            s.showWorldLoading = false;
+            s.mapLoad = { ...initialGameState.mapLoad };
+        });
         // Si le serveur ne répond pas en 5s, on reset l'état
         this.joinTimeout = setTimeout(() => {
             if (this.state.status === AppStatus.WAITING_JOINT) {
@@ -1070,6 +1097,15 @@ export class Game {
     }
 
     // met à jour l'état immutable et notifie les listeners
+    public confirmGameLoaded() {
+        if (!this.state.mapLoad.awaitingServerStart || this.gameLoadedAckSent) return;
+        this.gameLoadedAckSent = true;
+        this.worker.postMessage({ type: 'SEND', msgType: MessageType.C2S_GAME_LOADED, data: new ArrayBuffer(0) });
+        this.updateState(s => {
+            s.mapLoad = { ...s.mapLoad, localReadySent: true };
+        });
+    }
+
     public updateState(updater: (state: GameState) => void) {
         const newState: GameState = {
             ...this.state,
@@ -1124,6 +1160,10 @@ export class Game {
             cancelAnimationFrame(this.tileFlushRaf);
             this.tileFlushRaf = null;
         }
+        if (this.tileFlushTimer !== null) {
+            clearTimeout(this.tileFlushTimer);
+            this.tileFlushTimer = null;
+        }
         this.worker.onmessage = null;
         this.worker.terminate();
         this.listeners = [];
@@ -1138,6 +1178,7 @@ export class Game {
     public resumeNotifications() { this.notificationsSuspended = false; this.notifyListeners(); }
 
     public resetState(keepLobby = false) {
+        this.gameLoadedAckSent = false;
         if (keepLobby) {
             this.state = { ...this.state, entities: new Map(), troops: new Map(), regions: new Map(this.state.regions), pendingShipLaunch: null, map: { ...this.state.map } };
         } else {
@@ -1158,12 +1199,17 @@ export class Game {
 
     public returnToLobby() {
         this.pendingAIQuickStart = false;
+        this.gameLoadedAckSent = false;
         this.resetCapturePacketProbe();
         // vider le buffer de spawn progressif
         this.pendingTiles = [];
         if (this.tileFlushRaf !== null) {
             cancelAnimationFrame(this.tileFlushRaf);
             this.tileFlushRaf = null;
+        }
+        if (this.tileFlushTimer !== null) {
+            clearTimeout(this.tileFlushTimer);
+            this.tileFlushTimer = null;
         }
         this.updateState(s => {
             s.status = AppStatus.CONNECTED;
@@ -1194,6 +1240,7 @@ export class Game {
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };
+            s.mapLoad = { ...initialGameState.mapLoad };
         });
     }
 

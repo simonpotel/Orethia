@@ -5,10 +5,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { Avatar } from '@/components/ui/Avatar';
 import { DEFAULT_PROFILE_AVATAR, LOCAL_PROFILE_AVATAR_CATALOG } from '@/constants/avatars';
 import type { LobbyPlayerInfo } from '@/network/client/messageTypes';
+import { game } from '@/store/gameStore';
 
 const AI_AVATAR = '/avatars/jarl.png';
 const FALLBACK_AVATARS = LOCAL_PROFILE_AVATAR_CATALOG.map((avatar) => avatar.path);
-const READY_HOLD_MS = 1800;
 const FADE_MS = 800;
 
 function fallbackAvatarForPlayer(player: LobbyPlayerInfo): string {
@@ -108,39 +108,49 @@ export function MapLoadingOverlay() {
     const totalTiles = useGameState((s) => s.mapLoad.totalTiles);
     const tilesReceived = useGameState((s) => s.map.tiles.length);
     const troopModelsReady = useGameState((s) => s.mapLoad.troopModelsReady);
+    const showWorldLoading = useGameState((s) => s.showWorldLoading);
+    const awaitingServerStart = useGameState((s) => s.mapLoad.awaitingServerStart);
+    const localReadySent = useGameState((s) => s.mapLoad.localReadySent);
     const lobbyPlayers = useGameState((s) => s.multiplayer.players);
     const selfPlayerId = useGameState((s) => s.multiplayer.selfPlayerId);
     const matchType = useGameState((s) => s.multiplayer.matchType);
 
     const tilesReady = totalTiles > 0 && tilesReceived >= totalTiles;
     const fullyReady = tilesReady && troopModelsReady;
-    const [phase, setPhase] = useState<'hidden' | 'visible' | 'fading'>('visible');
+    const [phase, setPhase] = useState<'hidden' | 'visible' | 'fading'>(() => showWorldLoading ? 'visible' : 'hidden');
 
     useEffect(() => {
+        if (!showWorldLoading) {
+            if (phase === 'hidden') return;
+            setPhase('fading');
+            const hideTimer = window.setTimeout(() => {
+                setPhase('hidden');
+            }, FADE_MS);
+            return () => window.clearTimeout(hideTimer);
+        }
+
         if (!fullyReady) {
             setPhase('visible');
             return;
         }
 
-        setPhase((current) => current === 'hidden' ? 'visible' : current);
-        const holdTimer = window.setTimeout(() => {
-            setPhase('fading');
-        }, READY_HOLD_MS);
-        const hideTimer = window.setTimeout(() => {
-            setPhase('hidden');
-        }, READY_HOLD_MS + FADE_MS);
+        setPhase('visible');
+        game.confirmGameLoaded();
 
-        return () => {
-            window.clearTimeout(holdTimer);
-            window.clearTimeout(hideTimer);
-        };
-    }, [fullyReady]);
+        return undefined;
+    }, [fullyReady, phase, showWorldLoading]);
 
     if (phase === 'hidden') return null;
 
     const tilePct = totalTiles > 0 ? Math.min(100, Math.round((tilesReceived / totalTiles) * 100)) : 0;
     const overallPct = Math.round(tilePct * 0.85 + (troopModelsReady ? 15 : 0));
-    const label = !tilesReady ? t('hud.streaming_terrain', 'streaming terrain') : t('hud.preloading_units', 'preloading units');
+    const label = !tilesReady
+        ? t('hud.streaming_terrain', 'streaming terrain')
+        : !troopModelsReady
+            ? t('hud.preloading_units', 'preloading units')
+            : localReadySent && awaitingServerStart
+                ? t('hud.waiting_players_ready', 'waiting for players')
+                : t('hud.training_ready', 'ready');
     const players: LobbyPlayerInfo[] = lobbyPlayers.length > 0 ? lobbyPlayers : [{
         id: selfPlayerId ?? 1,
         pseudo: user?.pseudo ?? t('hud.commander', 'Commander {{id}}', { id: selfPlayerId ?? 1 }),

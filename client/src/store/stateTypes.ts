@@ -116,6 +116,8 @@ export interface GameState {
     };
     mapLoad: {
         totalTiles: number;       // 0 = inconnu, sinon nb attendu (depuis S2C_MAP_CONFIG)
+        awaitingServerStart: boolean;
+        localReadySent: boolean;
         troopModelsReady: boolean; // true quand tous les modèles de troupes sont préchargés
     };
     arMode: boolean;
@@ -203,6 +205,8 @@ export const initialGameState: GameState = {
     },
     mapLoad: {
         totalTiles: 0,
+        awaitingServerStart: false,
+        localReadySent: false,
         troopModelsReady: false,
     },
     arMode: false,

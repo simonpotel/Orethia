@@ -31,6 +31,7 @@ import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
 import { MapLoadingOverlay } from '@/components/game/hud/MapLoadingOverlay';
+import { MatchStartCountdown } from '@/components/game/hud/MatchStartCountdown';
 import { CampType, type EntityState, type PacketVRPlayerUpdate } from '@/network/client/messageTypes';
 import type { CampState } from '@/store/stateTypes';
 import { game } from '@/store/gameStore';
@@ -580,18 +581,7 @@ function MatchOverlays() {
             )}
 
             {showStartMessage && (
-                <div className="absolute inset-0 z-[200] flex items-center justify-center pointer-events-none">
-                    <div className={`${ui.panel} border border-[#314245] bg-[#0d1417]/92 px-8 py-5 shadow-[0_18px_40px_rgba(0,0,0,0.45)]`}>
-                        <div className="text-center">
-                            <div className="text-[10px] font-black uppercase tracking-[0.32em] text-[#8b9ba0]">
-                                {t('hud.operation_live', 'operation live')}
-                            </div>
-                            <div className="mt-2 text-3xl font-black uppercase tracking-[0.12em] text-[#F5D76E]">
-                                {t('hud.engage', 'engage')}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <MatchStartCountdown />
             )}
 
             <MapLoadingOverlay />

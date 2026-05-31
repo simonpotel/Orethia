@@ -724,16 +724,59 @@ function createSocialStore() {
                 }
             );
         },
-        inviteToLobby: (targetUserId: number, lobbyId: number, lobbyCode: string, message?: string) => {
+        inviteToLobby: (targetUserId: number, lobbyId: number, lobbyCode: string, message?: string): Promise<boolean> => {
+            const currentUser = authStore.getState().user;
+            const trimmedCode = lobbyCode.trim().toUpperCase();
+            const trimmedMessage = message?.replace(/:/g, ' ').trim();
+            const inviteBody = `[LOBBY_INVITE]:${lobbyId}:${trimmedCode}${trimmedMessage ? `:${trimmedMessage}` : ''}`;
+            const isFakeFriend = targetUserId >= 9901 && targetUserId <= 9910;
+
+            if (isFakeFriend && currentUser) {
+                const msg: PrivateChatMessage = {
+                    id: Math.floor(Math.random() * 1000000),
+                    fromUserId: currentUser.id,
+                    toUserId: targetUserId,
+                    body: inviteBody,
+                    createdAt: new Date().toISOString(),
+                };
+                pushMessage(targetUserId, msg);
+                setState({ chats: { ...state.chats }, friends: [...state.friends], lastError: null });
+                return Promise.resolve(true);
+            }
+
             if (!socket || socket.disconnected) {
                 setState({ lastError: 'Social socket is disconnected' });
-                return;
+                void connectSocket();
+                return Promise.resolve(false);
             }
+
             const payload: any = { to_user_id: targetUserId, lobby_id: lobbyId };
-            if (lobbyCode && lobbyCode.trim().length === 6) payload.lobby_code = lobbyCode.trim();
-            if (message) payload.message = message;
-            
-            socket.emit('lobby_invite', payload);
+            if (trimmedCode.length === 6) payload.lobby_code = trimmedCode;
+            if (trimmedMessage) payload.message = trimmedMessage;
+
+            return new Promise<boolean>((resolve) => {
+                const timeout = window.setTimeout(() => {
+                    setState({ lastError: 'Lobby invite timed out' });
+                    resolve(false);
+                }, 10000);
+
+                socket!.emit('lobby_invite', payload, (ack?: SocialAck<any>) => {
+                    window.clearTimeout(timeout);
+                    const error = readAckError(ack, 'Lobby invite failed');
+                    if (error) {
+                        setState({ lastError: error });
+                        resolve(false);
+                        return;
+                    }
+                    if (!ack?.ok) {
+                        setState({ lastError: 'Lobby invite failed' });
+                        resolve(false);
+                        return;
+                    }
+                    setState({ lastError: null });
+                    resolve(true);
+                });
+            });
         },
     };
 }

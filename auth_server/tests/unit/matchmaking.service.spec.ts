@@ -16,6 +16,10 @@ describe('MatchmakingService', () => {
         service = new MatchmakingService();
     });
 
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     it('keeps ranked and unranked queues separate', () => {
         service.addToQueue(makePlayer({ userId: 'u1', type: 'ranked', searchStartTime: Date.now() - 60_000 }));
         service.addToQueue(makePlayer({ userId: 'u2', type: 'unranked', searchStartTime: Date.now() - 60_000 }));
@@ -28,9 +32,11 @@ describe('MatchmakingService', () => {
         expect(service.processQueue().length).toBe(0);
     });
 
-    it('force-matches unranked after 30s with 2+ players regardless of elo', () => {
+    it('force-matches unranked 10s after the queue reaches 2+ players regardless of elo', () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
         service.addToQueue(makePlayer({ userId: 'u1', elo: 1000, type: 'unranked', searchStartTime: Date.now() - 31_000 }));
         service.addToQueue(makePlayer({ userId: 'u2', elo: 9000, type: 'unranked' }));
+        jest.advanceTimersByTime(10_000);
         const matches = service.processQueue();
         expect(matches.length).toBe(1);
         expect(matches[0].players.length).toBe(2);
@@ -71,8 +77,10 @@ describe('MatchmakingService', () => {
     });
 
     it('force-matches ranked after 30s even with large elo gap', () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
         service.addToQueue(makePlayer({ userId: 'u1', elo: 1000, type: 'ranked', searchStartTime: Date.now() - 31_000 }));
         service.addToQueue(makePlayer({ userId: 'u2', elo: 5000, type: 'ranked' }));
+        jest.advanceTimersByTime(30_000);
         const matches = service.processQueue();
         expect(matches.length).toBe(1);
         expect(matches[0].players.length).toBe(2);
@@ -87,11 +95,13 @@ describe('MatchmakingService', () => {
         expect(matches[0].players.length).toBe(9);
     });
 
-    it('forms a 9-lobby then a smaller forced lobby when remainder waited 30s', () => {
+    it('forms a 9-lobby then a smaller forced lobby when the queue has been ready for 10s', () => {
+        jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
         const old = Date.now() - 31_000;
         for (let i = 0; i < 12; i++) {
             service.addToQueue(makePlayer({ userId: `u${i}`, elo: 1000 + i, type: 'unranked', searchStartTime: old }));
         }
+        jest.advanceTimersByTime(10_000);
         const matches = service.processQueue();
         expect(matches.length).toBe(2);
         expect(matches[0].players.length).toBe(9);

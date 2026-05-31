@@ -916,7 +916,7 @@ void Game::startGame() {
         std::lock_guard<std::mutex> lock(mutex);
         prepareInProgress = true;
         loadedClients.clear();
-        prepareDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        prepareDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
         prepPkt.expectedPlayers = (int)clients.size();
     }
     std::cout << "[GAME] PREPARE: expecting " << prepPkt.expectedPlayers << " clients to confirm LOADED for game #" << id << std::endl;
