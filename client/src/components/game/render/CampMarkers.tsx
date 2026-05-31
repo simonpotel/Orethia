@@ -18,7 +18,7 @@ import type { CampState } from '@/store/stateTypes';
 const CAMP_ZONE_OFFSET_Y = 0.02;
 const CAMP_TILE_INSET = 1.0;
 const CAMP_ASSET_ZONE_MARGIN_HEX = 2;
-const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 3.6;
+const CAMP_CLICK_RADIUS = DEFAULT_HEX_SIZE * 1.6;
 const HIT_OVERLAY_Y = 1.6;
 const RING_TILE_Y = 0.003;
 const FILL_TILE_Y = 0.001;
