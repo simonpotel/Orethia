@@ -508,6 +508,16 @@ export function SkillHotbar() {
 
     if (!gameStarted || skills.length === 0) return null;
 
+    const skillIconById: Record<number, string> = {
+        0: 'Bloodlust',
+        1: 'Warhorn',
+        2: 'Runemend',
+        3: 'Hailstorm',
+        4: 'Bulwark',
+        5: 'Bonebreaker',
+        6: 'Siegefall',
+    };
+
     return (
         <div className="flex flex-col gap-2 pointer-events-auto bg-[#0d1417]/80 backdrop-blur-md px-2 py-3 rounded-xl border border-[#1a2325] shadow-2xl">
             {skills.map((skill) => {
@@ -519,6 +529,7 @@ export function SkillHotbar() {
                 const progress = (remaining / total) * 100;
                 const name = t(`hud.skills.${skill.id}.name`, skill.name);
                 const description = t(`hud.skills.${skill.id}.description`, skill.description);
+                const iconName = skillIconById[skill.id] ?? skill.icon;
 
                 return (
                     <div key={skill.id} className="relative group">
@@ -528,10 +539,13 @@ export function SkillHotbar() {
                             onClick={() => !isOnCooldown && hasSelectedCaster && game.useSkill(skill.id)}
                             disabled={isOnCooldown || !hasSelectedCaster}
                             className="relative h-14 w-14 min-h-0 px-0 py-0"
+                            aria-label={name}
                         >
-                            <span className="text-[9px] font-black uppercase tracking-wider">
-                                {skill.icon}
-                            </span>
+                            <img
+                                src={`/ui/${iconName}-icon.png`}
+                                alt={skill.name}
+                                className="h-8 w-8 object-contain"
+                            />
 
                             {isOnCooldown && (
                                 <div className="absolute inset-0 rounded-lg overflow-hidden">
