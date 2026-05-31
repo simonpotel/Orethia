@@ -5,7 +5,16 @@
 void Chat::onChatReceive(int clientSocket, const char* message) {
     ChatMessageData chatMsg;
     memset(&chatMsg, 0, sizeof(chatMsg));
-    snprintf(chatMsg.sender, 64, "@[Client %d]", clientSocket);
+
+    std::string sender;
+    if (senderResolver) {
+        sender = senderResolver(clientSocket);
+    }
+    if (sender.empty()) {
+        sender = "Client " + std::to_string(clientSocket);
+    }
+    snprintf(chatMsg.sender, sizeof(chatMsg.sender), "%s", sender.c_str());
+
     strncpy(chatMsg.message, message, 256);
     chatMsg.message[255] = '\0';
     

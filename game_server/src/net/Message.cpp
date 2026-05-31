@@ -1,6 +1,12 @@
 #include "net/Message.hpp"
 #include "net/WebSocket.hpp"
+#include <cerrno>
+#include <chrono>
+#include <cstring>
 #include <iostream>
+#include <memory>
+#include <mutex>
+#include <unordered_map>
 #include <vector>
 
 #ifdef _WIN32
@@ -10,6 +16,74 @@
     #include <sys/socket.h>
     #include <unistd.h>
 #endif
+
+namespace {
+std::mutex gSocketMutexesMutex;
+std::unordered_map<int, std::shared_ptr<std::mutex>> gSocketMutexes;
+
+std::shared_ptr<std::mutex> getSocketMutex(int socket) {
+    std::lock_guard<std::mutex> lock(gSocketMutexesMutex);
+    auto& mutex = gSocketMutexes[socket];
+    if (!mutex) mutex = std::make_shared<std::mutex>();
+    return mutex;
+}
+
+bool sendAllFrame(int socket, const std::vector<uint8_t>& frame, MessageType type, MessageType batchType, int packetCount) {
+    auto socketMutex = getSocketMutex(socket);
+    std::lock_guard<std::mutex> socketLock(*socketMutex);
+
+    const auto start = std::chrono::steady_clock::now();
+    size_t sentTotal = 0;
+    int sendCalls = 0;
+
+    while (sentTotal < frame.size()) {
+#ifdef MSG_NOSIGNAL
+        const int flags = MSG_NOSIGNAL;
+#else
+        const int flags = 0;
+#endif
+        ssize_t sent = ::send(
+            socket,
+            reinterpret_cast<const char*>(frame.data() + sentTotal),
+            frame.size() - sentTotal,
+            flags
+        );
+        sendCalls++;
+
+        if (sent <= 0) {
+            const int err = errno;
+            std::cerr << "[NET_SEND] ERROR socket=" << socket
+                      << " type=" << static_cast<int>(type)
+                      << " batchType=" << static_cast<int>(batchType)
+                      << " packets=" << packetCount
+                      << " sent=" << sentTotal << "/" << frame.size()
+                      << " calls=" << sendCalls
+                      << " errno=" << err << " (" << std::strerror(err) << ")"
+                      << std::endl;
+            return false;
+        }
+
+        sentTotal += static_cast<size_t>(sent);
+    }
+
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - start
+    ).count();
+
+    if (elapsed >= 25 || sendCalls > 1 || frame.size() >= 64 * 1024) {
+        std::cout << "[NET_SEND] socket=" << socket
+                  << " type=" << static_cast<int>(type)
+                  << " batchType=" << static_cast<int>(batchType)
+                  << " packets=" << packetCount
+                  << " bytes=" << frame.size()
+                  << " calls=" << sendCalls
+                  << " ms=" << elapsed
+                  << std::endl;
+    }
+
+    return true;
+}
+}
 
 bool Message::send(int socket, MessageType type, const void* data, int size) {
     // prepare buffer with [header] + [data]
@@ -30,12 +104,7 @@ bool Message::send(int socket, MessageType type, const void* data, int size) {
     // encode as WebSocket frame
     std::vector<uint8_t> frame = WebSocket::encodeFrame(buffer);
     
-    // send raw bytes of the frame
-    if (::send(socket, (const char*)frame.data(), frame.size(), 0) != (ssize_t)frame.size()) {
-        return false;
-    }
-    
-    return true;
+    return sendAllFrame(socket, frame, type, static_cast<MessageType>(0), 1);
 }
 
 bool Message::receive(int socket, MessageHeader& header, void*& data) {
@@ -126,9 +195,5 @@ bool Message::sendRawBatch(int socket, MessageType packetType, const std::vector
     // encode en frame websocket et envoie
     std::vector<uint8_t> frame = WebSocket::encodeFrame(buffer);
     
-    if (::send(socket, (const char*)frame.data(), frame.size(), 0) != (ssize_t)frame.size()) {
-        return false;
-    }
-    
-    return true;
+    return sendAllFrame(socket, frame, MessageType::S2C_BATCH, packetType, count);
 }

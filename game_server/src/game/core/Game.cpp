@@ -51,6 +51,16 @@ Game::Game(LobbyManager* manager, int id, int maxPlayers, int seed, int radius, 
       }),
       chat([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
+      }, [this](int clientSocket) -> std::string {
+          const int playerId = players.getPlayerId(clientSocket);
+          if (const Player* player = players.getPlayer(playerId)) {
+              return player->getPseudo();
+          }
+          if (this->manager && this->manager->getServer() && this->manager->getServer()->getAuth()) {
+              const std::string authPseudo = this->manager->getServer()->getAuth()->getPseudo(clientSocket);
+              if (!authPseudo.empty() && authPseudo != "Unknown") return authPseudo;
+          }
+          return {};
       }),
       vr([this](MessageType type, const void* data, int size) {
           network.broadcast(type, data, size);
@@ -112,6 +122,10 @@ Game::~Game() {
 void Game::runAuthoritativeLoop() {
     try {
         auto lastTime = std::chrono::steady_clock::now();
+        auto lastPerfLog = std::chrono::steady_clock::now();
+        int slowTicks = 0;
+        int verySlowTicks = 0;
+        float maxTickMs = 0.0f;
         
         // boucle principale qui tourne à 60 FPS (16ms par frame)
         while (isRunning) {
@@ -120,6 +134,9 @@ void Game::runAuthoritativeLoop() {
             lastTime = currentTime;
 
             int winnerId = -1;
+            const auto tickStart = std::chrono::steady_clock::now();
+            size_t entityCountForLog = 0;
+            size_t clientCountForLog = 0;
             {
                 std::lock_guard<std::mutex> lock(mutex);
                 
@@ -135,6 +152,20 @@ void Game::runAuthoritativeLoop() {
                 
                 // vérifie si la partie doit s'arrêter (victoire ou abandon de tous les joueurs)
                 winnerId = checkGameEnd();
+                entityCountForLog = entities.size();
+                clientCountForLog = clients.size();
+            }
+            const auto tickEnd = std::chrono::steady_clock::now();
+            const float tickMs = std::chrono::duration<float, std::milli>(tickEnd - tickStart).count();
+            maxTickMs = std::max(maxTickMs, tickMs);
+            if (tickMs >= 16.0f) slowTicks++;
+            if (tickMs >= 50.0f) {
+                verySlowTicks++;
+                std::cout << "[GAME_PERF] slow authoritative tick game=" << id
+                          << " ms=" << tickMs
+                          << " entities=" << entityCountForLog
+                          << " clients=" << clientCountForLog
+                          << std::endl;
             }
             
             // si la partie est finie (victoire ou plus aucun joueur), on demande au manager de la recréer
@@ -147,6 +178,22 @@ void Game::runAuthoritativeLoop() {
             // met à jour la météo et le temps
             time.tick(deltaTime, gameStarted);
             weather.tick(gameStarted, time.getTimeOfDay());
+
+            if (std::chrono::duration_cast<std::chrono::seconds>(tickEnd - lastPerfLog).count() >= 5) {
+                if (slowTicks > 0 || verySlowTicks > 0) {
+                    std::cout << "[GAME_PERF] summary game=" << id
+                              << " slowTicks=" << slowTicks
+                              << " verySlowTicks=" << verySlowTicks
+                              << " maxMs=" << maxTickMs
+                              << " entities=" << entityCountForLog
+                              << " clients=" << clientCountForLog
+                              << std::endl;
+                }
+                slowTicks = 0;
+                verySlowTicks = 0;
+                maxTickMs = 0.0f;
+                lastPerfLog = tickEnd;
+            }
             
             // attend 16ms pour maintenir 60 FPS
             std::this_thread::sleep_for(std::chrono::milliseconds(16));

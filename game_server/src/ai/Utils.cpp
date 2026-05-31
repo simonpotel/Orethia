@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <limits>
 
 namespace ai {
@@ -99,101 +98,10 @@ std::array<int, kTroopTypeCount> countTroopTypes(const Game& game, int playerId)
     return counts;
 }
 
-std::array<int, kTroopTypeCount> countEnemyTroopTypesNearCamp(const Game& game, const Camp* camp, int playerId, float radius) {
-    std::array<int, kTroopTypeCount> counts{};
-    if (!camp) return counts;
-
-    const float radiusSq = radius * radius;
-    for (const auto& pair : game.getEntities()) {
-        const Troop* troop = dynamic_cast<const Troop*>(pair.second.get());
-        if (!troop || !troop->isAlive()) continue;
-        if (troop->getOwnerId() <= 0 || troop->getOwnerId() == playerId) continue;
-
-        const EntityState state = troop->getState();
-        const float dx = state.x - camp->getX();
-        const float dz = state.z - camp->getZ();
-        if (dx * dx + dz * dz > radiusSq) continue;
-
-        const int troopType = static_cast<int>(troop->getTroopType());
-        if (troopType < 0 || troopType >= kTroopTypeCount) continue;
-        counts[troopType]++;
-    }
-
-    return counts;
-}
-
 int sumTroopTypes(const std::array<int, kTroopTypeCount>& counts) {
     int total = 0;
     for (int value : counts) total += value;
     return total;
-}
-
-int chooseAffordableTroop(const Game& game, const Player& player, int preferredType, const std::array<int, kTroopTypeCount>& fallbackOrder) {
-    if (preferredType >= 0 && preferredType < kTroopTypeCount && player.getGold() >= game.getTroopPrice(preferredType)) {
-        return preferredType;
-    }
-
-    for (int troopType : fallbackOrder) {
-        if (troopType < 0 || troopType >= kTroopTypeCount) continue;
-        if (player.getGold() >= game.getTroopPrice(troopType)) return troopType;
-    }
-
-    return -1;
-}
-
-const char* troopTypeLabel(int troopType, int count) {
-    switch (static_cast<TroopType>(troopType)) {
-        case TroopType::VIKING: return count == 1 ? "viking" : "vikings";
-        case TroopType::SUPPORT: return "support troops";
-        case TroopType::HEALER: return count == 1 ? "healer" : "healers";
-        case TroopType::ARCHER: return count == 1 ? "archer" : "archers";
-        case TroopType::TANK: return count == 1 ? "tank" : "tanks";
-        case TroopType::ANTI_ARMOR: return "anti-armor troops";
-        case TroopType::MORTER: return count == 1 ? "mortar" : "mortars";
-    }
-    return count == 1 ? "troop" : "troops";
-}
-
-void announceTroopOrder(Game& game, int playerId, const Camp* sourceCamp, const Camp* targetCamp, int sendCount) {
-    if (!sourceCamp || !targetCamp || sendCount <= 0) return;
-
-    const Player* player = game.getPlayerById(playerId);
-    if (!player || !player->isAI()) return;
-
-    std::array<int, kTroopTypeCount> typeCounts{};
-    int counted = 0;
-    for (TroopGroup* group : sourceCamp->getGroups()) {
-        if (!group) continue;
-        for (Troop* troop : group->troops) {
-            if (!troop || !troop->isAlive()) continue;
-            if (troop->getOwnerId() != playerId) continue;
-            const int troopType = static_cast<int>(troop->getTroopType());
-            if (troopType >= 0 && troopType < kTroopTypeCount) typeCounts[static_cast<std::size_t>(troopType)]++;
-            counted++;
-            if (counted >= sendCount) break;
-        }
-        if (counted >= sendCount) break;
-    }
-
-    int bestType = -1;
-    int bestCount = 0;
-    for (int i = 0; i < kTroopTypeCount; ++i) {
-        if (typeCounts[static_cast<std::size_t>(i)] > bestCount) {
-            bestCount = typeCounts[static_cast<std::size_t>(i)];
-            bestType = i;
-        }
-    }
-
-    char message[256];
-    if (bestType >= 0 && bestCount >= std::max(1, sendCount / 2)) {
-        snprintf(message, sizeof(message), "I'm sending %d %s from camp #%d to camp #%d.",
-                 sendCount, troopTypeLabel(bestType, sendCount), sourceCamp->getCampId(), targetCamp->getCampId());
-    } else {
-        snprintf(message, sizeof(message), "I'm sending %d troops from camp #%d to camp #%d.",
-                 sendCount, sourceCamp->getCampId(), targetCamp->getCampId());
-    }
-
-    game.sendChatMessage(player->getPseudo().c_str(), message);
 }
 
 int chooseCompositionTroop(const Game& game, const Player& player, const ThinkContext& ctx, int difficulty) {

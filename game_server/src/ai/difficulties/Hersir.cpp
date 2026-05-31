@@ -71,10 +71,7 @@ void Hersir::think(Game& game, int playerId) const {
             sendPacket.toCampId = ctx.threatenedCamp->getCampId();
             sendPacket.mode = needed < reinforceSourceTroops ? 1 : 0;
             sendPacket.count = std::min(movable, needed);
-            const int sent = game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
-            if (sent > 0) {
-                announceTroopOrder(game, playerId, reinforceSource, ctx.threatenedCamp, sent);
-            }
+            game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
             return;
         }
     }
@@ -127,7 +124,6 @@ void Hersir::think(Game& game, int playerId) const {
         sendPacket.count = sendCount;
         const int sent = game.handleCampSendTroopsForPlayer(playerId, &sendPacket);
         if (sent > 0) {
-            announceTroopOrder(game, playerId, sourceCamp, targetCamp, sent);
             targetedCamps.insert(targetCamp->getCampId());
             launchedAttacks++;
         }

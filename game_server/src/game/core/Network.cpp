@@ -6,6 +6,7 @@
 #include "game/entities/TroopGroup.hpp"
 #include <algorithm>
 #include <cstring>
+#include <iostream>
 
 void Network::queueMove(Entity* entity) {
     pendingMoves.insert(entity->getId());
@@ -13,7 +14,12 @@ void Network::queueMove(Entity* entity) {
 
 void Network::broadcast(MessageType type, const void* data, int size) {
     for (int socket : clientSockets) {
-        Message::send(socket, type, data, size);
+        if (!Message::send(socket, type, data, size)) {
+            std::cerr << "[NET_BROADCAST] ERROR socket=" << socket
+                      << " type=" << static_cast<int>(type)
+                      << " size=" << size
+                      << std::endl;
+        }
     }
 }
 
@@ -42,9 +48,20 @@ void Network::flushPendingMoves(const std::map<int, std::unique_ptr<Entity>>& en
         }
         for (auto& p : packets) ptrs.push_back(&p);
         
+        if (packets.size() >= 40) {
+            std::cout << "[NET_MOVES] flushing moves count=" << packets.size()
+                      << " clients=" << clientSockets.size()
+                      << " packetSize=" << sizeof(PacketEntityMove)
+                      << std::endl;
+        }
+
         // envoie tous les mouvements en batch à chaque client
         for (int socket : clientSockets) {
-            Message::sendBatches(socket, MessageType::S2C_ENTITY_MOVE, ptrs, sizeof(PacketEntityMove));
+            if (!Message::sendBatches(socket, MessageType::S2C_ENTITY_MOVE, ptrs, sizeof(PacketEntityMove))) {
+                std::cerr << "[NET_MOVES] ERROR socket=" << socket
+                          << " count=" << packets.size()
+                          << std::endl;
+            }
         }
         pendingMoves.clear();
     }

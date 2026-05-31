@@ -3,6 +3,7 @@
 #include <thread>
 #include <iostream>
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <exception>
 #include <curl/curl.h>
@@ -13,6 +14,7 @@
     #define socklen_t int
 #else
     #include <unistd.h>
+    #include <signal.h>
 #endif
 
 Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(this) {
@@ -21,6 +23,8 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     // initialisation de winsock sur windows
     WSADATA wsaData;
     WSAStartup(MAKEWORD(2, 2), &wsaData);
+#else
+    signal(SIGPIPE, SIG_IGN);
 #endif
     // création du socket tcp
     serverSocket = socket(AF_INET, SOCK_STREAM, 0);
@@ -120,6 +124,9 @@ void Server::handleClient(int clientSocket) {
     std::vector<uint8_t> residual;
     std::string handshakeRequest;
     char recvBuf[8192];
+    auto rateWindowStart = std::chrono::steady_clock::now();
+    int rateWindowMessages = 0;
+    std::map<int, int> rateWindowByType;
 
     while (running) {
         int received = recv(clientSocket, recvBuf, sizeof(recvBuf), 0);
@@ -224,7 +231,26 @@ void Server::handleClient(int clientSocket) {
             // dispatche vers les handlers enregistrés
             auto* handlers = dispatcher.getHandlers(header.type);
             if (handlers) {
-                std::cout << "[NET] Received message type " << (int)header.type << " (size=" << header.size << ") from socket " << clientSocket << std::endl;
+                rateWindowMessages++;
+                rateWindowByType[static_cast<int>(header.type)]++;
+                const auto now = std::chrono::steady_clock::now();
+                if (std::chrono::duration_cast<std::chrono::seconds>(now - rateWindowStart).count() >= 1) {
+                    if (rateWindowMessages >= 20) {
+                        std::cout << "[NET_RATE] socket=" << clientSocket
+                                  << " msgsPerSec=" << rateWindowMessages
+                                  << " types=";
+                        bool first = true;
+                        for (const auto& pair : rateWindowByType) {
+                            if (!first) std::cout << ",";
+                            std::cout << pair.first << ":" << pair.second;
+                            first = false;
+                        }
+                        std::cout << std::endl;
+                    }
+                    rateWindowMessages = 0;
+                    rateWindowByType.clear();
+                    rateWindowStart = now;
+                }
 
                 if (!auth.checkSecurity(clientSocket, header.type)) {
                     std::cout << "[NET] WARNING: message type " << (int)header.type << " blocked by security check on socket " << clientSocket << std::endl;
@@ -678,4 +704,3 @@ void Server::onUseSkill(int clientSocket, void* data, int size) {
         game->onUseSkill(clientSocket, packet);
     }
 }
-
