@@ -148,11 +148,14 @@ function connect(host: string, port: number, secure: boolean) {
                 console.warn(`[Worker] [seq=${seq}] ws.onclose ignored. sequence mismatch or stale socket.`);
                 return;
             }
-            console.log(`[Worker] [seq=${seq}] WebSocket closed. code: ${event.code}, clean: ${event.wasClean}, reason: "${event.reason || 'none'}"`);
+            
+            const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+            console.error(`[Worker] [seq=${seq}] WebSocket closed. code: ${event.code}, clean: ${event.wasClean}, reason: "${event.reason || 'none'}", onLine: ${isOnline}`);
+
             if (pingInterval) clearInterval(pingInterval);
             ctx.postMessage({
                 type: 'ERROR',
-                error: `WebSocket closed (code=${event.code}, clean=${event.wasClean}, reason="${event.reason || 'none'}")`
+                error: `WebSocket closed. code: ${event.code}, clean: ${event.wasClean}, reason: "${event.reason || 'none'}", onLine: ${isOnline}`
             });
             ctx.postMessage({ type: 'DISCONNECTED' });
             scheduleReconnect();
@@ -164,11 +167,14 @@ function connect(host: string, port: number, secure: boolean) {
                 return;
             }
             const readyState = socket ? socket.readyState : -1;
-            console.error(`[Worker] [seq=${seq}] WebSocket error encountered. url: ${url}, readyState: ${readyState}`);
+            const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+            
+            console.error(`[Worker] [seq=${seq}] WebSocket error. url: ${url}, readyState: ${readyState}, onLine: ${isOnline}`);
+
             if (pingInterval) clearInterval(pingInterval);
             ctx.postMessage({
                 type: 'ERROR',
-                error: `WebSocket error (url=${url}, readyState=${readyState})`
+                error: `WebSocket error. url: ${url}, readyState: ${readyState}, onLine: ${isOnline}`
             });
             scheduleReconnect();
         };
