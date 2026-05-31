@@ -128,10 +128,10 @@ export function ActionHotbar() {
         : 0;
     const shipCrewCount = selectedPortTroopCount > 0 ? selectedPortTroopCount : availablePortTroopCount;
     const canLaunchShip = selectedCampIsOwner && selectedCampIsPort && shipCrewCount > 0;
+    const hasSelection = !!selectedCamp || !!selectedEntity || !!pendingShipLaunch || !!pendingShipAttack || !!selectedGroundPoint;
     const entityLabel = selectedTroop
         ? TROOP_INFO[selectedTroop.troopType]?.name ?? 'troop'
         : selectedEntity?.modelPath?.replace('.glb', '').replace(/_/g, ' ') ?? 'entity';
-    const hasSelection = !!selectedCamp || !!selectedEntity || !!pendingShipLaunch || !!pendingShipAttack || !!selectedGroundPoint;
 
     // on rassemble les infos utiles dans une seule ligne pour éviter un gros bloc en bas.
     const summaryChips = [
@@ -151,6 +151,8 @@ export function ActionHotbar() {
         selectedCampIsPort ? { label: 'crew', value: `${shipCrewCount}`, tone: shipCrewCount > 0 ? 'text-[#4ade80]' : 'text-[#ef4444]', icon: uiAsset('Support') } : null,
         selectedCamp ? { label: 'def', value: `${selectedCamp.otherIds.length}`, tone: 'text-[#60a5fa]', icon: uiAsset('Shield') } : null,
     ].filter(Boolean) as Array<{ label: string; value: string; tone: string; icon: string }>;
+    void entityLabel;
+    void summaryChips;
 
     // on reconstruit les infos de région ici pour garder tout le détail du camp dans la barre du bas.
     const regionEntry = useMemo(() => {
@@ -182,6 +184,8 @@ export function ActionHotbar() {
 
 
 
+    if (!hasSelection) return null;
+
     return (
         <div className={`${ui.panel} pointer-events-none relative w-[min(68rem,calc(100vw-0.75rem))] overflow-hidden`}>
             {(selectedCamp || selectedGroundPoint) && (
@@ -199,48 +203,6 @@ export function ActionHotbar() {
             )}
 
             <div ref={contentScrollRef} className="flex max-h-[42vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">
-                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-                    <div className="shrink-0 rounded-sm border border-[#3a352a] bg-[#14120f]/80 px-2 py-1">
-                        <div className="flex items-center gap-2">
-                            <img
-                                src={selectedCampIsPort || pendingShipLaunch || pendingShipAttack ? uiAsset('Boat') : uiAsset('House')}
-                                alt="Selection"
-                                className="h-7 w-7 shrink-0 object-contain opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.35)]"
-                            />
-                            <div className="min-w-0">
-                                <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{t('hud.selection')}</div>
-                                <div className="text-[10px] font-black uppercase tracking-[0.12em] text-[#f4eef5]">
-                                    {pendingShipAttack && t('hud.ship_number', { id: pendingShipAttack.shipId })}
-                                    {!pendingShipAttack && pendingShipLaunch && `${boatLabel(pendingShipLaunch.boatType)} #${pendingShipLaunch.fromPortId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && selectedCamp && `${selectedCampIsPort ? t('hud.port') : t('hud.camp')} #${selectedCampId}`}
-                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && selectedGroundPoint && t('hud.position', { x: Math.round(selectedGroundPoint.x), z: Math.round(selectedGroundPoint.z) })}
-                                    {!pendingShipAttack && !pendingShipLaunch && !selectedCamp && !selectedGroundPoint && selectedEntity && entityLabel}
-                                    {!hasSelection && t('hud.none')}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {summaryChips.map((chip) => (
-                        <div key={chip.label} className="shrink-0 rounded-sm border border-[#1a2325] bg-[#0d1417]/80 px-2 py-1">
-                            <div className="flex items-center gap-1.5">
-                                <img src={chip.icon} alt={chip.label} className="h-5 w-5 shrink-0 object-contain opacity-95" />
-                                <div>
-                                    <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{chip.label}</div>
-                                    <div className={`text-[10px] font-black uppercase ${chip.tone}`}>{chip.value}</div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-
-                    {!hasSelection && (
-                        <div className="shrink-0 rounded-sm border border-[#1a2325] bg-[#0d1417]/80 px-2 py-1">
-                            <div className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8b9ba0]">{t('hud.hint')}</div>
-                            <div className="text-[10px] font-black uppercase text-[#f4eef5]">{t('hud.select_camp_or_unit')}</div>
-                        </div>
-                    )}
-                </div>
-
                 {selectedCamp && (
                     <div className="flex flex-col gap-2">
                         <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3">
