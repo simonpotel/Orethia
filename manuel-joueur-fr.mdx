@@ -1,0 +1,398 @@
+---
+title: 'Manuel du joueur — Orethia'
+---
+
+# Manuel du joueur — Orethia
+
+Manuel utilisateur unique pour découvrir le jeu, lancer ta première partie et maîtriser toutes les règles, modes et fonctionnalités d'Orethia.
+
+---
+
+## 1. Présentation
+
+Orethia est un jeu de stratégie en temps réel sur carte hexagonale, joué depuis un navigateur. Chaque commandant commence avec un camp et doit étendre son contrôle pour survivre, capturer des camps, produire une armée, utiliser ses compétences au bon moment et éliminer les adversaires.
+
+**Le principe à retenir :** plus tu possèdes de camps, plus tu peux produire et tenir le terrain. Une armée puissante sans contrôle de carte finit toujours par manquer d'or.
+
+Les quatre actions clés d'une partie :
+
+| Action | Description |
+|--------|-------------|
+| **Capturer** | Déplace tes troupes sur un camp neutre ou ennemi et garde la position jusqu'à la fin de la capture. |
+| **Produire** | Clique sur tes camps pour recruter des unités. L'or et le temps de formation limitent le rythme. |
+| **Combattre** | Combine les rôles complémentaires (front, distance, soin) et concentre tes forces. |
+| **Conclure** | Prends les camps clés, coupe les renforts ennemis et pousse vers leurs derniers territoires. |
+
+---
+
+## 2. Lancer le jeu
+
+### Configuration requise
+
+| Élément | Recommandé |
+|---------|------------|
+| Navigateur | Chrome, Edge, Firefox ou Safari à jour |
+| Connexion | Internet stable (le jeu est entièrement en ligne) |
+| Compte | Un compte Orethia (inscription gratuite depuis le hub) |
+
+### Première connexion
+
+1. Ouvre le site Orethia dans ton navigateur.
+2. Crée un compte (pseudo, email, mot de passe) ou connecte-toi.
+3. Tu arrives sur le **hub** : c'est ton point de départ pour toutes les actions.
+
+### Le hub
+
+Le hub regroupe quatre onglets principaux :
+
+| Onglet | Rôle |
+|--------|------|
+| **Play** | Lancer une partie : IA, normal ou classé. |
+| **Social** | Liste d'amis, messages privés, invitations de lobby. |
+| **Lobby** | Créer un salon privé ou rejoindre par code. |
+| **Boutique** | Avatars et cosmétiques achetables avec des pièces. |
+
+S'ajoutent l'onglet **Profil** (statistiques, rang, historique) et le **Classement**.
+
+---
+
+## 3. Modes de jeu
+
+| Mode | Description |
+|------|-------------|
+| **IA (entraînement)** | Partie immédiate contre un adversaire contrôlé par le serveur. Idéal pour apprendre. |
+| **Normal** | Partie non classée, sans impact sur ton rang. Parfait pour tester une stratégie. |
+| **Classé** | Partie compétitive liée à l'ELO et au classement saisonnier. |
+| **Salon privé** | Tu crées la partie, choisis les paramètres et invites tes amis avec un code. |
+
+### Difficultés IA
+
+| Niveau | Profil |
+|--------|--------|
+| **Drengr** | Facile. Construit une armée simple, laisse le temps de respirer. Recommandé pour découvrir. |
+| **Hersir** | Intermédiaire. Réagit aux fronts et aux compositions adverses. |
+| **Jarl** | Difficile. Adapte son armée et punit les ouvertures faibles. |
+
+### Choisir le bon mode
+
+- **Je découvre** → IA Drengr. Concentre-toi sur produire / sélectionner / capturer.
+- **Je joue avec des amis** → Salon privé, ajoute des IA si vous n'êtes pas assez nombreux, partage le code.
+- **Je veux progresser** → Normal pour stabiliser tes ouvertures, puis Classé quand tu sais capturer vite sans négliger la défense.
+
+---
+
+## 4. Créer ou rejoindre une partie
+
+### Partie rapide
+
+1. Onglet **Play** → choisis IA, Normal ou Classé.
+2. Le client se connecte au serveur de jeu et charge la carte.
+3. Pendant le chargement, le terrain et les modèles arrivent progressivement.
+
+### Salon privé
+
+Dans l'onglet **Lobby**, choisis « Héberger une partie » et règle :
+
+| Paramètre | Effet |
+|-----------|-------|
+| **Taille de carte** | Plus elle est grande, plus les fronts sont longs et les parties ouvertes. |
+| **Seed** | Permet de rejouer ou partager une génération précise. |
+| **Petites îles** | Ajoute des objectifs secondaires et oblige à utiliser des bateaux (0 à 6 îles). |
+| **Joueurs max** | Nombre total de places, humains et IA inclus (jusqu'à 9). |
+| **Joueurs IA** | Adversaires contrôlés par le serveur. |
+| **Difficulté IA** | Drengr / Hersir / Jarl. |
+| **Biomes** | Répartit les ambiances de terrain. |
+
+> Les IA comptent dans les places. Si tous les humains quittent le salon, le lobby est supprimé automatiquement.
+
+### Rejoindre par code
+
+Quand ton salon est prêt, un **code à 6 caractères** apparaît. Partage-le ou ouvre l'onglet Lobby → « Rejoindre par code », saisis le code et attends que l'hôte lance la partie.
+
+### File classée
+
+En **Classé**, tu rejoins une file d'attente. Le système te pair avec des joueurs d'ELO proche (fenêtre ±100 au départ, +10 par seconde jusqu'à ±400). Si la file dure plus de 30 s, un match est formé d'autorité avec les joueurs présents. En **Normal**, pas de filtre ELO, force-start après 10 s.
+
+---
+
+## 5. Interface (HUD)
+
+L'interface est conçue pour commander sans quitter la carte. Les informations importantes restent visibles en bordure d'écran.
+
+| Zone | Contenu |
+|------|---------|
+| **Haut gauche** | Or actuel, nombre de camps contrôlés. |
+| **Bas gauche** | Chat de partie. |
+| **Bas centre / droite** | Boutons de recrutement et compétences disponibles. |
+| **Panneau contextuel** | S'ouvre quand tu cliques sur un camp : recrutement, envoi de troupes, état de capture. |
+
+### Lire le HUD
+
+| Icône | Signification |
+|-------|---------------|
+| **Or** | Ressource pour recruter. Gagnée toutes les 10 s par camp possédé. |
+| **Camps** | Positions sous ton contrôle. |
+| **Actions** | Recrutement, déploiement, ordres. |
+| **Compétences** | Pouvoirs activables avec délai de recharge. |
+
+---
+
+## 6. Commandes
+
+### Souris
+
+| Action | Commande |
+|--------|----------|
+| Sélectionner un camp | **Clic gauche** sur le camp |
+| Sélectionner une troupe | **Maj + clic gauche** sur la troupe |
+| Sélection multiple | **Maj + clic gauche** sur chaque troupe |
+| Déplacer les troupes sélectionnées | **Clic droit** sur le terrain ou un camp |
+| Envoyer toutes les troupes d'un camp | Clic sur le camp allié → bouton « Envoyer » → cible |
+| Lancer une compétence | Sélectionne les troupes compatibles → clique l'icône à droite |
+
+### Caméra
+
+| Action | Commande |
+|--------|----------|
+| Déplacer la caméra | **Clic gauche maintenu** + déplacement (panoramique) |
+| Rotation horizontale | **Clic droit maintenu** + déplacement |
+| Zoom | **Molette** |
+| Ouvrir le menu | **Échap** |
+
+### Conseil de sélection
+
+Une troupe isolée capture lentement et meurt vite. Sélectionne **des petits groupes cohérents** plutôt que d'envoyer chaque unité seule.
+
+---
+
+## 7. Règles et victoire
+
+### Conditions de victoire
+
+Tu gagnes en éliminant tous les autres commandants. Deux scénarios possibles :
+
+| Cas | Déclencheur |
+|-----|-------------|
+| **Conquête** | Tu possèdes tous les camps non-neutres restants. |
+| **Dernier survivant** | Tu es le seul joueur encore connecté. |
+
+Si un adversaire se déconnecte en cours de partie, ses camps deviennent neutres et ses troupes disparaissent — la partie se poursuit normalement.
+
+### Camps
+
+| État | Signification |
+|------|---------------|
+| **Neutre** | Personne ne le contrôle. À capturer pour étendre ton économie. |
+| **Allié** | Produit pour toi et sert de point de départ. |
+| **Ennemi** | Renforce l'adversaire. Le capturer affaiblit son économie. |
+| **Port** | Camp en bord d'eau qui produit des bateaux. |
+
+### Capture
+
+Pour capturer un camp, garde **une ou plusieurs troupes** dans son rayon de capture pendant **~4 secondes**. Règles :
+
+- La progression n'avance que si **un seul** joueur non-propriétaire est dans la zone.
+- Si le propriétaire envoie ses troupes, la capture est **bloquée**.
+- Si un autre challenger arrive, la progression repart de zéro.
+- À 100 %, le camp change d'allégeance, et les troupes présentes rejoignent le nouveau propriétaire.
+
+### Économie
+
+- Tu commences avec **200 or**.
+- Chaque camp possédé rapporte **25 or** toutes les **10 secondes**.
+- L'or sert uniquement à **recruter** des troupes et des bateaux.
+
+### Régions (bonus territorial)
+
+Les camps sont regroupés en **régions** (clusters de ~3 camps voisins, tintés d'une couleur). Posséder **tous les camps d'une région** déclenche deux bonus :
+
+| Bonus | Effet |
+|-------|-------|
+| **Or** | +25 or par camp de la région, à chaque tick d'income. |
+| **Unités** | Spawn instantané d'un Viking gratuit par camp dès que tu prends le contrôle total. |
+
+Le panneau de camp affiche l'ID de la région, sa couleur et le ratio `possédés/total` pour voir le prochain camp à prendre.
+
+### Bonne ouverture
+
+1. **Produire vite** depuis ton camp de départ.
+2. **Capturer un camp proche** plutôt qu'une longue marche.
+3. **Observer le front** et intercepter les petits groupes ennemis.
+4. **Garder une réserve** pour défendre contre une contre-attaque.
+
+---
+
+## 8. Unités
+
+Tu disposes de **7 types de troupes** terrestres, chacune avec un rôle distinct.
+
+| Unité | Prix | PV | Dégâts | Portée | Rôle |
+|-------|-----:|---:|-------:|-------:|------|
+| **Viking** | 50 | 100 | 30 | Mêlée | Cœur d'armée polyvalent. |
+| **Archer** | 60 | 60 | 10 | Longue | Dégâts à distance, derrière une ligne. |
+| **Support** | 75 | 60 | 5 | Moyenne | Booste les alliés proches (+20% dégâts et cadence). |
+| **Healer** | 100 | 50 | 18 | Moyenne | Soigne l'allié le plus blessé à portée. |
+| **Tank** | 150 | 200 | 20 | Mêlée | Encaisse, protège les fragiles (lent). |
+| **Anti-Armor** | 125 | 100 | 30 | Longue | Spécialiste contre les unités robustes. |
+| **Mortar** | 80 | 55 | 14 | Très longue | Artillerie, pression sur les groupes. |
+
+> **Temps de formation** : après recrutement, une troupe « se forme » au camp avant d'agir (3 s pour un Viking, jusqu'à 10 s pour un Tank). Elle ne peut ni bouger ni combattre pendant ce délai.
+
+### Composer une armée
+
+| Situation | Réponse conseillée |
+|-----------|--------------------|
+| Tu manques de présence | Vikings + Archers pour une force rapide et polyvalente. |
+| Tu perds les combats longs | Ajoute Tanks et Healers pour tenir la ligne. |
+| L'ennemi se regroupe | Ajoute Mortars et compétences de zone. |
+| L'ennemi joue lourd | Intègre de l'Anti-Armor. |
+
+---
+
+## 9. Compétences
+
+Les compétences apparaissent **à droite de l'écran**. Chaque compétence est liée à un type de troupe : tu dois sélectionner des troupes compatibles avant de l'activer. Elles ont un **délai de recharge**.
+
+| Compétence | Usage |
+|------------|-------|
+| **Bloodlust** | Accélère l'impact offensif d'un groupe. |
+| **Warhorn** | Boost de combat autour des troupes ciblées. |
+| **Runemend** | Restaure les PV des alliés — sauve les combats serrés. |
+| **Hailstorm** | Pression magique de zone. |
+| **Bulwark** | Renforce la survie d'un groupe exposé. |
+| **Bonebreaker** | Affaiblit une cible importante. |
+| **Siegefall** | Casse une position défensive (dégâts de zone). |
+
+---
+
+## 10. Marine et îles
+
+Les **ports** (camps spéciaux en bord d'eau) permettent de construire des **bateaux** et d'ouvrir le jeu naval. Les îles satellites ne sont accessibles qu'en bateau.
+
+| Bateau | PV | Dégâts | Portée | Rôle |
+|--------|---:|-------:|-------:|------|
+| **Destroyer** | 300 | 20 | Moyenne | Lourd, dégâts élevés. |
+| **Frigate** | 150 | 12 | Longue | Rapide, harcèlement. |
+| **Transport** | 100 | 0 | — | Transporte des troupes vers une autre rive. |
+
+> Protège tes transports : s'ils coulent, les troupes embarquées sont perdues. Les navires de combat servent à ouvrir une voie, pas à remplacer ton armée terrestre.
+
+---
+
+## 11. Météo et cycle jour/nuit
+
+Le monde réagit à un environnement synchronisé pour tous les joueurs :
+
+| État | Effet visuel |
+|------|--------------|
+| **Ensoleillé** | Lumière standard. |
+| **Pluvieux** | Particules de pluie. |
+| **Neigeux** | Flocons. |
+| **Nuit** | Éclairage plus sombre. |
+
+La météo change toutes les ~33 secondes (Clair → Pluie → Neige → Clair). Un cycle jour/nuit complet dure **150 secondes**. Ces effets sont purement visuels et n'affectent pas le gameplay.
+
+---
+
+## 12. Progression et profil
+
+### Profil
+
+Le profil regroupe tes statistiques : victoires, défaites, temps de jeu, en normal et en classé. Utilise-le pour mesurer si tes nouvelles stratégies portent vraiment leurs fruits.
+
+### ELO et rangs
+
+Le mode classé alimente un **classement saisonnier** basé sur l'ELO :
+
+| Rang | ELO minimum |
+|------|------------:|
+| Bronze | 0 |
+| Silver | 800 |
+| Gold | 1 200 |
+| Platinum | 1 650 |
+| Diamond | 2 100 |
+| Champion | 2 600 |
+| Grand Champion | 3 300 |
+| Orethian Legend | 4 500 |
+
+- Gagner contre un adversaire plus fort rapporte plus d'ELO.
+- Perdre contre un adversaire plus faible en coûte plus.
+- À partir de **Diamond**, une inactivité de 14 jours déclenche une perte progressive (−20 par semaine, plancher Diamond).
+
+### Classement
+
+Le classement liste les meilleurs joueurs en ranked et en unranked. Tu peux y consulter ton rang mondial.
+
+---
+
+## 13. Social et invitations
+
+### Amis
+
+Dans l'onglet **Social**, tu peux :
+
+- Rechercher un joueur par pseudo et lui envoyer une **demande d'ami**.
+- Accepter / refuser une demande reçue.
+- Voir le **statut en ligne** de tes amis.
+- Envoyer des **messages privés**.
+
+### Invitations de lobby
+
+Quand tu es dans un salon privé, ouvre le panneau social et clique sur un ami pour lui envoyer une invitation. L'invitation contient le code du salon et reste dans la conversation. Si le lobby est supprimé ou la partie commencée, l'invitation devient grisée.
+
+---
+
+## 14. Boutique et avatars
+
+La **boutique** propose 40 avatars cosmétiques pour personnaliser ton profil dans le hub, le classement et le social.
+
+- **40 avatars** : 10 unités (Viking, Archer, Tank, Healer, Support, Anti-Armor, Mortar, Destroyer, Frigates, Transport) × 4 couleurs (bleu, vert, orange, violet).
+- **Prix** : 150 (bleu) · 250 (vert) · 400 (orange) · 600 (violet) pièces.
+- **Rotation quotidienne** : 4 avatars (un par couleur) sont mis en avant chaque jour à minuit (heure de Paris).
+
+Les **pièces** sont une monnaie douce : tu les gagnes en jouant des parties. Pas de paiement réel.
+
+Quand tu possèdes un avatar, tu peux l'**équiper** depuis la boutique ou le profil ; il apparaît partout où ton pseudo s'affiche.
+
+---
+
+## 15. Options et accessibilité
+
+Le **menu en jeu** (touche **Échap**) donne accès à :
+
+| Option | Effet |
+|--------|-------|
+| Volume musique | Réglage de la musique d'ambiance. |
+| Volume SFX | Réglage des effets sonores. |
+| Filtres daltoniens | Deutéranopie, protanopie, tritanopie, achromatopsie, avec **slider d'intensité** (0–100). |
+| Langue | 8 langues : français, anglais, espagnol, allemand, italien, portugais, russe, chinois. |
+| Curseur personnalisé | Améliore la visibilité du pointeur dans la vue 3D. |
+
+Tous les réglages sont **persistés** localement et conservés entre les sessions.
+
+---
+
+## 16. Bonnes habitudes
+
+1. **Regarde tes statistiques après une session** — ne juge pas une stratégie sur une seule partie.
+2. **Alterne les modes** : IA pour les automatismes, Normal pour tester, Classé pour mesurer ton niveau.
+3. **Invite depuis un lobby actif** — le code fiable est celui affiché dans le salon prêt.
+4. **Garde un mode d'entraînement** : une IA Hersir ou Jarl pour tester une composition avant le classé.
+5. **Ne poursuis pas que les troupes ennemies** : un camp capturé rapporte vision, or et nouveau point de production.
+6. **Ne vide pas tes camps** : une armée entièrement en attaque laisse ta base ouverte aux contre-attaques.
+
+---
+
+## 17. Glossaire express
+
+| Terme | Définition |
+|-------|------------|
+| **Camp** | Point stratégique de la carte qui produit des unités et rapporte de l'or. |
+| **Port** | Camp spécial en bord d'eau qui produit des bateaux. |
+| **Région** | Cluster de ~3 camps voisins. Contrôle total = bonus or et unités. |
+| **Capture** | Action de prendre un camp ennemi/neutre en y maintenant tes troupes. |
+| **Formation** | Délai pendant lequel une troupe recrutée ne peut pas encore agir. |
+| **ELO** | Note numérique qui détermine ton rang en classé. |
+| **Lobby** | Salon d'attente avant le début d'une partie (statique, dynamique avec code, ou file). |
+| **HUD** | Interface affichée par-dessus la carte (or, camps, actions, compétences). |
+| **Tick d'income** | Toutes les 10 s, chaque camp rapporte de l'or à son propriétaire. |
