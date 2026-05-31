@@ -14,7 +14,6 @@
     #define socklen_t int
 #else
     #include <unistd.h>
-    #include <signal.h>
 #endif
 
 Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(this) {
@@ -23,8 +22,6 @@ Server::Server(int port) : port(port), running(false), auth(this), lobbyManager(
     // initialisation de winsock sur windows
     WSADATA wsaData;
     WSAStartup(MAKEWORD(2, 2), &wsaData);
-#else
-    signal(SIGPIPE, SIG_IGN);
 #endif
     // création du socket tcp
     serverSocket = socket(AF_INET, SOCK_STREAM, 0);
