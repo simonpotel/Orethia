@@ -1,0 +1,94 @@
+---
+title: 'Camps & Capture'
+---
+
+<References>
+  <Reference path="game_server/includes/game/camps/Camp.hpp" type="cpp" />
+  <Reference path="game_server/src/game/camps/Camp.cpp" type="cpp" />
+  <Reference path="game_server/includes/game/camps/types/Basic.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/camps/types/Port.hpp" type="cpp" />
+  <Reference path="game_server/src/game/core/Game.cpp" type="cpp" />
+  <Reference path="game_server/includes/net/Message.hpp" type="cpp" />
+</References>
+
+# Camps & Capture
+
+Camps are the strategic control points of the map. They produce units, generate income, anchor regions, and are the objective of every fight. A camp is owned by a player or is neutral (`ownerId = 0`).
+
+---
+
+## Camp Kinds
+
+```cpp
+enum class Kind : int {
+    Basic = 0,
+    Port  = 1
+};
+```
+
+| Kind | Produces | Notes |
+|------|----------|-------|
+| **Basic** | Troops | Standard land camp |
+| **Port** | Ships | Waterfront camp with a berth; see [Ships & Naval](/server/ships) |
+
+A camp holds its id, world position, owner, a troop price multiplier, decorative `staticEntities`, and the `TroopGroup`s attached to it.
+
+---
+
+## Producing Units
+
+Recruitment is driven by `C2S_CAMP_INTERACT`:
+
+| Step | Side | Action |
+|------|------|--------|
+| 1 | Client → Server | `C2S_CAMP_INTERACT` with a troop (or boat) type |
+| 2 | Server | Validate ownership, or neutral-camp access |
+| 3 | Server | Validate gold against `troopPrices[]` × camp multiplier |
+| 4 | Server | Spawn the unit (it then *forms* — see [Troops](/server/troops)) |
+| 5 | Server → Clients | `S2C_TROOP_CREATE`, `S2C_PLAYER_GOLD_UPDATE`, `S2C_CAMP_ENTITIES` |
+
+Troops can be relocated between camps with `C2S_CAMP_SEND_TROOPS`; in transit a troop's `campId` becomes `-1` until it re-attaches at the destination.
+
+---
+
+## Capture
+
+Capture is evaluated every tick inside the game loop:
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| Capture radius | `15.0` | How close troops must be to contest a camp |
+| Capture speed | `0.25` /s | Progress per second → ~4 s for a full capture |
+
+Rules:
+
+- Progress only advances when **exactly one** non-owner player has troops inside the radius.
+- If the **owner** has troops inside the radius, capture is blocked.
+- If the contesting player changes, progress resets.
+- At progress `1.0`, ownership transfers and the troops at the camp are reassigned to the new owner's group.
+
+The camp packet sent to clients carries capture state so the HUD can show a live progress bar:
+
+```cpp
+struct PacketCampEntities {
+    int campId;
+    float x, y, z;
+    int troopCount, otherCount;
+    int troopIds[50], otherIds[50];
+    int ownerId;
+    float captureProgress;
+    int capturingPlayerId;
+};
+```
+
+---
+
+## Neutral Camps
+
+Neutral camps (`ownerId = 0`) are passive: they do not produce or move troops. They can be captured by any player. A per-player recruitment multiplier is tracked in `neutralCampPriceMultiplierByPlayer`, so taking and using a neutral camp can be priced differently than a home camp.
+
+---
+
+## Disconnect & Region Link
+
+When a player leaves mid-game, all of their camps are reset to neutral, their troops are removed, and region control is re-evaluated (see [Game End & Victory](/server/modules/GameEnd) and [Regions](/server/regions)). Owning every camp of a region unlocks territorial bonuses described in [Economy](/server/economy).

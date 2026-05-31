@@ -48,7 +48,7 @@ The client is a React + Three.js application with three distinct runtime layers:
 | 3D scene | `src/components/game/**` | Terrain, models, lighting, HUD, camp interactions |
 | Side channels | `src/store/authStore.ts`, `src/store/socialStore.ts` | REST auth, token refresh, social socket |
 
-The app now lazy-loads non-critical views such as the lobby browser, game end screen, editor, and player hub. This reduces the initial bundle cost of `/game`.
+The app lazy-loads non-critical views such as the lobby browser, game end screen, shop, leaderboard, and player hub. This reduces the initial bundle cost of `/game`.
 
 ---
 

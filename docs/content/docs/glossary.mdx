@@ -48,10 +48,27 @@ A reference of commonly used terms throughout the Orethia codebase.
 | Term | Definition |
 |------|------------|
 | **Entity** | Base object in the game world (trees, buildings, animals, characters). Identified by unique `id` and `modelPath`. |
-| **EntityState** | Complete state of an entity: position, rotation, scale, animation, velocity, destination. |
-| **Camp** | Strategic control point that can spawn units and be captured by players. |
-| **Adventurer** | NPC entity spawned from camps, controlled by AI. |
-| **Lobby** | Pre-game room where players connect before the game starts. |
+| **EntityState** | Complete state of an entity: position, rotation, scale, animation, velocity, destination, collision bounds. |
+| **Camp** | Strategic control point that can spawn units and be captured by players. A camp is either a Basic camp or a Port. |
+| **Troop** | A combat unit produced at a camp. Seven types exist (Viking, Support, Healer, Archer, Tank, Anti-Armor, Mortar). |
+| **TroopGroup** | A set of troops attached to a camp, in transit, or regrouping after an order. |
+| **Region** | A cluster of nearby camps. Owning every camp of a region unlocks territorial bonuses. |
+| **Capture** | The act of taking an enemy/neutral camp by keeping troops inside its capture radius until progress reaches 1.0. |
+| **Formation / Build time** | Delay after a troop is produced during which it forms at the camp and cannot move or act. |
+| **Lobby** | Pre-game room where players connect before the game starts. Static lobbies are recycled; dynamic lobbies use a 6-character code. |
+
+---
+
+## Competitive & Account
+
+| Term | Definition |
+|------|------------|
+| **ELO** | Numeric skill rating updated after each ranked match (`EloCalculator`). |
+| **Rank** | Tier derived from ELO (Bronze through Orethian Legend) via `RankService`. |
+| **Matchmaking** | Server-side queue that pairs players by ELO window, separated into ranked and unranked. |
+| **AI difficulty** | One of three strategies: Drengr (easy), Hersir (medium), Jarl (hard). |
+| **Coins** | Soft currency earned from matches and spent on avatars in the shop. |
+| **Materialized view** | Precomputed PostgreSQL table (`leaderboard_ranked` / `leaderboard_unranked`) refreshed by trigger. |
 
 ---
 
@@ -71,8 +88,7 @@ A reference of commonly used terms throughout the Orethia codebase.
 
 | Term | Definition |
 |------|------------|
-| **Daemon** | Headless C++ client for testing, AI integration, and load testing without graphics. |
-| **Stresser** | Load testing tool simulating thousands of concurrent client connections. |
 | **Hot Reload** | Development mode that recompiles and restarts services on file changes. |
 | **GoogleTest** | C++ unit testing framework used for server tests. |
+| **Jest** | TypeScript testing framework used for the backend (`auth_server`). |
 

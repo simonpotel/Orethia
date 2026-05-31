@@ -1,0 +1,72 @@
+---
+title: 'ELO & Rank'
+---
+
+<References>
+  <Reference path="auth_server/app/matchmaking/elo.calculator.ts" type="nest" />
+  <Reference path="auth_server/app/matchmaking/rank.service.ts" type="nest" />
+  <Reference path="auth_server/tests/unit/elo.calculator.spec.ts" type="typescript" />
+  <Reference path="auth_server/tests/unit/rank.service.spec.ts" type="typescript" />
+</References>
+
+# ELO & Rank
+
+Competitive standing is driven by an ELO rating and a derived rank tier. ELO is updated after each ranked match; the tier is a pure function of ELO.
+
+---
+
+## ELO
+
+`EloCalculator` implements a standard ELO update with a staged K-factor.
+
+### K-Factor
+
+| Condition | K |
+|-----------|--:|
+| Fewer than 10 total matches | 80 |
+| ELO < 1200 | 50 |
+| ELO < 2100 | 40 |
+| ELO < 3300 | 30 |
+| ELO < 4500 | 20 |
+| ELO ≥ 4500 | 10 |
+
+New players move fast; high-rated players move slowly.
+
+### Formulas
+
+```text
+expected = 1 / (1 + 10^((opponentElo - playerElo) / 400))
+newElo   = round(playerElo + K · (actualScore - expected))   // clamped to ≥ 0
+```
+
+`actualScore` is `1` for a win and `0` for a loss.
+
+---
+
+## Rank
+
+`RankService.getRankForElo` maps ELO to a tier:
+
+| Tier | ELO floor |
+|------|----------:|
+| Bronze | 0 |
+| Silver | 800 |
+| Gold | 1200 |
+| Platinum | 1650 |
+| Diamond | 2100 |
+| Champion | 2600 |
+| Grand Champion | 3300 |
+| Orethian Legend | 4500 |
+
+---
+
+## Inactivity Decay
+
+`RankService.applyDecay` discourages sitting on a high rank:
+
+- Only players at **Diamond** or above decay.
+- There is a **14-day grace period** of inactivity before decay starts.
+- After that, ELO drops by **20 per week** of inactivity.
+- Decay cannot drop a player below the Diamond floor (`2100 − 1 = 2099`).
+
+Players below Diamond never decay regardless of inactivity.

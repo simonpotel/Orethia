@@ -1,0 +1,55 @@
+---
+title: 'Shop & Avatars'
+---
+
+<References>
+  <Reference path="auth_server/app/shop/shop.service.ts" type="nest" />
+  <Reference path="auth_server/app/shop/shop.controller.ts" type="nest" />
+  <Reference path="auth_server/app/preferences/preferences.controller.ts" type="nest" />
+  <Reference path="auth_server/app/preferences/preferences.service.ts" type="nest" />
+  <Reference path="auth_server/app/constants/avatar-catalog.ts" type="nest" />
+  <Reference path="database/schema.sql" type="file" />
+</References>
+
+# Shop & Avatars (Backend)
+
+The shop sells cosmetic avatars for coins. For the UI, see [Shop & Avatars (Client)](/client/shop).
+
+---
+
+## Catalog
+
+The catalog is **40 avatars**: 10 unit-themed names × 4 colors.
+
+| Names | Colors (price) |
+|-------|----------------|
+| Viking, Anti-Armor, Archer, Destroyer, Frigates, Healer, Mortar, Support, Tank, Transport | blue (150), green (250), orange (400), purple (600) |
+
+The default avatar (`/avatars/Viking-blue.webp`) is free and owned by every account; new accounts start with 0 coins.
+
+---
+
+## Endpoints
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| `GET` | `/shop/avatar/catalog` | public | Full catalog (all 40) |
+| `GET` | `/shop/avatar` | public | Current rotating shop + next rotation time |
+| `PATCH` | `/preferences/avatar` | access token | Equip an owned avatar |
+| `POST` | `/preferences/avatar/purchase` | access token | Buy an avatar with coins |
+
+---
+
+## Daily Rotation
+
+`ShopService` exposes a rotating shop of **4 items (one per color)** that rotates **daily at midnight Europe/Paris**. When more than one option exists for a color, the rotation avoids repeating the previous day's pick for that color.
+
+---
+
+## Coin Economy & Ownership
+
+- Coins are earned from matches (see [Profile & Match Reporting](/auth_server/profile)) and spent only here.
+- Purchasing deducts coins and records ownership in `user_avatar_unlocks`.
+- Equipping sets the `avatar` column on the user; the equipped avatar appears across the hub, profile, leaderboard, and social panel.
+
+See [Database Schema](/auth_server/database) for `user_avatar_unlocks` and the `coins` / `avatar` columns.

@@ -1,0 +1,49 @@
+---
+title: 'Internationalization'
+---
+
+<References>
+  <Reference path="client/src/i18n.ts" type="typescript" />
+  <Reference path="client/src/i18nLanguages.ts" type="typescript" />
+  <Reference path="client/src/locales/" type="directory" />
+  <Reference path="client/src/components/ui/LanguageSelector.tsx" type="tsx" />
+</References>
+
+# Internationalization
+
+The client is fully translatable with **i18next**. The game spec requires at least three languages; the client ships **eight**.
+
+---
+
+## Supported Languages
+
+| Code | Language |
+|------|----------|
+| `en` | English |
+| `fr` | Français |
+| `es` | Español |
+| `de` | Deutsch |
+| `it` | Italiano |
+| `pt` | Português |
+| `ru` | Русский |
+| `zh` | 中文 |
+
+Each language is a JSON file under `client/src/locales/` (for example `en.json`, `fr.json`), with namespaced keys such as `game_end.victory`.
+
+---
+
+## How It Works
+
+- `i18n.ts` initializes i18next and loads the locale resources; components read strings with the `useTranslation()` hook.
+- The active language is resolved from `localStorage` (key `climatic_language`), falling back to the browser language, then to English.
+- `LanguageSelector` lets the player switch language at runtime; the choice is persisted to `localStorage`.
+
+---
+
+## Adding a Language
+
+1. Add a `<code>.json` file in `client/src/locales/`, mirroring the keys of `en.json`.
+2. Register the language in `i18nLanguages.ts` (code + label).
+3. The selector picks it up automatically.
+
+To add a *key*, add it to every locale file under the same namespace and reference it with `t('namespace.key')`.

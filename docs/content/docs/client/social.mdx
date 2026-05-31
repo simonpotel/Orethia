@@ -1,0 +1,54 @@
+---
+title: 'Social'
+---
+
+<References>
+  <Reference path="client/src/components/social/SocialPanel.tsx" type="tsx" />
+  <Reference path="client/src/components/social/SocialPage.tsx" type="tsx" />
+  <Reference path="client/src/store/socialStore.ts" type="typescript" />
+  <Reference path="client/src/store/socialProtocol.ts" type="typescript" />
+  <Reference path="client/src/store/privateMessageQueue.ts" type="typescript" />
+</References>
+
+# Social (Client)
+
+The social system — friends, presence, private messages, and lobby invites — runs over a dedicated Socket.IO connection to the backend, separate from the binary game socket. For the server side, see [Social (Backend)](/auth_server/social).
+
+---
+
+## Connection
+
+`socialStore` opens a Socket.IO client against the `/social` namespace on `VITE_AUTH_SERVER_HOST`, authenticated with the access token from `authStore`. On connect the server replies with `social_ready` and then a full `social_sync` snapshot (friends, conversations, unread counts, presence).
+
+---
+
+## Events
+
+| Direction | Event | Purpose |
+|-----------|-------|---------|
+| Receive | `social_ready` | Connection established |
+| Receive | `social_sync` | Full social state on connect |
+| Receive | `social_presence` | A related user came online / went offline |
+| Receive | `friend_request` | Incoming request (or an accepted one) |
+| Receive | `friend_request_rejected` / `friend_request_canceled` | Request resolved |
+| Receive | `friend_removed` | A friendship was removed |
+| Receive | `private_message` | New direct message |
+| Receive | `lobby_invite` | Invitation to join a lobby |
+| Send | `friend_request` / `friend_search` | Add or search users by pseudo |
+| Send | `friend_request_accept` / `friend_request_reject` / `friend_request_cancel` | Manage requests |
+| Send | `friend_remove` | Remove a friend |
+| Send | `friend_mark_as_read` | Mark a conversation read |
+| Send | `private_message` | Send a direct message (via the outbound queue) |
+| Send | `lobby_invite` | Invite a friend to your lobby |
+
+---
+
+## Reliable Messaging
+
+Outgoing direct messages go through `privateMessageQueue`, which carries a `client_message_id` so the server can deduplicate retries (idempotent send). This keeps messages from being lost or duplicated across a social-socket reconnect.
+
+---
+
+## UI
+
+`SocialPanel` is the compact in-hub panel (friends list, presence dots, search, conversations); `SocialPage` is the full-screen view. Lobby invites surface as actionable entries that route into the join-by-code flow, and stale invites are greyed out when the target lobby is no longer active.

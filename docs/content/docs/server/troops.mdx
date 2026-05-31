@@ -1,0 +1,104 @@
+---
+title: 'Troops & Units'
+---
+
+<References>
+  <Reference path="game_server/includes/game/entities/Troop.hpp" type="cpp" />
+  <Reference path="game_server/src/game/entities/Troop.cpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/Viking.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/Support.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/Healer.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/Archer.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/Tank.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/AntiArmor.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/entities/troops/Morter.hpp" type="cpp" />
+</References>
+
+# Troops & Units
+
+Troops are the combat units produced at camps. Every troop is an authoritative server entity with gameplay stats, an owner, a home camp, and a finite-state combat behavior. The client only renders the state the server broadcasts.
+
+---
+
+## Troop Types
+
+```cpp
+enum class TroopType : int {
+    VIKING = 0,
+    SUPPORT = 1,
+    HEALER = 2,
+    ARCHER = 3,
+    TANK = 4,
+    ANTI_ARMOR = 5,
+    MORTER = 6
+};
+```
+
+Each concrete type derives from the base `Troop` class and defines its own stat constants.
+
+---
+
+## Stat Table
+
+Values are the per-class constants at scale 1. `Hit speed` is attacks per second; `Build time` is the formation delay; `Walk speed` is the effective movement speed.
+
+| Type | Price | HP | Damage | Hit speed | Build time | Walk speed | Range | Role |
+|------|------:|---:|-------:|----------:|-----------:|-----------:|------:|------|
+| **Viking** | 50 | 100 | 30 | 1.0 | 3.0 s | 5.0 | 1.5 | Basic melee |
+| **Support** | 80 | 60 | 5 | 0.5 | 5.0 s | 4.67 | 12.0 | Buffer (activable) |
+| **Healer** | 90 | 50 | 18 | 0.7 | 6.0 s | 4.17 | 10.0 | Healer (activable) |
+| **Archer** | 70 | 60 | 10 | 1.2 | 4.0 s | 4.17 | 22.0 | Basic ranged |
+| **Tank** | 350 | 200 | 20 | 0.6 | 10.0 s | 1.33 | 0.0 | Slow heavy melee |
+| **Anti-Armor** | 200 | 100 | 30 | 1.5 | 4.0 s | 5.0 | 20.0 | Anti-heavy ranged |
+| **Mortar** | 80 | 55 | 14 | 0.55 | 4.5 s | 3.67 | 36.0 | Long-range artillery |
+
+The recruitment prices above are also published to the client in `S2C_GAME_CONFIG` (`troopPrices[7] = {50, 80, 90, 70, 350, 200, 80}`), so the HUD never hardcodes costs. See [Economy](/server/economy).
+
+---
+
+## Formation (Build Time)
+
+When a troop is produced it does not act immediately. It "forms" at the camp for `BUILD_TIME` seconds:
+
+```cpp
+bool isFormed() const { return formationTime_ <= 0.0f; }
+```
+
+While `formationTime_ > 0` the troop is frozen at the camp: it cannot be moved, sent to another camp, or fight. This is what gives recruitment a real cost in tempo (a Tank takes 10 s to come online, a Viking only 3 s).
+
+---
+
+## Buff System (Activables)
+
+Troops carry a temporary multiplier set applied through `applyBuff`:
+
+```cpp
+void applyBuff(float dmgMult, float hsMult, float duration, float moveMult = 1.0f);
+```
+
+While a buff is active, damage, hit speed, and walk speed are scaled by their multipliers; the buff expires when its remaining time reaches zero. This single mechanism powers the **Support** activable.
+
+---
+
+## Per-Type Behavior
+
+| Type | Behavior |
+|------|----------|
+| **Viking** | Plain melee attacker, no special ability. |
+| **Support** | Buffs the nearest un-buffed ally within range with `applyBuff(1.2, 1.2, 5.0)` (+20% damage, +20% attack speed for 5 s). Only acts when both allies *and* enemies are nearby, and re-buffs when the remaining buff time drops below 1 s. Plays the `MAGIC_HIT` effect. |
+| **Healer** | Heals the ally with the lowest HP ratio within range; heal amount is `damage × damageMultiplier`. Acts even without nearby enemies. Plays the `HEAL` effect. |
+| **Archer** | Single-target ranged attacker; plays the `ARROW` effect. |
+| **Tank** | Highest HP and slowest movement; melee. Plays the `MELEE_HIT` effect. |
+| **Anti-Armor** | Fast-firing ranged unit intended as the counter to heavy units. *Note: damage is currently applied flat — no per-type effectiveness multiplier is wired into the combat resolution.* |
+| **Mortar** | Longest range, artillery. Plays the `EXPLOSION` effect. |
+
+> [!NOTE]
+> Damage is resolved as a flat integer against the target's HP. There is no type-versus-type multiplier table in the current combat code; roles are differentiated by range, hit speed, HP, and the Support/Healer activables.
+
+---
+
+## Movement & Combat Lifecycle
+
+Each troop ticks every server frame: it advances toward its destination (see [Entities](/server/entities) for the movement/replication split), acquires the closest valid target inside `range`, and attacks on its hit-speed cooldown. Hitboxes are precomputed per animation frame (see [Hitboxes](/server/hitboxes)).
+
+For how troops are produced, sent between camps, and grouped, see [Camps](/server/camps).

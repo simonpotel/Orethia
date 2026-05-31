@@ -1,0 +1,63 @@
+---
+title: 'Matchmaking'
+---
+
+<References>
+  <Reference path="auth_server/app/matchmaking/matchmaking.service.ts" type="nest" />
+  <Reference path="auth_server/app/matchmaking/matchmaking.gateway.ts" type="nest" />
+  <Reference path="auth_server/app/matchmaking/matchmaking.types.ts" type="typescript" />
+  <Reference path="auth_server/app/matchmaking/matchmaking.module.ts" type="nest" />
+</References>
+
+# Matchmaking
+
+The backend pairs players into games through a queue, separated into **ranked** and **unranked**. Matching is authoritative here; the game server only hosts the match once it is formed. For the client side, see [Matchmaking (Client)](/client/matchmaking).
+
+---
+
+## Transport
+
+Matchmaking runs over a Socket.IO gateway on the `/matchmaking` namespace, authenticated with the player's access token. `MatchmakingService.processQueue()` is run on a short interval and returns the matches to establish.
+
+---
+
+## Parameters
+
+| Constant | Value | Meaning |
+|----------|------:|---------|
+| `MIN_LOBBY_SIZE` | 2 | Minimum players to start a match |
+| `MAX_LOBBY_SIZE` | 9 | Lobby is formed instantly once this many compatible players are queued |
+| `FORCE_MATCH_RANKED_MS` | 30 000 | Ranked force-start after this wait |
+| `FORCE_MATCH_UNRANKED_MS` | 10 000 | Unranked force-start after this wait |
+| `DELTA_START` | 100 | Initial ranked ELO window (±) |
+| `DELTA_GROWTH_PER_SEC` | 10 | ELO window growth per second |
+| `DELTA_MAX` | 400 | Maximum ranked ELO window (±) |
+| `PENDING_TIMEOUT_MS` | 15 000 | Time allowed to establish a formed match before re-queue |
+
+---
+
+## Ranked vs Unranked
+
+| Mode | ELO filter | Force-start |
+|------|-----------|-------------|
+| **Ranked** | Window starts at ±100 and grows by 10/s up to ±400 (`getAllowedDelta`) | After 30 s with at least 2 players, regardless of ELO |
+| **Unranked** | None | After 10 s with at least 2 players, or instantly at 9 |
+
+`getStatusFor(userId)` reports the queue type, current size, waited time, and `forceStartInMs` so the client can show live progress.
+
+---
+
+## Match Establishment
+
+| Direction | Event | Purpose |
+|-----------|-------|---------|
+| Receive | `join_queue` / `leave_queue` | Enter or leave a queue |
+| Receive | `match_lobby_created` | Host confirms the game lobby is ready |
+| Receive | `match_joined` | A player confirms they joined the game |
+| Receive | `match_join_failed` | A player failed to join → re-queue |
+| Emit | `queue_ready` / `queue_status` | Connection + periodic status |
+| Emit | `match_found_host` / `match_found_guest` | Match formed; one player is the host |
+| Emit | `match_ready` | The lobby code is available to guests |
+| Emit | `match_error` | Opponent disconnected or other failure |
+
+When a match is found, one participant is designated **host** and creates the game lobby on the game server; the others receive the lobby code and join. If establishment exceeds `PENDING_TIMEOUT_MS`, affected players are re-queued with their original search start time preserved, so they keep their place in line.

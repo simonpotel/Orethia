@@ -1,0 +1,51 @@
+---
+title: 'Audio & Accessibility'
+---
+
+<References>
+  <Reference path="client/src/components/audio/SoundManager.ts" type="typescript" />
+  <Reference path="client/src/components/audio/BackgroundMusic.tsx" type="tsx" />
+  <Reference path="client/src/components/ui/ColorBlindFilters.tsx" type="tsx" />
+  <Reference path="client/src/components/game/menu/GameMenu.tsx" type="tsx" />
+</References>
+
+# Audio & Accessibility
+
+Audio and accessibility settings live in the in-game options (`GameMenu`) and persist as client-side options in `GameState.options`.
+
+---
+
+## Audio
+
+| Piece | Role |
+|-------|------|
+| `SoundManager` | Web Audio API playback of short SFX (`click`, `hover`, `hit`, `arrow`, `spell`) |
+| `BackgroundMusic` | Looping background music |
+
+Sound effects respect `GameState.options.sfxVolume` and music respects the music volume option, both adjustable from the menu. In-world camp audio is positional and throttled (see [Models](/client/models)).
+
+---
+
+## Accessibility
+
+### Colorblind Filters
+
+`ColorBlindFilters` applies global SVG `feColorMatrix` filters for:
+
+- Deuteranopia
+- Protanopia
+- Tritanopia
+- Achromatopsia
+
+An **intensity** slider (0–100) blends the filter gradually rather than all-or-nothing. The selected mode and intensity are stored in the options and applied at the app-shell level.
+
+### Other
+
+- A `LanguageSelector` supports eight languages (see [Internationalization](/client/i18n)).
+- A custom cursor improves pointer visibility in the 3D view.
+
+---
+
+## Persistence
+
+All of the above are part of `GameState.options` and are applied directly in the app shell, so they survive view changes and are consistent between the hub and the 3D runtime.
