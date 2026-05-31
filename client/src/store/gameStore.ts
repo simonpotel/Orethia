@@ -438,9 +438,9 @@ export class Game {
                             s.map.tiles = [];
                             s.mapLoad = {
                                 totalTiles: payload.tileCount ?? 0,
-                                troopModelsReady: false,
-                                awaitingServerStart: false,
-                                localReadySent: false,
+                                troopModelsReady: s.mapLoad.troopModelsReady,
+                                awaitingServerStart: s.mapLoad.awaitingServerStart,
+                                localReadySent: s.mapLoad.localReadySent,
                             };
                             break;
                         case MessageType.S2C_TROOP_MODELS: {
@@ -766,7 +766,14 @@ export class Game {
 
     private startJoinWithTimeout() {
         if (this.joinTimeout) clearTimeout(this.joinTimeout);
-        this.updateState(s => { s.status = AppStatus.WAITING_JOINT; s.multiplayer.lobbyJoinError = null; });
+        this.gameLoadedAckSent = false;
+        this.pendingTiles = [];
+        this.updateState(s => {
+            s.status = AppStatus.WAITING_JOINT;
+            s.multiplayer.lobbyJoinError = null;
+            s.showWorldLoading = false;
+            s.mapLoad = { ...initialGameState.mapLoad };
+        });
         // Si le serveur ne répond pas en 5s, on reset l'état
         this.joinTimeout = setTimeout(() => {
             if (this.state.status === AppStatus.WAITING_JOINT) {
@@ -1233,6 +1240,7 @@ export class Game {
             s.weather.current = 0;
             s.timeOfDay = 0.75;
             s.map = { ...initialGameState.map };
+            s.mapLoad = { ...initialGameState.mapLoad };
         });
     }
 
