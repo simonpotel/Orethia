@@ -5,6 +5,7 @@ import { ui } from '@/components/ui/theme';
 import { CampType, TROOP_TYPES } from '@/network/client/messageTypes';
 import { troopAsset } from '@/components/game/uiAssets';
 import { Button } from '@/components/ui/Button';
+import { getPlayerColor } from '@/components/game/playerColors';
 
 type ScoreboardRow = {
     id: number;
@@ -191,6 +192,10 @@ export function StatusWidget() {
                                 <span className={`w-4 shrink-0 text-center text-[9px] font-black ${index === 0 ? 'text-[#F5D76E]' : 'text-[#8b9ba0]'}`}>
                                     {index + 1}
                                 </span>
+                                <span
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#0a0f10]"
+                                    style={{ backgroundColor: getPlayerColor(row.id, lobbyPlayers) }}
+                                />
                                 <span className="min-w-0 flex-1 truncate text-[9px] font-bold uppercase tracking-[0.1em] text-[#f4eef5]">
                                     {row.pseudo}
                                 </span>

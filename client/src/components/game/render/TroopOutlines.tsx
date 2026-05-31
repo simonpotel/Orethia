@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameState } from '@/hooks/useGameState';
 import { game } from '@/store/gameStore';
+import { getPlayerColor } from '@/components/game/playerColors';
 
 const RING_INNER = 0.55;
 const RING_OUTER = 0.78;
 const RING_Y = 0.06;
-const RING_COLOR = '#ffffff';
 
 const ringGeometry = new THREE.RingGeometry(RING_INNER, RING_OUTER, 32);
 ringGeometry.rotateX(-Math.PI / 2);
@@ -16,7 +16,7 @@ function troopIdsSelector(state: typeof game.state) {
     return Array.from(state.troops.keys()).sort((a, b) => a - b);
 }
 
-function TroopOutlineMarker({ id }: { id: number }) {
+function TroopOutlineMarker({ id, color }: { id: number, color: string }) {
     const meshRef = useRef<THREE.Mesh>(null);
 
     useFrame(() => {
@@ -41,7 +41,7 @@ function TroopOutlineMarker({ id }: { id: number }) {
     return (
         <mesh ref={meshRef} geometry={ringGeometry} renderOrder={39}>
             <meshBasicMaterial
-                color={RING_COLOR}
+                color={color}
                 transparent
                 opacity={0.9}
                 depthWrite={false}
@@ -55,9 +55,16 @@ function TroopOutlineMarker({ id }: { id: number }) {
 
 export function TroopOutlines() {
     const troopIds = useGameState(troopIdsSelector);
+    const troops = useGameState(s => s.troops);
+    const players = useGameState(s => s.multiplayer.players);
+
     return (
         <group>
-            {troopIds.map(id => <TroopOutlineMarker key={id} id={id} />)}
+            {troopIds.map(id => {
+                const troop = troops.get(id);
+                const color = getPlayerColor(troop?.ownerId ?? 0, players);
+                return <TroopOutlineMarker key={id} id={id} color={color} />;
+            })}
         </group>
     );
 }
