@@ -158,7 +158,7 @@ function connect(host: string, port: number, secure: boolean) {
             scheduleReconnect();
         };
 
-        ws.onerror = (event) => {
+        ws.onerror = () => {
             if (socket !== ws || seq !== connectionSeq) {
                 console.warn(`[Worker] [seq=${seq}] ws.onerror ignored. sequence mismatch or stale socket.`);
                 return;
