@@ -239,6 +239,9 @@ function GroundClickPlane() {
             receiveShadow={false}
             onPointerUp={handlePointerUp}
             onClick={(e) => {
+                if (e.delta > 5) {
+                    return;
+                }
                 if (game.state.pendingShipAttack) {
                     game.sendShipMoveTo(e.point.x, e.point.z);
                     return;
