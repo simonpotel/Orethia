@@ -35,7 +35,7 @@ describe('MatchmakingService status helpers', () => {
         );
     });
 
-    it('returns queue status with a non-null force-start when enough players are waiting', () => {
+    it('starts force-start countdown when the minimum player count is reached', () => {
         const oldest = Date.now() - 12_000;
         service.addToQueue(makePlayer({ userId: 'u1', type: 'unranked', searchStartTime: oldest }));
         service.addToQueue(makePlayer({ userId: 'u2', type: 'unranked', searchStartTime: Date.now() - 3_000 }));
@@ -48,6 +48,7 @@ describe('MatchmakingService status helpers', () => {
                 queueSize: 2,
             }),
         );
-        expect(status?.forceStartInMs).toBe(0);
+        expect(status?.forceStartInMs).toBeGreaterThan(9_000);
+        expect(status?.forceStartInMs).toBeLessThanOrEqual(10_000);
     });
 });
