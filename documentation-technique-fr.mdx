@@ -1,0 +1,464 @@
+---
+title: 'Documentation Technique (FR)'
+---
+
+# Documentation Technique — Orethia / Climatic
+
+Documentation technique.
+Résumé de ce qu'on peut trouver sur : `docs.orethia.com` 
+
+---
+
+## 1. Choix des langages et bibliothèques
+
+### Client
+
+| Couche | Technologie | Justification |
+|--------|-------------|---------------|
+| UI | **React 19 + TypeScript** | Composants typés, routage, lazy-loading des vues lourdes (`/game`, lobby, shop). |
+| 3D | **Three.js + React Three Fiber + Drei** | Standard du WebGL, intégration déclarative dans React, écosystème mature (instanced meshes, GLTF, XR). |
+| XR | **@react-three/xr** | Support AR/VR natif via WebXR. |
+| Style | **TailwindCSS** | Cohérence visuelle, design system token-based. |
+| Build | **Vite** | HMR rapide, build production léger. |
+| Réseau | **Web Worker + WebSocket binaire** | Décodage hors-thread principal, latence stable. |
+| Social/Matchmaking | **Socket.IO client** | Reconnexion automatique, gestion d'événements de plus haut niveau. |
+| i18n | **i18next** | 8 langues (fr, en, es, de, it, pt, ru, zh). |
+
+### Serveur de jeu
+
+| Couche | Technologie | Justification |
+|--------|-------------|---------------|
+| Cœur | **C++ (CMake)** | Performance temps réel, gestion mémoire fine, boucle 60 Hz. |
+| Transport | **WebSocket (RFC 6455) binaire** | Compatible navigateur, faible overhead, framing maîtrisé. |
+| Auth externe | **libcurl** | Validation HTTP des tokens auprès du backend NestJS. |
+| Tests | **GoogleTest + CTest** | Découverte automatique, intégration CMake. |
+
+### Backend / Comptes
+
+| Couche | Technologie | Justification |
+|--------|-------------|---------------|
+| API | **NestJS (Node.js 22)** | Architecture modulaire (controllers/services/guards), DTO + ValidationPipe. |
+| Persistance | **PostgreSQL 16 + pgcrypto** | Transactions ACID, vues matérialisées pour le leaderboard, triggers de cohérence. |
+| Temps réel | **Socket.IO (`/matchmaking`, `/social`)** | Gateways auth via access token. |
+| Tests | **Jest** | Suites unit / http-fast / http-integration. |
+
+### Infrastructure
+
+- **Docker Compose** (profils `dev` / `prod`) pour orchestrer `database`, `auth_server`, `game_server`, `client`, `docs`.
+- **GitHub Actions** : CI (build + tests par zone modifiée via `paths-filter`).
+- **Jenkins** : CD (build images, `docker-compose --profile prod up -d`, healthcheck, notifications Discord).
+
+---
+
+## 2. Structures de données
+
+### 2.1 Entité de base (serveur, C++)
+
+```cpp
+struct EntityState {
+    int   id;
+    float x, y, z;
+    float rotX, rotY, rotZ;
+    float scale;
+    int   animId;
+    float destX, destY, destZ;
+    float velX, velY, velZ;
+    int   finalAnimId;
+    char  modelPath[256];
+    bool  collision;
+    float bbHalfX, bbHalfY, bbHalfZ; // demi-bornes hitbox
+};
+```
+
+Tous les acteurs (props, troupes, navires) dérivent d'une `Entity` qui porte un callback `onMove` permettant au réseau d'agréger les mouvements.
+
+### 2.2 Camp
+
+```cpp
+enum class Kind { Basic = 0, Port = 1 };
+
+struct PacketCampEntities {
+    int   campId;
+    float x, y, z;
+    int   troopCount, otherCount;
+    int   troopIds[50], otherIds[50];
+    int   ownerId;
+    float captureProgress;
+    int   capturingPlayerId;
+};
+```
+
+### 2.3 Région
+
+```cpp
+struct PacketRegion {
+    int   regionId;
+    int   campCount;
+    int   campIds[16];       // kMaxCampsPerRegion
+    float colorR, colorG, colorB;
+    float centerX, centerZ;
+    int   controllingPlayerId; // 0 = pas de contrôle total
+};
+```
+
+### 2.4 Troupes
+
+```cpp
+enum class TroopType {
+    VIKING = 0, SUPPORT, HEALER, ARCHER, TANK, ANTI_ARMOR, MORTER
+};
+```
+
+Chaque troupe porte HP, dégâts, vitesse d'attaque, portée, vitesse de marche, `formationTime_`, multiplicateurs de buff temporaires.
+
+### 2.5 Header réseau
+
+```cpp
+struct MessageHeader { MessageType type; int size; };          // 8 octets, little-endian
+struct BatchHeader   { MessageType packetType; int count; int packetSize; };
+```
+
+### 2.6 Schéma PostgreSQL (backend)
+
+| Table | Rôle |
+|-------|------|
+| `users` | Identité, hash mot de passe, sel, `elo`, wins/losses/playtime ranked + unranked, `coins`, `avatar`, `failed_login_attempts`, `locked_until`. |
+| `sessions` | Une ligne par device : `label`, `user_agent`, `ip_hash`, `last_seen_at`. |
+| `tokens` | Tokens opaques hachés `sha3-256`, type `access`/`refresh`, `expires_at`. |
+| `friendships` | Couple canonique `user_a_id < user_b_id`, statut `pending`/`accepted`/`blocked`. |
+| `friendship_messages`, `friendship_read_markers` | Conversations privées et marqueurs de lecture. |
+| `matches`, `match_players` | Historique avec `elo_before`/`elo_after`. |
+| `user_avatar_unlocks` | Possession des cosmétiques. |
+| Vues matérialisées | `leaderboard_ranked`, `leaderboard_unranked` (rafraîchies par trigger sur changement d'ELO / wins / avatar). |
+
+---
+
+## 3. Génération procédurale du terrain
+
+Approche hybride **FBM + Wave Function Collapse** sur grille hexagonale.
+
+Pipeline déterministe (graine + rayon → carte) en 5 étapes :
+
+1. **Zonemap** — FBM + atténuation quadratique de distance → cellules `LAND` / `OCEAN`. Support de 0–6 îles satellites (paramètre de lobby).
+2. **Masks** — relief mask (interdit les hautes altitudes en zone basse), water mask (cohérence côtière). Réduit l'entropie initiale d'environ 80 %.
+3. **Anchoring** — cellule `(0,0)` forcée en *Flat Grass* pour amorcer la propagation.
+4. **WFC** — boucle observation/collapse/propagation avec backtracking. `std::bitset<512>` pour les ensembles d'états.
+5. **Biomes** — bruit de saisonnalité + facteur polaire (R négatif = froid) ; biomes Neige / Automne / Été appliqués en post-traitement (purement visuel).
+
+Bibliothèques internes : `std::mt19937` (Mersenne Twister), `std::seed_seq`, FNV-1a pour les lookups O(1).
+
+| Rayon | Tiles | Total moyen | RAM crête |
+|------:|------:|------------:|----------:|
+| 10 | 331 | 13 ms | ~400 KB |
+| 35 | 3 781 | 327 ms | ~17 MB |
+| 50 | 7 651 | 740 ms | ~34 MB |
+| 100 | 30 301 | 4,5 s | ~135 MB |
+
+Une fois le terrain généré, `World::loadDefault()` place les camps en maximisant l'espacement et en exigeant un disque de sol non-aquatique autour de chaque camp.
+
+---
+
+## 4. Intelligence artificielle
+
+Trois difficultés implémentées en **stratégie polymorphe** (`IDifficulty`) partageant un contexte d'analyse `buildThinkContext()`.
+
+```cpp
+enum class AIDifficulty { DRENGR = 0, HERSIR = 1, JARL = 2 };
+```
+
+| Niveau | Cooldown de réflexion | Seuils recrutement | Attaques/cycle | Réserve troupes | Style |
+|--------|----------------------:|--------------------|---------------:|----------------:|-------|
+| Drengr | `3,6 + 0,3·(id%3)` s | troupes < 3, total < 4 | 1 | ~60 % gardé | Passif |
+| Hersir | `2,2 + 0,2·(id%3)` s | troupes < 4, total < 6 | ≤ 2 | ~67 % | Équilibré |
+| Jarl   | `1,3 + 0,15·(id%3)` s | troupes < 5, total < 8 | ≤ 4 | ~80 % | Agressif |
+
+Le terme `(id % 3)` désynchronise les IA pour éviter des décisions en lockstep.
+
+### Cycle de décision
+
+1. **Recruter** au camp choisi par `chooseRecruitCamp()` (favorise les camps forts).
+2. **Composer** l'armée via `chooseCompositionTroop()` (composition cible par difficulté ; Hersir intègre Tank/Support/Anti-Armor, Jarl ajoute Mortar).
+3. **Attaquer** : `scoreTarget()` classe par distance, propriétaire et valeur stratégique ; Jarl bonifie fortement les camps ennemis vs neutres.
+4. **Défendre** : un camp est *menacé* si des ennemis sont dans un rayon de 18 unités ; envoi de `max(2, ennemis − amis + 1)` renforts depuis le camp ami le plus fort à proximité.
+
+### Pathfinding et navigation
+
+- Le serveur n'utilise pas A* global mais un déplacement direct par velocity vector avec résolution locale de collision (voir bench `009_troop_navigation_bench`).
+- Les hitboxes par animation (`getHitbox(modelPath, animIndex)`) sont précomputées hors-ligne par `client/scripts/generateHitboxes.ts` puis compilées dans `HitboxData.hpp` (lookup `constexpr` via hash FNV-1a).
+- Les navires suivent des **routes** (`setRoute(waypoints, pingPong)` ou `setSquareRoute`) au lieu d'un pathfinding libre, ce qui rend leurs trajectoires prévisibles et peu coûteuses à recalculer.
+
+---
+
+## 5. Mécaniques et équilibrage
+
+### 5.1 Économie
+
+```cpp
+int troopPrices[7] = {50, 75, 100, 60, 150, 125, 80};
+int startingGold = 200;
+int goldPerCamp = 25;
+int incomeInterval = 10;             // secondes
+int regionGoldBonusPerCamp = 25;
+int regionUnitBonusPerCamp = 1;
+int regionUnitBonusIntervalSeconds = 20;
+```
+
+Tous les paramètres sont diffusés au client via `S2C_GAME_CONFIG` — aucune constante d'équilibrage n'est codée en dur côté UI.
+
+### 5.2 Stats des troupes
+
+| Type | Prix | PV | Dégâts | Cadence | Build | Vitesse | Portée | Rôle |
+|------|-----:|---:|-------:|--------:|------:|--------:|-------:|------|
+| Viking | 50 | 100 | 30 | 1,0/s | 3,0 s | 5,0 | 1,5 | Mêlée de base |
+| Support | 75 | 60 | 5 | 0,5/s | 5,0 s | 4,67 | 12,0 | Buffer (activable) |
+| Healer | 100 | 50 | 18 | 0,7/s | 6,0 s | 4,17 | 10,0 | Soin |
+| Archer | 60 | 60 | 10 | 1,2/s | 4,0 s | 4,17 | 22,0 | Distance |
+| Tank | 150 | 200 | 20 | 0,6/s | 10,0 s | 1,33 | 0,0 | Lourd mêlée |
+| Anti-Armor | 125 | 100 | 30 | 1,5/s | 4,0 s | 5,0 | 20,0 | Anti-lourd |
+| Mortar | 80 | 55 | 14 | 0,55/s | 4,5 s | 3,67 | 36,0 | Artillerie |
+
+`formationTime_` bloque la troupe au camp pendant le build : un Tank ne participe pas avant 10 s ; un Viking en 3 s.
+
+Les dégâts sont résolus en entier plat ; la différenciation passe par portée / cadence / PV / activables (pas de table d'efficacité par type).
+
+### 5.3 Marine
+
+| Type | PV | Dégâts | Cadence | Portée | Rôle |
+|------|---:|-------:|--------:|-------:|------|
+| Destroyer | 300 | 20 | 0,4/s | 15,0 | Lourd naval |
+| Frigate | 150 | 12 | 0,8/s | 28,0 | Skirmisher rapide |
+| Transport | 100 | 0 | — | 0 | Transport de troupes |
+
+Vitesse commune `MOVE_SPEED = 15,0`. Les transports embarquent un `std::vector<Troop*>` ; si le bateau coule, les passagers sont perdus.
+
+### 5.4 Camps & capture
+
+| Constante | Valeur | Signification |
+|-----------|-------:|---------------|
+| Rayon de capture | 15,0 | Distance à laquelle une troupe contribue à la capture |
+| Vitesse de capture | 0,25/s | ≈ 4 s pour 100 % |
+
+Règles : progression seulement si **un seul** non-propriétaire est dans le rayon ; bloquée si le propriétaire est présent ; reset à chaque changement de challenger ; transfert d'ownership à 1,0.
+
+### 5.5 Régions
+
+- Groupes générés au démarrage en triant les camps par angle autour de `(0,0)` et en empaquetant par `kCampsPerRegion = 3` (max `kMaxCampsPerRegion = 16`).
+- Contrôle total = tous les camps de la région au même joueur (≠ 0).
+- Bonus or : `+regionGoldBonusPerCamp` par camp à chaque tick d'income.
+- Bonus unités : à la transition de contrôle, spawn instantané de `regionUnitBonusPerCamp` Vikings gratuits par camp.
+
+### 5.6 Compétences (activables)
+
+Sept skills `Bloodlust`, `Bonebreaker`, `Bulwark`, `Hailstorm`, `Runemend`, `Siegefall`, `Warhorn` — chacune définie par un `SkillDef` (durée, cooldown, magnitude, effet, type de troupe associé). Activation via `C2S_USE_SKILL` ; cooldowns suivis par joueur dans `std::map<int, std::map<int, float>>`.
+
+### 5.7 ELO & Rang
+
+```text
+expected = 1 / (1 + 10^((opponentElo - playerElo) / 400))
+newElo   = round(playerElo + K · (actualScore - expected))   // ≥ 0
+```
+
+K-factor étagé :
+
+| Condition | K |
+|-----------|--:|
+| < 10 matches | 80 |
+| ELO < 1200 | 50 |
+| ELO < 2100 | 40 |
+| ELO < 3300 | 30 |
+| ELO < 4500 | 20 |
+| ≥ 4500 | 10 |
+
+Rangs : Bronze (0) · Silver (800) · Gold (1200) · Platinum (1650) · Diamond (2100) · Champion (2600) · Grand Champion (3300) · Orethian Legend (4500).
+
+**Decay** : Diamond+ uniquement, 14 jours de grâce, puis −20 ELO/semaine d'inactivité, plancher Diamond (2099).
+
+### 5.8 Matchmaking
+
+| Constante | Valeur |
+|-----------|-------:|
+| `MIN_LOBBY_SIZE` | 2 |
+| `MAX_LOBBY_SIZE` | 9 |
+| `FORCE_MATCH_RANKED_MS` | 30 000 |
+| `FORCE_MATCH_UNRANKED_MS` | 10 000 |
+| `DELTA_START` / `DELTA_GROWTH_PER_SEC` / `DELTA_MAX` | 100 / 10 / 400 |
+| `PENDING_TIMEOUT_MS` | 15 000 |
+
+Ranked : fenêtre ELO ±100 → ±400 (+10/s). Unranked : pas de filtre. Un participant est élu **host** et crée le lobby ; les autres rejoignent par code.
+
+### 5.9 Météo & temps
+
+- Cycle météo via `WEATHER_CHANGE_INTERVAL` (~33 s) : Clear → Rain → Snow → Clear.
+- Cycle jour/nuit : `DAY_DURATION = 120 s`, `NIGHT_DURATION = 30 s`, total 150 s.
+- `timeOfDay` (0–1) broadcast toutes les 10 s ; client interpole localement (Lerp avec gestion du wrap-around à 0,5).
+
+### 5.10 Shop & coins
+
+- 40 avatars (10 unités × 4 couleurs : bleu 150 / vert 250 / orange 400 / violet 600).
+- Rotation quotidienne (4 items, un par couleur) à **minuit Europe/Paris**, évite la répétition du jour précédent.
+- Coins : monnaie douce, gagnée en match, dépensée uniquement ici.
+
+### 5.11 Fin de partie
+
+| Reason | Nom | Déclencheur |
+|-------:|-----|-------------|
+| 0 | Conquest | Un joueur connecté possède tous les camps non-neutres |
+| 1 | Reserved | Slot legacy |
+| 2 | Last Standing | Un seul joueur connecté restant |
+
+Déconnexion : camps → neutres, troupes supprimées, puis ré-évaluation.
+
+---
+
+## 6. Implémentation réseau
+
+### 6.1 Vue d'ensemble
+
+Deux serveurs autoritaires distincts :
+
+| Domaine | Autorité |
+|---------|----------|
+| Comptes, sessions, tokens, social, matchmaking, ELO, shop, profil | **Backend NestJS** (HTTP REST + Socket.IO) |
+| Simulation du match (entités, camps, troupes, capture, économie in-match) | **Game server C++** (WebSocket binaire) |
+
+Intégration : à `C2S_AUTHENTICATE`, le game server appelle `GET /auth/validate` (libcurl). En fin de match, il `POST /match/report` (header `X-Internal-Secret`, protégé par `InternalGuard`).
+
+### 6.2 Transport jeu
+
+| Propriété | Valeur |
+|-----------|--------|
+| Protocole | WebSocket RFC 6455 |
+| Port | 3041 |
+| Encodage | Binaire little-endian |
+| Header | 8 octets (`MessageType type; int size;`) |
+| Batching | `BatchHeader + N paquets de taille fixe` |
+
+### 6.3 Handshake & sécurité
+
+1. Upgrade HTTP → handshake WebSocket manuel côté serveur.
+2. Serveur envoie `S2C_LOBBY_LIST`.
+3. Client envoie `C2S_AUTHENTICATE` (bearer token).
+4. Serveur valide via `Auth::checkSecurity()` (en `ENV=dev`, raccourci dev disponible).
+5. Réponse `S2C_AUTH_RESULT` ; le client n'émet `CONNECTED` qu'après.
+
+Seuls `PING` et `C2S_AUTHENTICATE` sont autorisés avant validation.
+
+### 6.4 Architecture client
+
+- **Web Worker** (`gameNetwork.worker.ts`) : possède la socket, encode/décode le binaire, flush toutes les `16 ms`, `PING` toutes les `30 s` (anti-timeout proxy/Cloudflare), expand les batches.
+- **Main thread** (`gameStore.handleWorkerBatch()`) :
+  - *Fast path* : `S2C_ENTITY_MOVE` mute les objets en place (pas de churn React).
+  - *Reactive path* : lobby, chat, spawn/delete, troop, config → updates immutables.
+- **Streaming terrain** : `TILES_PER_FRAME = 400` tuiles par animation frame pour ne pas bloquer le premier render.
+
+### 6.5 Cadence simulation et réseau
+
+- Boucle de jeu : **~60 Hz** par `Game` dans son thread.
+- Mouvements broadcastés selon `network.shouldBroadcast()` (cadence réduite) — agrégés par `Network::flushPendingMoves()`.
+- Snapshot initial à la connexion : `S2C_LOBBY_JOINED` → `S2C_MAP_CONFIG` → tuiles batchées → `S2C_GAME_CONFIG` → `S2C_START_LOAD` → entités/troupes/régions/chat/VR/camps/météo/temps → `S2C_START_END`.
+
+### 6.6 Interpolation côté client
+
+`useEntityInterpolation()` combine :
+
+- dead reckoning à partir de la vélocité serveur ;
+- lerp vers `destX/Y/Z` à l'arrêt ;
+- snap autoritaire sur écart trop important ;
+- slerp quaternion pour la rotation ;
+- interpolation d'échelle.
+
+### 6.7 Familles de messages
+
+| Famille | Exemples |
+|---------|----------|
+| Auth | `C2S_AUTHENTICATE`, `S2C_AUTH_RESULT` |
+| Lobby | `JOIN_LOBBY`, `C2S_LOBBY_CREATE`, `C2S_LOBBY_JOIN_CODE`, `S2C_LOBBY_*`, `S2C_LOBBY_COUNTDOWN` |
+| Loading | `S2C_START_LOAD`, `S2C_MAP_CONFIG`, `S2C_MAP_TILE`, `S2C_GAME_CONFIG`, `S2C_START_END` |
+| Gameplay | `S2C_ENTITY_*`, `S2C_TROOP_*`, `S2C_CAMP_ENTITIES`, `S2C_REGION_LIST/CONTROL`, `S2C_EFFECT_CREATE`, `S2C_PLAYER_GOLD_UPDATE` |
+| Contrôle | `C2S_TROOP_MOVE_TO`, `C2S_SHIP_ORDER`, `C2S_CAMP_INTERACT`, `C2S_CAMP_SEND_TROOPS` |
+| Skills | `S2C_SKILL_LIST`, `C2S_USE_SKILL`, `S2C_SKILL_COOLDOWN_UPDATE` |
+| Lifecycle | `S2C_GAME_PREPARE`, `C2S_GAME_LOADED`, `S2C_GAME_START/END`, `S2C_PLAYER_ELIMINATED`, `S2C_INCOME_TIMER` |
+| Présence | `C2S_CHAT_SEND`, `S2C_CHAT_NEW/LIST`, `C2S_VR_POSITION`, `S2C_VR_PLAYER_UPDATE` |
+
+### 6.8 Lobbies
+
+| Type | Comportement |
+|------|--------------|
+| Static | Pré-créés au démarrage, recréés par un thread dédié après fin de match |
+| Dynamic | Code à 6 caractères, suppression à vide ; suivi `code ↔ gameId` |
+
+`shared_ptr<Game>` protège les lecteurs pendant les recréations.
+
+### 6.9 Backend HTTP — surface
+
+| Méthode | Path | Protection |
+|---------|------|------------|
+| `POST` | `/auth/register` · `/auth/login` | DTO + throttle 8/60s |
+| `POST` | `/auth/refresh` | bearer refresh |
+| `GET` | `/auth/validate` | aucune, `@SkipThrottle()` |
+| `POST` | `/auth/logout` · `/auth/logout-all` | bearer access |
+| `GET`/`DELETE` | `/auth/sessions[/:id]` | `AccessTokenGuard` |
+| `GET` | `/leaderboard?mode=ranked\|unranked` | `AccessTokenGuard` |
+| `GET` | `/shop/avatar`, `/shop/avatar/catalog` | public |
+| `PATCH`/`POST` | `/preferences/avatar[/purchase]` | `AccessTokenGuard` |
+| `POST` | `/match/report` | `InternalGuard` (`X-Internal-Secret`) |
+
+Sécurité transport : Helmet, CORS strict (prod = `orethia.com` + `auth.orethia.com`), `ValidationPipe { whitelist, forbidNonWhitelisted }`, throttling global 60/60s.
+
+### 6.10 Hachage mots de passe
+
+Pipeline `app/utils/hashing.ts` :
+
+1. Sel 32 octets + `AUTH_PEPPER`.
+2. `deriveHouseSecret` : `sha512(PEPPER + password + salt)` + diffusion + `sha3-512`.
+3. `scryptSync` (N=16384, r=8, p=1) puis `pbkdf2Sync` (150 000 iters, sha512).
+4. Wrap final `argon2id` (memoryCost 19456, timeCost 2, parallelism 1).
+
+`crypto.timingSafeEqual` + `burnCredentialTiming()` pour atténuer les fuites par timing.
+
+Lockout : `AUTH_LOCKOUT_MAX_ATTEMPTS = 5`, fenêtre `AUTH_LOCKOUT_MS = 15 min`.
+
+### 6.11 Tokens
+
+Opaques, jamais stockés en clair ; la DB ne garde que `sha3-256(token)` + `expires_at`. `POST /auth/refresh` invalide la paire et en émet une nouvelle (rotation).
+
+### 6.12 Social (Socket.IO `/social`)
+
+`buildSocialSync` envoie un snapshot complet à la connexion. Idempotence des messages privés via `client_message_id` (déduplication courte TTL). Invitations de lobby = messages spéciaux persistants.
+
+---
+
+## 7. Effets visuels & accessibilité
+
+- **VFX** : pattern *fire and forget*. Serveur émet `S2C_EFFECT_CREATE { effectId, entityId | x/y/z, duration }` → client pousse dans `state.effects` → `EffectOverlay` mappe sur un composant React (`HealEffect`, `ExplosionEffect`, …) → cleanup auto après `duration`.
+- **Audio** : `SoundManager` (Web Audio) + `BackgroundMusic`, volumes persistés dans `GameState.options`.
+- **Accessibilité** : filtres `feColorMatrix` SVG (deutéranopie, protanopie, tritanopie, achromatopsie) avec slider d'intensité 0–100, curseur custom, 8 langues via i18next.
+
+---
+
+## 8. Tests & CI/CD
+
+| Suite | Outil | Couvre |
+|-------|-------|--------|
+| Client | Vitest | UI, store, helpers |
+| Game server | GoogleTest + CTest | Hitboxes, météo, time, chat, entités, troupes, réseau, terrain (bench), navigation, régions, navires |
+| Backend `unit` + `http-fast` | Jest | Auth, ELO, rank, matchmaking, leaderboard, guards, throttling, DTO |
+| Backend `http-integration` | Jest + container `postgres:16-alpine` | Cycle register → validate → refresh → revoke |
+
+CI GitHub Actions : job `changes` filtre par chemin (client / game_server / auth_server) ; jobs parallèles ; cache `npm` + `ccache`.
+CD Jenkins : checkout → env file → `docker-compose config` → down → build → `docker-compose --profile prod up -d` → healthcheck → notification Discord → `cleanWs`.
+
+---
+
+## 9. Démarrage rapide
+
+```bash
+docker compose --profile dev up database auth_server-dev game_server-dev -d --build
+cd client && npm install && npm run dev
+```
+
+| Service | URL |
+|---------|-----|
+| Client | `http://localhost:3040` |
+| Game server | `ws://localhost:3041` |
+| Auth server | `http://localhost:3043` |

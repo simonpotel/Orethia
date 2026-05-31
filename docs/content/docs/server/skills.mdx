@@ -1,0 +1,93 @@
+---
+title: 'Skills & Activables'
+---
+
+<References>
+  <Reference path="game_server/includes/game/skills/Skill.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/SkillUtils.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Bloodlust.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Bonebreaker.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Bulwark.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Hailstorm.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Runemend.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Siegefall.hpp" type="cpp" />
+  <Reference path="game_server/includes/game/skills/Warhorn.hpp" type="cpp" />
+</References>
+
+# Skills & Activables
+
+On top of the passive unit behaviors (see [Troops](/server/troops)), the game has **player-activated skills** with cooldowns. The player triggers a skill on a selection of their troops; the server validates the cooldown, applies the effect, and broadcasts the result.
+
+---
+
+## Skill Definition
+
+Every skill is a class deriving from `Skill` and exposing a `SkillDef`:
+
+```cpp
+struct SkillDef {
+    int id;
+    int troopType;          // which troop type the skill is associated with
+    float cooldownSeconds;
+    int durationMs;
+    const char* name;
+    const char* description;
+    int effectType;
+    int magnitudePercent;
+    int radius;
+    int targetType;
+    int effectId;
+    int effectDurationMs;
+    int targetTroopType;
+    int rangeOrRadius;
+    int magnitude;
+};
+```
+
+This keeps each skill data-driven: balance lives in the `SkillDef`, not in scattered logic.
+
+---
+
+## The Skills
+
+| Skill | Theme |
+|-------|-------|
+| **Bloodlust** | Offensive buff |
+| **Bonebreaker** | Armor break / heavy hit |
+| **Bulwark** | Defensive buff |
+| **Hailstorm** | Area effect |
+| **Runemend** | Healing |
+| **Siegefall** | Siege / area damage |
+| **Warhorn** | Rally buff |
+
+Each skill is bound to a troop type via `SkillDef.troopType` and defines its own cooldown, duration, magnitude, and effect in its definition — see the referenced headers for exact values.
+
+---
+
+## Execution Model
+
+The base `Skill` implements `execute()` using helpers in `skill_utils`:
+
+- `forEachSelectedOwnedTroop(game, playerId, troopType, selectedIds, fn)` — iterate the player's selected, owned troops of the skill's type.
+- `healTroop(game, troop, amount)` and an `EffectBudget` — apply bounded effects and emit the matching VFX.
+
+So a skill only affects the caller's own troops of the right type that are part of the current selection.
+
+---
+
+## Cooldowns & Protocol
+
+The `Game` registers all skills at startup (`registerSkills`) and tracks per-player cooldowns:
+
+```cpp
+// PlayerId -> (SkillId -> cooldown remaining)
+std::map<int, std::map<int, float>> playerSkillCooldowns;
+```
+
+| Direction | Message | Purpose |
+|-----------|---------|---------|
+| Server → Client | `S2C_SKILL_LIST` | The skills available to the player (sent on join) |
+| Client → Server | `C2S_USE_SKILL` | Activate a skill on the selected troops |
+| Server → Client | `S2C_SKILL_COOLDOWN_UPDATE` | Updated cooldown after activation |
+
+On `C2S_USE_SKILL`, `Game::onUseSkill` checks the cooldown, runs the skill's `execute()`, starts the cooldown, and broadcasts the cooldown update plus any visual effects. The client renders the available skills and their cooldowns in the action hotbar.

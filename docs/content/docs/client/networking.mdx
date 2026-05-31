@@ -139,6 +139,9 @@ Notable message families currently implemented:
 | Lobbies | `JOIN_LOBBY`, `C2S_LOBBY_CREATE`, `C2S_LOBBY_JOIN_CODE`, `C2S_LOBBY_START`, `C2S_LOBBY_LEAVE`, `C2S_LOBBY_CHECK`, `S2C_LOBBY_*` |
 | World loading | `S2C_START_LOAD`, `S2C_START_END`, `S2C_MAP_CONFIG`, `S2C_MAP_TILE` |
 | Gameplay | camps, troops, weather, time, effects, gold updates |
+| Control | `C2S_TROOP_MOVE_TO`, `C2S_SHIP_ORDER`, `C2S_CAMP_INTERACT`, `C2S_CAMP_SEND_TROOPS` |
+| Skills | `S2C_SKILL_LIST`, `C2S_USE_SKILL`, `S2C_SKILL_COOLDOWN_UPDATE` |
+| Lifecycle | `S2C_GAME_PREPARE`, `C2S_GAME_LOADED`, `S2C_INCOME_TIMER`, `S2C_PLAYER_ELIMINATED` |
 | XR | `C2S_VR_POSITION`, `S2C_VR_PLAYER_UPDATE` |
 
 The doc used to describe only the original lobby/chat/entity subset. That is no longer sufficient for understanding the current client runtime.

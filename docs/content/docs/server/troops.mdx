@@ -45,14 +45,14 @@ Values are the per-class constants at scale 1. `Hit speed` is attacks per second
 | Type | Price | HP | Damage | Hit speed | Build time | Walk speed | Range | Role |
 |------|------:|---:|-------:|----------:|-----------:|-----------:|------:|------|
 | **Viking** | 50 | 100 | 30 | 1.0 | 3.0 s | 5.0 | 1.5 | Basic melee |
-| **Support** | 80 | 60 | 5 | 0.5 | 5.0 s | 4.67 | 12.0 | Buffer (activable) |
-| **Healer** | 90 | 50 | 18 | 0.7 | 6.0 s | 4.17 | 10.0 | Healer (activable) |
-| **Archer** | 70 | 60 | 10 | 1.2 | 4.0 s | 4.17 | 22.0 | Basic ranged |
-| **Tank** | 350 | 200 | 20 | 0.6 | 10.0 s | 1.33 | 0.0 | Slow heavy melee |
-| **Anti-Armor** | 200 | 100 | 30 | 1.5 | 4.0 s | 5.0 | 20.0 | Anti-heavy ranged |
+| **Support** | 75 | 60 | 5 | 0.5 | 5.0 s | 4.67 | 12.0 | Buffer (activable) |
+| **Healer** | 100 | 50 | 18 | 0.7 | 6.0 s | 4.17 | 10.0 | Healer (activable) |
+| **Archer** | 60 | 60 | 10 | 1.2 | 4.0 s | 4.17 | 22.0 | Basic ranged |
+| **Tank** | 150 | 200 | 20 | 0.6 | 10.0 s | 1.33 | 0.0 | Slow heavy melee |
+| **Anti-Armor** | 125 | 100 | 30 | 1.5 | 4.0 s | 5.0 | 20.0 | Anti-heavy ranged |
 | **Mortar** | 80 | 55 | 14 | 0.55 | 4.5 s | 3.67 | 36.0 | Long-range artillery |
 
-The recruitment prices above are also published to the client in `S2C_GAME_CONFIG` (`troopPrices[7] = {50, 80, 90, 70, 350, 200, 80}`), so the HUD never hardcodes costs. See [Economy](/server/economy).
+The **Price** column is the authoritative recruitment cost the server publishes to the client in `S2C_GAME_CONFIG` (`troopPrices[7] = {50, 75, 100, 60, 150, 125, 80}`), so the HUD never hardcodes costs. The remaining stats are the per-class combat constants. See [Economy](/server/economy).
 
 ---
 

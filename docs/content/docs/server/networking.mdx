@@ -154,6 +154,23 @@ The protocol has grown well beyond the original lobby/entity/chat subset.
 | `S2C_GAME_START` | `PacketGameStart` | Match start |
 | `S2C_GAME_END` | `PacketGameEnd` | Match end |
 
+### Orders, Skills & Lifecycle
+
+| Type | Code | Payload | Description |
+|------|------|---------|-------------|
+| `C2S_TROOP_MOVE_TO` | `0x32` | `PacketTroopMoveTo` | Move a selected troop group to coordinates |
+| `C2S_SHIP_ORDER` | `0x31` | `PacketShipOrder` | Order a ship to a camp / coordinates (or cancel) |
+| `S2C_PLAYER_ELIMINATED` | `0x33` | `PacketPlayerEliminated` | A player lost all camps and troops |
+| `S2C_TROOP_MODELS` | `0x34` | `PacketTroopModels` | Model paths to preload |
+| `S2C_INCOME_TIMER` | `0x35` | `PacketIncomeTimer` | Seconds until the next income tick |
+| `S2C_GAME_PREPARE` | `0x36` | — | Clients should load; await `C2S_GAME_LOADED` |
+| `C2S_GAME_LOADED` | `0x37` | `PacketGameLoaded` | Client finished loading |
+| `C2S_USE_SKILL` | `0x38` | `PacketUseSkill` | Activate a skill on selected troops |
+| `S2C_SKILL_LIST` | `0x3A` | `PacketSkillList` | Skills available to the player |
+| `S2C_SKILL_COOLDOWN_UPDATE` | `0x39` | `PacketSkillCooldownUpdate` | Skill cooldown state |
+
+These power the live-control layer ([troop orders and the start handshake](/server/lobby)) and the **skills / activables** system described in [Skills & Activables](/server/skills).
+
 ### Social / Presence Adjacent to Gameplay
 
 Gameplay chat and XR presence travel through the game socket:

@@ -116,6 +116,15 @@ graph LR
 - **Algorithm**: We use FBM noise combined with quadratic distance attenuation. Cells near the center have a higher "Land" score ($1 - distance^2$), while cells near the edges are forced to be "Ocean".
 - **Result**: A grid where each cell is marked either as `LAND` (potential for grass/mountains) or `OCEAN` (forced water).
 
+#### Satellite Islands
+
+The `Zonemap` also supports a configurable number of **satellite islands** carved out of the surrounding ocean. The count is a lobby parameter:
+
+- `CUSTOM_ISLAND_COUNT_DISABLED = -1` leaves island generation automatic.
+- A value from `0` to `CUSTOM_ISLAND_MAX_COUNT` (`6`) forces that many satellite islands.
+
+Islands are only reachable by boat from waterfront [Ports](/server/ships), which is what makes naval play meaningful. The map size (`radius`) and per-biome weights are lobby parameters too — see [Lobby & Match Lifecycle](/server/lobby).
+
 ### Step 2: Pre-WFC Masking
 Before the WFC starts solving, we run filters to "clean up" the possibilities.
 

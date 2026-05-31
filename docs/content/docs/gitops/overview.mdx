@@ -3,102 +3,54 @@ title: 'Overview'
 ---
 
 <References>
-  <Reference path=".github/workflows" type="file" />
+  <Reference path=".github/workflows/ci.yml" type="file" />
   <Reference path="Jenkinsfile" type="jenkins" />
   <Reference path="docker-compose.yml" type="docker" />
 </References>
 
 # GitOps & CI/CD
 
-This section covers the automation infrastructure for continuous integration and deployment.
-
----
-
-## Pipeline Overview
+The automation has two halves: **GitHub Actions** builds and tests every push, and **Jenkins** deploys the Docker stack to production.
 
 | Stage | Tool | Trigger |
 |-------|------|---------|
-| **CI** | GitHub Actions | Push to `main` |
-| **CD** | Jenkins | After CI success |
+| CI (build + test) | GitHub Actions | Push / PR |
+| CD (deploy) | Jenkins | Manual / post-merge |
 
 ---
 
 ## Continuous Integration (GitHub Actions)
 
-Located in `.github/workflows/ci.yml`.
-
-### Jobs
+Defined in `.github/workflows/ci.yml`. A `changes` job first detects which areas were touched, then the affected build jobs run in parallel:
 
 | Job | Environment | Steps |
 |-----|-------------|-------|
-| **Client** | Node.js 22 | Install deps → Build React |
-| **Server** | Ubuntu + CMake | Install deps → Compile C++ |
+| `changes` | — | Path filter (client / game_server / auth_server) |
+| `client` | Node.js 22 | `npm ci` → build → tests |
+| `game_server` | Ubuntu + CMake | install deps → `cmake` + `make` (ccache) → `ctest` |
+| `auth_server` | Node.js 22 | `npm ci` → build → tests |
 
-### Client Job
-
-```yaml
-client:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 22
-        cache: 'npm'
-        cache-dependency-path: client/package-lock.json
-    - run: npm ci
-      working-directory: client
-    - run: npm run build
-      working-directory: client
-```
-
-### Server Job
-
-```yaml
-server:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
-    - run: |
-        sudo apt-get update
-        sudo apt-get install -y cmake g++ libssl-dev
-    - run: |
-        cd game_server
-        mkdir -p build && cd build
-        cmake ..
-        make
-```
-
-### Optimizations
-
-| Technique | Benefit |
-|-----------|---------|
-| `npm cache` | Skip dependency download if unchanged |
-| `ccache` | Speed up C++ recompilation |
-| Parallel jobs | Client & Server build simultaneously |
+Caching (`npm` cache, `ccache`) keeps rebuilds fast, and unaffected jobs are skipped via the `changes` filter.
 
 ---
 
 ## Continuous Deployment (Jenkins)
 
-Defined in `Jenkinsfile` at repository root.
-
-### Pipeline Stages
+Defined in `Jenkinsfile` at the repository root.
 
 | Stage | Action |
 |-------|--------|
-| **Checkout** | Clone repository |
-| **Validate** | `docker compose config` |
-| **Stop Existing** | Clean shutdown of old containers |
-| **Build & Deploy** | `docker compose up --build` |
-| **Health Check** | Verify services are running |
+| **Checkout** | Clone the repository |
+| **Setup Environment** | Load `.env` from the Jenkins `orethia-env` file credential |
+| **Validate Docker Compose** | `docker-compose config --quiet` |
+| **Stop Existing Containers** | `docker-compose down --remove-orphans` + force-remove leftover `orethia-*` containers |
+| **Build Services** | Build `database`, `game_server`, `client`, `auth_server`, `docs` |
+| **Deploy** | `docker-compose --profile prod up -d` |
+| **Health Check** | Wait, then inspect container status and logs |
 
-### Notifications
+### Notifications & Cleanup
 
-Discord webhooks notify on:
-- ⏸️ Deployment started
-- ✅ Deployment successful
-- ❌ Deployment failed
+Discord webhooks announce deployment started / succeeded / failed, and `cleanWs` wipes the workspace afterward.
 
 ---
 
@@ -106,32 +58,28 @@ Discord webhooks notify on:
 
 | Service | Container | Port | Profile |
 |---------|-----------|------|---------|
-| `game_server` | `orethia-game_server` | 3041 | default |
-| `client` | `orethia-client` | 3040 | default |
-| `docs` | `orethia-docs` | 3042 | default |
+| `database` | `orethia-database` | internal | shared |
+| `game_server` | `orethia-game_server` | 3041 | `prod` |
+| `client` | `orethia-client` | 3040 | `prod` |
+| `docs` | `orethia-docs` | 3042 | `prod` |
+| `auth_server` | `orethia-auth_server` | 3043 | `prod` (depends on `database`) |
 | `game_server-dev` | `orethia-game_server-dev` | 3041 | `dev` |
-
-### Production
-
-```bash
-docker compose up -d --build
-```
-
-### Development
+| `auth_server-dev` | `orethia-auth_server-dev` | 3043 | `dev` (depends on `database`) |
 
 ```bash
-docker compose --profile dev up -d --build
+# production
+docker compose --profile prod up -d --build
+
+# local backend (DB + dev auth + dev game server)
+docker compose --profile dev up database auth_server-dev game_server-dev -d --build
 ```
+
+For the full local workflow, see [Setup](/setup).
 
 ---
 
-## Testing
+## Tests in CI
 
-### Server Tests (GoogleTest)
-
-```bash
-cd game_server/build
-cmake ..
-make
-ctest --test-dir tests
-```
+- **Game server:** GoogleTest via `ctest` (see [Server Tests](/server/tests)).
+- **Backend:** Jest unit + http-fast suites (see [Backend Tests](/auth_server/tests)).
+- **Client:** Vitest.

@@ -3,234 +3,135 @@ title: 'Overview'
 ---
 
 <References>
+  <Reference path="auth_server/app/app.module.ts" type="nest" />
   <Reference path="auth_server/app/auth/auth.controller.ts" type="nest" />
   <Reference path="auth_server/app/auth/auth.service.ts" type="nest" />
   <Reference path="auth_server/app/auth/access-token.guard.ts" type="nest" />
+  <Reference path="auth_server/app/auth/internal.guard.ts" type="nest" />
   <Reference path="auth_server/app/utils/hashing.ts" type="nest" />
   <Reference path="database/schema.sql" type="file" />
 </References>
 
-# Authentication Server
+# Backend (Account Server)
 
-Secure authentication server using NestJS with multi-layer password hashing, opaque bearer tokens, and session-based token revocation.
-
----
-
-## Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| **NestJS** | API framework |
-| **PostgreSQL 16** | User, session, and token storage |
-| **TypeScript** | Type-safe implementation |
-| **Node.js crypto** | Cryptographic primitives |
+The backend is a **NestJS + PostgreSQL** service. Despite the `auth_server` folder name, it is much more than authentication: it is the **account server** and the authoritative source for everything that must outlive a single match — accounts, sessions, the social graph, matchmaking, ELO/rank, the leaderboard, match history, and cosmetics.
 
 ---
 
-## Key Libraries Used
+## Two Authorities
 
-- `helmet`: security-related HTTP headers
-- `@nestjs/throttler`: rate limiting
-- `class-validator` + `ValidationPipe`: strict request DTO validation
-- `argon2`: `argon2id` hashing for the final password storage format
-- `crypto` (Node): hashing primitives (`sha512`, `sha3-512`, `scryptSync`, `pbkdf2Sync`, `sha3-256`, `sha256`, `timingSafeEqual`)
-- `pg`: PostgreSQL access (`pg` / node-postgres via `DatabaseService`)
+Orethia has two authoritative servers with distinct scopes:
 
----
+| Concern | Authority |
+|---------|-----------|
+| Accounts, sessions, tokens | **Backend** (`auth_server`) |
+| Matchmaking, ELO, rank, leaderboard | **Backend** |
+| Friends, messages, presence, invites | **Backend** |
+| Coins, avatars, profile, match history | **Backend** |
+| The live match (entities, camps, troops, capture, economy in-match) | **[Game Server](/server/entities)** |
 
-## API Endpoints
-
-All endpoints are under `POST /auth/*` and `GET/DELETE /auth/*`.
-
-| Method | Path | Purpose | Protection |
-|---|---|---|---|
-| `POST` | `/auth/register` | Create a new user and initial session + token pair | DTO validation + throttling (`@Throttle`) |
-| `POST` | `/auth/login` | Authenticate user and issue token pair (enforces lockout) | DTO validation + throttling (`@Throttle`) |
-| `POST` | `/auth/refresh` | Refresh using a refresh token and rotate token pair | `Authorization: Bearer <refresh>` required |
-| `GET` | `/auth/validate` | Validate an access token (for other services) | returns `valid:false` when missing/invalid; `@SkipThrottle()` |
-| `POST` | `/auth/logout` | Revoke current session (strict: access token only) | `Authorization: Bearer <access>` required |
-| `GET` | `/auth/sessions` | List sessions/devices for the current user | `AccessTokenGuard` |
-| `DELETE` | `/auth/sessions/:id` | Revoke a specific session | `AccessTokenGuard`, `:id` parsed as int |
-| `POST` | `/auth/logout-all` | Logout everywhere for the current user | `AccessTokenGuard` |
+The game server never owns account state, and the backend never simulates a match. They cooperate through two integration points described below.
 
 ---
 
-## Transport Security: Helmet, CORS, and Validation
+## Module Map
 
-### Helmet
-The app enables security headers using `helmet()`.
-
-### CORS
-`enableCors` uses:
-- **Production**: only `https://orethia.com` and `https://auth.orethia.com`
-- **Non-production**: allows any `http(s)://localhost:*` and `http(s)://127.0.0.1:*`
-
-Credentials are disabled (`credentials: false`).
-
-### Request Validation
-Global validation pipe enforces strict DTO rules:
-- `whitelist: true`
-- `forbidNonWhitelisted: true`
-
-This means unknown JSON fields are rejected (HTTP `400`).
+| Module | Purpose | Docs |
+|--------|---------|------|
+| Auth (+ sessions, tokens, guards) | Register / login / refresh / logout, token validation | this page |
+| Users | User records, avatar ownership, lockout helpers | this page |
+| Matchmaking (+ gateway) | Ranked/unranked queue, lobby formation | [Matchmaking](/auth_server/matchmaking) |
+| ELO / Rank | Rating updates and rank tiers + decay | [ELO & Rank](/auth_server/elo-rank) |
+| Leaderboard | Ranked/unranked standings (materialized views) | [Leaderboard](/auth_server/leaderboard) |
+| Social (+ gateway) | Friends, messages, presence, invites | [Social](/auth_server/social) |
+| Match | Match reporting from the game server | [Profile & Match Reporting](/auth_server/profile) |
+| Profile | Rank, recent matches, summary | [Profile & Match Reporting](/auth_server/profile) |
+| Shop / Preferences | Avatar catalog, daily rotation, purchase/equip | [Shop & Avatars](/auth_server/shop) |
+| Database | Schema, materialized views, triggers | [Database Schema](/auth_server/database) |
 
 ---
 
-## Rate Limiting
+## Game Server Integration
 
-Rate limiting is enabled globally via Nest Throttler:
-- global: 60 requests / 60 seconds
+The C++ game server talks to the backend over HTTP (`libcurl`), using `AUTH_SERVER_URL`:
 
-Additional per-route throttling is applied in `AuthController`:
-- `POST /auth/register`: 8 requests / 60 seconds
-- `POST /auth/login`: 8 requests / 60 seconds
+### 1. Token Validation
 
-`GET /auth/validate` uses `@SkipThrottle()` so token checks remain fast.
+On `C2S_AUTHENTICATE`, the game server calls `GET /auth/validate` with the player's bearer token. Only a valid token lets the socket past the security gate. In `ENV=dev` the game server accepts a dev shortcut instead of calling the backend.
 
----
+### 2. Match Reporting
 
-## Tokens: Opaque Bearer Strings (No Encryption)
+When a match ends, the game server `POST`s `/match/report` with the `X-Internal-Secret` header. This route is protected by the `InternalGuard` (server-to-server only — not reachable by browsers). The payload carries the match type (`ranked` / `unranked`), duration, and per-player results; the backend then computes ELO deltas, updates stats and coins, and records the match. See [Profile & Match Reporting](/auth_server/profile).
 
-Tokens are opaque random strings generated server-side.
-
-### Token Types
-- `access` token
-- `refresh` token
-
-Type is stored in DB as an enum.
-
-### Token Storage (Hash at Rest)
-Raw token values are never stored.
-
-Instead:
-- raw token -> `sha3-256(rawToken)`
-- DB stores only the hash (`tokens.token`)
-
-Token lookup is performed with:
-- `token = sha3-256(rawToken)`
-- only tokens with `expires_at > NOW()` are returned
-
-### Access Token Guard
-`AccessTokenGuard`:
-1. Requires `Authorization: Bearer <token>`
-2. Calls `AuthService.validate(rawToken)`
-3. Rejects if token is missing/invalid
-4. Sets `req.auth = { userId, sessionId }`
-
-`validate()` requires token type `access` and updates `sessions.last_seen_at` on success.
+The `ranked` flag itself originates at matchmaking: the matchmaking gateway forms the match, a host creates the game lobby with the ranked flag, and the game server later reports the result with the matching type.
 
 ---
 
-## Sessions (Device Metadata and Revocation)
+## HTTP API Surface
 
-Session rows are created during registration/login and are used for revocation.
+| Method | Path | Protection |
+|--------|------|------------|
+| `POST` | `/auth/register` | DTO validation + throttle (8/60s) |
+| `POST` | `/auth/login` | DTO validation + throttle (8/60s); enforces lockout |
+| `POST` | `/auth/refresh` | Bearer **refresh** token |
+| `GET` | `/auth/validate` | none (returns `valid:false` when missing/invalid); `@SkipThrottle()` |
+| `POST` | `/auth/logout` | Bearer **access** token only |
+| `GET` / `DELETE` | `/auth/sessions` · `/auth/sessions/:id` | `AccessTokenGuard` |
+| `POST` | `/auth/logout-all` | `AccessTokenGuard` |
+| `GET` | `/leaderboard` | `AccessTokenGuard` |
+| `GET` | `/shop/avatar/catalog` · `/shop/avatar` | public |
+| `PATCH` / `POST` | `/preferences/avatar` · `/preferences/avatar/purchase` | `AccessTokenGuard` |
+| `POST` | `/match/report` | `InternalGuard` (X-Internal-Secret) |
 
-Session metadata:
-- `label`: optional `device_label`
-- `user_agent`: truncated to 512 chars
-- `ip_hash`: SHA-256 hash of `pepper + ip` (no raw IP in DB)
-- timestamps: `created_at` and `last_seen_at`
-
-Client IP selection:
-- prefer first value in `x-forwarded-for`
-- fallback to `req.ip` or `req.socket.remoteAddress`
-- default: `0.0.0.0`
-
----
-
-## Password Hashing: Crypto Pipeline
-
-Passwords use a multi-layer pipeline designed to be computationally expensive:
-
-### Inputs
-- `salt`: 32 bytes random per user
-- `pepper`: required `AUTH_PEPPER` environment variable (must be set at runtime)
-
-### House Secret Derivation
-`deriveHouseSecret(password, salt)` processes:
-- `sha512` over `PEPPER + password + salt`
-- multiple deterministic diffusion/transforms:
-  - prime modular arithmetic
-  - Fibonacci + Lucas XOR
-  - trigonometric transforms (phi-related rotation)
-  - logarithmic diffusion
-  - modular exponentiation-like diffusion
-- intermediate `sha3-512`
-
-Then it applies:
-- `scryptSync` (N=16384, r=8, p=1)
-- `pbkdf2Sync` (150,000 iterations, `sha512`)
-
-### Argon2id Wrap for Storage
-`hashPassword()` wraps the derived secret with:
-- `argon2id`
-- `memoryCost: 19456`
-- `timeCost: 2`
-- `parallelism: 1`
-
-### Legacy Verification and Timing Safety
-The code supports legacy password rows (legacy base64 form).
-
-Legacy verification uses:
-- `crypto.timingSafeEqual` to reduce timing attacks
-
-To narrow timing differences even when the email is missing/taken, the server calls `burnCredentialTiming()` before throwing generic errors.
+Two Socket.IO gateways complete the surface: `/matchmaking` and `/social`.
 
 ---
 
-## Lockout (Brute-Force Mitigation)
+## Transport Security
 
-Login lockout is controlled by:
-- `AUTH_LOCKOUT_MAX_ATTEMPTS` (default `5`)
-- `AUTH_LOCKOUT_MS` (default `900000`)
-
-Behavior:
-1. If `locked_until` is in the future: deny login without verifying the password.
-2. On invalid password:
-   - increment `failed_login_attempts`
-   - once threshold is reached: set `locked_until = now + LOCKOUT_MS`
-3. On success: reset lockout (`failed_login_attempts = 0`, `locked_until = NULL`)
+- **Helmet** sets security headers.
+- **CORS**: production allows only `https://orethia.com` and `https://auth.orethia.com`; non-production allows `localhost` / `127.0.0.1`. Credentials disabled.
+- **ValidationPipe** is global with `whitelist: true` and `forbidNonWhitelisted: true`, so unknown JSON fields are rejected with HTTP 400.
+- **Throttling** is global (60 req / 60 s), with tighter per-route limits on register/login.
 
 ---
 
-## Refresh Rotation and Token Invalidation
+## Tokens
 
-`POST /auth/refresh` requires a refresh token.
+Tokens are **opaque random strings** (no JWT payload). Two types exist: `access` and `refresh`.
 
-Rotation steps:
-1. Validate token type is `refresh`
-2. Delete all tokens for the session (`tokens` by `session_id`)
-3. Touch the session (`last_seen_at`)
-4. Create a new `access` + `refresh` token pair with the same `session_id`
+- Raw tokens are never stored — the DB keeps `sha3-256(rawToken)` only.
+- Lookups hash the incoming token and require `expires_at > NOW()`.
+- `AccessTokenGuard` requires `Authorization: Bearer <access>`, validates it, and sets `req.auth = { userId, sessionId }`; `validate()` updates `sessions.last_seen_at`.
 
-Result:
-- the old access/refresh tokens from that session become invalid immediately.
+### Refresh Rotation
 
----
-
-## Logout and Session Revocation
-
-### Strict Logout (`POST /auth/logout`)
-Logout accepts **access tokens only**.
-
-If the bearer token is not an access token, the endpoint returns `401` (strict anti-leak behavior).
-
-### Logout Everywhere (`POST /auth/logout-all`)
-Deletes all sessions for the user, relying on FK cascade to remove tokens.
-
-### Device Management
-- `GET /auth/sessions`: list sessions for the current user
-- `DELETE /auth/sessions/:id`: revoke one session (token cascade makes old tokens invalid)
+`POST /auth/refresh` deletes all tokens for the session and issues a fresh access+refresh pair, so the old pair is invalidated immediately.
 
 ---
 
-## Tests
+## Password Hashing
 
-See [Authentication Server Tests](/auth_server/tests).
+Passwords go through a deliberately expensive, multi-layer pipeline (`app/utils/hashing.ts`):
+
+1. A per-user 32-byte `salt` plus a required `AUTH_PEPPER`.
+2. `deriveHouseSecret`: `sha512(PEPPER + password + salt)` followed by deterministic diffusion transforms and an intermediate `sha3-512`.
+3. `scryptSync` (N=16384, r=8, p=1) then `pbkdf2Sync` (150 000 iterations, sha512).
+4. Final storage wrap with **argon2id** (memoryCost 19456, timeCost 2, parallelism 1).
+
+`crypto.timingSafeEqual` and a `burnCredentialTiming()` path narrow timing differences for missing/duplicate accounts.
 
 ---
 
-## References
+## Lockout & Sessions
 
-- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
-- [NIST SP 800-63B Digital Identity Guidelines](https://pages.nist.gov/800-63-3/sp800-63b.html)
+- Login lockout: after `AUTH_LOCKOUT_MAX_ATTEMPTS` (default 5) failures, the account is locked for `AUTH_LOCKOUT_MS` (default 15 min).
+- Sessions store device metadata (`label`, truncated `user_agent`, `ip_hash`) and power per-device revocation and "logout everywhere".
+
+---
+
+## Related Pages
+
+- [Matchmaking](/auth_server/matchmaking) · [ELO & Rank](/auth_server/elo-rank) · [Leaderboard](/auth_server/leaderboard)
+- [Social](/auth_server/social) · [Profile & Match Reporting](/auth_server/profile) · [Shop & Avatars](/auth_server/shop)
+- [Database Schema](/auth_server/database) · [Tests](/auth_server/tests)

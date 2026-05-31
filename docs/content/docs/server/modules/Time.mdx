@@ -17,8 +17,10 @@ The server acts as the authoritative source for game time, managing a 24-hour cy
 The `Time` class handles the advancement of `timeOfDay` and broadcasts updates to all connected players.
 
 ### Time Cycle Constants
-- **TIME_SPEED**: `0.008f` (Determines how fast the day progresses).
-- **BROADCAST_INTERVAL**: `1.0f` (Updates are sent to clients every second to minimize network traffic).
+- **DAY_DURATION_SECONDS**: `120.0f` and **NIGHT_DURATION_SECONDS**: `30.0f` → a full cycle is `150 s`.
+- **TIME_SPEED**: `1.0f / 150.0f` (≈ `0.0067`, so one full day/night cycle lasts 150 s).
+- **BROADCAST_INTERVAL**: `10.0f` (`timeOfDay` is broadcast every 10 s to minimize network traffic; the client interpolates between updates).
+- `timeOfDay` starts at `0.75` (18:00).
 
 ### Logic
 The server increments `timeOfDay` every tick based on `deltaTime`.

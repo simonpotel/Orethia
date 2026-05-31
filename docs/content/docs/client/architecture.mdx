@@ -34,6 +34,8 @@ The client is a React + Three.js application with three distinct runtime layers:
 | State | Custom stores | Game state, auth, debug, social |
 | Networking | Web Worker + binary protocol | Non-blocking socket handling |
 | Social | Socket.IO client | Friends, presence, private messages, invites |
+| Matchmaking | Socket.IO client (`useMatchmaking` hook) | Ranked/unranked queue and match handoff |
+| i18n | i18next | Eight languages (see [Internationalization](/client/i18n)) |
 | Build | Vite | Fast local development and production builds |
 
 ---

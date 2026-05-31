@@ -13,7 +13,7 @@ The client receives periodic updates from the server to keep a consistent game t
 
 ## Reconciliation Logic
 
-To ensure a smooth transition between server updates (received every 1 second), each scene maintains an `interpolatedTime` state.
+To ensure a smooth transition between server updates (broadcast every 10 seconds), each scene maintains an `interpolatedTime` state.
 
 ### How it Works
 1.  **Incoming Update:** When `S2C_TIME_UPDATE` arrives, it updates the `gameStore`.

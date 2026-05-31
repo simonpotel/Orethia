@@ -17,24 +17,25 @@ The economy is fully authoritative and parameterized on the `Game` object, so ba
 ## Configuration
 
 ```cpp
-int   troopPrices[7]          = {50, 80, 90, 70, 350, 200, 80};
-int   goldPerCamp             = 5;
-float incomeInterval          = 5.0f;
-int   startingGold            = 250;
-int   regionGoldBonusPerCamp  = 3;
-int   regionUnitBonusPerCamp  = 1;
-float regionUnitBonusInterval = 20.0f;
+// economic configuration of the game (sent to the client via S2C_GAME_CONFIG)
+int troopPrices[7]                = {50, 75, 100, 60, 150, 125, 80};
+int startingGold                  = 200;
+int goldPerCamp                   = 25;
+int incomeInterval                = 10;   // seconds
+int regionGoldBonusPerCamp        = 25;
+int regionUnitBonusPerCamp        = 1;
+int regionUnitBonusIntervalSeconds = 20;
 ```
 
 | Parameter | Value | Meaning |
 |-----------|------:|---------|
-| `startingGold` | 250 | Gold each player has at match start |
-| `goldPerCamp` | 5 | Base income per owned camp, per income tick |
-| `incomeInterval` | 5.0 s | How often income is granted |
-| `troopPrices[7]` | — | Recruitment cost per troop type (matches [Troops](/server/troops)) |
-| `regionGoldBonusPerCamp` | 3 | Extra gold per camp inside a fully-controlled region |
+| `startingGold` | 200 | Gold each player has at match start |
+| `goldPerCamp` | 25 | Base income per owned camp, per income tick |
+| `incomeInterval` | 10 s | How often income is granted |
+| `troopPrices[7]` | `{50, 75, 100, 60, 150, 125, 80}` | Recruitment cost per troop type (Viking, Support, Healer, Archer, Tank, Anti-Armor, Mortar) |
+| `regionGoldBonusPerCamp` | 25 | Extra gold per camp inside a fully-controlled region |
 | `regionUnitBonusPerCamp` | 1 | Free units granted per camp on region control |
-| `regionUnitBonusInterval` | 20.0 s | Cadence of the region unit bonus |
+| `regionUnitBonusIntervalSeconds` | 20 s | Cadence of the region unit bonus |
 
 ---
 
@@ -59,6 +60,6 @@ Controlling every camp of a region grants two compounding advantages:
 | Bonus | Mechanism |
 |-------|-----------|
 | **Gold** | `regionGoldBonusPerCamp` added per camp, on top of base income |
-| **Units** | Free units spawned per camp (`regionUnitBonusPerCamp`) on the `regionUnitBonusInterval` cadence |
+| **Units** | Free units spawned per camp (`regionUnitBonusPerCamp`) on the `regionUnitBonusIntervalSeconds` cadence |
 
 This is what makes consolidating a whole region — rather than scattering captures — the strongest economic play.
