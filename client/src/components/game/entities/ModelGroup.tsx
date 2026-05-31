@@ -34,7 +34,12 @@ class SkeletonPool {
         const pool = SkeletonPool.pools.get(scene);
         while (pool && pool.length > 0) {
             const clone = pool.pop() as THREE.Group;
-            if (clone.parent === null) return clone;
+            if (clone.parent === null) {
+                clone.position.set(0, 0, 0);
+                clone.quaternion.identity();
+                clone.scale.set(1, 1, 1);
+                return clone;
+            }
         }
         const clone = cloneSkeleton(scene) as THREE.Group;
         clone.traverse((obj) => {
@@ -47,7 +52,7 @@ class SkeletonPool {
     }
 
     static release(scene: THREE.Group, clone: THREE.Group): void {
-        clone.removeFromParent();
+        if (clone.parent !== null) return;
         let pool = SkeletonPool.pools.get(scene);
         if (!pool) {
             pool = [];
@@ -407,6 +412,10 @@ const AnimatedInstance = memo(function AnimatedInstance({ entity, scene, animati
     useEffect(() => {
         const group = groupRef.current;
         if (!group || !clonedScene) return;
+
+        group.position.set(entity.x, entity.y, entity.z);
+        group.quaternion.setFromEuler(new THREE.Euler(entity.rotX, entity.rotY, entity.rotZ));
+        group.scale.setScalar(entity.scale);
 
         const mixer = new THREE.AnimationMixer(group);
         const actions: Record<string, THREE.AnimationAction> = {};
