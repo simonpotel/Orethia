@@ -12,7 +12,6 @@ import { Birds } from '@/components/game/world/Birds';
 import { Sun } from '@/components/game/world/Sun';
 import { IsometricCamera } from '@/components/game/render/IsometricCamera';
 import { SceneLoader } from '@/components/game/render/SceneLoader';
-import { WebGLContextRecovery } from '@/components/game/render/WebGLContextRecovery';
 import { Lightning } from '@/components/game/render/Lightning';
 //import { CampBoundaries } from '@/components/game/render/CampBoundaries';
 import { StatsMonitor, GpuStatsCapture } from '@/components/debug/StatsMonitor';
@@ -461,7 +460,6 @@ function DesktopScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent
 
     return (
         <>
-            <WebGLContextRecovery />
             {isDev && debugExpanded && (
                 <>
                     <StatsMonitor />
@@ -534,7 +532,6 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
     return (
         <>
-            <WebGLContextRecovery />
             <XRLocomotion />
             <group scale={AR_SCALE} position={AR_OFFSET}>
                 {lightningEnabled && (

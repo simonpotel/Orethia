@@ -21,7 +21,6 @@ public:
     bool addPlayer(int clientSocket, int& outPlayerId);
     bool addAIPlayer(const std::string& pseudo, int& outPlayerId);
     void removePlayer(int clientSocket, int& outPlayerId, bool& outRemovedEntity, int& outEntityId);
-    void rebindPlayerSocket(int oldSocket, int newSocket);
     bool hasPlayer(int clientSocket) const;
     int getPlayerId(int clientSocket) const;
     std::vector<int> getPlayerSocketsCopy() const { return clientSockets; }
