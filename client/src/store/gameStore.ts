@@ -623,9 +623,7 @@ export class Game {
                                 startTime: Date.now() / 1000
                             });
 
-                            if (payload.effectId === EffectType.CROSSBOW_BOLT) {
-                                SoundManager.playSound('arrow');
-                            } else if (payload.effectId === EffectType.MAGIC || payload.effectId === EffectType.HEAL || payload.effectId === EffectType.POISON) {
+                            if (payload.effectId === EffectType.MAGIC || payload.effectId === EffectType.HEAL || payload.effectId === EffectType.POISON) {
                                 SoundManager.playSound('spell');
                             }
                             break;

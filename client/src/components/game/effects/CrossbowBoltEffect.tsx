@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EffectState } from '@/store/stateTypes';
 import type { EntityState } from '@/network/client/messageTypes';
+import { SoundManager } from '@/components/audio/SoundManager';
 
 const BOLT_GEOMETRY = new THREE.ConeGeometry(0.18, 1.35, 8);
 const TRAIL_GEOMETRY = new THREE.CylinderGeometry(1, 1, 1, 8);
@@ -11,6 +12,14 @@ const RING_GEOMETRY = new THREE.TorusGeometry(1, 0.06, 6, 18);
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const FORWARD_AXIS = new THREE.Vector3(0, 0, 1);
 const placeDelta = new THREE.Vector3();
+
+const ARROW_MIN_ZOOM = 5;
+const ARROW_MAX_ZOOM = 60;
+const ARROW_MAX_HEAR_DIST = 25;
+const arrowRaycaster = new THREE.Raycaster();
+const arrowGroundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const arrowTargetPoint = new THREE.Vector3();
+const arrowScreenCenter = new THREE.Vector2(0, 0);
 
 function placeAlong(mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, thickness: number) {
     const delta = placeDelta.copy(to).sub(from);
@@ -33,6 +42,21 @@ export function CrossbowBoltEffect({ effect, entities }: { effect: EffectState, 
     const flashRef = useRef<THREE.Mesh>(null);
     const ringRef = useRef<THREE.Mesh>(null);
     const start = useMemo(() => new THREE.Vector3(effect.x, effect.y, effect.z), [effect.x, effect.y, effect.z]);
+    const { camera } = useThree();
+
+    useEffect(() => {
+        const zoom = (camera as THREE.OrthographicCamera).zoom || 20;
+        arrowRaycaster.setFromCamera(arrowScreenCenter, camera);
+        arrowRaycaster.ray.intersectPlane(arrowGroundPlane, arrowTargetPoint);
+        const dx = effect.x - arrowTargetPoint.x;
+        const dz = effect.z - arrowTargetPoint.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist >= ARROW_MAX_HEAR_DIST) return;
+        const zoomT = Math.max(0, Math.min(1, (zoom - ARROW_MIN_ZOOM) / (ARROW_MAX_ZOOM - ARROW_MIN_ZOOM)));
+        const distFactor = 1 - dist / ARROW_MAX_HEAR_DIST;
+        const volume = Math.min(1, zoomT * zoomT * distFactor * 1.2);
+        if (volume > 0) SoundManager.playSound('arrow', volume);
+    }, [camera, effect.x, effect.z]);
     const scratchEnd = useMemo(() => new THREE.Vector3(), []);
     const scratchPos = useMemo(() => new THREE.Vector3(), []);
     const scratchDir = useMemo(() => new THREE.Vector3(), []);
