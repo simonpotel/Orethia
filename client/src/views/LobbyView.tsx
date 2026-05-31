@@ -558,12 +558,19 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
 function MatchOverlays() {
     const { t } = useTranslation();
+    const [spectatorNoticeDismissed, setSpectatorNoticeDismissed] = useState(false);
     const showStartMessage = useGameState((s) => s.showStartMessage);
     const winnerId = useGameState((s) => s.winnerId);
     const selfPlayerIdHud = useGameState((s) => s.multiplayer.selfPlayerId);
     const eliminatedPlayers = useGameState((s) => s.eliminatedPlayers);
     const isSelfEliminated = selfPlayerIdHud !== null && eliminatedPlayers.has(selfPlayerIdHud);
     const lobbyCountdown = useGameState((s) => s.lobbyCountdown);
+
+    useEffect(() => {
+        if (!isSelfEliminated || winnerId !== null) {
+            setSpectatorNoticeDismissed(false);
+        }
+    }, [isSelfEliminated, winnerId]);
 
     return (
         <>
@@ -586,9 +593,28 @@ function MatchOverlays() {
 
             <MapLoadingOverlay />
 
-            {isSelfEliminated && winnerId === null && (
+            {isSelfEliminated && winnerId === null && spectatorNoticeDismissed && (
+                <div className="absolute inset-0 z-[80] flex items-center justify-center pointer-events-none">
+                    <div className="relative h-12 w-20 opacity-20">
+                        <div className="absolute inset-x-0 top-1/2 h-10 -translate-y-1/2 rounded-[50%] border-2 border-[#fca5a5] bg-[#0d1417]/30 shadow-[0_0_32px_rgba(252,165,165,0.3)]" />
+                        <div className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#fca5a5] bg-[#ef4444]/70" />
+                    </div>
+                </div>
+            )}
+
+            {isSelfEliminated && winnerId === null && !spectatorNoticeDismissed && (
                 <div className="absolute inset-0 z-[250] flex items-center justify-center pointer-events-none">
-                    <div className={`${ui.panel} border border-[#7f1d1d] bg-[#0d1417]/92 px-10 py-6 shadow-[0_18px_40px_rgba(0,0,0,0.55)]`}>
+                    <div className={`${ui.panel} relative border border-[#7f1d1d] bg-[#0d1417]/92 px-10 py-6 shadow-[0_18px_40px_rgba(0,0,0,0.55)]`}>
+                        <Button
+                            variant="simple"
+                            size="sm"
+                            type="button"
+                            onClick={() => setSpectatorNoticeDismissed(true)}
+                            className="pointer-events-auto absolute right-2 top-2 h-7 min-h-0 w-7 px-0 py-0 text-sm"
+                            aria-label={t('common.close', 'Close')}
+                        >
+                            x
+                        </Button>
                         <div className="text-center">
                             <div className="text-[10px] font-black uppercase tracking-[0.32em] text-[#fca5a5]">
                                 {t('game_end.defeat', 'defeat')}
