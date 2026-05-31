@@ -33,16 +33,19 @@ int countFriendlyTroopsAtCamp(const Camp* camp, int ownerId) {
     return count;
 }
 
-int countFriendlyTroopsAvailableAtCamp(const Game& game, const Camp* camp, int ownerId) {
+int countFriendlyTroopsAvailableAtCamp(const ThinkContext& ctx, const Camp* camp, int ownerId) {
     if (!camp || ownerId <= 0) return 0;
+
+    auto it = ctx.friendlyTroopsAvailableAtCamp.find(camp->getCampId());
+    if (it != ctx.friendlyTroopsAvailableAtCamp.end()) {
+        return it->second;
+    }
 
     int count = countFriendlyTroopsAtCamp(camp, ownerId);
     constexpr float radius = 22.0f;
     constexpr float radiusSq = radius * radius;
 
-    for (const auto& pair : game.getEntities()) {
-        const Troop* troop = dynamic_cast<const Troop*>(pair.second.get());
-        if (!troop || !troop->isAlive()) continue;
+    for (const Troop* troop : ctx.allActiveTroops) {
         if (troop->getOwnerId() != ownerId) continue;
         if (troop->getCampId() != -1) continue;
         if (troop->getPendingDestinationCamp() != -1) continue;
@@ -54,18 +57,27 @@ int countFriendlyTroopsAvailableAtCamp(const Game& game, const Camp* camp, int o
         count++;
     }
 
+    ctx.friendlyTroopsAvailableAtCamp[camp->getCampId()] = count;
     return count;
 }
 
-int countTroopsNearCamp(const Game& game, const Camp* camp, int ownerId, float radius, bool includeOwner) {
+int countTroopsNearCamp(const ThinkContext& ctx, const Camp* camp, int ownerId, float radius, bool includeOwner) {
     if (!camp) return 0;
+
+    const bool useCache = (std::abs(radius - 18.0f) < 0.01f);
+    if (useCache) {
+        if (includeOwner) {
+            auto it = ctx.troopsNearCampFriendly.find(camp->getCampId());
+            if (it != ctx.troopsNearCampFriendly.end()) return it->second;
+        } else {
+            auto it = ctx.troopsNearCampEnemy.find(camp->getCampId());
+            if (it != ctx.troopsNearCampEnemy.end()) return it->second;
+        }
+    }
 
     const float radiusSq = radius * radius;
     int count = 0;
-    for (const auto& pair : game.getEntities()) {
-        const Troop* troop = dynamic_cast<const Troop*>(pair.second.get());
-        if (!troop || !troop->isAlive()) continue;
-
+    for (const Troop* troop : ctx.allActiveTroops) {
         const int troopOwner = troop->getOwnerId();
         if (troopOwner <= 0) continue;
         if (includeOwner) {
@@ -81,14 +93,20 @@ int countTroopsNearCamp(const Game& game, const Camp* camp, int ownerId, float r
         count++;
     }
 
+    if (useCache) {
+        if (includeOwner) {
+            ctx.troopsNearCampFriendly[camp->getCampId()] = count;
+        } else {
+            ctx.troopsNearCampEnemy[camp->getCampId()] = count;
+        }
+    }
+
     return count;
 }
 
-std::array<int, kTroopTypeCount> countTroopTypes(const Game& game, int playerId) {
+std::array<int, kTroopTypeCount> countTroopTypes(const ThinkContext& ctx, int playerId) {
     std::array<int, kTroopTypeCount> counts{};
-    for (const auto& pair : game.getEntities()) {
-        const Troop* troop = dynamic_cast<const Troop*>(pair.second.get());
-        if (!troop || !troop->isAlive()) continue;
+    for (const Troop* troop : ctx.allActiveTroops) {
         if (troop->getOwnerId() != playerId) continue;
 
         const int troopType = static_cast<int>(troop->getTroopType());
@@ -158,10 +176,10 @@ Camp* chooseRecruitCamp(const ThinkContext& ctx, int playerId) {
     return best;
 }
 
-float scoreTarget(const Game& game, const Camp* sourceCamp, const Camp* targetCamp, int playerId, int difficulty) {
+float scoreTarget(const ThinkContext& ctx, const Camp* sourceCamp, const Camp* targetCamp, int playerId, int difficulty) {
     if (!sourceCamp || !targetCamp || sourceCamp == targetCamp) return -std::numeric_limits<float>::max();
 
-    const int defenders = countTroopsNearCamp(game, targetCamp, playerId, 18.0f, false);
+    const int defenders = countTroopsNearCamp(ctx, targetCamp, playerId, 18.0f, false);
     const float d2 = distanceSq(sourceCamp, targetCamp);
     float score = 0.0f;
 
@@ -178,6 +196,20 @@ float scoreTarget(const Game& game, const Camp* sourceCamp, const Camp* targetCa
 }
 
 bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx) {
+    // 1. Pré-filtrer toutes les troupes actives du jeu une seule fois
+    ctx.allActiveTroops.clear();
+    for (const auto& pair : game.getEntities()) {
+        const Troop* troop = dynamic_cast<const Troop*>(pair.second.get());
+        if (troop && troop->isAlive()) {
+            ctx.allActiveTroops.push_back(troop);
+        }
+    }
+
+    // 2. Réinitialiser les caches pour ce tick de réflexion
+    ctx.friendlyTroopsAvailableAtCamp.clear();
+    ctx.troopsNearCampFriendly.clear();
+    ctx.troopsNearCampEnemy.clear();
+
     ctx.ownedCamps.reserve(game.camps.size());
     ctx.neutralCamps.reserve(game.camps.size());
     ctx.enemyCamps.reserve(game.camps.size());
@@ -198,22 +230,22 @@ bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx) {
 
     if (ctx.ownedCamps.empty()) return false;
 
-    ctx.ownTypes = countTroopTypes(game, playerId);
+    ctx.ownTypes = countTroopTypes(ctx, playerId);
     ctx.totalOwnedTroops = sumTroopTypes(ctx.ownTypes);
 
     auto weakestIt = std::min_element(
         ctx.ownedCamps.begin(),
         ctx.ownedCamps.end(),
-        [&game, playerId](Camp* lhs, Camp* rhs) {
-            return countFriendlyTroopsAvailableAtCamp(game, lhs, playerId) < countFriendlyTroopsAvailableAtCamp(game, rhs, playerId);
+        [&ctx, playerId](Camp* lhs, Camp* rhs) {
+            return countFriendlyTroopsAvailableAtCamp(ctx, lhs, playerId) < countFriendlyTroopsAvailableAtCamp(ctx, rhs, playerId);
         }
     );
 
     auto strongestIt = std::max_element(
         ctx.ownedCamps.begin(),
         ctx.ownedCamps.end(),
-        [&game, playerId](Camp* lhs, Camp* rhs) {
-            return countFriendlyTroopsAvailableAtCamp(game, lhs, playerId) < countFriendlyTroopsAvailableAtCamp(game, rhs, playerId);
+        [&ctx, playerId](Camp* lhs, Camp* rhs) {
+            return countFriendlyTroopsAvailableAtCamp(ctx, lhs, playerId) < countFriendlyTroopsAvailableAtCamp(ctx, rhs, playerId);
         }
     );
 
@@ -221,14 +253,14 @@ bool buildThinkContext(Game& game, int playerId, ThinkContext& ctx) {
 
     ctx.weakestOwned = *weakestIt;
     ctx.strongestOwned = *strongestIt;
-    ctx.weakestTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.weakestOwned, playerId);
-    ctx.strongestTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.strongestOwned, playerId);
+    ctx.weakestTroops = countFriendlyTroopsAvailableAtCamp(ctx, ctx.weakestOwned, playerId);
+    ctx.strongestTroops = countFriendlyTroopsAvailableAtCamp(ctx, ctx.strongestOwned, playerId);
 
     ctx.threatenedCamp = nullptr;
     ctx.highestThreat = 0;
     for (Camp* camp : ctx.ownedCamps) {
-        const int friendlyNear = countTroopsNearCamp(game, camp, playerId, 18.0f, true);
-        const int enemyNear = countTroopsNearCamp(game, camp, playerId, 18.0f, false);
+        const int friendlyNear = countTroopsNearCamp(ctx, camp, playerId, 18.0f, true);
+        const int enemyNear = countTroopsNearCamp(ctx, camp, playerId, 18.0f, false);
         if (enemyNear <= friendlyNear) continue;
 
         const int threat = enemyNear - friendlyNear;

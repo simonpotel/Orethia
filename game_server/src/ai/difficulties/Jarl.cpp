@@ -52,15 +52,15 @@ void Jarl::think(Game& game, int playerId) const {
         int reinforceSourceTroops = 0;
         for (Camp* camp : ctx.ownedCamps) {
             if (!camp || camp == ctx.threatenedCamp) continue;
-            const int campTroops = countFriendlyTroopsAvailableAtCamp(game, camp, playerId);
+            const int campTroops = countFriendlyTroopsAvailableAtCamp(ctx, camp, playerId);
             if (campTroops > reinforceSourceTroops) {
                 reinforceSourceTroops = campTroops;
                 reinforceSource = camp;
             }
         }
 
-        const int threatenedTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.threatenedCamp, playerId);
-        const int enemyNearThreat = countTroopsNearCamp(game, ctx.threatenedCamp, playerId, 18.0f, false);
+        const int threatenedTroops = countFriendlyTroopsAvailableAtCamp(ctx, ctx.threatenedCamp, playerId);
+        const int enemyNearThreat = countTroopsNearCamp(ctx, ctx.threatenedCamp, playerId, 18.0f, false);
         const int reserve = 2;
         const int movable = reinforceSource ? std::max(0, reinforceSourceTroops - reserve) : 0;
         const int needed = std::max(2, enemyNearThreat - threatenedTroops + 1);
@@ -85,7 +85,7 @@ void Jarl::think(Game& game, int playerId) const {
 
         auto consider = [&](Camp* candidateTarget) {
             if (!candidateTarget || candidateTarget == sourceCamp) return;
-            float score = scoreTarget(game, sourceCamp, candidateTarget, playerId, static_cast<int>(AIDifficulty::JARL));
+            float score = scoreTarget(ctx, sourceCamp, candidateTarget, playerId, static_cast<int>(AIDifficulty::JARL));
             if (targetedCamps.count(candidateTarget->getCampId()) == 0) score += 16.0f;
             if (candidateTarget->getOwnerId() != 0) score += 22.0f;
             if (score > bestScore) {
@@ -100,15 +100,15 @@ void Jarl::think(Game& game, int playerId) const {
     };
 
     std::vector<Camp*> sources = ctx.ownedCamps;
-    std::sort(sources.begin(), sources.end(), [&game, playerId](Camp* lhs, Camp* rhs) {
-        return countFriendlyTroopsAvailableAtCamp(game, lhs, playerId) > countFriendlyTroopsAvailableAtCamp(game, rhs, playerId);
+    std::sort(sources.begin(), sources.end(), [&ctx, playerId](Camp* lhs, Camp* rhs) {
+        return countFriendlyTroopsAvailableAtCamp(ctx, lhs, playerId) > countFriendlyTroopsAvailableAtCamp(ctx, rhs, playerId);
     });
 
     for (Camp* sourceCamp : sources) {
         if (launchedAttacks >= maxAttacks) break;
         if (!sourceCamp) continue;
 
-        const int sourceTroops = countFriendlyTroopsAvailableAtCamp(game, sourceCamp, playerId);
+        const int sourceTroops = countFriendlyTroopsAvailableAtCamp(ctx, sourceCamp, playerId);
         const int reserve = sourceTroops >= 8 ? 1 : 0;
         const int movableTroops = std::max(0, sourceTroops - reserve);
         if (movableTroops < 2) continue;
@@ -116,7 +116,7 @@ void Jarl::think(Game& game, int playerId) const {
         Camp* targetCamp = chooseTarget(sourceCamp);
         if (!targetCamp) continue;
 
-        const int defenders = countTroopsNearCamp(game, targetCamp, playerId, 18.0f, false);
+        const int defenders = countTroopsNearCamp(ctx, targetCamp, playerId, 18.0f, false);
         const int requiredTroops = targetCamp->getOwnerId() == 0
             ? std::max(2, defenders)
             : std::max(3, defenders + 1);

@@ -51,15 +51,15 @@ void Drengr::think(Game& game, int playerId) const {
         int reinforceSourceTroops = 0;
         for (Camp* camp : ctx.ownedCamps) {
             if (!camp || camp == ctx.threatenedCamp) continue;
-            const int campTroops = countFriendlyTroopsAvailableAtCamp(game, camp, playerId);
+            const int campTroops = countFriendlyTroopsAvailableAtCamp(ctx, camp, playerId);
             if (campTroops > reinforceSourceTroops) {
                 reinforceSourceTroops = campTroops;
                 reinforceSource = camp;
             }
         }
 
-        const int threatenedTroops = countFriendlyTroopsAvailableAtCamp(game, ctx.threatenedCamp, playerId);
-        const int enemyNearThreat = countTroopsNearCamp(game, ctx.threatenedCamp, playerId, 18.0f, false);
+        const int threatenedTroops = countFriendlyTroopsAvailableAtCamp(ctx, ctx.threatenedCamp, playerId);
+        const int enemyNearThreat = countTroopsNearCamp(ctx, ctx.threatenedCamp, playerId, 18.0f, false);
         const int reserve = 1;
         const int movable = reinforceSource ? std::max(0, reinforceSourceTroops - reserve) : 0;
         const int needed = std::max(2, enemyNearThreat - threatenedTroops + 1);
@@ -98,12 +98,12 @@ void Drengr::think(Game& game, int playerId) const {
 
     if (!sourceCamp || !targetCamp) return;
 
-    const int sourceTroops = countFriendlyTroopsAvailableAtCamp(game, sourceCamp, playerId);
+    const int sourceTroops = countFriendlyTroopsAvailableAtCamp(ctx, sourceCamp, playerId);
     const int reserve = sourceTroops >= 5 ? 0 : 1;
     const int movableTroops = std::max(0, sourceTroops - reserve);
     if (movableTroops < 2) return;
 
-    const int defenders = countTroopsNearCamp(game, targetCamp, playerId, 18.0f, false);
+    const int defenders = countTroopsNearCamp(ctx, targetCamp, playerId, 18.0f, false);
     const int requiredTroops = targetCamp->getOwnerId() == 0
         ? std::max(2, defenders + 1)
         : std::max(3, defenders);
