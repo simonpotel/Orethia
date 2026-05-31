@@ -187,7 +187,7 @@ function GameApp() {
 
             case AppStatus.IN_LOBBY:
                 if (multiplayerLobbyId === null) return null;
-                if (gameStarted || showWorldLoading || activeQueue || activeSoloDifficulty !== null) return <LobbyView />;
+                if (gameStarted || showWorldLoading) return <LobbyView />;
                 return <PlayerLobbyView {...lobbyProps} activeMenu={activeMenu === 'hub' ? 'play' : activeMenu} />;
 
             case AppStatus.PLAYING:
