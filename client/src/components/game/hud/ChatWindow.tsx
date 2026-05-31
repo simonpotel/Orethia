@@ -16,7 +16,7 @@ export const ChatWindow = () => {
     const [selfId, setSelfId] = useState(game.state.multiplayer.selfPlayerId);
     const [message, setMessage] = useState('');
     const [isConnected, setIsConnected] = useState(canShowChat(game.state.status));
-    const [isMinimized, setIsMinimized] = useState(false);
+    const [isMinimized, setIsMinimized] = useState(true);
     const [unreadCount, setUnreadCount] = useState(0);
     const endRef = useRef<HTMLDivElement>(null);
     const prevChatRef = useRef(chat);
