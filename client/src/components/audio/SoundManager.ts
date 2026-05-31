@@ -27,7 +27,7 @@ export class SoundManager {
         
         // Preload Combat & Effect sounds
         await this.preloadSound('hit', '/audio/sfx/hit.wav');
-        await this.preloadSound('arrow', '/audio/sfx/arrow.wav');
+        await this.preloadSound('arrow', '/audio/sfx/arrow.mp3');
         await this.preloadSound('spell', '/audio/sfx/spell.wav');
     }
 
