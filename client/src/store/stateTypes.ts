@@ -147,6 +147,18 @@ export interface ClientOptions {
     terrainEnabled: boolean;
     entitiesEnabled: boolean;
     markersEnabled: boolean;
+    // Minimap
+    minimapEnabled: boolean;
+    minimapSize: number;          // diamètre en px
+    minimapZoom: number;          // % - 100 = défaut, plus haut = vue plus large
+    minimapOpacity: number;       // %
+    minimapRotate: boolean;       // suit l'orientation caméra
+    minimapShowTerrain: boolean;
+    minimapShowRegions: boolean;
+    minimapShowCamps: boolean;
+    minimapShowTroops: boolean;
+    minimapShowTroopIcons: boolean; // false = simple point, true = icône de troupe
+    minimapShowPlayerArrow: boolean;
 }
 
 // état initial du jeu (pas de connexion au serveur, pas de lobby, pas d'entités, ..)
@@ -229,6 +241,17 @@ export const initialGameState: GameState = {
         waterEnabled: true,
         terrainEnabled: true,
         entitiesEnabled: true,
-        markersEnabled: true
+        markersEnabled: true,
+        minimapEnabled: true,
+        minimapSize: 180,
+        minimapZoom: 100,
+        minimapOpacity: 100,
+        minimapRotate: true,
+        minimapShowTerrain: true,
+        minimapShowRegions: true,
+        minimapShowCamps: true,
+        minimapShowTroops: true,
+        minimapShowTroopIcons: true,
+        minimapShowPlayerArrow: true,
     }
 };

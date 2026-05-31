@@ -5,6 +5,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { useGameState } from '@/hooks/useGameState';
 import { FALLBACK_MAP_BOUNDS, getMapBoundsFromTiles, type WorldMapBounds } from '@/game/mapBounds';
+import { cameraView } from '@/game/cameraView';
 
 const ISOMETRIC_POLAR_ANGLE = Math.PI / 4;
 const EDGE_OCEAN_MARGIN = 12;
@@ -166,6 +167,22 @@ export function IsometricControls({
         if (!controlsRef.current) return;
 
         (camera as any)._target = controlsRef.current.target;
+
+        // publie la vue caméra pour les overlays (minimap rotative).
+        // on prend les axes locaux de la caméra projetés sur xz pour garder
+        // exactement la même orientation que ce que voit le joueur.
+        const tgt = controlsRef.current.target;
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        const rLen = Math.hypot(right.x, right.z) || 1;
+        const fLen = Math.hypot(forward.x, forward.z) || 1;
+        cameraView.targetX = tgt.x;
+        cameraView.targetZ = tgt.z;
+        cameraView.rightX = right.x / rLen;
+        cameraView.rightZ = right.z / rLen;
+        cameraView.forwardX = forward.x / fLen;
+        cameraView.forwardZ = forward.z / fLen;
+        cameraView.zoom = (camera as THREE.OrthographicCamera).zoom || cameraView.zoom;
 
         const focusAnimation = focusAnimationRef.current;
         if (focusAnimation) {

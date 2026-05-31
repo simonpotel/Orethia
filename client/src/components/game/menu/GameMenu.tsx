@@ -19,7 +19,7 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
     const { t, i18n } = useTranslation();
     const [view, setView] = useState<'main' | 'options'>('main');
     const { options } = useGameState();
-    const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio'>('graphics');
+    const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio' | 'minimap'>('graphics');
 
     const activeLang = normalizeLanguage(i18n.resolvedLanguage || i18n.language);
 
@@ -47,9 +47,13 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                 className={activeTab === 'audio' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
                                 {t('menu.audio')}
                             </Button>
+                            <Button variant="simple" size="sm" onClick={() => setActiveTab('minimap')}
+                                className={activeTab === 'minimap' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
+                                {t('menu.minimap', 'Minimap')}
+                            </Button>
                         </div>
 
-                        <div className="flex flex-col lg:flex-row gap-6">
+                        <div className="flex flex-col lg:flex-row gap-6 max-h-[65vh] overflow-y-auto pr-1">
                             {activeTab === 'graphics' && (
                                 <div className="flex flex-col gap-4 w-full max-w-2xl">
                                     <h3 className={ui.label}>{t('settings.graphics_settings')}</h3>
@@ -160,6 +164,97 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                         />
                                     </div>
                                 </>
+                            )}
+                            {activeTab === 'minimap' && (
+                                <div className="flex flex-col gap-4 w-full max-w-2xl">
+                                    <h3 className={ui.label}>{t('settings.minimap_settings', 'Minimap settings')}</h3>
+
+                                    <div className={`${ui.card} p-4`}>
+                                        <Switch
+                                            label={t('settings.minimap_enabled', 'Show minimap')}
+                                            description={t('settings.minimap_enabled_desc', 'Display the minimap in the HUD.')}
+                                            checked={options.minimapEnabled}
+                                            onChange={(val) => game.setOption('minimapEnabled', val)}
+                                        />
+                                    </div>
+
+                                    <div className={`${ui.card} flex flex-col gap-3 p-4`}>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.minimap_size', 'Size')}</span>
+                                            <span className="text-[#F5D76E] font-bold text-sm">{options.minimapSize}px</span>
+                                        </div>
+                                        <Slider min="120" max="320" value={options.minimapSize}
+                                            onChange={(e) => game.setOption('minimapSize', parseInt(e.target.value))}
+                                            className="w-full" />
+                                    </div>
+
+                                    <div className={`${ui.card} flex flex-col gap-3 p-4`}>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.minimap_zoom', 'World zoom')}</span>
+                                            <span className="text-[#F5D76E] font-bold text-sm">{options.minimapZoom}%</span>
+                                        </div>
+                                        <Slider min="50" max="200" value={options.minimapZoom}
+                                            onChange={(e) => game.setOption('minimapZoom', parseInt(e.target.value))}
+                                            className="w-full" />
+                                        <span className="text-xs text-[#8b9ba0]">{t('settings.minimap_zoom_desc', 'Higher = wider area visible around the camera target.')}</span>
+                                    </div>
+
+                                    <div className={`${ui.card} flex flex-col gap-3 p-4`}>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-sm font-medium text-[#f4eef5]">{t('settings.minimap_opacity', 'Opacity')}</span>
+                                            <span className="text-[#F5D76E] font-bold text-sm">{options.minimapOpacity}%</span>
+                                        </div>
+                                        <Slider min="20" max="100" value={options.minimapOpacity}
+                                            onChange={(e) => game.setOption('minimapOpacity', parseInt(e.target.value))}
+                                            className="w-full" />
+                                    </div>
+
+                                    <h3 className={ui.label + " mt-2"}>{t('settings.minimap_layers', 'Layers')}</h3>
+                                    <div className={ui.card + " p-4 grid grid-cols-1 sm:grid-cols-2 gap-4"}>
+                                        <Switch
+                                            label={t('settings.minimap_rotate', 'Rotate with camera')}
+                                            description={t('settings.minimap_rotate_desc', 'Up on minimap follows camera forward.')}
+                                            checked={options.minimapRotate}
+                                            onChange={(val) => game.setOption('minimapRotate', val)}
+                                        />
+                                        <Switch
+                                            label={t('settings.minimap_show_terrain', 'Terrain')}
+                                            description={t('settings.minimap_show_terrain_desc', 'Display biomes and coast.')}
+                                            checked={options.minimapShowTerrain}
+                                            onChange={(val) => game.setOption('minimapShowTerrain', val)}
+                                        />
+                                        <Switch
+                                            label={t('settings.minimap_show_regions', 'Region borders')}
+                                            description={t('settings.minimap_show_regions_desc', 'Polygons that group camps by region.')}
+                                            checked={options.minimapShowRegions}
+                                            onChange={(val) => game.setOption('minimapShowRegions', val)}
+                                        />
+                                        <Switch
+                                            label={t('settings.minimap_show_camps', 'Camps')}
+                                            description={t('settings.minimap_show_camps_desc', 'Camps and ports markers.')}
+                                            checked={options.minimapShowCamps}
+                                            onChange={(val) => game.setOption('minimapShowCamps', val)}
+                                        />
+                                        <Switch
+                                            label={t('settings.minimap_show_troops', 'Troops')}
+                                            description={t('settings.minimap_show_troops_desc', 'Show living units on the minimap.')}
+                                            checked={options.minimapShowTroops}
+                                            onChange={(val) => game.setOption('minimapShowTroops', val)}
+                                        />
+                                        <Switch
+                                            label={t('settings.minimap_show_troop_icons', 'Troop icons')}
+                                            description={t('settings.minimap_show_troop_icons_desc', 'Use the troop class icon. Off = simple dots (cheaper).')}
+                                            checked={options.minimapShowTroopIcons}
+                                            onChange={(val) => game.setOption('minimapShowTroopIcons', val)}
+                                        />
+                                        <Switch
+                                            label={t('settings.minimap_show_player_arrow', 'Camera arrow')}
+                                            description={t('settings.minimap_show_player_arrow_desc', 'Yellow arrow at center showing the camera forward.')}
+                                            checked={options.minimapShowPlayerArrow}
+                                            onChange={(val) => game.setOption('minimapShowPlayerArrow', val)}
+                                        />
+                                    </div>
+                                </div>
                             )}
                             {activeTab === 'audio' && (
                                 <div className="flex flex-col gap-4 w-full max-w-2xl">

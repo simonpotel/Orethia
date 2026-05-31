@@ -5,6 +5,7 @@ import { StatusWidget } from './StatusWidget';
 import { ActionHotbar, SkillHotbar } from './ActionHotbar';
 import { TutorialOverlay } from './TutorialOverlay';
 import { TroopSendModal } from './TroopSendModal';
+import { Minimap } from './Minimap';
 import { BOAT_INFO } from '@/network/client/messageTypes';
 import { Button } from '@/components/ui/Button';
 import { ui } from '@/components/ui/theme';
@@ -38,6 +39,9 @@ export function GameHUD() {
                 </div>
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 sm:right-4">
                     <SkillHotbar />
+                </div>
+                <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+                    <Minimap />
                 </div>
                 <ControlsHint />
             </div>
