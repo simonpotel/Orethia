@@ -31,6 +31,7 @@ import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
 import { ARHud } from '@/components/game/hud/ARHud';
+import { XRLauncher } from '@/components/game/hud/XRLauncher';
 import { MapLoadingOverlay } from '@/components/game/hud/MapLoadingOverlay';
 import { MatchStartCountdown } from '@/components/game/hud/MatchStartCountdown';
 import { CampType, type EntityState, type PacketVRPlayerUpdate } from '@/network/client/messageTypes';
@@ -533,9 +534,10 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
         }
     });
 
-    const isPresenting = useXR((state) => state.session !== null);
+    const xrMode = useXR((state) => state.mode);
     const { scene } = useThree();
     const arGroupRef = useRef<THREE.Group>(null);
+    const savedBackground = useRef<THREE.Scene['background']>(null);
 
     const worldToGame = useCallback((p: THREE.Vector3) => {
         if (!arGroupRef.current) return p.clone();
@@ -543,10 +545,14 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
     }, []);
 
     useEffect(() => {
-        if (isPresenting) {
+        if (xrMode === 'immersive-ar') {
+            savedBackground.current = scene.background;
             scene.background = null;
+            return () => {
+                scene.background = savedBackground.current;
+            };
         }
-    }, [isPresenting, scene]);
+    }, [xrMode, scene]);
 
     return (
         <>
@@ -744,6 +750,7 @@ export function LobbyView() {
                 <GameHUD />
                 <TroopSelectionBar />
                 <MatchOverlays />
+                <XRLauncher />
                 <div
                     ref={canvasRef}
                     className="absolute inset-0"
