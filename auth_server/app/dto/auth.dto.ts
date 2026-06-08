@@ -12,9 +12,8 @@ export function IsAllowedEmailDomain(validationOptions?: ValidationOptions) {
                 validate(value: any, args: ValidationArguments) {
                     if (typeof value !== 'string') return false;
                     const email = value.toLowerCase().trim();
-                    // Obfuscated domain: 1120347839247829347923748932748923478234.com
-                    const secretDomain = Buffer.from('MTEyMDM0NzgzOTI0NzgyOTM0NzkyMzc0ODkzMjc0ODkyMzQ3ODIzNC5jb20=', 'base64').toString('ascii');
-                    if (email.endsWith('@' + secretDomain)) {
+                    const allowedDomain = 'test.com';
+                    if (email.endsWith('@' + allowedDomain)) {
                         return true;
                     }
                     return false;

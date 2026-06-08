@@ -41,6 +41,7 @@ const vertexShader = `
   uniform sampler2D uCoastMask;
   uniform float uExtent;
   uniform vec2 uCenter;
+  uniform mat4 uGameMatrix;
 
   varying vec3 vWorldPosition;
 
@@ -48,8 +49,9 @@ const vertexShader = `
 
   void main() {
     vec4 modelPosition = modelMatrix * vec4(position, 1.0);
-    vec2 worldPos = modelPosition.xz;
-    
+    vec4 gamePosition = uGameMatrix * vec4(position, 1.0);
+    vec2 worldPos = gamePosition.xz;
+
     // Calcul des UVs du masque côtier pour ce vertex
     vec2 coastUV = vec2(
       (worldPos.x - uCenter.x) / (uExtent * 2.0) + 0.5,
@@ -74,9 +76,10 @@ const vertexShader = `
     float waveHeight = sin(radius * 0.4 - uTime * 4.0);
     
     // Application de la hauteur uniquement là où heightMask est fort (sur la côte)
-    modelPosition.y += waveHeight * heightMask * 1.5;
+    float worldScale = length(modelMatrix[1].xyz);
+    modelPosition.y += waveHeight * heightMask * 1.5 * worldScale;
 
-    vWorldPosition = modelPosition.xyz;
+    vWorldPosition = gamePosition.xyz;
     gl_Position = projectionMatrix * viewMatrix * modelPosition;
   }
 `;
@@ -181,6 +184,7 @@ const WaterMaterial = shaderMaterial(
     uExtent: 90.0,
     uCenter: new THREE.Vector2(0, 0),
     uZoom: 20.0,
+    uGameMatrix: new THREE.Matrix4(),
 
     uWaveSpeed: 2.0,
     uWaveCount: 5.0,
@@ -194,6 +198,12 @@ const WaterMaterial = shaderMaterial(
 
 extend({ WaterMaterial });
 
+const WATER_GAME_MATRIX = new THREE.Matrix4().compose(
+  new THREE.Vector3(0, -2.8, 0),
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)),
+  new THREE.Vector3(1, 1, 1),
+);
+
 declare module '@react-three/fiber' {
   interface ThreeElements {
     waterMaterial: ThreeElement<typeof WaterMaterial> & {
@@ -203,6 +213,7 @@ declare module '@react-three/fiber' {
       uExtent?: number;
       uCenter?: THREE.Vector2;
       uZoom?: number;
+      uGameMatrix?: THREE.Matrix4;
     };
   }
 }
@@ -276,6 +287,7 @@ export function Water({ timeOfDay = 0.75 }: { timeOfDay?: number }) {
             ? (camera as THREE.OrthographicCamera).zoom
             : 20
         }
+        uGameMatrix={WATER_GAME_MATRIX}
       />
     </mesh>
   );

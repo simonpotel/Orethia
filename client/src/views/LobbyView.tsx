@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
+import { ARHud } from '@/components/game/hud/ARHud';
 import { MapLoadingOverlay } from '@/components/game/hud/MapLoadingOverlay';
 import { MatchStartCountdown } from '@/components/game/hud/MatchStartCountdown';
 import { CampType, type EntityState, type PacketVRPlayerUpdate } from '@/network/client/messageTypes';
@@ -204,7 +205,7 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
-function GroundClickPlane() {
+function GroundClickPlane({ arMode = false, worldToGame }: { arMode?: boolean; worldToGame?: (p: THREE.Vector3) => THREE.Vector3 } = {}) {
     const tiles = useGameState(s => s.map.tiles);
     const bounds = useMemo(() => getMapBoundsFromTiles(tiles, 90), [tiles]);
     const groundPlaneGeometry = useMemo(() => {
@@ -218,18 +219,21 @@ function GroundClickPlane() {
 
     useEffect(() => () => groundPlaneGeometry.dispose(), [groundPlaneGeometry]);
 
+    const toGame = useCallback((p: THREE.Vector3) => (worldToGame ? worldToGame(p) : p), [worldToGame]);
+
     const handlePointerUp = useCallback((e: any) => {
         if (e.button === 2 && e.delta <= 5) {
+            const gp = toGame(e.point);
             if (game.state.pendingShipAttack) {
-                game.sendShipMoveTo(e.point.x, e.point.z);
+                game.sendShipMoveTo(gp.x, gp.z);
                 return;
             }
             if (game.state.selectedTroopIds.size > 0) {
-                game.sendTroopMoveTo(e.point.x, e.point.z, 0);
+                game.sendTroopMoveTo(gp.x, gp.z, 0);
                 window.dispatchEvent(new CustomEvent('orethia-tutorial-move-order'));
             }
         }
-    }, []);
+    }, [toGame]);
 
     return (
         <mesh
@@ -242,15 +246,21 @@ function GroundClickPlane() {
                 if (e.delta > 5) {
                     return;
                 }
+                const gp = toGame(e.point);
                 if (game.state.pendingShipAttack) {
-                    game.sendShipMoveTo(e.point.x, e.point.z);
+                    game.sendShipMoveTo(gp.x, gp.z);
                     return;
                 }
                 const pendingTroopSend = game.state.pendingTroopSend;
                 if (pendingTroopSend && pendingTroopSend.fromCampId === -1 && pendingTroopSend.toCampId === null) {
-                    game.sendTroopMoveTo(e.point.x, e.point.z, 0);
+                    game.sendTroopMoveTo(gp.x, gp.z, 0);
                     game.cancelTroopSend();
                     return; // Do not clear selection after issuing move
+                }
+                if (arMode && game.state.selectedTroopIds.size > 0) {
+                    game.sendTroopMoveTo(gp.x, gp.z, 0);
+                    window.dispatchEvent(new CustomEvent('orethia-tutorial-move-order'));
+                    return;
                 }
                 if (Date.now() - ((window as any).__lastBoxSelect || 0) < 100) {
                     return; // Do not clear selection if a box select just completed
@@ -258,9 +268,9 @@ function GroundClickPlane() {
                 if (Date.now() - ((window as any).__lastCampClick || 0) < 120) {
                     return;
                 }
-                if (!e.nativeEvent.shiftKey && !e.nativeEvent.ctrlKey) {
+                if (!e.nativeEvent?.shiftKey && !e.nativeEvent?.ctrlKey) {
                     game.clearTroopSelection();
-                    game.selectGroundPoint(e.point.x, e.point.z);
+                    game.selectGroundPoint(gp.x, gp.z);
                 }
             }}
         >
@@ -269,7 +279,7 @@ function GroundClickPlane() {
     );
 }
 
-function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled }: {
+function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, waterEnabled, terrainEnabled, entitiesEnabled, markersEnabled, arMode = false, worldToGame }: {
     entities: Map<number, EntityState>;
     camps: Map<number, CampState>;
     selfPlayerId: number | null;
@@ -279,6 +289,8 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
     terrainEnabled: boolean;
     entitiesEnabled: boolean;
     markersEnabled: boolean;
+    arMode?: boolean;
+    worldToGame?: (p: THREE.Vector3) => THREE.Vector3;
 }) {
     const handleEntityClick = useCallback((entityId: number, shiftKey: boolean) => {
         const entity = game.state.entities.get(entityId);
@@ -377,7 +389,7 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
             {weatherCurrent === 1 && <Rain />}
             {weatherCurrent === 2 && <Snow />}
-            <GroundClickPlane />
+            <GroundClickPlane arMode={arMode} worldToGame={worldToGame} />
             <group position={[0, 0.2, 0]}>
                 {entitiesEnabled && <Models entities={entities} onSelect={handleEntityClick} />}
                 {markersEnabled && <TroopIndicators />}
@@ -523,6 +535,12 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
     const isPresenting = useXR((state) => state.session !== null);
     const { scene } = useThree();
+    const arGroupRef = useRef<THREE.Group>(null);
+
+    const worldToGame = useCallback((p: THREE.Vector3) => {
+        if (!arGroupRef.current) return p.clone();
+        return arGroupRef.current.worldToLocal(p.clone());
+    }, []);
 
     useEffect(() => {
         if (isPresenting) {
@@ -533,7 +551,7 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
     return (
         <>
             <XRLocomotion />
-            <group scale={AR_SCALE} position={AR_OFFSET}>
+            <group ref={arGroupRef} scale={AR_SCALE} position={AR_OFFSET}>
                 {lightningEnabled && (
                     <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} shadowsEnabled={shadowsEnabled} />
                 )}
@@ -548,9 +566,12 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
                     terrainEnabled={terrainEnabled}
                     entitiesEnabled={entitiesEnabled}
                     markersEnabled={markersEnabled}
+                    arMode
+                    worldToGame={worldToGame}
                 />
                 <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
             </group>
+            <ARHud />
         </>
     );
 }
