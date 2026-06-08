@@ -31,7 +31,6 @@ import { ParticlesWrapper } from '@/components/ui/UIParticle';
 import { ui } from '@/components/ui/theme';
 import { GameHUD } from '@/components/game/hud/GameHUD';
 import { ARHud } from '@/components/game/hud/ARHud';
-import { XRLauncher } from '@/components/game/hud/XRLauncher';
 import { MapLoadingOverlay } from '@/components/game/hud/MapLoadingOverlay';
 import { MatchStartCountdown } from '@/components/game/hud/MatchStartCountdown';
 import { CampType, type EntityState, type PacketVRPlayerUpdate } from '@/network/client/messageTypes';
@@ -582,6 +581,19 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
     );
 }
 
+function SceneRouter(props: {
+    entities: Map<number, EntityState>;
+    camps: Map<number, CampState>;
+    selfPlayerId: number | null;
+    vrPlayers?: Map<number, PacketVRPlayerUpdate>;
+    weatherCurrent: number;
+    timeOfDay: number;
+    options: import('@/store/stateTypes').ClientOptions;
+}) {
+    const presenting = useXR((s) => s.session != null);
+    return presenting ? <ARScene {...props} /> : <DesktopScene {...props} />;
+}
+
 
 function MatchOverlays() {
     const { t } = useTranslation();
@@ -662,7 +674,6 @@ interface BoxState {
 }
 
 export function LobbyView() {
-    const { t } = useTranslation();
     // On n'utilise plus gameState entier pour éviter de tout re-rendre quand un effet pop
     const entities = useGameState(s => s.entities);
     const camps = useGameState(s => s.camps);
@@ -670,7 +681,6 @@ export function LobbyView() {
     const selfPlayerId = useGameState(s => s.multiplayer.selfPlayerId);
     const weatherCurrent = useGameState(s => s.weather.current);
     const timeOfDay = useGameState(s => s.timeOfDay);
-    const arMode = useGameState(s => s.arMode);
     const options = useGameState(s => s.options);
 
     // box-select state
@@ -744,64 +754,26 @@ export function LobbyView() {
         setBoxState(s => ({ ...s, active: false }));
     }, [boxState]);
 
-    if (!arMode) {
-        return (
-            <div className="relative w-screen h-screen bg-black overflow-hidden">
-                <GameHUD />
-                <TroopSelectionBar />
-                <MatchOverlays />
-                <XRLauncher />
-                <div
-                    ref={canvasRef}
-                    className="absolute inset-0"
-                    onPointerDown={handleCanvasPointerDown}
-                    onPointerMove={handleCanvasPointerMove}
-                    onPointerUp={handleCanvasPointerUp}
-                >
-                    <Canvas
-                        shadows={options.shadowsEnabled}
-                        dpr={1.2}
-                        gl={{ powerPreference: "high-performance", antialias: true }}
-                    >
-                        <DesktopScene
-                            entities={entities}
-                            camps={camps}
-                            selfPlayerId={selfPlayerId}
-                            vrPlayers={vrPlayers}
-                            weatherCurrent={weatherCurrent}
-                            timeOfDay={timeOfDay}
-                            options={options}
-                        />
-                    </Canvas>
-                    {boxState.active && (
-                        <SelectionBox
-                            startX={boxState.startX}
-                            startY={boxState.startY}
-                            endX={boxState.endX}
-                            endY={boxState.endY}
-                        />
-                    )}
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
-            <div className="absolute top-10 right-4 z-50 flex flex-col gap-2">
-                <Button onClick={() => game.toggleAr(false)} variant="danger">
-                    {t('game.desktop_view')}
-                </Button>
-            </div>
-            <div className="absolute inset-0">
+            <GameHUD />
+            <TroopSelectionBar />
+            <MatchOverlays />
+            <div
+                ref={canvasRef}
+                className="absolute inset-0"
+                onPointerDown={handleCanvasPointerDown}
+                onPointerMove={handleCanvasPointerMove}
+                onPointerUp={handleCanvasPointerUp}
+            >
                 <Canvas
-                    shadows={options.shadowsEnabled ? "percentage" : false}
+                    shadows={options.shadowsEnabled}
                     dpr={1.2}
                     gl={{ powerPreference: "high-performance", antialias: true, alpha: true }}
                     frameloop="always"
                 >
                     <XR store={store}>
-                        <ARScene
+                        <SceneRouter
                             entities={entities}
                             camps={camps}
                             selfPlayerId={selfPlayerId}
@@ -812,6 +784,14 @@ export function LobbyView() {
                         />
                     </XR>
                 </Canvas>
+                {boxState.active && (
+                    <SelectionBox
+                        startX={boxState.startX}
+                        startY={boxState.startY}
+                        endX={boxState.endX}
+                        endY={boxState.endY}
+                    />
+                )}
             </div>
         </div>
     );

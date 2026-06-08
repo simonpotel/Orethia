@@ -38,6 +38,7 @@ function GameApp() {
     const colorBlindIntensity = useGameState(s => s.options?.colorBlindIntensity);
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [menuInitialView, setMenuInitialView] = useState<'main' | 'options'>('main');
     const [viewMode, setViewMode] = useState<ViewMode>('hub');
     const [activeQueue, setActiveQueue] = useState<'ranked' | 'unranked' | null>(null);
     const [activeSoloDifficulty, setActiveSoloDifficulty] = useState<AIDifficulty | null>(null);
@@ -50,12 +51,19 @@ function GameApp() {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
+                setMenuInitialView('main');
                 setIsMenuOpen(prev => !prev);
             }
         };
+        const handleOpenSettings = () => {
+            setMenuInitialView('options');
+            setIsMenuOpen(true);
+        };
         window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('orethia-open-settings', handleOpenSettings);
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('orethia-open-settings', handleOpenSettings);
         };
     }, []);
 
@@ -243,6 +251,7 @@ function GameApp() {
                 )}
                 {isMenuOpen && (
                     <GameMenu
+                        initialView={menuInitialView}
                         onClose={() => setIsMenuOpen(false)}
                         onDisconnect={() => {
                             setIsMenuOpen(false);

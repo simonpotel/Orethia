@@ -8,18 +8,20 @@ import { Window } from '@/components/ui/Window';
 import { ui } from '@/components/ui/theme';
 import { Switch } from '@/components/ui/Switch';
 import { LANGUAGES as I18N_LANGUAGES, LANGUAGE_STORAGE_KEY, normalizeLanguage } from '@/i18nLanguages';
+import { VRSettingsTab } from './VRSettingsTab';
 
 
 interface GameMenuProps {
     onClose: () => void;
     onDisconnect: () => void;
+    initialView?: 'main' | 'options';
 }
 
-export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
+export function GameMenu({ onClose, onDisconnect, initialView = 'main' }: GameMenuProps) {
     const { t, i18n } = useTranslation();
-    const [view, setView] = useState<'main' | 'options'>('main');
+    const [view, setView] = useState<'main' | 'options'>(initialView);
     const { options } = useGameState();
-    const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio' | 'minimap'>('graphics');
+    const [activeTab, setActiveTab] = useState<'graphics' | 'accessibility' | 'audio' | 'minimap' | 'vr'>('graphics');
 
     const activeLang = normalizeLanguage(i18n.resolvedLanguage || i18n.language);
 
@@ -50,6 +52,10 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                             <Button variant="simple" size="sm" onClick={() => setActiveTab('minimap')}
                                 className={activeTab === 'minimap' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
                                 {t('menu.minimap', 'Minimap')}
+                            </Button>
+                            <Button variant="simple" size="sm" onClick={() => setActiveTab('vr')}
+                                className={activeTab === 'vr' ? 'border-[#F5D76E]/60 text-[#F5D76E]' : ''}>
+                                {t('menu.vr', 'VR / AR')}
                             </Button>
                         </div>
 
@@ -255,6 +261,9 @@ export function GameMenu({ onClose, onDisconnect }: GameMenuProps) {
                                         />
                                     </div>
                                 </div>
+                            )}
+                            {activeTab === 'vr' && (
+                                <VRSettingsTab onClose={onClose} />
                             )}
                             {activeTab === 'audio' && (
                                 <div className="flex flex-col gap-4 w-full max-w-2xl">

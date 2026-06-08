@@ -37,6 +37,14 @@ export function GameHUD() {
             </div>
 
             <ChatWindow />
+            <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('orethia-open-settings'))}
+                aria-label={t('hud.settings', 'Settings')}
+                className="fixed bottom-3 left-16 z-[1000] h-9 w-9 flex items-center justify-center rounded-md border border-[#314245] bg-[#0d1417]/85 text-[#8b9ba0] text-base leading-none pointer-events-auto transition-colors hover:text-[#F5D76E] hover:border-[#F5D76E]/50 sm:bottom-4 sm:left-[4.5rem]"
+            >
+                ⚙
+            </button>
             <TutorialOverlay />
 
             {captureStatusMessage && (
