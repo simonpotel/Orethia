@@ -205,6 +205,9 @@ function VRPlayers({ vrPlayers, selfPlayerId }: { vrPlayers?: Map<number, Packet
     );
 }
 
+// téléphone/tablette : pas de clic droit ni de Shift, on bascule sur des gestes tactiles.
+const COARSE_POINTER = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
 function GroundClickPlane({ arMode = false, worldToGame }: { arMode?: boolean; worldToGame?: (p: THREE.Vector3) => THREE.Vector3 } = {}) {
     const tiles = useGameState(s => s.map.tiles);
     const bounds = useMemo(() => getMapBoundsFromTiles(tiles, 90), [tiles]);
@@ -257,7 +260,11 @@ function GroundClickPlane({ arMode = false, worldToGame }: { arMode?: boolean; w
                     game.cancelTroopSend();
                     return; // Do not clear selection after issuing move
                 }
-                if (arMode && game.state.selectedTroopIds.size > 0) {
+                // tactile (ou AR) : un tap sur le sol = ordre de déplacement,
+                // puisqu'il n'y a pas de clic droit comme sur ordinateur.
+                const pointerType = (e.nativeEvent as PointerEvent | undefined)?.pointerType;
+                const isTouchOrder = arMode || pointerType === 'touch' || (pointerType == null && COARSE_POINTER);
+                if (isTouchOrder && game.state.selectedTroopIds.size > 0) {
                     game.sendTroopMoveTo(gp.x, gp.z, 0);
                     window.dispatchEvent(new CustomEvent('orethia-tutorial-move-order'));
                     return;
@@ -738,19 +745,35 @@ export function LobbyView() {
         return () => el.removeEventListener('contextmenu', prevent);
     }, []);
 
+    const activePointers = useRef<Set<number>>(new Set());
+
     const handleCanvasPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-        if (e.button !== 0) return; // seulement clic gauche
+        activePointers.current.add(e.pointerId);
+
+        // multitouch (2+ doigts) = geste caméra pan/zoom → on annule toute sélection en boîte
+        if (activePointers.current.size > 1) {
+            boxStartRef.current = null;
+            setBoxState(s => (s.active ? { ...s, active: false } : s));
+            return;
+        }
 
         if (spacePressed.current) return;
-        
-        // La sélection multiple (box select) n'est active que si Shift est maintenu
-        if (!e.shiftKey) return;
 
+        // tactile : un doigt = sélection en boîte (la caméra utilise deux doigts)
+        if (e.pointerType === 'touch') {
+            boxStartRef.current = { x: e.clientX, y: e.clientY };
+            return;
+        }
+
+        // souris : seulement clic gauche, et box-select uniquement avec Shift
+        if (e.button !== 0) return;
+        if (!e.shiftKey) return;
         boxStartRef.current = { x: e.clientX, y: e.clientY };
     }, []);
 
     const handleCanvasPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-        if (!boxStartRef.current || !(e.buttons & 1)) return;
+        if (!boxStartRef.current || activePointers.current.size > 1) return;
+        if (e.pointerType !== 'touch' && !(e.buttons & 1)) return;
         const dx = Math.abs(e.clientX - boxStartRef.current.x);
         const dy = Math.abs(e.clientY - boxStartRef.current.y);
         if (dx > 8 || dy > 8) {
@@ -765,7 +788,7 @@ export function LobbyView() {
     }, []);
 
     const handleCanvasPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-        if (e.button !== 0) return;
+        activePointers.current.delete(e.pointerId);
         if (boxState.active) {
             // sélectionne toutes les troupes dans la boîte écran
             const minX = Math.min(boxState.startX, boxState.endX);
@@ -780,6 +803,12 @@ export function LobbyView() {
         setBoxState(s => ({ ...s, active: false }));
     }, [boxState]);
 
+    const handleCanvasPointerCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+        activePointers.current.delete(e.pointerId);
+        boxStartRef.current = null;
+        setBoxState(s => (s.active ? { ...s, active: false } : s));
+    }, []);
+
     return (
         <div className="relative w-screen h-screen bg-black overflow-hidden">
             <GameHUD />
@@ -791,6 +820,7 @@ export function LobbyView() {
                 onPointerDown={handleCanvasPointerDown}
                 onPointerMove={handleCanvasPointerMove}
                 onPointerUp={handleCanvasPointerUp}
+                onPointerCancel={handleCanvasPointerCancel}
             >
                 <Canvas
                     shadows={options.shadowsEnabled}

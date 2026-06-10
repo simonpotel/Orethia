@@ -202,7 +202,7 @@ export function ActionHotbar() {
                 </Button>
             )}
 
-            <div ref={contentScrollRef} className="flex max-h-[42vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">
+            <div ref={contentScrollRef} className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto px-1.5 py-1.5 sm:px-2">
                 {selectedCamp && (
                     <div className="flex flex-col gap-2">
                         <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3">
