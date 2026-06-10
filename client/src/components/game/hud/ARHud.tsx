@@ -113,7 +113,7 @@ function ARScoreboard() {
     const right = W / 2 - 0.02;
 
     return (
-        <ARAnchor offset={[-0.5, 0.28, -1.15]}>
+        <ARAnchor offset={[0, 0.42, -1.25]}>
             <mesh position={[0, 0, -0.003]}>
                 <planeGeometry args={[W, H]} />
                 <meshBasicMaterial color="#0a0f10" transparent opacity={0.85} toneMapped={false} />

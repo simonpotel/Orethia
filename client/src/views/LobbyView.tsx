@@ -66,7 +66,7 @@ type ARTableState = { panX: number; panZ: number; rotation: number; scale: numbe
 function ARTableControls({ tableRef, mapRef, stateRef }: {
     tableRef: React.RefObject<THREE.Group | null>;
     mapRef: React.RefObject<THREE.Group | null>;
-    stateRef: React.MutableRefObject<ARTableState>;
+    stateRef: React.RefObject<ARTableState>;
 }) {
     const keysPressed = useRef<Set<string>>(new Set());
     const snapTurnCooldown = useRef(false);
@@ -423,7 +423,8 @@ function GameWorld({ entities, camps, selfPlayerId, timeOfDay, weatherCurrent, w
             <Wind />
             <Birds />
             {/*<CampBoundaries camps={camps} entities={entities} selfPlayerId={selfPlayerId} />*/}
-            {weatherCurrent === 1 && <Rain />}
+            {/* pluie desactivee en AR/VR : trop voyante / illisible en immersif */}
+            {weatherCurrent === 1 && !arMode && <Rain />}
             {weatherCurrent === 2 && <Snow />}
             <GroundClickPlane arMode={arMode} worldToGame={worldToGame} />
             <group position={[0, 0.2, 0]}>
