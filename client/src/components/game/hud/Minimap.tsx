@@ -7,6 +7,7 @@ import { BIOMES } from '@/constants/biomes';
 import { CampType, TROOP_TYPES } from '@/network/client/messageTypes';
 import { troopAsset } from '@/components/game/uiAssets';
 import { cameraView } from '@/game/cameraView';
+import { getPlayerColor } from '@/components/game/playerColors';
 
 const STATIC_CANVAS_SIZE = 768;
 const REDRAW_INTERVAL_MS = 33;
@@ -16,18 +17,9 @@ const TROOP_ICON_SIZE = 10;
 
 const WATER_COLOR = '#1d3a47';
 const COAST_COLOR = '#3a5566';
-const NEUTRAL_CAMP = '#94a3b8';
-const SELF_CAMP = '#4ade80';
-const ENEMY_CAMP = '#fb7185';
 
 function isWaterMesh(mesh: string) { return mesh.includes('water'); }
 function isCoastMesh(mesh: string) { return mesh.includes('coast'); }
-
-function ownerColor(ownerId: number, selfId: number | null) {
-    if (ownerId <= 0) return NEUTRAL_CAMP;
-    if (ownerId === selfId) return SELF_CAMP;
-    return ENEMY_CAMP;
-}
 
 const TROOP_ICONS = new Map<number, HTMLImageElement>();
 for (const type of TROOP_TYPES) {
@@ -164,7 +156,7 @@ export function Minimap() {
                 ctx.restore();
             }
 
-            const selfId = game.state.multiplayer.selfPlayerId;
+            const playerColors = game.state.multiplayer.players;
             const camps = game.state.camps;
 
             if (opts.minimapShowRegions) {
@@ -205,7 +197,7 @@ export function Minimap() {
                     if (px < -TROOP_ICON_SIZE || px > size + TROOP_ICON_SIZE ||
                         py < -TROOP_ICON_SIZE || py > size + TROOP_ICON_SIZE) return;
 
-                    ctx.fillStyle = ownerColor(troop.ownerId, selfId);
+                    ctx.fillStyle = getPlayerColor(troop.ownerId, playerColors);
                     if (opts.minimapShowTroopIcons) {
                         ctx.beginPath();
                         ctx.arc(px, py, TROOP_ICON_SIZE / 2 + 0.5, 0, Math.PI * 2);
@@ -224,7 +216,7 @@ export function Minimap() {
                 camps.forEach((camp) => {
                     const [px, py] = project(camp.x, camp.z);
                     if (px < -6 || px > size + 6 || py < -6 || py > size + 6) return;
-                    ctx.fillStyle = ownerColor(camp.ownerId, selfId);
+                    ctx.fillStyle = getPlayerColor(camp.ownerId, playerColors);
                     ctx.strokeStyle = 'rgba(0,0,0,0.7)';
                     ctx.lineWidth = 1;
                     if (camp.campType === CampType.PORT) {
