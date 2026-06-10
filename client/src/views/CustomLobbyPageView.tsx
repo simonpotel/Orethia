@@ -185,7 +185,7 @@ export function CustomLobbyPageView() {
                                     <Button
                                         onClick={() => game.startLobby()}
                                         variant="gold"
-                                        className="px-10 sm:px-12 py-3 lg:py-4 bg-[#cba85d] text-black font-bold hover:scale-105 transition-transform"
+                                        size="lg"
                                         disabled={players.length < 2}
                                     >
                                         {t('custom_lobby.start_game')}
