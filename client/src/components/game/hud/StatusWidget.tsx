@@ -132,7 +132,7 @@ export function StatusWidget() {
 
     return (
         <div className={`pointer-events-auto flex items-center transition-transform duration-300 ease-out ${isCollapsed ? '-translate-x-[calc(100%_-_2.25rem)]' : 'translate-x-0'}`}>
-            <div className={`${ui.panel} w-[22rem] max-w-[calc(100vw_-_3.5rem)] overflow-hidden`}>
+            <div className={`${ui.panel} w-[18.5rem] max-w-[calc(100vw_-_3.5rem)] overflow-hidden sm:w-[22rem]`}>
             {/* header */}
             <div className={`flex items-center justify-between px-2.5 py-1.5 ${ui.panelHeader}`}>
                 <span className="text-[9px] font-black uppercase tracking-[0.18em] text-[#F5D76E]">{t('hud.game', 'game')}</span>

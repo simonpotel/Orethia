@@ -187,7 +187,7 @@ export function ActionHotbar() {
     if (!hasSelection) return null;
 
     return (
-        <div className={`${ui.panel} pointer-events-none relative w-[min(68rem,calc(100vw-0.75rem))] overflow-hidden`}>
+        <div className={`${ui.panel} pointer-events-none relative w-full sm:w-[min(68rem,calc(100vw-0.75rem))] overflow-hidden`}>
             {(selectedCamp || selectedGroundPoint) && (
                 <Button
                     variant="simple"

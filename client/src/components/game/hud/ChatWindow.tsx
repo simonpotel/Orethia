@@ -73,7 +73,7 @@ export const ChatWindow = () => {
     if (isMinimized) {
         return (
             <>
-                <div className="fixed bottom-[3.5rem] left-3 z-30 pointer-events-none sm:left-4">
+                <div className="fixed bottom-[3.5rem] left-3 z-30 hidden pointer-events-none sm:block sm:left-4">
                     <ControlsHint />
                 </div>
                 <div className="fixed bottom-3 left-3 z-[1000] pointer-events-auto sm:bottom-4 sm:left-4">
@@ -93,7 +93,7 @@ export const ChatWindow = () => {
     return (
         <>
             <div
-                className="fixed left-3 z-30 pointer-events-none sm:left-4"
+                className="fixed left-3 z-30 hidden pointer-events-none sm:block sm:left-4"
                 style={{ bottom: 'calc(min(24rem, calc(100vh - 1.5rem)) + 1rem)' }}
             >
                 <ControlsHint />

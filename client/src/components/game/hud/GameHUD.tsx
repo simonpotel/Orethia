@@ -25,7 +25,7 @@ export function GameHUD() {
                 <div className="absolute left-0 top-0">
                     <StatusWidget />
                 </div>
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 sm:bottom-4">
+                <div className="absolute bottom-[4rem] left-2 right-28 flex justify-center sm:bottom-4 sm:left-1/2 sm:right-auto sm:block sm:translate-x-[-50%]">
                     <ActionHotbar />
                 </div>
                 <div className="absolute bottom-0 right-0">
