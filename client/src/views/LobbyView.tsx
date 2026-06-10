@@ -44,20 +44,33 @@ import { useRTSControls } from '@/hooks/useRTSControls';
 import { getMapBoundsFromTiles } from '@/game/mapBounds';
 import { useInterpolationVisualizerEnabled } from '@/hooks/useInterpolationDebug';
 import * as THREE from 'three';
-const LOCOMOTION_CONFIG = {
-    SPEED: 4.0,
-    SPEED_BOOST: 10.0,
-    SNAP_TURN_ANGLE: Math.PI / 4,
-    DEADZONE: 0.1,
+// Contrôle "table tactique" : le stick panne/tourne/zoome le MONDE (la maquette),
+// le joueur ne se déplace pas. Adapté à un RTS en VR/AR.
+const AR_TABLE_CONFIG = {
+    PAN_SPEED: 40.0,            // unités-jeu/sec à scale=1 (divisé par le zoom pour un ressenti constant)
+    ZOOM_SPEED: 1.6,            // facteur d'échelle/sec (multiplicatif)
+    SNAP_TURN_ANGLE: Math.PI / 8,
+    MIN_SCALE: 0.05,
+    MAX_SCALE: 2.0,
+    DEADZONE: 0.12,
 };
 
-const AR_SCALE = 0.35;
-const AR_OFFSET = new THREE.Vector3(0, -0.6, -1.2);
+const AR_SCALE = 0.35;          // échelle initiale de la maquette
+const AR_OFFSET = new THREE.Vector3(0, -0.6, -1.2); // ancre : devant/sous le joueur
 
-function XRLocomotion() {
-    const originRef = useRef<THREE.Group>(null);
+type ARTableState = { panX: number; panZ: number; rotation: number; scale: number };
+
+// Pilote la maquette : stick gauche = pan, stick droit X = snap-turn, stick droit Y = zoom.
+// Boutons : gâchette = sélection (rayon), bouton A/X = stop troupes, bouton B/Y = désélectionner.
+// `tableRef` porte rotation+zoom, `mapRef` porte le pan (espace-jeu). Le joueur ne bouge pas.
+function ARTableControls({ tableRef, mapRef, stateRef }: {
+    tableRef: React.RefObject<THREE.Group | null>;
+    mapRef: React.RefObject<THREE.Group | null>;
+    stateRef: React.MutableRefObject<ARTableState>;
+}) {
     const keysPressed = useRef<Set<string>>(new Set());
     const snapTurnCooldown = useRef(false);
+    const prevButtons = useRef<{ stop: boolean; clear: boolean }>({ stop: false, clear: false });
     const { camera, gl } = useThree();
     const lastSendTime = useRef(0);
 
@@ -73,38 +86,42 @@ function XRLocomotion() {
     }, []);
 
     useFrame((state, delta) => {
-        if (!originRef.current) return;
-
-        const session = gl.xr.getSession();
+        const st = stateRef.current;
         const keys = keysPressed.current;
-        let moveX = 0, moveZ = 0, moveY = 0;
-        let isBoosting = keys.has('control');
+        const session = gl.xr.getSession();
+        const { DEADZONE } = AR_TABLE_CONFIG;
 
-        if (keys.has('z') || keys.has('w') || keys.has('arrowup')) moveZ -= 1;
-        if (keys.has('s') || keys.has('arrowdown')) moveZ += 1;
-        if (keys.has('q') || keys.has('a') || keys.has('arrowleft')) moveX -= 1;
-        if (keys.has('d') || keys.has('arrowright')) moveX += 1;
-        if (keys.has(' ')) moveY += 1;
-        if (keys.has('shift')) moveY -= 1;
+        let panX = 0, panZ = 0, zoom = 0, snapDir = 0;
+        let stopPressed = false, clearPressed = false;
+
+        // clavier (émulateur WebXR / desktop)
+        if (keys.has('z') || keys.has('w') || keys.has('arrowup')) panZ -= 1;
+        if (keys.has('s') || keys.has('arrowdown')) panZ += 1;
+        if (keys.has('q') || keys.has('a') || keys.has('arrowleft')) panX -= 1;
+        if (keys.has('d') || keys.has('arrowright')) panX += 1;
+        if (keys.has(' ')) zoom += 1;
+        if (keys.has('shift')) zoom -= 1;
 
         if (session) {
             for (const source of session.inputSources) {
                 const gp = source.gamepad;
                 if (!gp) continue;
 
-                if (gp.buttons[0]?.pressed || gp.buttons[1]?.pressed) isBoosting = true;
-
                 const axes = gp.axes;
                 const sx = axes.length > 2 ? axes[2] : axes[0];
                 const sy = axes.length > 2 ? axes[3] : axes[1];
 
+                // boutons face : [4]=A/X, [5]=B/Y sur la plupart des manettes XR
+                if (gp.buttons[4]?.pressed) stopPressed = true;
+                if (gp.buttons[5]?.pressed) clearPressed = true;
+
                 if (source.handedness === 'left') {
-                    if (Math.abs(sx) > LOCOMOTION_CONFIG.DEADZONE) moveX += sx;
-                    if (Math.abs(sy) > LOCOMOTION_CONFIG.DEADZONE) moveZ += sy;
+                    if (Math.abs(sx) > DEADZONE) panX += sx;
+                    if (Math.abs(sy) > DEADZONE) panZ += sy;
                 } else if (source.handedness === 'right') {
-                    if (Math.abs(sy) > LOCOMOTION_CONFIG.DEADZONE) moveY -= sy;
+                    if (Math.abs(sy) > DEADZONE) zoom -= sy; // pousser vers le haut = zoom avant
                     if (Math.abs(sx) > 0.7 && !snapTurnCooldown.current) {
-                        originRef.current.rotation.y += sx > 0 ? -LOCOMOTION_CONFIG.SNAP_TURN_ANGLE : LOCOMOTION_CONFIG.SNAP_TURN_ANGLE;
+                        snapDir = sx > 0 ? -1 : 1;
                         snapTurnCooldown.current = true;
                     } else if (Math.abs(sx) <= 0.7) {
                         snapTurnCooldown.current = false;
@@ -113,46 +130,58 @@ function XRLocomotion() {
             }
         }
 
-        const forward = new THREE.Vector3();
-        camera.getWorldDirection(forward);
-        forward.y = 0;
-        forward.normalize();
+        // actions RTS sur front montant
+        if (stopPressed && !prevButtons.current.stop && game.state.selectedTroopIds.size > 0) {
+            game.stopSelectedTroops();
+        }
+        if (clearPressed && !prevButtons.current.clear) {
+            game.clearTroopSelection();
+        }
+        prevButtons.current.stop = stopPressed;
+        prevButtons.current.clear = clearPressed;
 
-        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).negate();
-        const inputMag = Math.min(1, new THREE.Vector2(moveX, moveZ).length());
-        const moveDir = new THREE.Vector3().addScaledVector(forward, -moveZ).addScaledVector(right, moveX);
+        // zoom (multiplicatif, autour de l'ancre)
+        if (zoom !== 0) {
+            st.scale = THREE.MathUtils.clamp(
+                st.scale * Math.exp(zoom * AR_TABLE_CONFIG.ZOOM_SPEED * delta),
+                AR_TABLE_CONFIG.MIN_SCALE, AR_TABLE_CONFIG.MAX_SCALE,
+            );
+        }
+        // rotation par crans
+        if (snapDir !== 0) st.rotation += snapDir * AR_TABLE_CONFIG.SNAP_TURN_ANGLE;
 
-        if (moveDir.length() > 0) moveDir.normalize().multiplyScalar(inputMag);
+        // pan en espace-jeu (vitesse constante à l'écran => inversement proportionnelle au zoom)
+        if (panX !== 0 || panZ !== 0) {
+            const mag = Math.min(1, Math.hypot(panX, panZ));
+            const speed = (AR_TABLE_CONFIG.PAN_SPEED / st.scale) * delta * mag;
+            const len = Math.hypot(panX, panZ) || 1;
+            st.panX += (panX / len) * speed;
+            st.panZ += (panZ / len) * speed;
+        }
 
-        const finalMove = new THREE.Vector3(moveDir.x, moveY, moveDir.z);
-        const speed = isBoosting ? LOCOMOTION_CONFIG.SPEED_BOOST : LOCOMOTION_CONFIG.SPEED;
-        originRef.current.position.add(finalMove.multiplyScalar(speed * delta));
+        if (tableRef.current) {
+            tableRef.current.rotation.y = st.rotation;
+            tableRef.current.scale.setScalar(st.scale);
+        }
+        if (mapRef.current) {
+            mapRef.current.position.set(-st.panX, 0, -st.panZ);
+        }
 
+        // position du casque envoyée au serveur en espace-jeu (avatars VR des autres joueurs)
         const now = state.clock.elapsedTime;
-        if (now - lastSendTime.current > 0.05) {
+        if (now - lastSendTime.current > 0.05 && mapRef.current) {
             lastSendTime.current = now;
-
-            const worldPos = new THREE.Vector3();
-            camera.getWorldPosition(worldPos);
-
-            // Conversion World -> Game Space
-            // P_reel = P_jeu * SCALE + OFFSET
-            // P_jeu = (P_reel - OFFSET) / SCALE
-            worldPos.sub(AR_OFFSET).divideScalar(AR_SCALE);
-
+            const headWorld = new THREE.Vector3();
+            camera.getWorldPosition(headWorld);
+            const gamePos = mapRef.current.worldToLocal(headWorld.clone());
             const worldRot = new THREE.Quaternion();
             camera.getWorldQuaternion(worldRot);
             const euler = new THREE.Euler().setFromQuaternion(worldRot);
-
-            game.sendVRPosition(
-                worldPos.x, worldPos.y, worldPos.z,
-                euler.x, euler.y, euler.z,
-                true
-            );
+            game.sendVRPosition(gamePos.x, gamePos.y, gamePos.z, euler.x, euler.y, euler.z, true);
         }
     });
 
-    return <XROrigin ref={originRef} />;
+    return <XROrigin />;
 }
 
 /* store is now imported */
@@ -542,9 +571,13 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
     const xrMode = useXR((state) => state.mode);
     const { scene } = useThree();
-    const arGroupRef = useRef<THREE.Group>(null);
+    const tableRef = useRef<THREE.Group>(null);   // rotation + zoom de la maquette
+    const arGroupRef = useRef<THREE.Group>(null);  // pan : espace local == espace-jeu
+    const tableState = useRef<ARTableState>({ panX: 0, panZ: 0, rotation: 0, scale: AR_SCALE });
     const savedBackground = useRef<THREE.Scene['background']>(null);
 
+    // worldToGame doit cibler le groupe le plus interne (pan) : son espace local == espace-jeu,
+    // quels que soient le pan/rotation/zoom appliqués au-dessus.
     const worldToGame = useCallback((p: THREE.Vector3) => {
         if (!arGroupRef.current) return p.clone();
         return arGroupRef.current.worldToLocal(p.clone());
@@ -562,26 +595,33 @@ function ARScene({ entities, camps, selfPlayerId, vrPlayers, weatherCurrent, tim
 
     return (
         <>
-            <XRLocomotion />
-            <group ref={arGroupRef} scale={AR_SCALE} position={AR_OFFSET}>
-                {lightningEnabled && (
-                    <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} shadowsEnabled={shadowsEnabled} />
-                )}
-                <Sun />
-                <GameWorld
-                    entities={entities}
-                    camps={camps}
-                    selfPlayerId={selfPlayerId}
-                    timeOfDay={interpolatedTime}
-                    weatherCurrent={weatherCurrent}
-                    waterEnabled={waterEnabled}
-                    terrainEnabled={terrainEnabled}
-                    entitiesEnabled={entitiesEnabled}
-                    markersEnabled={markersEnabled}
-                    arMode
-                    worldToGame={worldToGame}
-                />
-                <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
+            <ARTableControls tableRef={tableRef} mapRef={arGroupRef} stateRef={tableState} />
+            {/* ancre : maquette fixée devant/sous le joueur */}
+            <group position={AR_OFFSET}>
+                {/* table : rotation + zoom pilotés par la manette */}
+                <group ref={tableRef} scale={AR_SCALE}>
+                    {/* carte : pan en espace-jeu (worldToLocal ici == espace-jeu) */}
+                    <group ref={arGroupRef}>
+                        {lightningEnabled && (
+                            <Lightning timeOfDay={interpolatedTime} intensity={0.8} shadowMapSize={512} shadowsEnabled={shadowsEnabled} />
+                        )}
+                        <Sun />
+                        <GameWorld
+                            entities={entities}
+                            camps={camps}
+                            selfPlayerId={selfPlayerId}
+                            timeOfDay={interpolatedTime}
+                            weatherCurrent={weatherCurrent}
+                            waterEnabled={waterEnabled}
+                            terrainEnabled={terrainEnabled}
+                            entitiesEnabled={entitiesEnabled}
+                            markersEnabled={markersEnabled}
+                            arMode
+                            worldToGame={worldToGame}
+                        />
+                        <VRPlayers vrPlayers={vrPlayers} selfPlayerId={selfPlayerId} />
+                    </group>
+                </group>
             </group>
             <ARHud />
         </>
