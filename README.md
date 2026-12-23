@@ -17,7 +17,11 @@ A real-time strategy game played in the browser, where Viking commanders capture
 ![Jenkins](https://img.shields.io/badge/Jenkins-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
 ![Blender](https://img.shields.io/badge/Blender-E87D0D?style=for-the-badge&logo=blender&logoColor=white)
 
-![Two Orethia units fighting under the game logo](client/public/wallpaper_orethia_loading.webp)
+![An army crossing the island between two camps](docs/public/screenshots/battle.webp)
+
+<img src="client/public/photos/ARVR.webp" alt="The Orethia team holding a Meta Quest 3 headset" width="600" />
+
+*The Orethia team, with the Meta Quest 3 used for the AR and VR version.*
 
 ---
 
@@ -56,11 +60,15 @@ A real-time strategy game played in the browser, where Viking commanders capture
 
 ## Screenshots
 
-| ![A camp in game, with its campfire, tent and troops](docs/public/Images/Camp.png) | ![The map in augmented reality, with tracked hands](client/public/photos/ARRender.webp) |
+| ![The whole island, with its camps, ports and biomes](docs/public/screenshots/island.webp) | ![Troops capturing an enemy camp on the coast](docs/public/screenshots/capture.webp) |
 |---|---|
-| **A camp in game** | **Augmented reality** |
-| ![Concept art of ships in a strait](client/public/photos/Naval.webp) | ![Concept art of a snowy village](client/public/photos/Snow.webp) |
-| **Concept art: naval** | **Concept art: snow** |
+| **Generated island** | **Camp capture** |
+| ![A transport unloading troops on a small island at night](docs/public/screenshots/landing.webp) | ![An army attacking a port at night](docs/public/screenshots/night-assault.webp) |
+| **Landing on a small island** | **Night assault** |
+| ![Two troops crossing the snow biome](docs/public/screenshots/snow.webp) | ![The battlefield at dusk](docs/public/screenshots/dusk.webp) |
+| **Snow biome** | **Dusk** |
+| ![The map in augmented reality, with tracked hands](client/public/photos/ARRender.webp) | ![The daily avatars in the shop](docs/public/screenshots/shop.webp) |
+| **Augmented reality** | **Avatar shop** |
 
 ---
 

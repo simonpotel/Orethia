@@ -75,12 +75,12 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 <section className="relative min-h-screen flex flex-col items-center justify-center pt-20">
                     <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                         <img
-                            src="/photos/Lake.webp"
-                            alt="Mist-covered lake in the realm of Orethia"
+                            src="/photos/island.webp"
+                            alt="Aerial view of an Orethia island during a match"
                             className="w-full h-full object-cover object-center"
                             loading="eager"
-                            width={2912}
-                            height={1632}
+                            width={864}
+                            height={486}
                         />
                         <div className="absolute inset-0 bg-[#080c0e]/20" />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#080c0e] via-transparent to-transparent" />
@@ -120,39 +120,39 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 </section>
 
                 <ImageTextSection
-                    imageSrc="/photos/Mysterious.webp"
+                    imageSrc="/photos/night-island.webp"
                     eyebrow={t('landing.section1_eyebrow', 'Le Royaume Vous Attend')}
                     title={t('landing.section1_title', "Dévoilez les Mystères d'Orethia")}
                     body={t('landing.section1_body', "Au-delà du voile des âges oubliés, un monde chargé de secrets murmure votre nom.")}
-                    width={1490}
-                    height={980}
+                    width={864}
+                    height={486}
                 />
 
                 <ImageTextSection
-                    imageSrc="/photos/Fight.webp"
+                    imageSrc="/photos/battle.webp"
                     eyebrow={t('landing.fight_eyebrow', 'Blood and Steel')}
                     title={t('landing.fight_title', 'Fight for Orethia')}
                     body={t('landing.fight_body', 'Every conquest is written in blood. Lead your armies to glory or fall beneath the sword of your enemies.')}
                 />
 
                 <ImageTextSection
-                    imageSrc="/photos/Stone.webp"
+                    imageSrc="/photos/biomes.webp"
                     eyebrow={t('landing.section2_eyebrow', 'Forgez Votre Légende')}
                     title={t('landing.section2_title', 'Un Univers Unique')}
                     body={t('landing.section2_body', "Des rivages ensoleillés aux sommets gelés, Orethia est un monde vivant façonné par la stratégie.")}
-                    width={1456}
-                    height={816}
+                    width={864}
+                    height={486}
                 />
 
                 <ImageTextSection
-                    imageSrc="/photos/Snow.webp"
+                    imageSrc="/photos/snow-biome.webp"
                     eyebrow={t('landing.snow_eyebrow', 'The Frozen North')}
                     title={t('landing.snow_title', 'Where Winter Never Dies')}
                     body={t('landing.snow_body', 'In the frozen reaches of Orethia, only the strongest endure. Master the cold or be consumed by it.')}
                 />
 
                 <ImageTextSection
-                    imageSrc="/photos/Boats.webp"
+                    imageSrc="/photos/port.webp"
                     eyebrow={t('landing.boats_eyebrow', 'Rule the Seas')}
                     title={t('landing.boats_title', 'Command the Waters')}
                     body={t('landing.boats_body', 'Fleets carry your banners across the seas of Orethia. Control the waters, control the world.')}
@@ -163,12 +163,12 @@ export function LandingView({ onEnterGame }: LandingViewProps) {
                 <section id="news" className="relative text-[#f4eef5] py-24 overflow-hidden">
                     <div className="absolute inset-0 z-0">
                         <img
-                            src="/photos/Lake2.webp"
-                            alt="Moonlit landscape of Orethia"
+                            src="/photos/night.webp"
+                            alt="Orethia battlefield at night"
                             className="w-full h-full object-cover opacity-60"
                             loading="lazy"
-                            width={2912}
-                            height={1632}
+                            width={864}
+                            height={486}
                         />
                         <div className="absolute inset-0 bg-[#080c0e]/35" />
                     </div>

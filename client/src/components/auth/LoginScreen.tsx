@@ -55,7 +55,7 @@ export function LoginScreen({ onLogin, onRegister, isLoading, error, onClearErro
             {/* Full background image */}
             <div className="absolute inset-0">
                 <img
-                    src="/photos/Snow2House.png"
+                    src="/photos/camp.webp"
                     alt="Orethia"
                     className="w-full h-full object-cover"
                 />

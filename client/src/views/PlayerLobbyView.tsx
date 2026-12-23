@@ -348,7 +348,7 @@ export function PlayerLobbyView({
                         <FeaturedCard
                             title={t('lobby.naval_battle')}
                             description={t('lobby.naval_desc')}
-                            imageSrc="/photos/Naval.webp"
+                            imageSrc="/photos/landing.webp"
                             label={t('lobby.new_event')}
                             disabled
                             className="lg:flex-none lg:h-[260px]"
@@ -358,7 +358,7 @@ export function PlayerLobbyView({
                                 title={t('lobby.normal')}
                                 subtitle={t('lobby.normal_subtitle')}
                                 description={t('lobby.normal_desc')}
-                                imageSrc="/photos/Boats.webp"
+                                imageSrc="/photos/port.webp"
                                 onClick={() => {
                                     setAiMenuOpen(false);
                                     onEnterNormal?.();
@@ -370,7 +370,7 @@ export function PlayerLobbyView({
                                 title={t('lobby.ranked')}
                                 subtitle={t('lobby.ranked_subtitle')}
                                 description={t('lobby.ranked_desc')}
-                                imageSrc="/photos/Fight.webp"
+                                imageSrc="/photos/battle.webp"
                                 colorScheme="ranked"
                                 onClick={() => {
                                     setAiMenuOpen(false);
@@ -383,7 +383,7 @@ export function PlayerLobbyView({
                                     title={t('ai.card_title')}
                                     subtitle={t('ai.solo_skirmish')}
                                     description={t('ai.card_desc')}
-                                    imageSrc="/photos/Snow2House.png"
+                                    imageSrc="/photos/camp.webp"
                                     colorScheme="blue"
                                     onClick={() => setAiMenuOpen(true)}
                                     className="h-full"
