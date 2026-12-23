@@ -1,77 +1,242 @@
 # Orethia
 
-<img src="./client/public/Logo_title_orethia.svg" alt="Logo" />
+A real-time strategy game played in the browser, where Viking commanders capture camps, raise armies and fight for a procedurally generated hexagonal map, against other players or AI.
 
-### Frontend
-![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB)
-![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Threejs](https://img.shields.io/badge/threejs-black?style=for-the-badge&logo=three.js&logoColor=white)
-![Jest](https://img.shields.io/badge/-jest-%23C21325?style=for-the-badge&logo=jest&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+![CMake](https://img.shields.io/badge/CMake-064F8C?style=for-the-badge&logo=cmake&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=for-the-badge&logo=nestjs&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=for-the-badge&logo=socketdotio&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Jenkins](https://img.shields.io/badge/Jenkins-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
+![Blender](https://img.shields.io/badge/Blender-E87D0D?style=for-the-badge&logo=blender&logoColor=white)
 
-### Backend
-![NestJS](https://img.shields.io/badge/nestjs-%23E0234E.svg?style=for-the-badge&logo=nestjs&logoColor=white)
-![C++](https://img.shields.io/badge/c++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white)
-![CMake](https://img.shields.io/badge/CMake-%23008FBA.svg?style=for-the-badge&logo=cmake&logoColor=white)
-![GoogleTest](https://img.shields.io/badge/GoogleTest-4285F4?style=for-the-badge&logo=google&logoColor=white)
-![WebSockets](https://img.shields.io/badge/WebSockets-000000?style=for-the-badge&logo=socket.io&logoColor=white)
+![Two Orethia units fighting under the game logo](client/public/wallpaper_orethia_loading.webp)
 
-### Système & Infrastructure
-![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
-![Nginx](https://img.shields.io/badge/nginx-%23009639.svg?style=for-the-badge&logo=nginx&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/github%20actions-%232671E5.svg?style=for-the-badge&logo=githubactions&logoColor=white)
-![Jenkins](https://img.shields.io/badge/jenkins-%232C5263.svg?style=for-the-badge&logo=jenkins&logoColor=white)
-![Cloudflare Zero Trust](https://img.shields.io/badge/Cloudflare%20Zero%20Trust-F38020?style=for-the-badge&logo=Cloudflare&logoColor=white)
+---
 
-### Modélisation & Assets
-![Blender](https://img.shields.io/badge/blender-%23F5792A.svg?style=for-the-badge&logo=blender&logoColor=white)
-![Midjourney](https://img.shields.io/badge/Midjourney-black?style=for-the-badge&logo=midjourney&logoColor=white)
-![GLTF](https://img.shields.io/badge/GLTF-FF3100.svg?style=for-the-badge&logo=khronosgroup&logoColor=white)
+## Table of Contents
 
-# Assets
+- [Stack](#stack)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [Documentation](#documentation)
+- [Glossary](#glossary)
+- [License](#license)
 
-## Ranks
+---
 
-| Bronze | Silver | Gold | Platinum | Diamond | Champion | Grand Champion | Legend |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Bronze](./client/public/ui/BronzeRank.webp) | ![Silver](./client/public/ui/SilverRank.webp) | ![Gold](./client/public/ui/GoldRank.webp) | ![Platinum](./client/public/ui/PlatiniumRank.webp) | ![Diamond](./client/public/ui/DiamondRank.webp) | ![Champion](./client/public/ui/ChampionRank.webp) | ![Grand Champion](./client/public/ui/GrandChampionRank.webp) | ![Legend](./client/public/ui/OrethianLegendRank.webp) |
+## Stack
 
-## Artworks
+| Layer | Technology | Version |
+|---|---|---|
+| Client | React / TypeScript / Vite | 19.2.3 / 5.9.3 / 7.3.0 |
+| 3D and XR | Three.js / React Three Fiber / Drei / React Three XR | 0.173.0 / 9.4.2 / 10.7.7 / 6.6.29 |
+| Client styling and state | Tailwind CSS / Zustand / i18next | 4.1.18 / 5.0.9 / 26.2.0 |
+| Game server | C++ / CMake / OpenSSL / libcurl | 17 / 3.15+ / — / — |
+| Auth server | NestJS / Socket.IO / argon2 | 10.4.22 / 4.8.1 / 0.41.1 |
+| Database | PostgreSQL | 16 |
+| Documentation site | Next.js / Mermaid | 16.1.6 / 11.14.0 |
+| Tests | Jest / GoogleTest | 29.7.0 / 1.14.0 |
+| Delivery | Docker Compose / GitHub Actions / Jenkins | v2 / — / — |
+| Hosting | Nginx / Cloudflare Zero Trust | — |
+| Assets | Blender / glTF / Midjourney | — / 2.0 / — |
 
-| | | |
-|:---:|:---:|:---:|
-| ![Lake](./client/public/photos/Lake.webp) | ![Lake2](./client/public/photos/Lake2.webp) | ![Naval](./client/public/photos/Naval.webp) |
-| ![Mysterious](./client/public/photos/Mysterious.webp) | ![Stone](./client/public/photos/Stone.webp) | ![Fight](./client/public/photos/Fight.webp) |
-| ![Boats](./client/public/photos/Boats.webp) | ![Boats2](./client/public/photos/Boats2.webp) | ![Snow](./client/public/photos/Snow.webp) | ![Snow2House](./client/public/photos/Snow2House.png) |
+---
 
-## UI Assets
+## Screenshots
 
-### Standard Icons
+| ![A camp in game, with its campfire, tent and troops](docs/public/Images/Camp.png) | ![The map in augmented reality, with tracked hands](client/public/photos/ARRender.webp) |
+|---|---|
+| **A camp in game** | **Augmented reality** |
+| ![Concept art of ships in a strait](client/public/photos/Naval.webp) | ![Concept art of a snowy village](client/public/photos/Snow.webp) |
+| **Concept art: naval** | **Concept art: snow** |
 
-| Sword | Heart | House | Gold | Beer | Axe | Support |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Sword](./client/public/ui/Sword.webp) | ![Heart](./client/public/ui/Heart.webp) | ![House](./client/public/ui/House.webp) | ![Gold](./client/public/ui/Gold.webp) | ![Beer](./client/public/ui/Beer.webp) | ![Axe](./client/public/ui/Axe.webp) | ![Support](./client/public/ui/Support.webp) |
+---
 
-| Morter | Shield | Tree | Boat | Bow | Healer | Cursor |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Morter](./client/public/ui/Morter.webp) | ![Shield](./client/public/ui/Shield.webp) | ![Tree](./client/public/ui/Tree.webp) | ![Boat](./client/public/ui/Boat.webp) | ![Bow](./client/public/ui/Bow.webp) | ![Healer](./client/public/ui/Healer.webp) | ![Cursor](./client/public/ui/Cursor.png) |
+## Features
 
-### Elements & Attributes
+- **Territory control** — capture camps by holding troops in their radius, earn gold from each one, and own every camp of a region for a gold and unit bonus.
+- **Land army** — recruit Vikings, Archers, Supports, Healers, Tanks, Anti-Armors and Mortars, each with its own cost, range, speed and formation time.
+- **Navy** — build Destroyers, Frigates and Transports at ports; a sunk Transport loses its passengers.
+- **Skills** — trigger Bloodlust, Bonebreaker, Bulwark, Hailstorm, Runemend, Siegefall or Warhorn on compatible troops, each with a cooldown.
+- **Generated maps** — replay or share a map with its seed, and choose its size, biomes and small islands.
+- **Weather and time** — rain, snow and a day and night cycle, synchronized between players.
+- **AI opponents** — play against Drengr (easy), Hersir (medium) or Jarl (hard).
+- **Game modes** — ranked, unranked, AI training, or a private lobby of up to 9 players joined with a 6-character code.
+- **Ranked ladder** — ELO matchmaking and a leaderboard, from Bronze through Silver, Gold, Platinum, Diamond, Champion and Grand Champion to Orethian Legend.
+- **Social and shop** — friends, private messages, lobby invitations, and avatars bought with coins earned in matches.
+- **VR and AR** — experimental headset support through WebXR.
+- **Languages** — English, French, German, Spanish, Italian, Portuguese, Russian and Chinese.
 
-| Fire | Magic | Snow | Speed | Storm | Strength | Tsunami | Weather |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ![Fire](./client/public/ui/Fire.png) | ![Magic](./client/public/ui/Magic.png) | ![Snow](./client/public/ui/Snow.png) | ![Speed](./client/public/ui/Speed.png) | ![Storm](./client/public/ui/Storm.png) | ![Strength](./client/public/ui/Strenght.png) | ![Tsunami](./client/public/ui/Tsunami.png) | ![Weather](./client/public/ui/Weather.png) |
+---
 
-### Items & Plants
+## Architecture
 
-| Petal Pink | Flower | Potion Green |
-|:---:|:---:|:---:|
-| ![Petal Pink](./client/public/ui/PetalPink.png) | ![Flower](./client/public/ui/Flower.png) | ![Potion Green](./client/public/ui/PotionGreen.png) |
+```mermaid
+flowchart LR
+    player([Player]) --> client["client<br/>React, Three.js"]
+    reader([Reader]) --> docs["docs<br/>Next.js"]
+    client -- "HTTP, Socket.IO<br/>account, social, matchmaking" --> auth["auth_server<br/>NestJS"]
+    client -- "binary WebSocket<br/>match" --> game["game_server<br/>C++"]
+    game -- "HTTP<br/>token validation, match report" --> auth
+    auth -- SQL --> db[("database<br/>PostgreSQL")]
+    daemon["daemon<br/>C++ test clients"] -- "binary WebSocket" --> game
+```
+
+The game server is the only authority on a running match, and the auth server on everything that outlives it.
+
+---
+
+## Installation
+
+Prerequisites: Docker with Compose v2, and Node.js 22 with npm (the version used by [CI](.github/workflows/ci.yml)).
+
+```bash
+git clone https://github.com/simonpotel/Orethia.git
+cd Orethia
+cp .env.example .env
+
+# database, auth server and game server
+docker compose --profile dev up database auth_server-dev game_server-dev -d --build
+
+# client
+cd client
+npm ci
+npm run dev
+```
+
+This starts the client on `http://localhost:3040`, with hot reload on the client and both servers.
+
+---
+
+## Usage
+
+Commands run from the repository root.
+
+| Command | Description |
+|---|---|
+| `docker compose --profile dev logs -f game_server-dev` | Follow the game server logs |
+| `docker compose --profile dev up docs-dev -d --build` | Start the documentation site |
+| `docker compose --profile dev down` | Stop the development stack |
+| `docker compose --profile prod up -d --build` | Build and start the production stack |
+| `npm --prefix client run build` | Type-check and build the client |
+| `npm --prefix client test` | Run the client tests |
+| `npm --prefix client run generate-hitboxes` | Regenerate the model hitboxes used by the game server |
+| `npm --prefix client run compress-images` | Compress the client images |
+| `npm --prefix client run draco` | Compress the 3D models |
+| `npm --prefix auth_server test` | Run the auth server unit and fast HTTP tests, after `npm --prefix auth_server ci` |
+| `npm --prefix auth_server run test:integration` | Run the auth server integration tests against a temporary PostgreSQL container |
+| `cmake -B game_server/build -S game_server -DBUILD_TESTS=ON` | Configure a native game server build |
+| `cmake --build game_server/build` | Build the game server and its tests |
+| `ctest --test-dir game_server/build --output-on-failure` | Run the game server tests |
+| `cmake -B daemon/build -S daemon && cmake --build daemon/build` | Build the test client and the load tester |
+
+> The programs in `daemon` connect to the production server by default. Change the host in [Config.hpp](daemon/includes/net/Config.hpp) before running them.
+
+### Services
+
+| Service | Address |
+|---|---|
+| Client | `http://localhost:3040` |
+| Game server | `ws://localhost:3041` |
+| Documentation | `http://localhost:3042` |
+| Auth server | `http://localhost:3043` |
+
+### Environment Variables
+
+Read from `.env` at the root. Replace the secrets of `.env.example` before any deployment.
+
+| Variable | Description |
+|---|---|
+| `ENV` | `dev` skips token validation in the game server; never use it in production |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database created by the container |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Database connection of the auth server |
+| `VITE_AUTH_SERVER_HOST` | Auth server address used by the browser |
+| `AUTH_SERVER_URL` | Auth server address used by the game server |
+| `AUTH_SERVER_PEPPER` | Secret added to password hashes |
+| `AUTH_SERVER_LOCKOUT_MAX_ATTEMPTS`, `AUTH_SERVER_LOCKOUT_MS` | Failed logins allowed, and lockout duration |
+| `CORS_ORIGINS` | Browser origins the auth server accepts |
+| `GAME_SERVER_HOST`, `GAME_SERVER_PORT`, `GAME_SERVER_SECURE` | Game server address the auth server gives to players |
+| `INTERNAL_API_SECRET` | Secret shared by both servers for match reports |
+
+### Controls
+
+| Input | Action |
+|---|---|
+| Left click | Select a camp |
+| Shift + left click | Add a troop to the selection |
+| Right click | Send the selected troops |
+| Left drag / right drag / wheel | Pan / rotate / zoom the camera |
+| Escape | Open the menu |
+
+---
+
+## Project Structure
+
+| Folder | Role |
+|---|---|
+| [client](client) | Browser game: interface, 3D rendering, network worker, assets |
+| [game_server](game_server) | Match simulation, terrain generation, AI, lobbies |
+| [auth_server](auth_server) | Accounts, sessions, social, matchmaking, ranking, shop |
+| [database](database) | PostgreSQL image and schema |
+| [docs](docs) | Documentation site and its content |
+| [daemon](daemon) | Command-line test client and load tester for the game server |
+
+---
 
 ## Documentation
 
+The full documentation is published at [docs.orethia.com](https://docs.orethia.com).
 
-La documentation publique d’Orethia est disponible sur [docs.orethia.com](https://docs.orethia.com).
+| Document | Content |
+|---|---|
+| [Setup](docs/content/docs/setup.mdx) | Development, native builds and production |
+| [Player guide](docs/content/docs/player-guide/overview.mdx) | Rules, units, modes and controls |
+| [Client](docs/content/docs/client/architecture.mdx) | Client architecture |
+| [Game server networking](docs/content/docs/server/networking.mdx) | Binary protocol and messages |
+| [Auth server](docs/content/docs/auth_server/overview.mdx) | Accounts and social backend |
+| [GitOps](docs/content/docs/gitops/overview.mdx) | Integration and deployment |
+| [Technical documentation (French)](documentation-technique-fr.mdx) | Technical summary in one file |
+| [Player manual (French)](manuel-joueur-fr.mdx) | Player manual in one file |
 
+---
 
+## Glossary
 
+| Term | Definition |
+|---|---|
+| Lobby | Room where players gather before a match |
+| Camp | Control point that earns gold, produces units and can be captured |
+| Port | Camp on the shore that produces ships |
+| Region | Group of neighboring camps that gives a bonus to a player who owns them all |
+| Capture | Taking a camp by keeping troops in its radius without its owner present |
+| Formation | Delay after recruitment during which a troop can neither move nor fight |
+| Troop | Land unit recruited at a camp |
+| Skill | Timed power tied to one type of troop |
+| ELO | Rating updated after each ranked match, which sets the rank |
+| Coins | Currency earned in matches and spent on avatars, separate from in-match gold |
+
+More terms in the [full glossary](docs/content/docs/glossary.mdx).
+
+---
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
+
+Bundled third-party work keeps its own license:
+
+- [KayKit Medieval Hexagon Pack](client/public/models/KayKit_Medieval_Hexagon_Pack_1.0_EXTRA/License.txt) by Kay Lousberg, CC0.
+- Geist and Geist Mono by Vercel, SIL Open Font License 1.1.
+- Satoshi by Indian Type Foundry, Fontshare free font license.
